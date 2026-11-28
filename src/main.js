@@ -1679,9 +1679,12 @@ function applyGraphicsQuality(){
 }
 window.addEventListener('resize',resize);resize();
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-function boardPoint(clientX,clientY){
+function setPointerRay(clientX,clientY){
  mouse.set(clientX/innerWidth*2-1,-clientY/innerHeight*2+1);
  ray.setFromCamera(mouse,camera);
+}
+function boardPoint(clientX,clientY){
+ setPointerRay(clientX,clientY);
  return ray.ray.intersectPlane(plane,new THREE.Vector3());
 }
 function cellAt(clientX,clientY,offset){
@@ -1694,21 +1697,40 @@ function cellAt(clientX,clientY,offset){
 function cellOccupant(cell){
  return cell&&pieces.find(p=>!p.inTray&&p.x===cell.x&&p.y===cell.y);
 }
+function frontPiece(){
+ const front=ray.intersectObjects(hitObjects,false)[0];
+ if(!front)return null;
+ const {object,instanceId}=front;
+ return object.userData.instances?.[instanceId]||object.userData.piece;
+}
 function hit(clientX,clientY){
  const cell=cellAt(clientX,clientY);
  // The overhead view is a precise tile map even if an optic's model overhangs.
  if(overheadBlend===1){const part=cellOccupant(cell);return part?{piece:part}:cell}
  // A tall head can cover a neighbouring cell from this camera angle. Resolve
  // the foremost visible surface first, including instanced barrier panels.
- const front=ray.intersectObjects(hitObjects,false)[0];
- if(front){
-  const {object,instanceId}=front;
-  const piece=object.userData.instances?.[instanceId]||object.userData.piece;
-  if(piece)return {piece};
- }
+ const piece=frontPiece();
+ if(piece)return {piece};
  // The full tile is still an easy target in the gaps around a small optic.
  const occupant=cellOccupant(cell);
  return occupant?{piece:occupant}:cell;
+}
+function nearbyTouchPiece(clientX,clientY){
+ // Sample visible surfaces within a few CSS pixels of a missed tap. The
+ // closer ring wins, but two different instruments in that ring are ambiguous.
+ for(const radius of [4,8]){
+  let candidate=null;
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4;
+   setPointerRay(clientX+radius*Math.cos(angle),clientY+radius*Math.sin(angle));
+   const piece=frontPiece();
+   if(!piece)continue;
+   if(candidate&&piece!==candidate)return null;
+   candidate=piece;
+  }
+  if(candidate)return candidate;
+ }
+ return null;
 }
 const previewMat=new THREE.MeshBasicMaterial({color:0x69e6ff,transparent:true,opacity:.25,depthWrite:false,depthTest:false});
 const placementPreview=mesh(new THREE.BoxGeometry(T*.90,.025,T*.90),previewMat,world);
@@ -2000,7 +2022,9 @@ renderer.domElement.addEventListener('pointerup',e=>{
  }
  // Clicking an optic only selects it. Clicking elsewhere only places a
  // tray optic, otherwise it cancels selection (never warps an existing optic).
- const intent=classifyClick(state.origin,selected,placementMode);
+ const touchNearOptic=e.pointerType==='touch'&&!cameraTop&&state.mode==='orbit'&&state.origin&&!state.origin.piece&&
+  document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&nearbyTouchPiece(state.x,state.y);
+ const intent=classifyClick(touchNearOptic?{piece:touchNearOptic}:state.origin,selected,placementMode);
  if(intent.piece?.type!=='target')closeReceiver();
  if(intent.action==='select')select(intent.piece);
  else if(intent.action==='place')move(intent.x,intent.y);

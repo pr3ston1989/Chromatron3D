@@ -1,5 +1,11 @@
 # QA
 
+## 29 listopada 2026 · Wybór przyrządów dotykiem
+
+- W widoku 3D przy 360 × 740 odtworzono pudło tuż obok obudowy lustra. Krótkie stuknięcie uwzględnia widoczne powierzchnie w promieniu do 8 pikseli CSS. Gdy punkty na najbliższym trafionym okręgu wskazują różne przyrządy, wybór pozostaje nieokreślony.
+- Przeszło dziewięć scenariuszy Chrome. Obejmują wybór i przeniesienie lustra obok rozdzielacza, przeciąganie zasobnika, powiększanie dwoma palcami, obrót kamery i dokładne odkładanie elementów przy 320 × 568 i 390 × 844. Sprawdzono też kliknięcie wystającego modelu nad sąsiednim polem i układ przy rozdzielczościach laptopowych 1366 × 768, 1280 × 720 i 1093 × 614.
+- W czystej kopii repozytorium przeszło 259 testów oraz kompilacja. Pozostałe cztery testy przeszły na prywatnych plikach Windows w lokalnym projekcie.
+
 ## 29 listopada 2026 · Dotykowy widok 3D
 
 - W emulowanym Chrome przy 320 × 568 szerokość rzutowanej planszy w Ogrodzie wzrosła z 252 do 288 px. Przy 390 × 844 wzrosła z 334 do 357 px. Kamera wyśrodkowuje planszę w obszarze między opisem poziomu a dolnymi kontrolkami, również po otwarciu paska wybranego przyrządu.

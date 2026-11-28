@@ -18,6 +18,66 @@ test('the Kepler phone map keeps the contextual receiver inspector reachable',as
  await expect(page.locator('#spectral-toggle, #spectral-inspector')).toHaveCount(0);
 });
 
+test('a near tap selects a single optic in phone 3D without guessing between neighbours',async({page})=>{
+ await page.setViewportSize({width:360,height:740});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Tap targets',pieces:[
+  ['laser',2,3,2,1],['target',10,12,0,2],['mirror',7,7,0,0],['splitter',8,7,0,0]
+ ]}]));
+ const camera=page.locator('#camera-preset');
+ await camera.tap();
+ await expect(camera).toHaveAttribute('aria-pressed','false');
+ const findPoints=()=>page.evaluate(()=>{
+  const game=window.chromatron;
+  const mirror=game.getState().pieces.find(piece=>piece.type==='mirror');
+  const center=game.projectCell(mirror.x,mirror.y,.55);
+  const sample=(x,y)=>game.inspectPointer(x,y).hit?.pieceId;
+  let near,ambiguous;
+  for(let y=Math.round(center.y)-20;y<=center.y+20;y++){
+   for(let x=Math.round(center.x)-22;x<=center.x+22;x++){
+    const exact=game.inspectPointer(x,y);
+    if(!exact.cell||exact.intent!=='clear')continue;
+    for(const radius of [4,8]){
+     const neighbours=new Set();
+     for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4;
+      const hit=sample(x+radius*Math.cos(angle),y+radius*Math.sin(angle));
+      if(hit)neighbours.add(hit);
+     }
+     if(!neighbours.size)continue;
+     if(neighbours.has(mirror.id)){
+      if(neighbours.size>1)ambiguous??={x,y};
+      else near??={x,y};
+     }
+     break;
+    }
+    if(near&&ambiguous)return {near,ambiguous,id:mirror.id};
+   }
+  }
+  return null;
+ });
+ await expect.poll(findPoints).toBeTruthy();
+ const {near,ambiguous,id}=await findPoints();
+ const state=()=>page.evaluate(()=>window.chromatron.getState());
+ await page.touchscreen.tap(ambiguous.x,ambiguous.y);
+ expect((await state()).selectedId).toBeNull();
+ await page.touchscreen.tap(near.x,near.y);
+ expect((await state()).selectedId).toBe(id);
+ await expect(page.locator('#relocate')).toBeVisible();
+ await page.screenshot({path:'test-results/phone-3d-assisted-pick.png'});
+ await page.locator('#relocate').tap();
+ const destination=await page.evaluate(()=>window.chromatron.projectCell(6,9));
+ await page.touchscreen.tap(destination.x,destination.y);
+ const {pieces}=await state();
+ expect(pieces.find(piece=>piece.id===id)).toMatchObject({x:6,y:9});
+ expect(pieces.find(piece=>piece.type==='splitter')).toMatchObject({x:8,y:7});
+});
+
 for(const [width,height] of [[320,568],[390,844]]){
  test(`the phone 3D view fits around controls and a touch slide places the optic at ${width} × ${height}`,async({page})=>{
   await page.setViewportSize({width,height});
