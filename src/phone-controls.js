@@ -88,3 +88,21 @@ export function createPhoneOverview(button,grid,palette,onNavigate){
   ctx.strokeRect(left+.13,top+.13,Math.max(0,w-.26),Math.max(0,h-.26));
  };
 }
+
+export function fitPhoneOrbit(frame,{yaw,pitch,halfBoard,objectHeight,fov,viewportHeight}){
+ const sinYaw=Math.sin(yaw),cosYaw=Math.cos(yaw);
+ const sinPitch=Math.sin(pitch),cosPitch=Math.cos(pitch);
+ const focal=viewportHeight/(2*Math.tan(fov*Math.PI/360));
+ let distance=0;
+ // The near corners are larger in perspective. Fit each corner at both the
+ // deck and the top of the instruments, accounting for its camera depth.
+ for(const x of [-halfBoard,halfBoard])for(const z of [-halfBoard,halfBoard])for(const y of [0,objectHeight]){
+  const forward=x*sinYaw+z*cosYaw;
+  const depth=forward*cosPitch+y*sinPitch;
+  const horizontal=x*cosYaw-z*sinYaw;
+  const vertical=y*cosPitch-forward*sinPitch;
+  distance=Math.max(distance,depth+Math.abs(horizontal)*focal/frame.halfWidth,
+   depth+Math.abs(vertical)*focal/frame.halfHeight);
+ }
+ return distance;
+}

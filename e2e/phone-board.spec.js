@@ -19,6 +19,57 @@ test('the Kepler phone map keeps the contextual receiver inspector reachable',as
 });
 
 for(const [width,height] of [[320,568],[390,844]]){
+ test(`the phone 3D view fits around controls and a touch slide places the optic at ${width} × ${height}`,async({page})=>{
+  await page.setViewportSize({width,height});
+  await page.addInitScript(()=>{
+   localStorage.setItem('chromatron-start-campaign','demo');
+   localStorage.setItem('chromatron-graphics-quality','performance');
+   localStorage.setItem('chromatron-coach-dismissed','yes');
+  });
+  await page.goto('/?play=1');
+  const camera=page.locator('#camera-preset'),mirror=page.locator('#inventory [data-slot=mirror]');
+  await expect(camera).toHaveAttribute('aria-pressed','true');
+  await camera.tap();
+  await expect(camera).toHaveAttribute('aria-pressed','false');
+  const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+  const framing=()=>page.evaluate(()=>{
+   const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+   const workbench=bounds('.optic-workbench');
+   const top=Math.max(bounds('.header').bottom,bounds('.mission').bottom);
+   const bottom=Math.min(bounds('.game-dock').top,workbench.height?workbench.top:innerHeight);
+   const corners=[[-.5,-.5],[14.5,-.5],[14.5,14.5],[-.5,14.5]];
+   const points=corners.map(([x,y])=>window.chromatron.projectCell(x,y));
+   const covered=points.some(p=>p.x<8||p.x>innerWidth-8||p.y<top||p.y>bottom);
+   const span=Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x));
+   const center=window.chromatron.projectCell(7,7);
+   return {covered,span,offset:Math.abs(center.y-(top+bottom)/2)};
+  });
+  await expect.poll(async()=>(await framing()).offset).toBeLessThan(3);
+  expect((await framing()).span).toBeGreaterThan(width*.86);
+  await mirror.tap();
+  await expect.poll(async()=>(await framing()).covered).toBe(false);
+  await expect.poll(async()=>(await framing()).offset).toBeLessThan(3);
+  const start=await project(5,8),destination=await project(7,7);
+  const before=await project(14,0);
+  const touch=await page.context().newCDPSession(page);
+  const send=(type,point)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{id:1,...point}]:[]});
+  await send('touchStart',start);
+  await send('touchMove',destination);
+  expect(await project(14,0)).toEqual(before);
+  await send('touchEnd');
+  const placed=()=>page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='mirror'));
+  await expect.poll(placed).toMatchObject({x:7,y:7,inTray:false});
+  await expect.poll(async()=>(await framing()).covered).toBe(false);
+  await page.locator('#cancel-selection').tap();
+  const empty=await project(10,8);
+  const corner=await project(0,0);
+  await send('touchStart',empty);
+  await send('touchMove',{x:empty.x+55,y:empty.y-20});
+  await send('touchEnd');
+  await expect.poll(()=>project(0,0)).not.toEqual(corner);
+  expect((await framing()).covered).toBe(false);
+ });
+
  test(`phone map at ${width} × ${height}: zoom, pan, place and solve by touch`,async({page})=>{
   await page.setViewportSize({width,height});
   await page.addInitScript(()=>{

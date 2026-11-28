@@ -66,7 +66,7 @@ import './game-interface.css';
 import './main-menu.css';
 import './orbital-benchmark.css';
 import './phone-board.css';
-import {createPhoneOverview,mountPhoneControls} from './phone-controls.js';
+import {createPhoneOverview,fitPhoneOrbit,mountPhoneControls} from './phone-controls.js';
 const $=id=>document.getElementById(id);
 const GRID=15, HALF=7, T=1.3;
 const searchParams=new URLSearchParams(location.search);
@@ -1422,6 +1422,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');
 const beep=soundscape.effect;
 
 let cameraTween=null,cameraTop=phonePortrait.matches,overheadBlend=Number(cameraTop),overheadFrame=null;
+let phoneOrbitFrame=null;
 const phonePan={x:0,z:0};
 let manualCamera=false;
 const symbolPoint=new THREE.Vector3();
@@ -1474,8 +1475,8 @@ function syncCameraLabel(){
 const overheadObstacles=[...document.querySelectorAll('.optic-workbench,#analysis-panel,#coach,#receiver-toggle')];
 const overheadHeader=document.querySelector('.header'),overheadMission=document.querySelector('.mission');
 const overheadDock=document.querySelector('.game-dock');
-function measureOverheadFrame(){
- if(!cameraTop)return;
+function measureBoardFrame(){
+ if(!cameraTop&&!phonePortrait.matches)return;
  const portrait=innerHeight>innerWidth;
  const headerEnd=overheadHeader.getBoundingClientRect().bottom;
  const top=(portrait?Math.max(headerEnd,overheadMission.getBoundingClientRect().bottom):headerEnd)+8;
@@ -1490,6 +1491,11 @@ function measureOverheadFrame(){
   else halfWidth=Math.min(halfWidth,Math.max(bounds.left-center,center-bounds.right)-8);
  }
  const height=Math.max(32,bottom-top);
+ const offset=innerHeight/2-top-height/2;
+ if(!cameraTop){
+  phoneOrbitFrame={halfWidth:Math.max(16,halfWidth),halfHeight:height/2,offset};
+  return;
+ }
  const size=Math.max(32,Math.min(height,halfWidth*2));
  if(phonePortrait.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
   // Keep the physical touch target stable when selection tools occupy a row.
@@ -1501,16 +1507,16 @@ function measureOverheadFrame(){
   $('app').style.setProperty('--phone-map-top',Math.ceil(top)+'px');
   $('app').style.setProperty('--phone-map-bottom',Math.ceil(innerHeight-bottom)+'px');
  }
- overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),
-  offset:innerHeight/2-top-height/2};
+ overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
 }
 function toggleCameraPreset(manual=true){
  if(manual)manualCamera=true;
  if(!cameraTop&&!cameraTween)orbitAngles={yaw,pitch};
  cameraTop=!cameraTop;
  syncCameraLabel();
- if(cameraTop){resetPhoneFraming();measureOverheadFrame()}
+ if(cameraTop)resetPhoneFraming();
  else phonePan.x=phonePan.z=0;
+ measureBoardFrame();
  const nextYaw=cameraTop?0:orbitAngles.yaw,nextPitch=cameraTop?Math.PI/2:orbitAngles.pitch;
  const endBlend=cameraTop?1:0;
  if(reducedMotion.matches||phonePortrait.matches){
@@ -1532,24 +1538,27 @@ function updateCamera(){
  // With both HUD drawers folded away the board can occupy more of the viewport.
  const focusScale=boardFocus&&!mobile?(innerHeight<650 ? .93 : .86):1;
  const kepler=isKepler();
- const orbitDistance=orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
- const overheadDistance=overheadFrame?overheadFrame.distance*overheadZoom.current/defaultZoom:orbitDistance;
- const cameraDistance=THREE.MathUtils.lerp(orbitDistance,overheadDistance,overheadBlend);
  const framing=pilot?Math.min(1,Math.max(0,(1.49-pitch)/.63)):0;
  const viewPitch=Math.max(.27,pitch-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
  const viewYaw=yaw+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
+ const phoneFrame=phonePortrait.matches&&!cameraTop?phoneOrbitFrame:null;
+ const orbitDistance=phoneFrame?fitPhoneOrbit(phoneFrame,{yaw:viewYaw,pitch:viewPitch,halfBoard:GRID*T/2,
+  objectHeight:1.10,fov:camera.fov,viewportHeight:innerHeight})*orbitZoom.current/defaultZoom:
+  orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
+ const overheadDistance=overheadFrame?overheadFrame.distance*overheadZoom.current/defaultZoom:orbitDistance;
+ const cameraDistance=THREE.MathUtils.lerp(orbitDistance,overheadDistance,overheadBlend);
  const panLimit=phonePortrait.matches&&cameraTop?Math.max(0,(1-overheadZoom.current/defaultZoom)*GRID*T/2):0;
  phonePan.x=THREE.MathUtils.clamp(phonePan.x,-panLimit,panLimit);
  phonePan.z=THREE.MathUtils.clamp(phonePan.z,-panLimit,panLimit);
  cameraTarget.x=phonePan.x;cameraTarget.z=phonePan.z;
- cameraTarget.y=(pilot?(mobile?1.15:-.65):0)*(1-overheadBlend);
+ cameraTarget.y=(pilot&&!phoneFrame?(mobile?1.15:-.65):0)*(1-overheadBlend);
  camera.up.set(0,overheadBlend===1?0:1,overheadBlend===1?-1:0);
  camera.position.set(Math.sin(viewYaw)*Math.cos(viewPitch)*cameraDistance,Math.sin(viewPitch)*cameraDistance,Math.cos(viewYaw)*Math.cos(viewPitch)*cameraDistance);
  camera.position.x+=phonePan.x;camera.position.z+=phonePan.z;
  camera.lookAt(cameraTarget);
  camera.updateMatrixWorld();
  const portraitOffset=pilot&&viewportWidth<innerHeight?Math.min(88,Math.max(0,(innerHeight-600)*.35)):0;
- const orbitOffset=mobile?portraitOffset:innerHeight<470?42:30+innerHeight*(kepler?.045:.075)*closeup;
+ const orbitOffset=phoneFrame?.offset??(mobile?portraitOffset:innerHeight<470?42:30+innerHeight*(kepler?.045:.075)*closeup);
  const offset=THREE.MathUtils.lerp(orbitOffset,overheadFrame?.offset??orbitOffset,overheadBlend);
  if(camera.view?.fullWidth!==innerWidth||camera.view?.fullHeight!==innerHeight||camera.view?.offsetY!==offset)
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight);
@@ -1566,8 +1575,8 @@ function refreshOverheadLayout(){
  }
  // Selecting a piece can open controls under a drag. Keep its projected
  // start position stable until the gesture ends.
- if(!cameraTop||down||touchPinch||trayGesture?.active)return;
- measureOverheadFrame();updateCamera();
+ if((!cameraTop&&!phonePortrait.matches)||down||touchPinch||trayGesture?.active)return;
+ measureBoardFrame();updateCamera();
 }
 const overheadObserver=new ResizeObserver(refreshOverheadLayout);
 for(const element of [overheadHeader,overheadMission,overheadDock,...overheadObstacles])overheadObserver.observe(element);
@@ -1639,7 +1648,7 @@ function resize(){
  const pixelRatio=renderer.getPixelRatio();
  fxaaPass.uniforms.resolution.value.set(1/Math.max(1,w*pixelRatio),1/Math.max(1,h*pixelRatio));
  syncBoardFocus();
- measureOverheadFrame();updateCamera();
+ measureBoardFrame();updateCamera();
 }
 function applyGraphicsQuality(){
  syncSceneShadows();
@@ -1838,6 +1847,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const offset=draggingCandidate?boardPoint(e.clientX,e.clientY)?.sub(vec(origin.piece.x,origin.piece.y,0)):null;
  down={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,button:e.button,moved:false,offset,
        mode:commitOnRelease?'place-cell':draggingCandidate?'piece':'orbit',origin,
+       slidePlacement:touch&&commitOnRelease&&phonePortrait.matches&&!cameraTop,
        panAnchor:touch&&cameraTop&&phonePortrait.matches?boardPoint(e.clientX,e.clientY):null};
  if(draggingCandidate&&!touch)select(origin.piece);
  if(commitOnRelease)updatePlacementPreview(e);
@@ -1942,6 +1952,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
   updatePlacementPreview(e);
   return;
  }
+ if(down.slidePlacement){
+  updatePlacementPreview(e);
+  return;
+ }
  if(down.panAnchor&&overheadZoom.target<defaultZoom-.1){
   placementPreview.visible=false;
   panToAnchor(down.panAnchor,e.clientX,e.clientY);
@@ -1969,6 +1983,12 @@ renderer.domElement.addEventListener('pointerup',e=>{
   }else if(!part&&selected)clearSelection();
   return;
  }
+ if(state.mode==='place-cell'&&(!state.moved||state.slidePlacement)){
+  const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY);
+  placementPreview.visible=false;
+  if(dest)move(dest.x,dest.y,relocation);
+  return;
+ }
  if(state.moved){
   if(state.mode==='piece'){
    const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY,state.offset);
@@ -1976,12 +1996,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
   }
   draggedPiece=null;placementPreview.visible=false;
   renderer.domElement.style.cursor='default';
-  return;
- }
- if(state.mode==='place-cell'){
-  const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY);
-  placementPreview.visible=false;
-  if(dest)move(dest.x,dest.y,relocation);
   return;
  }
  // Clicking an optic only selects it. Clicking elsewhere only places a

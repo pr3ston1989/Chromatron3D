@@ -96,6 +96,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Menu główne spina start, powrót do częściowego układu i przejście do mapy po finale. Kolejne ulepszenia sterowania są opisane w audycie w [QA_LOG.md](QA_LOG.md).
 - Plansza ma sterowanie klawiaturą, kursor pola i lokalizowaną informację o zawartości. Reset jest odwracalny w historii ruchów bieżącej sesji.
 - Widok z góry kadruje siatkę między widocznymi kontrolkami. Kliknięcie wybiera pole. Powrót do perspektywy przywraca wcześniejszy kąt i zoom.
+- Na telefonie kadr 3D dopasowuje planszę do miejsca między opisem poziomu a paskiem narzędzi. Przy ustawianiu urządzenia przeciągnięcie palca wskazuje pole, a podniesienie palca zatwierdza ruch.
 - Pełny zasobnik ma strzałki przewijania. Poziomy gest na ekranie dotykowym przewija też od miniatury przyrządu, a rozpoczęcie gestu w górę podnosi przyrząd.
 - W widoku z góry mały symbol przy modelu oznacza typ przyrządu. Symbole są dopasowane do kadru i można je wyłączyć w ustawieniach.
 - Granice 15 × 15 pól w widoku z góry zachowują czytelność w małych oknach dzięki siatce o szerokości dopasowanej do rozdzielczości renderera.

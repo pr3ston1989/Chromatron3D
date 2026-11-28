@@ -1,5 +1,12 @@
 # QA
 
+## 29 listopada 2026 · Dotykowy widok 3D
+
+- W emulowanym Chrome przy 320 × 568 szerokość rzutowanej planszy w Ogrodzie wzrosła z 252 do 288 px. Przy 390 × 844 wzrosła z 334 do 357 px. Kamera wyśrodkowuje planszę w obszarze między opisem poziomu a dolnymi kontrolkami, również po otwarciu paska wybranego przyrządu.
+- Przeciąganie palca podczas celowania w widoku 3D prowadzi podgląd po planszy, a upuszczenie zatwierdza wskazane pole. Przeciągnięcie pustego pola bez aktywnego ustawiania obraca kamerę.
+- `npm run check` przeszedł z wynikiem 263/263 i poprawną kompilacją.
+- Przeszło siedem scenariuszy Chrome z dotykiem, w tym powiększanie dwoma palcami, ustawianie lustra i obrót kamery. Osobny test zachował prześwit pól w 1366 × 768, 1280 × 720 i 1093 × 614.
+
 ## 28 listopada 2026 · Siedliska Optyki Głębinowej
 
 - Dwa powtórzenia aktywnej rafy zastąpiono osobnymi modelami gąbek i wachlarzy koralowców. Pierwsze ujęcie pokazało, że półka gąbek wypada poza kamerą. Przeniesiono ją pod obserwatorium i ukształtowano pod nią szerszy stopień dna.
