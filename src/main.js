@@ -418,7 +418,7 @@ const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
 let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
 let hintWorker=null,solvingId=null,solverStatus='';
-let offeredGuide=null,guidedSolution=null;
+let offeredGuide=null,guidedSolution=null,guidedFocus=null;
 let coachDismissed=false,tutorialPlaced=false;
 let placementMode=false,relocation=false,draggedPiece=null;
 let hasPlayed=false,winPending=false;
@@ -1517,7 +1517,8 @@ function measureBoardFrame(){
  }
  const size=Math.max(32,Math.min(height,halfWidth*2));
  const focus=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected&&!selected.inTray?selected:null;
- const previousSpan=phonePortrait.matches&&overheadFrame&&focus&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
+ const guide=inspectedReceiver===null?guidedFocus:null;
+ const previousSpan=phonePortrait.matches&&overheadFrame&&(focus||guide)&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
  if(phonePortrait.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
   // Keep the physical touch target stable when selection tools occupy a row.
   const target=Math.min(defaultZoom,overheadZoom.target*size/overheadFrame.size);
@@ -1531,12 +1532,14 @@ function measureBoardFrame(){
  overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
  if(previousSpan){
   const span=phoneMapSpan();
-  const x=(focus.x-HALF)*T,z=(focus.y-HALF)*T;
-  const wasVisible=Math.abs(x-phonePan.x)<(previousSpan.across+1)*T/2&&
-   Math.abs(z-phonePan.z)<(previousSpan.down+1)*T/2;
-  // HUD reflow may crop a selected edge cell. Keep it inside with the
-  // smallest pan needed. Panning away on purpose should remain possible.
-  if(wasVisible&&span.down<previousSpan.down)includePhoneMapCell(focus,span);
+  if(span.down<previousSpan.down){
+   // Preserve the visible selection and then the guide destination when the
+   // workbench opens. Already hidden cells stay out of the player's way.
+   const visible=[focus,guide].filter(cell=>cell&&
+    Math.abs((cell.x-HALF)*T-phonePan.x)<(previousSpan.across+1)*T/2&&
+    Math.abs((cell.y-HALF)*T-phonePan.z)<(previousSpan.down+1)*T/2);
+   for(const cell of visible)includePhoneMapCell(cell,span);
+  }
  }
 }
 function toggleCameraPreset(manual=true){
@@ -2396,7 +2399,8 @@ $('close-hint').onclick=()=>closeScreen('hint-overlay');
 $('hint-show-move').onclick=()=>{
  if(!offeredGuide)return;
  guidedSolution=offeredGuide;
- refreshHintGuide();
+ if(phonePortrait.matches)closeReceiver();
+ refreshHintGuide(true);
  closeScreen('hint-overlay');
 };
 $('hint-dismiss-guide').onclick=()=>{
@@ -2593,16 +2597,22 @@ function setHintMarker(focus){
  hintMarker.visible=Boolean(focus);
  if(focus)hintMarker.position.copy(vec(focus.x,focus.y,.055));
 }
-function showHintGuide(hint){
+function showHintGuide(hint,reveal=false){
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
  const body=hint?.instruction??'';
+ const focus=body?hint.focus:null;
+ const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
+ guidedFocus=focus;
  guide.hidden=!body;
  if(copy.textContent!==body)copy.textContent=body;
- setHintMarker(body?hint.focus:null);
+ setHintMarker(focus);
+ // Follow a new verified destination. Ordinary redraws leave manual panning alone.
+ if(focus&&(reveal||changed)&&phonePortrait.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)
+  refreshOverheadLayout(focus);
 }
-function refreshHintGuide(){
+function refreshHintGuide(reveal=false){
  const hint=guidedSolution&&contextualHint(levels[levelIndex],pieces,3,language,guidedSolution,currentResult);
- showHintGuide(hint);
+ showHintGuide(hint,reveal);
 }
 function renderHints(){
  const root=$('hint-steps');

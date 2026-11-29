@@ -3,6 +3,69 @@ import {getCampaignWorld} from '../src/campaign-worlds.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 
+test('a verified phone hint brings each next tile into the zoomed map',async({page},testInfo)=>{
+ test.setTimeout(100000);
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+  localStorage.setItem('chromatron-reborn-level','1');
+  localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5}));
+ });
+ await page.goto('/?play=1');
+ await expect(page.locator('#level-index')).toHaveText('002');
+ await page.evaluate(()=>window.chromatron.setLanguage('pl'));
+ const zoom=page.locator('#phone-magnify'),overview=page.locator('#phone-overview');
+ const show=page.locator('#hint-show-move'),guide=page.locator('#hint-guide-copy');
+ const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+ const visible=(x,y)=>page.evaluate(([x,y])=>{
+  const cell=window.chromatron.projectCell(x,y);
+  return document.elementFromPoint(cell.x,cell.y)?.matches('#scene canvas')??false;
+ },[x,y]);
+ const tapCell=async(x,y)=>{
+  const point=await project(x,y);
+  await page.touchscreen.tap(point.x,point.y);
+ };
+ const panAway=()=>overview.tap({position:{x:60,y:60}});
+ await zoom.tap();
+ await panAway();
+ await expect.poll(()=>visible(5,9)).toBe(false);
+ await page.locator('#hint').tap();
+ await expect(page.locator('#modal-credits')).toHaveText('5');
+ for(let stage=0;stage<3;stage++){
+  const reveal=page.locator('#reveal-hint');
+  await expect(reveal).toBeEnabled();
+  await reveal.tap();
+ }
+ await show.tap();
+ await expect(guide).toContainText(/Przenieś.*\(5, 9\)/);
+ await expect(zoom).toHaveAttribute('aria-pressed','true');
+ await expect.poll(()=>visible(5,9)).toBe(true);
+ const dismiss=await page.locator('#hint-dismiss-guide').boundingBox();
+ expect(dismiss.width).toBeGreaterThanOrEqual(44);
+ expect(dismiss.height).toBeGreaterThanOrEqual(44);
+ await tapCell(5,11);
+ await page.locator('#relocate').tap();
+ await expect.poll(()=>visible(5,9)).toBe(true);
+ await tapCell(5,9);
+ await expect(guide).toContainText(/Obróć.*\(5, 9\)/);
+ await page.locator('#turn-right').tap();
+ await expect(guide).toContainText(/Przenieś.*\(5, 4\)/);
+ await expect.poll(()=>visible(5,4)).toBe(true);
+ await panAway();
+ await expect.poll(()=>visible(5,4)).toBe(false);
+ await page.locator('#phone-tools summary').tap();
+ await page.locator('#receiver-toggle').tap();
+ await expect(page.locator('#receiver-card')).toBeVisible();
+ await page.locator('#hint').tap();
+ await show.tap();
+ await expect(page.locator('#receiver-card')).toBeHidden();
+ await expect.poll(()=>visible(5,4)).toBe(true);
+ expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({credits:0,unlocked:3});
+ await page.screenshot({path:testInfo.outputPath('verified-hint-320x568.png')});
+});
+
 test('the phone goal opens on demand without shifting map or 3D camera framing',async({page})=>{
  test.setTimeout(100000);
  await page.setViewportSize({width:320,height:568});

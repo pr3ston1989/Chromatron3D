@@ -38,6 +38,11 @@ Na telefonie nagłówek poziomu pokazuje tytuł i licznik rezonatorów. Przycisk
 dostępny w widoku 3D, mapie i powiększonej mapie. Po zmianie poziomu karta
 się zamyka, a układ desktopowy nadal pokazuje opis przy tytule.
 
+„Pokaż na planszy” przesuwa powiększoną mapę telefonu tak, by odsłonić pole
+potwierdzonej wskazówki. Po wykonaniu ruchu mapa odsłania kolejne wskazane
+pole. Ręczne przesuwanie pozostaje dostępne, a ponowne pokazanie tego samego
+kroku korzysta z wcześniej odblokowanej wskazówki.
+
 Poza orbitą platformy i budowle stoją na wspólnych, wymodelowanych
 powierzchniach. Test sprawdza położenie gruntu pod każdą z dwunastu nóg ramy
 i ciągłość terenu po bokach. W Stoczni dwa ramiona kratownicowe łączą

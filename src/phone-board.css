@@ -88,6 +88,10 @@
  #phone-magnify span:first-child::after {content:'';position:absolute;width:6px;height:2px;background:currentColor;right:-4px;bottom:-2px;transform:rotate(48deg)}
  #phone-magnify[aria-pressed=true] {background:#1e4250}
  #app .optic-workbench {left:8px;right:8px;width:auto;transform:none;bottom:calc(var(--dock-raised) + 4px)}
+ #app .hint-guide:not([hidden]) {align-items:center;gap:8px;border-radius:8px}
+ #app .hint-guide p {font:500 12px/1.35 system-ui,sans-serif}
+ #app #hint-dismiss-guide {width:44px;height:44px;border-radius:7px}
+ #hint-overlay .hint-modal .ui-button {min-height:44px}
  #app .optic-workbench .transform-tools {padding:4px 5px;border-radius:8px}
  #app .transform-heading {margin:0;align-items:center;border-bottom:1px solid #57708950}
  #app .transform-caption {display:none}

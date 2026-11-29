@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Wskazówki na powiększonej mapie telefonu
+
+- Przy 320 × 568 odtworzono sytuację, w której przycisk „Pokaż na planszy” wyświetlał instrukcję, ale jej pole leżało poza mapą. Po poprawce mapa odsłania wskazany cel przy aktualnym powiększeniu. Po przejściu do kolejnego ruchu odsłania nowe pole.
+- Scenariusz dotykowy sprawdza przesunięcie w stronę wskazówki, widoczność celu po otwarciu narzędzi przyrządu, obrót lustra i ponowne pokazanie kroku po ręcznym przesunięciu mapy. Pokazanie wskazówki zamyka panel rezonatora na telefonie, a portfel nalicza koszt odblokowania tylko raz.
+
 ## 29 listopada 2026 · Opis poziomu na telefonie
 
 - W pionie pełny opis rozwija się po dotknięciu przycisku „Cel”. Działa także po powiększeniu mapy. Tytuł i licznik rezonatorów pozostają widoczne podczas gry.
