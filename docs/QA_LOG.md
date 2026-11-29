@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Regresje widoku z góry i testu mobilnego
+
+- W pełnym CI widok z góry zasłaniał kolorowy wskaźnik filtra znacznikiem typu przyrządu. Po odtworzeniu błędu przy 1366, 1280 i 1093 px znacznik odsunięto od centrum pola, zachowując go wewnątrz obrysu. Test nadal mierzy barwę wskaźnika, białej wiązki wejściowej i zielonej wyjściowej.
+- Dotykowy scenariusz rozwiązania planszy przekraczał limit 75 sekund na linuksowym runnerze. Scenariusz korzysta teraz z profilu Płynność i jednego zrzutu stanu roboczego. Sprawdza te same gesty, narożniki minimapy, ustawienie lustra, obrót i zakończenie zagadki.
+
 ## 29 listopada 2026 · Panel rezonatora na telefonie
 
 - Przy 320 × 568 panel otwierany z planszy zajmował część siatki. Po przeniesieniu nad dolny pasek kamera rezerwuje miejsce na odczyt, a znacznik wybranego rezonatora wyróżnia jego pole. Przyciski zamknięcia i zmiany celu mają po co najmniej 44 piksele w obu wymiarach.

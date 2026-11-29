@@ -33,9 +33,11 @@ export function createBoardSymbols(layer,project){
   if(!enabled)return;
   const width=layer.clientWidth,height=layer.clientHeight;
   const tileWidth=project(1,0).x-project(0,0).x;
-  const size=Math.max(1,Math.min(22,Math.floor(tileWidth*.57)));
-  // Anchor the outside edges inside the tile, including at intermediate zoom.
-  const offset=tileWidth/2-Math.min(2,tileWidth*.06)-size;
+  // Keep both the tile boundary and the model's central optical surface clear.
+  const clearance=Math.min(2,tileWidth*.05);
+  const corner=tileWidth/2-clearance;
+  const size=Math.max(1,Math.min(22,Math.floor(corner-clearance)));
+  const offset=corner-size;
   layer.style.setProperty('--symbol-size',size+'px');
   const onBoard=new Set();
   for(const piece of pieces){
@@ -47,7 +49,7 @@ export function createBoardSymbols(layer,project){
     marker=document.createElement('span');
     marker.className='board-symbol';
     marker.dataset.opticType=piece.type;
-    marker.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[piece.type]+'"/></svg>';
+    marker.innerHTML='<svg viewBox="1 1 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[piece.type]+'"/></svg>';
     layer.append(marker);
     markers.set(piece.id,marker);
    }

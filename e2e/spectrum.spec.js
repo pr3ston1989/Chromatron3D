@@ -153,10 +153,17 @@ test('filter colour follows the cartridge from stock through drag to the overhea
  for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
   await page.setViewportSize({width,height});
   const frame=await captureFrame(page);
-  const points=await page.evaluate(()=>[[7,1.34,2],[5.5,.78,7],[8.5,.78,2]].map(([x,h,mask])=>
-   ({...window.chromatron.projectCell(x,7,h),mask})));
+  const {points,indexCovered}=await page.evaluate(()=>{
+   const points=[[7,1.34,2],[5.5,.78,7],[8.5,.78,2]].map(([x,h,mask])=>
+    ({...window.chromatron.projectCell(x,7,h),mask}));
+   const {x,y}=points[0];
+   const marker=document.querySelector('.board-symbol[data-optic-type=filter]').getBoundingClientRect();
+   return {points,indexCovered:x>=marker.left&&x<marker.right&&y>=marker.top&&y<marker.bottom};
+  });
+  expect.soft(indexCovered,`${width}px · filter index clear of its board symbol`).toBe(false);
   const scores=colourScores(frame,points);
   for(const [i,threshold] of [30,145,38].entries())
    expect.soft(scores[i],width+'px · '+['index glass','white input','green output'][i]).toBeGreaterThan(threshold);
+  if(width===1366)await page.screenshot({path:'test-results/filter-colour-overhead.png'});
  }
 });

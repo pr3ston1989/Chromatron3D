@@ -288,6 +288,7 @@ for(const [width,height] of [[320,568],[390,844]]){
   await page.setViewportSize({width,height});
   await page.addInitScript(()=>{
    localStorage.setItem('chromatron-start-campaign','demo');
+   localStorage.setItem('chromatron-graphics-quality','performance');
    localStorage.setItem('chromatron-coach-dismissed','yes');
   });
   await page.goto('/?play=1');
@@ -296,7 +297,6 @@ for(const [width,height] of [[320,568],[390,844]]){
   expect(await brand.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(95);
   const map=page.locator('#phone-camera-map'),zoom=page.locator('#phone-magnify');
   await expect(map).toHaveAttribute('aria-pressed','true');
-  await page.screenshot({path:`test-results/phone-map-${width}x${height}.png`});
   const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
   const tileWidth=async()=>(await project(8,7)).x-(await project(7,7)).x;
   const initial=await tileWidth();
@@ -332,7 +332,6 @@ for(const [width,height] of [[320,568],[390,844]]){
     return Math.max(...edges.map(edge=>Math.abs(gaps[edge])));
    },`${width} × ${height}, edges ${edges.join(' and ')}`).toBeLessThan(1.1);
   }
-  await page.screenshot({path:`test-results/phone-map-edge-${width}x${height}.png`});
   expect(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,55)?.closest('#scene')===null)).toBe(true);
   await zoom.tap();
   await expect(overview).toBeHidden();
