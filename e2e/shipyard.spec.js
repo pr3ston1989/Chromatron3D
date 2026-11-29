@@ -128,6 +128,7 @@ test('compact overhead framing retains all 14 inner grid lines on each axis',asy
  });
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
  await page.locator('#camera-preset').click();
+ await page.evaluate(()=>window.__debug.renderStill());
  await expect(page.locator('.board-symbol').first()).toBeVisible();
  const setups=[[640,360,'balanced'],[1093,614,'performance'],[390,844,'performance'],[1280,720,'cinematic'],[1366,768,'balanced']];
  for(const [width,height,profile] of setups){
@@ -179,14 +180,16 @@ test('top view labels adjacent optics without intercepting their cells',async({p
  for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844],[640,360]]){
   await page.setViewportSize({width,height});
   await expect.poll(()=>page.evaluate(()=>{
-   const parts=window.chromatron.getState().pieces;
+   const game=window.chromatron;
+   const parts=game.getState().pieces;
    const marker=type=>document.querySelector(`.board-symbol[data-optic-type="${type}"]`).getBoundingClientRect();
    const left=marker('mirror'),right=marker('splitter');
    const part=parts.find(p=>p.type==='splitter');
-   const {x,y}=window.chromatron.projectCell(part.x,part.y);
-   return left.right<=right.left&&right.left>x&&right.top>y&&
+   const {x,y}=game.projectCell(part.x-.5,part.y-.5);
+   const end=game.projectCell(part.x+.5,part.y+.5);
+   return left.right<=right.left&&right.left>=x&&right.top>=y&&right.right<=end.x&&right.bottom<=end.y&&
     Boolean(document.elementFromPoint(right.x+right.width/2,right.y+right.height/2)?.closest('#scene'));
-  }),`${width} × ${height} distinct symbols and unobstructed pointer target`).toBe(true);
+  }),`${width} × ${height} markers stay in their own cell and permit clicks`).toBe(true);
  }
  const box=await splitter.boundingBox();
  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);

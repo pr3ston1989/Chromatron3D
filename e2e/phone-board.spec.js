@@ -18,6 +18,55 @@ test('the Kepler phone map keeps the contextual receiver inspector reachable',as
  await expect(page.locator('#spectral-toggle, #spectral-inspector')).toHaveCount(0);
 });
 
+test('the phone map paints each marker with its board frame after zooming or opening the optic panel',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1&debug=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Sąsiednie przyrządy',pieces:[
+  ['laser',5,6,2,1],['target',8,6,0,2],['mirror',7,7,0,0],['splitter',8,7,1,0],
+  ['filter',7,8,0,2],['prism',8,8,0,0]
+ ]}]));
+ const mirror=page.locator('.board-symbol[data-optic-type=mirror]');
+ await expect(mirror).toBeVisible();
+ const inside=()=>page.evaluate(()=>{
+  const game=window.chromatron;
+  return game.getState().pieces.every(piece=>{
+   const box=document.querySelector('.board-symbol[data-optic-type="'+piece.type+'"]').getBoundingClientRect();
+   const start=game.projectCell(piece.x-.5,piece.y-.5);
+   const end=game.projectCell(piece.x+.5,piece.y+.5);
+   return box.width>0&&box.left>=start.x&&box.top>=start.y&&box.right<=end.x&&box.bottom<=end.y;
+  });
+ });
+ await expect.poll(inside).toBe(true);
+ await page.evaluate(()=>window.__debug.freezeAnimations(true,{onDemand:true}));
+ const previous=await mirror.boundingBox();
+ const zoom=page.locator('#phone-magnify');
+ await zoom.tap();
+ await expect(zoom).toHaveAttribute('aria-pressed','true');
+ expect(await mirror.boundingBox()).toEqual(previous);
+ await page.evaluate(()=>window.__debug.renderStill());
+ await expect.poll(inside).toBe(true);
+ const box=await mirror.boundingBox();
+ expect(box.width).toBeGreaterThan(previous.width);
+ await page.evaluate(()=>window.__debug.freezeAnimations(false));
+ await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+ await expect(mirror).toHaveClass(/selected/);
+ const note=page.locator('#phone-optic-note');
+ await note.tap();
+ await expect(page.locator('#optic-info')).toBeVisible();
+ await expect.poll(inside).toBe(true);
+ const expanded=await mirror.boundingBox();
+ await note.tap();
+ await expect(page.locator('#optic-info')).toBeHidden();
+ await expect.poll(()=>mirror.boundingBox()).not.toEqual(expanded);
+ await expect.poll(inside).toBe(true);
+ await page.screenshot({path:'test-results/phone-map-adjacent-symbols.png'});
+});
+
 test('a near tap selects a single optic in phone 3D without guessing between neighbours',async({page})=>{
  await page.setViewportSize({width:360,height:740});
  await page.addInitScript(()=>{

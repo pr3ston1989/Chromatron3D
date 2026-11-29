@@ -33,8 +33,9 @@ export function createBoardSymbols(layer,project){
   if(!enabled)return;
   const width=layer.clientWidth,height=layer.clientHeight;
   const tileWidth=project(1,0).x-project(0,0).x;
-  const size=Math.max(8,Math.min(22,Math.floor(tileWidth*.53)));
-  const inset=Math.max(1,Math.floor(tileWidth*.30-size/2));
+  const size=Math.max(1,Math.min(22,Math.floor(tileWidth*.57)));
+  // Anchor the outside edges inside the tile, including at intermediate zoom.
+  const offset=tileWidth/2-Math.min(2,tileWidth*.06)-size;
   layer.style.setProperty('--symbol-size',size+'px');
   const onBoard=new Set();
   for(const piece of pieces){
@@ -51,8 +52,9 @@ export function createBoardSymbols(layer,project){
     markers.set(piece.id,marker);
    }
    const {x,y}=project(piece.x,piece.y);
-   marker.hidden=x<0||y<0||x>width||y>height;
-   marker.style.transform='translate('+Math.round(x+inset)+'px,'+Math.round(y+inset)+'px)';
+   const left=Math.floor(x+offset),top=Math.floor(y+offset);
+   marker.hidden=left+size<=0||top+size<=0||left>=width||top>=height;
+   marker.style.transform='translate('+left+'px,'+top+'px)';
    marker.classList.toggle('selected',piece===selected);
    const color=['laser','target','filter'].includes(piece.type)?COLORS[piece.color]:null;
    marker.style.setProperty('--symbol-accent',color||'#acc1ce');

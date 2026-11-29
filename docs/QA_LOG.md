@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Znaczniki przyrządów na mapie
+
+- Na powiększonej mapie odtworzono chwilowe przesunięcie symboli względem modeli po zmianie wysokości opisu. Symbole i minimapa aktualizują się teraz w tej samej klatce co plansza. Znacznik mieści się w polu przyrządu także przy dopasowaniu całej planszy i przy pośrednich poziomach powiększenia.
+- Test dotykowy przy 390 × 844 sprawdza sześć znaczników na sąsiadujących polach, zmianę ich położenia wraz z klatką planszy i zaznaczenie lustra stuknięciem w jego symbol. Sprawdzenie obejmuje też otwarcie i zamknięcie opisu.
+
 ## 29 listopada 2026 · Przełącznik mapy i 3D na telefonie
 
 - Pionowy układ dotykowy pokazuje w dolnym pasku oba widoki, „Mapa” i „3D”. Przycisk aktywnego widoku zachowuje stan powiększenia, a zmiana widoku zachowuje ułożenie przyrządów.

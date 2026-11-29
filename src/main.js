@@ -1086,7 +1086,7 @@ function refreshSelection(){
  reconcileMirrorReflections();
  rebuildSelectionGuides();renderInventory();updateCoach();syncTransformTools();
  placementPreview.visible=false;
- syncBoardSymbols();
+ boardOverlayDirty=true;
  refreshOverheadLayout();
 }
 function update(){
@@ -1094,7 +1094,7 @@ function update(){
  selectionReticle.setPiece(selected);
  rebuildSelectionGuides();renderInventory();renderAnalyzer();updateCoach();syncTransformTools();
  placementPreview.visible=false;
- syncBoardSymbols();
+ boardOverlayDirty=true;
  refreshHintGuide();
  persistDraft();
 }
@@ -1425,6 +1425,7 @@ let cameraTween=null,cameraTop=phonePortrait.matches,overheadBlend=Number(camera
 let phoneOrbitFrame=null;
 const phonePan={x:0,z:0};
 let manualCamera=false;
+let boardOverlayDirty=true;
 const symbolPoint=new THREE.Vector3();
 const boardSymbols=createBoardSymbols($('board-symbols'),(x,y)=>{
  symbolPoint.set((x-HALF)*T,0,(y-HALF)*T).project(camera);
@@ -1433,7 +1434,9 @@ const boardSymbols=createBoardSymbols($('board-symbols'),(x,y)=>{
 const drawPhoneOverview=createPhoneOverview($('phone-overview'),GRID,COLORS,(x,z)=>{
  phonePan.x=x*T;phonePan.z=z*T;updateCamera();
 });
-function syncBoardSymbols(){
+function syncBoardOverlay(){
+ if(!boardOverlayDirty)return;
+ boardOverlayDirty=false;
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,selected);
  if(phonePortrait.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
   const tile=overheadFrame.size*defaultZoom/(GRID*overheadZoom.current);
@@ -1566,7 +1569,7 @@ function updateCamera(){
  const overhead=overheadBlend===1;
  boardLines.visible=!overhead;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
- syncBoardSymbols();
+ boardOverlayDirty=true;
 }
 function refreshOverheadLayout(){
  if(compactBoard.matches){
@@ -2396,7 +2399,7 @@ $('settings-fullscreen').onclick=toggleFullscreen;
 $('menu-symbols').onclick=()=>{
  showBoardSymbols=!showBoardSymbols;
  store('chromatron-board-symbols',showBoardSymbols?'on':'off');
- syncMenuSettings();syncBoardSymbols();
+ syncMenuSettings();boardOverlayDirty=true;
 };
 function syncMenuSettings(){
  $('menu-symbols').textContent=t(language,showBoardSymbols?'soundOn':'soundOff');
@@ -2541,6 +2544,8 @@ function renderFrame(time){
  }
  if(debugEnabled)renderer.info.reset();
  composer.render();
+ // The DOM overlay and WebGL frame must publish the same camera projection.
+ syncBoardOverlay();
  if(debugEnabled)debugFrames++;
 }
 function setHintMarker(focus){
