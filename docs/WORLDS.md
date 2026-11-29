@@ -18,6 +18,11 @@ na przypisanej części lokalnej kampanii.
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,
 układy i zapisy kampanii są niezależne od scenografii.
 
+Pionowy widok 3D kadruje charakterystyczne elementy każdego świata wokół
+planszy. Pasek „Mapa / 3D” pozwala wrócić do mapy i zachować ręczny obrót
+sceny. Kąt startowy poszczególnych światów jest zdefiniowany w
+[`src/campaign-worlds.js`](../src/campaign-worlds.js).
+
 | Kampania | Plansze 1–25 | Plansze 26–50 |
 | --- | --- | --- |
 | Chromatron I | Obserwatorium pryzmatyczne | Ogród heliostatów |

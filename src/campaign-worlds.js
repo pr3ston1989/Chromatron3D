@@ -9,6 +9,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   0x101a32,0x395272,0x192e4f,0xe4eeff,0x82d7ff,'kepler',{scene:'kepler'}),
  world('heliostat','Ogród heliostatów','Heliostat Garden','verdant',
   0x212a30,0xa37856,0x515d60,0xffdfb3,0xd3b471,'garden',{
+   portraitOrbit:{yawOffset:-1.40,pitchOffset:.24},
    face:.48,groove:.65,dust:0xc5ac82,air:'sunset',masonry:true,surface:'limestone',footing:{body:0x766044,bevel:0x9a8059,substructure:0x554940},
    traffic:{model:'ambient-survey-glider',period:30,duration:10,offset:2.6,
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
@@ -23,6 +24,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   }),
  world('grotto','Kryształowa grota','Crystal Grotto','nebula',
   0x0f1428,0x4e6582,0x313a54,0xffefe2,0xbb9ee1,'grotto',{
+   portraitOrbit:{yawOffset:-.60,pitchOffset:.32},
    face:.54,groove:.61,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
    traffic:{model:'ambient-cavern-moth',period:24,duration:13,offset:3.5,count:4,
     from:[27.1,-4.7,.7],to:[34.2,-5.9,8.9],scale:.69},
@@ -44,9 +46,12 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('shipyard','Stocznia orbitalna','Orbital Shipyard','orbital',
-  0x0d2039,0x203f62,0x233c57,0xdbebff,0x65c6ce,'shipyard',{face:.59,glow:.31}),
+  0x0d2039,0x203f62,0x233c57,0xdbebff,0x65c6ce,'shipyard',{
+   portraitOrbit:{yawOffset:-.68,pitchOffset:.10},face:.59,glow:.31
+  }),
  world('frost','Laboratorium polarne','Polar Laboratory','polar',
   0x0b162c,0x365c78,0x385067,0xdcf0ff,0x94e6ff,'shipyard',{
+   portraitOrbit:{yawOffset:1.73,pitchOffset:.28},
    face:.59,groove:.65,dust:0xa7c3d5,deckTint:0xd4e7ff,air:'aurora',surface:'frost',
    footing:{body:0x24394c,bevel:0x485b70},
    traffic:{model:'ambient-survey-glider',period:37,duration:12,offset:4.8,
@@ -67,6 +72,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   }),
  world('forge','Kuźnia widmowa','Spectral Forge','nebula',
   0x1b1620,0x713b30,0x542d32,0xffc99b,0xf3a85d,'deck',{
+   portraitOrbit:{yawOffset:-1.12,pitchOffset:.22},
    face:.48,groove:.59,dust:0xd9a172,deckTint:0xd8c5b4,air:'embers',surface:'slate',footing:{body:0x453337,bevel:0x835f45},
    traffic:{model:'ambient-forge-hauler',period:17,shuttle:true,offset:2.7,heading:-.54,
     from:[21.2,-10.5,-8.5],to:[27.8,-10.5,-4.5],scale:.68},
@@ -109,6 +115,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   }),
  world('sanctuary','Sanktuarium soczewek','Lens Sanctuary','polar',
   0x101528,0x4d6988,0x333e58,0xf5ded0,0xc1b7eb,'grotto',{
+   portraitOrbit:{yawOffset:1.36,pitchOffset:.32},
    face:.53,groove:.60,dust:0xb6afd7,deckTint:0xe1d4eb,air:'twilight',masonry:true,footing:{body:0x424359,bevel:0x6a677b},
    currents:[{count:20,origin:[29.6,-12.16,-4.2],spread:[6.4,.41,2.31],travel:[10.4,.72,1.4],
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19}],

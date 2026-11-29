@@ -55,10 +55,26 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
 
 test.describe('touch scenery',()=>{
  test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
- test('all eight overhead boards keep the 225 cell centers clear',async({page})=>{
-  test.setTimeout(90000);
+ test('all eight phone boards fit around scenery in Map and 3D views',async({page})=>{
+  test.setTimeout(150000);
+  await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
   await page.goto('/?debug=1');
   const status=()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus);
+  const map=page.locator('#phone-camera-map'),orbit=page.locator('#phone-camera-orbit');
+  const inspect=()=>page.evaluate(()=>{
+   const api=window.__debug;
+   api.renderStill();
+   const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+   const top=Math.max(bounds('.header').bottom,bounds('.mission').bottom);
+   const bottom=bounds('.game-dock').top;
+   const corners=[[-.5,-.5],[14.5,-.5],[14.5,14.5],[-.5,14.5]]
+    .map(([x,y])=>window.chromatron.projectCell(x,y));
+   return {
+    fits:corners.every(({x,y})=>x>=8&&x<=innerWidth-8&&y>=top&&y<=bottom),
+    width:Math.max(...corners.map(({x})=>x))-Math.min(...corners.map(({x})=>x)),
+    blocked:api.getSceneryOcclusion()
+   };
+  });
   for(let level=1;level<=8;level++){
    await page.evaluate(n=>{
     const api=window.__debug;
@@ -67,8 +83,16 @@ test.describe('touch scenery',()=>{
     api.loadLevel(n);
    },level);
    await expect.poll(status).toBe('ready');
-   await page.evaluate(()=>window.__debug.renderStill());
-   expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion()),`phone level ${level}`).toEqual([]);
+   expect((await inspect()).blocked,`Map · demo ${level}`).toEqual([]);
+   for(const [width,height] of [[390,844],[320,568]]){
+    await page.setViewportSize({width,height});
+    await orbit.tap();
+    const frame=await inspect();
+    expect(frame,`3D · demo ${level} at ${width} × ${height}`).toMatchObject({fits:true,blocked:[]});
+    expect(frame.width).toBeGreaterThan(width*.86);
+    await map.tap();
+   }
+   await page.setViewportSize({width:390,height:844});
   }
  });
 });

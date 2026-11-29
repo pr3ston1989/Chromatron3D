@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Kadry 3D biomów na telefonie
+
+- Do ujęcia rafy dołączyły osobne kadry sześciu światów. Widać między innymi młyn i misy Ogrodu, ametysty Groty, lodowiec Laboratorium, kanał lawy Kuźni, łuk Sanktuarium oraz dok Stoczni.
+- Test przeglądarkowy sprawdza brak zasłoniętych pól w Mapie i 3D we wszystkich ośmiu światach. W pionie 3D przy 320 × 568 i 390 × 844 sprawdza także narożniki planszy względem interfejsu oraz minimalną szerokość kadru. Na mniejszym ekranie opis poziomu może zachodzić na skrajne dekoracje.
+
 ## 29 listopada 2026 · Pionowe ujęcie Optyki Głębinowej
 
 - W pionowym widoku 3D Optyki Głębinowej zmieniono kąt początkowy tak, aby nad planszą było widać dok i ażurowe koralowce. Porównano siedem ujęć w emulacji 320 × 568 i 390 × 844.
