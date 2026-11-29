@@ -1434,14 +1434,17 @@ const boardSymbols=createBoardSymbols($('board-symbols'),(x,y)=>{
 const drawPhoneOverview=createPhoneOverview($('phone-overview'),GRID,COLORS,(x,z)=>{
  phonePan.x=x*T;phonePan.z=z*T;updateCamera();
 });
+function phoneMapSpan(){
+ const tile=overheadFrame.size*defaultZoom/(GRID*overheadZoom.current);
+ return {across:innerWidth/tile,down:overheadFrame.height/tile};
+}
 function syncBoardOverlay(){
  if(!boardOverlayDirty)return;
  boardOverlayDirty=false;
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,selected);
  if(phonePortrait.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
-  const tile=overheadFrame.size*defaultZoom/(GRID*overheadZoom.current);
-  drawPhoneOverview(pieces,currentResult?.segments??[],GRID/2+phonePan.x/T,GRID/2+phonePan.z/T,
-                    innerWidth/tile,overheadFrame.height/tile);
+  const {across,down}=phoneMapSpan();
+  drawPhoneOverview(pieces,currentResult?.segments??[],GRID/2+phonePan.x/T,GRID/2+phonePan.z/T,across,down);
  }
 }
 let orbitAngles={yaw,pitch};
@@ -1551,9 +1554,11 @@ function updateCamera(){
   orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
  const overheadDistance=overheadFrame?overheadFrame.distance*overheadZoom.current/defaultZoom:orbitDistance;
  const cameraDistance=THREE.MathUtils.lerp(orbitDistance,overheadDistance,overheadBlend);
- const panLimit=phonePortrait.matches&&cameraTop?Math.max(0,(1-overheadZoom.current/defaultZoom)*GRID*T/2):0;
- phonePan.x=THREE.MathUtils.clamp(phonePan.x,-panLimit,panLimit);
- phonePan.z=THREE.MathUtils.clamp(phonePan.z,-panLimit,panLimit);
+ const mapSpan=phonePortrait.matches&&cameraTop&&overheadFrame?phoneMapSpan():null;
+ const panLimitX=mapSpan?Math.max(0,(GRID-mapSpan.across)*T/2):0;
+ const panLimitZ=mapSpan?Math.max(0,(GRID-mapSpan.down)*T/2):0;
+ phonePan.x=THREE.MathUtils.clamp(phonePan.x,-panLimitX,panLimitX);
+ phonePan.z=THREE.MathUtils.clamp(phonePan.z,-panLimitZ,panLimitZ);
  cameraTarget.x=phonePan.x;cameraTarget.z=phonePan.z;
  cameraTarget.y=(pilot&&!phoneFrame?(mobile?1.15:-.65):0)*(1-overheadBlend);
  camera.up.set(0,overheadBlend===1?0:1,overheadBlend===1?-1:0);

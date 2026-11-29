@@ -227,9 +227,22 @@ for(const [width,height] of [[320,568],[390,844]]){
   expect(after.y-before.y).toBeCloseTo(42,0);
   const overview=page.locator('#phone-overview');
   await expect(overview).toBeVisible();
-  await overview.tap({position:{x:60,y:32}});
-  const far=await project(14,7);
-  expect(far.x).toBeGreaterThan(0);expect(far.x).toBeLessThan(width);
+  const edgeGaps=()=>page.evaluate(()=>{
+   const {projectCell}=window.chromatron;
+   const style=getComputedStyle(document.querySelector('#app'));
+   const top=parseFloat(style.getPropertyValue('--phone-map-top'));
+   const bottom=innerHeight-parseFloat(style.getPropertyValue('--phone-map-bottom'));
+   const first=projectCell(-.5,-.5),last=projectCell(14.5,14.5);
+   return {left:first.x,right:innerWidth-last.x,top:first.y-top,bottom:bottom-last.y};
+  });
+  for(const {position,edges} of [{position:{x:3,y:3},edges:['left','top']},{position:{x:61,y:61},edges:['right','bottom']}]){
+   await overview.tap({position});
+   await expect.poll(async()=>{
+    const gaps=await edgeGaps();
+    return Math.max(...edges.map(edge=>Math.abs(gaps[edge])));
+   },`${width} × ${height}, edges ${edges.join(' and ')}`).toBeLessThan(1.1);
+  }
+  await page.screenshot({path:`test-results/phone-map-edge-${width}x${height}.png`});
   expect(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,55)?.closest('#scene')===null)).toBe(true);
   await zoom.tap();
   await expect(overview).toBeHidden();

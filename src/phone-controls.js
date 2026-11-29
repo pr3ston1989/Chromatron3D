@@ -82,9 +82,12 @@ export function createPhoneOverview(button,grid,palette,onNavigate){
   }
   const left=clamp(cx-across/2),top=clamp(cy-down/2);
   const w=clamp(cx+across/2)-left,h=clamp(cy+down/2)-top;
-  ctx.fillStyle='#96dfff17';ctx.fillRect(left,top,w,h);
-  ctx.lineWidth=.26;ctx.strokeStyle='#a4edff';
-  ctx.strokeRect(left+.13,top+.13,Math.max(0,w-.26),Math.max(0,h-.26));
+  ctx.beginPath();
+  ctx.rect(0,0,grid,grid);
+  ctx.rect(left,top,w,h);
+  ctx.fillStyle='#070f1c73';ctx.fill('evenodd');
+  ctx.lineWidth=.32;ctx.strokeStyle='#a4edff';
+  ctx.strokeRect(left+.16,top+.16,Math.max(0,w-.32),Math.max(0,h-.32));
  };
 }
 

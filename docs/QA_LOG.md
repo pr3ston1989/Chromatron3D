@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Krawędzie powiększonej mapy telefonu
+
+- Przed poprawką stuknięcie w górny lewy róg minimapy przy 390 × 844 odsłaniało około 93 piksele poza planszą. Przesuwanie wykorzystuje teraz osobne granice dla obu osi, wyliczone z tego samego rozmiaru widocznego obszaru co obrys minimapy.
+- Testy przy 320 × 568 i 390 × 844 sprawdzają oba przeciwległe narożniki, przesuwanie palcem, powrót do całej planszy oraz ustawienie i obrót lustra. Tolerancja położenia krawędzi wynosi nieco ponad jeden piksel CSS ze względu na zaokrąglenie obszaru widoku.
+
 ## 29 listopada 2026 · Znaczniki przyrządów na mapie
 
 - Na powiększonej mapie odtworzono chwilowe przesunięcie symboli względem modeli po zmianie wysokości opisu. Symbole i minimapa aktualizują się teraz w tej samej klatce co plansza. Znacznik mieści się w polu przyrządu także przy dopasowaniu całej planszy i przy pośrednich poziomach powiększenia.
