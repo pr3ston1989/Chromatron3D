@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Przełącznik mapy i 3D na telefonie
+
+- Pionowy układ dotykowy pokazuje w dolnym pasku oba widoki, „Mapa” i „3D”. Przycisk aktywnego widoku zachowuje stan powiększenia, a zmiana widoku zachowuje ułożenie przyrządów.
+- Testy przy 320 × 568 i 390 × 844 sprawdzają domyślną mapę po wejściu z menu, przełączanie w obie strony i wymiary obszarów dotyku. Osobny scenariusz sprawdza podstawowe kontrolki przy 1366 × 768, 1280 × 720 i 1093 × 614.
+
 ## 29 listopada 2026 · Wybór przyrządów dotykiem
 
 - W widoku 3D przy 360 × 740 odtworzono pudło tuż obok obudowy lustra. Krótkie stuknięcie uwzględnia widoczne powierzchnie w promieniu do 8 pikseli CSS. Gdy punkty na najbliższym trafionym okręgu wskazują różne przyrządy, wybór pozostaje nieokreślony.

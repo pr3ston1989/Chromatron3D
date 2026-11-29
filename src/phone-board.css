@@ -1,4 +1,4 @@
-#phone-magnify,#phone-instruction,#phone-overview,#phone-optic-note,.phone-tool-label,#return-tray .phone-stow {display:none}
+#phone-camera,#phone-magnify,#phone-instruction,#phone-overview,#phone-optic-note,.phone-tool-label,#return-tray .phone-stow {display:none}
 #phone-tools {position:relative;display:block;order:3}
 #phone-tools summary {display:grid;place-items:center;width:40px;height:40px;cursor:pointer;list-style:none;border-radius:5px;font-size:0}
 #phone-tools summary::before {content:'⚙';font:18px/1 system-ui;color:#bdd4e7}
@@ -22,7 +22,7 @@
  #app .header .pilot-sector,#app .header .stage-navigation {display:none}
  #app .header #levels-button {margin-inline:auto;font:650 12px/1 system-ui,sans-serif;background:transparent;border:0;box-shadow:none;color:#f5d59a}
  #app .header .header-right {margin-left:auto;align-items:center;gap:4px}
- #app .header #language,#app .header #audio,#app .header #fullscreen,#app .header #board-focus {display:none}
+ #app .header #language,#app .header #audio,#app .header #fullscreen,#app .header #board-focus,#app .header #camera-preset {display:none}
  #app .header #help,#phone-tools summary {width:44px;min-height:44px;display:grid;place-items:center}
  #phone-tools {display:block;position:relative}
  #phone-tools summary {cursor:pointer;list-style:none;border-radius:8px;color:#d3ddeb;letter-spacing:.13em}
@@ -43,7 +43,7 @@
  #app .stage-arrow {width:44px;height:44px;flex:none}
  #app .mission-number {font-size:20px}
  #app .mission-progress {font-size:9px;letter-spacing:0}
- #app .game-dock {left:0;right:0;bottom:0;width:auto;transform:none;display:grid;isolation:isolate;grid-template-columns:44px 44px 48px minmax(80px,1fr) minmax(50px,.65fr);gap:7px 5px;padding:9px 10px max(10px,env(safe-area-inset-bottom));border:0;border-top:1px solid #7793ad80;border-radius:15px 15px 0 0;background:linear-gradient(160deg,#1a283a,#0b1420 75%);box-shadow:0 -8px 25px #070d171f}
+ #app .game-dock {left:0;right:0;bottom:0;width:auto;transform:none;display:grid;isolation:isolate;grid-template-columns:repeat(3,44px) minmax(48px,1fr) 94px;gap:7px 5px;padding:9px 10px max(10px,env(safe-area-inset-bottom));border:0;border-top:1px solid #7793ad80;border-radius:15px 15px 0 0;background:linear-gradient(160deg,#1a283a,#0b1420 75%);box-shadow:0 -8px 25px #070d171f}
  #app .game-dock::before,#app .game-dock::after {display:none}
  #app .game-dock .dock-actions,#app .game-dock .dock-history,#app .game-dock .hud-bottom,#app .game-dock .dock-view {display:contents}
  #app .game-dock .tool-panel {grid-area:1 / 1 / 2 / -1;align-self:stretch;margin:0;padding:0;border:0}
@@ -57,12 +57,14 @@
  #app #inventory button.inventory-item strong {font-size:10px;top:1px;right:3px}
  #phone-instruction {display:block;margin:4px 0 2px;font:500 12px/1.35 system-ui,sans-serif;color:#bdd1e2}
  #phone-instruction:empty {display:none}
- #app .game-dock #undo,#app .game-dock #redo,#app .game-dock .hint-button,#app .game-dock #camera-preset,#phone-magnify {grid-row:2;min-width:0;min-height:44px;width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;border:1px solid #4a617a;border-radius:7px;background:#19273a;box-shadow:none;color:#e5edf8}
+ #app .game-dock #undo,#app .game-dock #redo,#app .game-dock .hint-button,#phone-magnify {grid-row:2;min-width:0;min-height:44px;width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;border:1px solid #4a617a;border-radius:7px;background:#19273a;box-shadow:none;color:#e5edf8}
  #app .game-dock #undo {grid-column:1}
  #app .game-dock #redo {grid-column:2}
  #app .game-dock .hint-button {grid-column:3;color:#ffce7e}
  #app .game-dock .hint-button[hidden],#app .game-dock .hint-button [data-i18n],#app .game-dock #hint-badge {display:none}
- #app .game-dock #camera-preset {grid-column:5;font:650 12px/1 system-ui,sans-serif}
+ #phone-camera {grid-area:2 / 5;display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));padding:1px;gap:2px;border:1px solid #4a617a;border-radius:8px;background:#101b2a}
+ #phone-camera button {min-height:44px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a9c0d5;font:650 12px/1 system-ui,sans-serif}
+ #phone-camera button[aria-pressed=true] {border-color:#6db1c6;background:#234757;color:#eefaff}
  #phone-magnify {grid-column:4;font:650 12px/1 system-ui,sans-serif;border-color:#5d8b9f;color:#c5f4ff}
  #phone-magnify span:first-child {position:relative;font-size:0;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;margin-right:3px}
  #phone-magnify span:first-child::after {content:'';position:absolute;width:6px;height:2px;background:currentColor;right:-4px;bottom:-2px;transform:rotate(48deg)}
@@ -102,4 +104,6 @@
 }
 @media (pointer:coarse) and (max-width:375px) and (orientation:portrait) {
  #app .header .brand::after {font-size:10px;letter-spacing:.05em}
+ #phone-magnify {font-size:11px}
+ #phone-magnify span:first-child {display:none}
 }

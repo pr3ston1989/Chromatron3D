@@ -29,7 +29,7 @@ test.describe('touch gestures',()=>{
   expect(await page.evaluate(()=>window.chromatron.getState().selectedId)).toBeNull();
 
   await slots.evaluate(el=>{el.scrollLeft=0});
-  await page.locator('#camera-preset').tap();
+  await page.locator('#phone-camera-orbit').tap();
   const box=await mirror.boundingBox();
   const pickup={x:box.x+box.width/2,y:box.y+box.height/2};
   const dest=await page.evaluate(()=>window.chromatron.projectCell(7,7));

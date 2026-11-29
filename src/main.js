@@ -1468,8 +1468,9 @@ function syncPhoneInstruction(){
 function syncCameraLabel(){
  $('app').classList.toggle('board-overhead',cameraTop);
  $('camera-preset').setAttribute('aria-pressed',String(cameraTop));
- const label=phonePortrait.matches?(cameraTop?'phoneCamera3D':'phoneCameraMap'):(cameraTop?'analysisCameraIso':'analysisCameraTop');
- $('camera-preset-label').textContent=t(language,label);
+ $('camera-preset-label').textContent=t(language,cameraTop?'analysisCameraIso':'analysisCameraTop');
+ $('phone-camera-map').setAttribute('aria-pressed',String(cameraTop));
+ $('phone-camera-orbit').setAttribute('aria-pressed',String(!cameraTop));
  syncPhoneZoomLabel();
 }
 const overheadObstacles=[...document.querySelectorAll('.optic-workbench,#analysis-panel,#coach,#receiver-toggle')];
@@ -2253,6 +2254,8 @@ $('cancel-selection').onclick=clearSelection;
 $('analysis-toggle').onclick=toggleAnalyzer;
 $('analysis-close').onclick=toggleAnalyzer;
 $('camera-preset').onclick=toggleCameraPreset;
+$('phone-camera-map').onclick=()=>{if(!cameraTop)toggleCameraPreset()};
+$('phone-camera-orbit').onclick=()=>{if(cameraTop)toggleCameraPreset()};
 $('phone-magnify').onclick=()=>{
  if(!cameraTop)toggleCameraPreset();
  if(overheadZoom.target<defaultZoom-.1){resetPhoneFraming();updateCamera()}

@@ -2,7 +2,6 @@
 export function mountPhoneControls(portrait){
  const tools=document.querySelector('#phone-tools');
  const menu=tools.querySelector('.phone-tools-menu');
- const dock=document.querySelector('.game-dock');
  const pilot=document.querySelector('#app').classList.contains('orbital-pilot');
  const utilities=pilot?[]:[
   ['analysis-toggle','phoneAnalysis'],['keyboard-board-button'],
@@ -16,7 +15,7 @@ export function mountPhoneControls(portrait){
  }
  if(!pilot)menu.append(document.querySelector('.quality-widget'));
  const placements=[
-  ['reset',menu,'phoneReset'],['camera-preset',dock],['receiver-toggle',menu],
+  ['reset',menu,'phoneReset'],['receiver-toggle',menu],
   ['orbital-settings',menu,'menuSettings']
  ].map(([id,host,label])=>{
   const button=document.getElementById(id);

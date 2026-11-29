@@ -207,7 +207,7 @@ test.describe('mobile menu and movement',()=>{
  test('touch can inspect the solved board and reopen its result without another reward',async({page})=>{
   await page.goto('/');
   await page.locator('#menu-play').tap();
-  await page.locator('#camera-preset').tap();
+  await page.locator('#phone-camera-orbit').tap();
   const tray=page.locator('#inventory button[data-optic-type="mirror"]');
   await tray.tap();
   await expect(tray).toHaveAttribute('aria-pressed','true');

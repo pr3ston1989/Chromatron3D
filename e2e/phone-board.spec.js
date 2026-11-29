@@ -5,7 +5,7 @@ test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 test('the Kepler phone map keeps the contextual receiver inspector reachable',async({page})=>{
  await page.setViewportSize({width:360,height:740});
  await page.goto('/?benchmark=orbital&debug=1');
- await expect(page.locator('#camera-preset')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#phone-camera-map')).toHaveAttribute('aria-pressed','true');
  await page.locator('#phone-magnify').tap();
  await expect(page.locator('#phone-overview')).toBeVisible();
  await page.locator('#phone-tools summary').tap();
@@ -29,9 +29,9 @@ test('a near tap selects a single optic in phone 3D without guessing between nei
  await page.evaluate(()=>window.chromatron.loadLevels([{title:'Tap targets',pieces:[
   ['laser',2,3,2,1],['target',10,12,0,2],['mirror',7,7,0,0],['splitter',8,7,0,0]
  ]}]));
- const camera=page.locator('#camera-preset');
- await camera.tap();
- await expect(camera).toHaveAttribute('aria-pressed','false');
+ const orbit=page.locator('#phone-camera-orbit');
+ await orbit.tap();
+ await expect(orbit).toHaveAttribute('aria-pressed','true');
  const findPoints=()=>page.evaluate(()=>{
   const game=window.chromatron;
   const mirror=game.getState().pieces.find(piece=>piece.type==='mirror');
@@ -86,11 +86,22 @@ for(const [width,height] of [[320,568],[390,844]]){
    localStorage.setItem('chromatron-graphics-quality','performance');
    localStorage.setItem('chromatron-coach-dismissed','yes');
   });
-  await page.goto('/?play=1');
-  const camera=page.locator('#camera-preset'),mirror=page.locator('#inventory [data-slot=mirror]');
-  await expect(camera).toHaveAttribute('aria-pressed','true');
-  await camera.tap();
-  await expect(camera).toHaveAttribute('aria-pressed','false');
+  await page.goto('/');
+  await page.locator('#menu-play').tap();
+  const map=page.locator('#phone-camera-map'),orbit=page.locator('#phone-camera-orbit');
+  const mirror=page.locator('#inventory [data-slot=mirror]');
+  await expect(map).toHaveAttribute('aria-pressed','true');
+  await expect(orbit).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#camera-preset')).toBeHidden();
+  for(const button of [map,orbit,page.locator('#phone-magnify')]){
+   await expect(button).toBeInViewport({ratio:1});
+   const box=await button.boundingBox();
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await orbit.tap();
+  await expect(orbit).toHaveAttribute('aria-pressed','true');
+  await expect(map).toHaveAttribute('aria-pressed','false');
   const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
   const framing=()=>page.evaluate(()=>{
    const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
@@ -128,6 +139,10 @@ for(const [width,height] of [[320,568],[390,844]]){
   await send('touchEnd');
   await expect.poll(()=>project(0,0)).not.toEqual(corner);
   expect((await framing()).covered).toBe(false);
+  await map.tap();
+  await expect(map).toHaveAttribute('aria-pressed','true');
+  await expect(orbit).toHaveAttribute('aria-pressed','false');
+  expect(await placed()).toMatchObject({x:7,y:7,inTray:false});
  });
 
  test(`phone map at ${width} × ${height}: zoom, pan, place and solve by touch`,async({page})=>{
@@ -140,12 +155,16 @@ for(const [width,height] of [[320,568],[390,844]]){
   const brand=page.locator('#main-menu-toggle');
   await expect(brand).toBeInViewport({ratio:1});
   expect(await brand.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(95);
-  const camera=page.locator('#camera-preset'),zoom=page.locator('#phone-magnify');
-  await expect(camera).toHaveAttribute('aria-pressed','true');
+  const map=page.locator('#phone-camera-map'),zoom=page.locator('#phone-magnify');
+  await expect(map).toHaveAttribute('aria-pressed','true');
+  await page.screenshot({path:`test-results/phone-map-${width}x${height}.png`});
   const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
   const tileWidth=async()=>(await project(8,7)).x-(await project(7,7)).x;
   const initial=await tileWidth();
   await zoom.tap();
+  await expect.poll(tileWidth).toBeGreaterThan(45);
+  await map.tap();
+  await expect(zoom).toHaveAttribute('aria-pressed','true');
   await expect.poll(tileWidth).toBeGreaterThan(45);
   const before=await project(7,7);
   const touch=await page.context().newCDPSession(page);
