@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Oliwki na tarasie Ogrodu Heliostatów
+
+- Powtarzalne płaskie korony zastąpiono czterema oliwkami o różnych wysokościach, rozwidleniach i układach ulistnienia. Korzenie są osadzone w powierzchni tarasu. Lico ziemi i mchu wymodelowano wokół pni na tym samym podłożu.
+- Zasób tarasu ma 4850 z 4900 trójkątów. Test GLB sprawdza styk każdego pnia z podłożem, materiały korony oraz prześwit pod planszą. Widoczność wszystkich 225 pól sprawdzono przy 1672 × 941, 1366 × 768, 1280 × 720, 1093 × 614 i w emulowanym mobilnym widoku 3D 390 × 844 oraz przy czterech ćwierćobrotach na desktopie.
+
 ## 29 listopada 2026 · Kamienne podejście Sanktuarium Soczewek
 
 - Porównanie ośmiu światów w aktualnej grze pokazało zbocze przecinające stopnie przy łuku południkowym. Powstał nowy bieg z ośmioma stopniami, ciągłym fundamentem, podestami i światłami przy krawędziach. Podniesiono dolny podest po pomiarze prawej krawędzi na zboczu.

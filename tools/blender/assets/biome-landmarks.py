@@ -5,6 +5,7 @@ from random import Random
 import sys
 
 import bpy
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, export_model, make_material, plate, render, reset_scene
@@ -128,12 +129,35 @@ def orchard():
     return m
 
 
+def olive_crown(sculpture, center, radii, turn, shade, leaf, sun, rng):
+    cx,cy,cz = center
+    rx,ry,rz = radii
+    contour = [rng.uniform(.80,1.17) for _ in range(8)]
+    ridges = [rng.uniform(-.15,.18) for _ in contour]
+    rings = []
+    for level,spread,shift in [(-.75,.51,-.06),(-.27,1.,0.),(.34,.89,.09),(.86,.39,.18)]:
+        ring = []
+        for i,outline in enumerate(contour):
+            a = turn+i*tau/len(contour)+shift*.85
+            radius = spread*outline
+            ring.append((cx+rx*(shift+radius*cos(a)),cy+ry*(radius*sin(a)-shift*.35),
+                         cz+rz*(level+ridges[i])))
+        rings.append(ring)
+    start = len(sculpture.faces)
+    sculpture.loft(rings,shade,[shade,leaf,sun])
+    # Patches facing away from the light break up the continuous crown rim.
+    for i in (1,4,6):
+        sculpture.finishes[start+1+2*len(contour)+i] = sculpture.palette.index(leaf)
+
+
 def garden_spring():
     m = Landmark("Spring terraces", "limestone", "bronze", "jade", "olive", masonry=True)
     water = paint("Garden running water", (.017,.158,.121), .22,.25)
     soil = paint("Moss over earth", (.062,.097,.026), .02,.89)
-    leaf = paint("Olive crown sunward", (.127,.225,.037), .03,.68)
-    leaf_dark = paint("Olive crown shade", (.023,.081,.028), .01,.83)
+    leaf = paint("Olive mid canopy", (.072,.151,.050), .02,.77)
+    leaf_dark = paint("Olive crown shade", (.026,.072,.035), .01,.88)
+    leaf_sun = paint("Olive crown sunward", (.145,.226,.074), .025,.70)
+    loam = paint("Olive grove loam", (.084,.073,.044), .01,.91)
     blossom = paint("Ocher wildflowers", (.54,.22,.051), 0,.57)
     bark = make_material("Twisted olive bark","bronze",.03,.75,shade=-2)
     rng = Random(83)
@@ -175,19 +199,60 @@ def garden_spring():
             for j in range(3):
                 v = base+4*i+j
                 m.s.face((v,v+1,v+5,v+4),water)
-    for x,y,z,h in [(-4.55,1.74,2.53,2.64),(-2.26,1.62,2.57,3.03),(.41,1.69,2.08,2.75),(3.35,.89,1.58,2.17)]:
-        m.s.cable([(x,y,z,.25),(x-.18,y+.16,z+h*.37,.19),(x+.18,y+.19,z+h*.70,.13)],bark,7)
-        for i in range(4):
-            a = i*tau/4+rng.uniform(-.4,.4)
-            dx,dy = cos(a)*h*.45,sin(a)*h*.34
-            m.s.cable([(x-.12,y+.13,z+h*.43,.12),(x+dx*.51,y+dy*.53,z+h*.71,.074),
-                       (x+dx,y+dy,z+h*.84,.024)],bark,5)
-            cx,cy,cz = x+dx,y+dy,z+h*(.78+.15*rng.random())
-            radius = h*rng.uniform(.29,.39)
-            m.s.lathe([(cx,cy,cz-.34,radius*.51,radius*.43),
-                       (cx,cy,cz-.13,radius,radius*.73),(cx+.13,cy,cz+.29,radius*.76,radius*.61),
-                       (cx+.21,cy+.10,cz+.49,.18,.17)],leaf_dark,9,ribs=3,relief=.16,
-                      bands=[leaf_dark,leaf,leaf],phase=a)
+    terrace = BVHTree.FromPolygons(m.s.vertices,m.s.faces)
+
+    def grade(x,y):
+        point,_,_,_ = terrace.ray_cast((x,y,8),(0,0,-1))
+        if point is None:
+            raise ValueError(f"Olive planting leaves the terrace at {x:.2f}, {y:.2f}")
+        return point.z
+
+    for index,(x,y,h,turn) in enumerate([(-4.48,1.35,2.30,.15),(-2.46,1.66,2.99,1.18),
+                                          (.63,1.49,2.61,2.17),(3.31,.80,1.88,-.52)]):
+        z = grade(x,y)
+        stem_rng = Random(301+index*37)
+        # The planting bed follows the same stone surface as the root ends.
+        bed_rng = Random(431+index*17)
+        before = len(m.s.vertices)
+        m.s.vertices.append((x,y,z+.047))
+        for segment in range(9):
+            a = turn+segment*tau/9
+            r = bed_rng.uniform(.47,.74)
+            bx,by = x+r*cos(a),y+r*.85*sin(a)
+            m.s.vertices.append((bx,by,grade(bx,by)+.018))
+        for segment in range(9):
+            first,last = before+1+segment,before+1+(segment+1)%9
+            m.s.face((before,first,last),soil if segment in (1,2,7) else loam)
+
+        lean_x,lean_y = .31*cos(turn),.24*sin(turn)
+        fork = x-lean_x*.47,y+lean_y*.42,z+h*.44
+        tip = x+lean_x,y+lean_y,z+h*.98
+        thickness = h*.097
+        m.s.cable([(x,y,z-.15,thickness),(*fork,thickness*.70),
+                   (x+lean_x*.16,y+lean_y*.8,z+h*.70,thickness*.43),(*tip,.038)],bark,6)
+        for branch in range(3):
+            angle = turn+branch*tau/3+stem_rng.uniform(-.26,.26)
+            dx,dy = cos(angle),sin(angle)
+            spread = h*stem_rng.uniform(.22,.34)
+            reach_x,reach_y = x+dx*spread,y+dy*spread*.85
+            endpoint = z+h*stem_rng.uniform(.58,.84)
+            m.s.cable([(*fork,thickness*.50),(x+dx*spread*.49,y+dy*spread*.38,endpoint-.19,thickness*.29),
+                       (reach_x,reach_y,endpoint,.024)],bark,5)
+            radius = h*stem_rng.uniform(.245,.32)
+            olive_crown(m.s,(reach_x,reach_y,endpoint+.18),(radius,radius*.78,h*.24),angle,
+                        leaf_dark,leaf,leaf_sun,stem_rng)
+
+            root_x,root_y = x+dx*.57,y+dy*.51
+            mid_x,mid_y = (x+root_x)/2,(y+root_y)/2
+            m.s.cable([(x,y,z+.16,thickness*.64),(mid_x,mid_y,grade(mid_x,mid_y)+.08,thickness*.34),
+                       (root_x,root_y,grade(root_x,root_y)-.10,.038)],bark,4)
+        olive_crown(m.s,(tip[0],tip[1],tip[2]-.15),(h*.36,h*.31,h*.25),turn+.7,
+                    leaf_dark,leaf,leaf_sun,stem_rng)
+        # A narrow, bent leaf fan breaks the smooth edge of the largest lobe.
+        side_x,side_y = cos(turn+.7),sin(turn+.7)
+        m.s.blade([(tip[0],tip[1],tip[2],h*.044,.024),
+                   (tip[0]+side_x*h*.32,tip[1]+side_y*h*.32,tip[2]+h*.15,h*.102,.041),
+                   (tip[0]+side_x*h*.46,tip[1]+side_y*h*.46,tip[2]+h*.045,.023,.018)],leaf_sun,leaf)
     for i in range(14):
         x,y = rng.uniform(-5.5,4.4), rng.uniform(-2.14,-1.85)
         z = 2.54 if x<-1.7 else 2.03 if x<1.64 else 1.45

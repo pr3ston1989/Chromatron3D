@@ -266,6 +266,36 @@ test('the garden waterwheel joins an open headrace and a grounded stone basin',a
  }
 });
 
+test('the olive grove roots enter their modeled terrace and the crowns clear the board',async()=>{
+ const id='heliostat-garden-spring';
+ const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const bark=[],planting=[],finishes=new Set();
+ scene.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const finish=mesh.material.name;
+  finishes.add(finish);
+  if(finish==='Twisted olive bark'){
+   const positions=mesh.geometry.attributes.position;
+   for(let index=0;index<positions.count;index++)bark.push(mesh.localToWorld(new Vector3().fromBufferAttribute(positions,index)));
+  }
+  if(finish==='Moss over earth'||finish==='Olive grove loam')planting.push(mesh);
+ });
+ for(const finish of ['Olive crown shade','Olive mid canopy','Olive crown sunward','Olive grove loam']){
+  assert.ok(finishes.has(finish),finish+' keeps its modeled surface');
+ }
+ for(const [x,z] of [[-4.48,-1.35],[-2.46,-1.66],[.63,-1.49],[3.31,-.80]]){
+  const ground=new Raycaster(new Vector3(x,9,z),new Vector3(0,-1,0)).intersectObjects(planting,false)[0]?.point.y;
+  const trunk=bark.filter(point=>Math.hypot(point.x-x,point.z-z)<.37).map(point=>point.y);
+  assert.ok(trunk.some(y=>y<ground-.04&&y>ground-.40),`the root enters its bed at ${x}, ${z}`);
+  assert.ok(trunk.some(y=>y>ground+.65),`the stem rises out of its bed at ${x}, ${z}`);
+ }
+ const [,anchor,scale,yaw]=campaignWorld('demo',1).models.find(([name])=>name===id);
+ scene.position.fromArray(anchor);scene.scale.setScalar(scale);scene.rotation.y=yaw;scene.updateMatrixWorld(true);
+ assert.ok(new Box3().setFromObject(scene).max.y<-.6,'the crowns stay below the playing surface');
+});
+
 test('the sanctuary calibration pivot and meridian stairs stay above grounded footings',async()=>{
  const {models}=campaignWorld('demo',6),loader=new GLTFLoader();
  async function placed(id){
