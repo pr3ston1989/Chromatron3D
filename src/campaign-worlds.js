@@ -37,7 +37,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['grotto-pump-causeway',[-11.8,-20.0556,-10.4],1.28,-.35],
     ['grotto-calcite-spring',[30.85,-20.22,6.16],1.19,-.29],
     ['grotto-crystal-seam',[-13.8,-8.7,-15.7],1.17,-.41,'cliff'],
-    ['grotto-crystal-seam',[27.5,-12.23,-1.5],1.13,-.48],
+    ['grotto-crystal-fan',[27.5,-15.055,-1.5],1.13,-.48],
     ['grotto-vault',[38,-19.85,-15.6],1.08,-.57],
     ['grotto-fault-shelf',[-22.8,-25.7,20.3],1.32,.47],
     ['grotto-escarpment',[48,-34.8,-35],[1.62,1.03,1.63],-.48,'horizon']

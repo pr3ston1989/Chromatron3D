@@ -70,8 +70,9 @@ Stocznia korzysta z `shipyard-transfer-dock` i `shipyard-cargo-tug` (limity
 3800 i 1400 trójkątów). Kuźnia używa `forge-furnace-bank`,
 `forge-casting-line` i `forge-spillway` (limity 3800, 3000 i 2600).
 Pomost w Grocie korzysta z `grotto-pump-causeway` (1882 z 2300 trójkątów),
-żyła ametystu z `grotto-crystal-seam` (872 z 1500), a kaskada z
-`grotto-calcite-spring` (1136 z 2400). Materiał nazwany `Foundry flowing metal`
+a kaskada z `grotto-calcite-spring` (1136 z 2400). Podłużna żyła
+`grotto-crystal-seam` ma 1332, a wachlarz `grotto-crystal-fan` 1436 z 1500
+trójkątów. Materiał nazwany `Foundry flowing metal`
 otrzymuje w grze animowany refleks. Pliki GLB i odpowiadające im edytowalne
 źródła `.blend` znajdują się w `assets/models/scenery`.
 

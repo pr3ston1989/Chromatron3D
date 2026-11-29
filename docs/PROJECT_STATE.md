@@ -12,8 +12,10 @@ Kuźnia ma estakadę dla wagonu, piec z obudową ze stali, otwartą linię
 odlewniczą i śluzę z pomostem obsługi. Spływ ze śluzy wpada do jednego
 z dwóch wymodelowanych kanałów. Gorące pęknięcia skorupy przesuwają się ze
 spadkiem koryta i przygasają wraz z odległością.
-W Grocie przelatują ćmy nad żyłą ametystu. Mineralna kaskada zasila jezioro,
-a po drugiej stronie planszy pomost ujęcia stoi na filarach sięgających dna.
+W Grocie przelatują ćmy nad ametystem. Wzdłuż galerii biegnie wąska żyła,
+a przy sklepieniu kryształy tworzą szerszy wachlarz na żebrach z łupku.
+Mineralna kaskada zasila jezioro, a po drugiej stronie planszy pomost ujęcia
+stoi na filarach sięgających dna.
 W głębi groty wyrzeźbione sklepienie z wiszącymi stalaktytami otwiera przejście
 w skałach. Wewnątrz przesuwa się chłodny refleks i delikatna zawiesina.
 Szybowce w Ogrodzie i Laboratorium mają barwy dopasowane do sceny. Modele

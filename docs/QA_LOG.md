@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Dwie formacje ametystu w Kryształowej Grocie
+
+- Podłużna żyła przy galerii i wachlarz przy sklepieniu mają osobne modele. Kryształy wyrastają z wymodelowanej skały i mają pasy narastania oraz asymetryczne zakończenia. Skośne żebra łupku sięgają dna pod prawą formacją. Lewa opiera się na istniejącej przyporze.
+- Żyła ma 1332, a wachlarz 1436 z 1500 trójkątów. Test GLB sprawdza materiały, prześwit pod planszą i kontakt ze skałą przy każdej formacji. Wszystkie 225 pól pozostało widocznych w czterech rozmiarach desktopowych i w emulowanym mobilnym widoku 3D 390 × 844 oraz podczas czterech ćwierćobrotów na desktopie.
+
 ## 29 listopada 2026 · Oliwki na tarasie Ogrodu Heliostatów
 
 - Powtarzalne płaskie korony zastąpiono czterema oliwkami o różnych wysokościach, rozwidleniach i układach ulistnienia. Korzenie są osadzone w powierzchni tarasu. Lico ziemi i mchu wymodelowano wokół pni na tym samym podłożu.

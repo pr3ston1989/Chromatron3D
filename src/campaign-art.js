@@ -205,7 +205,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
      if(!materials.has(node.material)){
       const finish=node.material.clone();
       if(!applyLandmarkFinish(THREE,finish,record.scenicTime)&&id!=='frost-icefall'){
-       if(terrain||(definition.masonry&&/ (body|bevel|substructure)$/.test(finish.name))){
+       if(terrain||finish.name==='Amethyst growth faces'||(definition.masonry&&/ (body|bevel|substructure)$/.test(finish.name))){
         finishGrottoRock(THREE,finish,definition.surface);
        }else if(node.geometry.getAttribute('uv')&&/ (body|bevel)$/.test(finish.name)){
         applyOpticFinish(THREE,finish,'brushed');

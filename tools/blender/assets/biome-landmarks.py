@@ -5,6 +5,7 @@ from random import Random
 import sys
 
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -949,35 +950,102 @@ def sanctuary_meridian():
     return m
 
 
-def crystal_seam():
+def amethyst_point(sculpture, base, height, radius, lean, phase, smoky, violet, highlight):
+    # Six growth faces, a narrow band around the shoulder and an offset
+    # termination. The tilted cross sections remain normal to the growth axis.
+    origin = Vector(base)
+    axis = Vector((*lean,height))
+    spine = axis.normalized()
+    side = spine.cross(Vector((0,1,0))).normalized()
+    other = spine.cross(side)
+    rings = []
+    for level,width in [(0,.68),(.23,1.0),(.47,1.04),(.53,.985),(.76,.91)]:
+        center = origin+axis*level
+        ring = []
+        for i in range(6):
+            a = phase+i*tau/6
+            uneven = 1+.095*sin(i*2.17+phase*3.)
+            edge = radius*width*uneven*(cos(a)*side+sin(a)*other)
+            if level==.76:
+                edge += spine*(.065*height*cos(i*2*tau/3+phase))
+            ring.append(tuple(center+edge))
+        rings.append(ring)
+    start = len(sculpture.vertices)
+    sculpture.vertices.extend(point for ring in rings for point in ring)
+    sculpture.face(tuple(reversed(range(start,start+6))),smoky)
+    bright_face = int(phase*4)%6
+    for band in range(len(rings)-1):
+        a,b = start+band*6,start+(band+1)*6
+        for i in range(6):
+            j = (i+1)%6
+            finish = highlight if i==bright_face or (band==2 and (i-bright_face)%6<3) else (
+                smoky if band==0 or (i-bright_face)%6==3 else violet)
+            sculpture.face((a+i,a+j,b+j,b+i),finish)
+    apex = len(sculpture.vertices)
+    sculpture.vertices.append(tuple(origin+axis+radius*(.22*side-.12*other)))
+    last = start+(len(rings)-1)*6
+    for i in range(6):
+        sculpture.face((last+i,last+(i+1)%6,apex),highlight if (i-bright_face)%6 in (0,1,5) else violet)
+
+
+def crystal_seam(fan=False):
     m = Landmark("Amethyst seam", "plum", "amethyst", "lilac", "obsidian", masonry=True)
-    quartz = paint("Quartz tips", (.185,.104,.319), .25,.24,.065)
-    flanks = paint("Layered violet quartz", (.119,.043,.248), .33,.28,.045)
-    facets = paint("Amethyst fracture highlights", (.25,.166,.43), .28,.22,.12)
-    m.body = paint("Amethyst seam matrix", (.048,.035,.071), .12,.78)
-    m.edge = paint("Amethyst seam broken calcite", (.115,.091,.153), .18,.67)
-    for i,(x,y,rx,ry,h) in enumerate([(-3.1,.49,2.19,1.58,2.47),(-.5,.37,2.84,2.01,3.12),
-                                       (2.22,.64,2.16,2.16,2.67),(3.94,1.5,1.55,1.83,1.93)]):
-        m.rock((x,y,0),(rx,ry),h,61+i)
-    for cx,cy,z,h,r,tilt,phase in [
-        (-3.28,-.49,1.54,2.29,.45,-.50,.31),(-2.37,-.63,1.40,1.10,.29,.17,.44),
-        (-1.76,-.52,2.06,3.32,.63,-.68,.27),(-.56,-.21,2.48,4.16,.71,.27,.15),
-        (.53,.23,2.39,3.41,.63,.87,.65),(1.52,-.68,1.66,1.65,.38,.59,.22),
-        (2.87,-.29,1.70,2.53,.55,1.01,.56),(3.62,.48,1.23,1.37,.34,.52,.18),
-        (-.59,-1.35,.93,1.34,.29,-.31,.18),(1.18,-1.27,.76,1.19,.31,.69,.41),
-        (2.22,-1.13,.90,1.24,.24,.45,.74),(-3.87,.18,1.33,1.36,.31,-.48,.28),
-    ]:
-        face_start = len(m.s.faces)
-        m.s.lathe([(cx,cy,z,r*.67,r*.80), (cx+tilt*.26,cy-.15,z+h*.41,r,r*.82),
-                   (cx+tilt*.59,cy-.37,z+h*.77,r*.81,r*.74),
-                   (cx+tilt,cy-.54,z+h,.034,.039)],m.stone,6,
-                  bands=[flanks,flanks,quartz],phase=phase)
-        if facets not in m.s.palette:
-            m.s.palette.append(facets)
-        highlight = m.s.palette.index(facets)
-        m.s.finishes[face_start+5] = highlight
-        m.s.finishes[face_start+11] = highlight
+    smoky = paint("Smoky amethyst roots", (.092,.054,.141), .22,.40,.024)
+    violet = paint("Amethyst growth faces", (.157,.057,.286), .34,.22,.072)
+    facets = paint("Amethyst fracture highlights", (.281,.173,.435), .25,.17,.13)
+    m.body = paint("Amethyst seam matrix", (.046,.039,.077), .11,.82)
+    m.edge = paint("Amethyst seam broken calcite", (.143,.116,.188), .13,.64)
+    if fan:
+        banks = [(-2.58,.66,2.18,1.95,2.47),(-.12,.43,2.91,2.28,3.04),
+                 (2.35,.86,2.64,2.12,2.46),(4.05,1.33,1.40,1.77,1.78)]
+        strands = [(-3.08,.15,2.19,.49,(-1.08,-.24)),(-2.07,.28,3.45,.68,(-1.24,-.43)),
+                   (-1.12,.76,4.29,.77,(-.76,.19)),(.02,.42,4.61,.75,(.52,-.46)),
+                   (1.18,.46,3.95,.64,(1.39,.27)),(2.34,.73,3.12,.57,(1.26,.47)),
+                   (3.9,.83,2.20,.46,(.92,-.39)),(-2.71,-.65,1.40,.31,(-.31,-.66)),
+                   (-1.33,-.77,2.21,.41,(-.52,-.82)),(.26,-.91,1.29,.31,(.21,-.43)),
+                   (1.48,-.58,2.22,.38,(.75,-.64)),(2.77,.08,1.33,.25,(.48,-.31)),
+                   (-.50,1.38,2.53,.44,(.50,.69)),(3.04,1.58,1.74,.31,(.53,.62))]
+        crust = [(-3.1,-.56,1.69,.55),(-.87,-.66,2.39,.72),(.93,-.65,2.26,.60),(3.26,-.42,1.73,.69)]
+    else:
+        banks = [(-3.21,.70,2.55,1.78,2.41),(-.64,.47,2.91,2.07,2.99),
+                 (2.10,.78,2.54,2.09,2.62),(4.12,1.12,1.58,1.75,1.86)]
+        strands = [(-4.06,.39,1.87,.43,(-1.07,-.24)),(-3.15,.43,2.97,.57,(-.89,-.31)),
+                   (-2.14,.47,3.19,.65,(-.51,-.64)),(-.99,.32,3.78,.67,(-.66,-.49)),
+                   (.29,.43,3.23,.60,(.60,-.50)),(1.21,.79,2.62,.43,(.65,-.41)),
+                   (2.07,.65,2.31,.51,(1.23,-.48)),(3.31,.58,2.08,.47,(1.15,-.54)),
+                   (4.13,.86,1.42,.31,(.79,-.42)),(-3.38,-.46,1.26,.30,(-.61,-.42)),
+                   (-1.86,-.73,1.58,.34,(-.52,-.78)),(-.38,-.91,1.38,.28,(.07,-.61)),
+                   (1.17,-.62,1.62,.35,(.45,-.58)),(2.66,-.21,1.03,.23,(.49,-.30))]
+        crust = [(-4.11,.31,1.53,.58),(-2.35,-.13,1.99,.72),(-.29,-.55,2.39,.64),(1.89,-.43,1.78,.67)]
+    for i,(x,y,rx,ry,h) in enumerate(banks):
+        m.rock((x,y,0),(rx,ry),h,481+i+(21 if fan else 0),cap=m.body)
+    if fan:
+        # These sloping slate ribs extend the shelf into the deeper basin bed.
+        for x,y,width,turn in [(-1.74,.18,2.24,.14),(2.19,.74,2.39,.43)]:
+            rings = []
+            for level,spread,drift in [(-2.5,.59,-.37),(-1.95,.90,-.20),(-.55,1.,.11),(.86,.77,.27)]:
+                ring = []
+                for i in range(7):
+                    a = turn+i*tau/7
+                    rough = 1+.09*cos(i*2.6+turn)
+                    ring.append((x+width*(drift+spread*rough*cos(a)),y+1.52*spread*rough*sin(a),level))
+                rings.append(ring)
+            m.s.loft(rings,m.stone,[m.stone,m.body,m.body])
+    for x,y,z,w in crust:
+        plate(m.s,[(w,.41,.18,z-.12),(w*1.08,.48,.17,z),(w*.77,.30,.13,z+.16)],
+              m.body,[m.body,m.edge],(x,y))
+
+    bed = BVHTree.FromPolygons(m.s.vertices,m.s.faces)
+    for i,(x,y,h,r,lean) in enumerate(strands):
+        point,_,_,_ = bed.ray_cast((x,y,8),(0,0,-1))
+        if point is None:
+            raise ValueError(f"Amethyst base leaves its rock bed at {x:.2f}, {y:.2f}")
+        amethyst_point(m.s,(x,y,point.z-.29),h,r,lean,.19+.23*i,smoky,violet,facets)
     return m
+
+
+def crystal_fan():
+    return crystal_seam(fan=True)
 
 
 def grotto_calcite_spring():
@@ -1448,7 +1516,7 @@ BUILDERS = {
     "sanctuary-terrace": sanctuary_terrace,
     "sanctuary-collimator": sanctuary_collimator, "sanctuary-broken-span": sanctuary_broken_span,
     "sanctuary-meridian": sanctuary_meridian,
-    "grotto-crystal-seam": crystal_seam, "grotto-calcite-spring": grotto_calcite_spring,
+    "grotto-crystal-seam": crystal_seam, "grotto-crystal-fan": crystal_fan, "grotto-calcite-spring": grotto_calcite_spring,
     "shipyard-graving-dock": graving_dock,
     "shipyard-transfer-dock": shipyard_transfer_dock, "shipyard-cargo-tug": shipyard_cargo_tug,
     "shipyard-service-arm": shipyard_service_arm,
@@ -1467,7 +1535,7 @@ LANDMARK_BUDGETS = {
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
     "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600, "grotto-pump-causeway": 2300,
-    "grotto-crystal-seam": 1500, "grotto-calcite-spring": 2400,
+    "grotto-crystal-seam": 1500, "grotto-crystal-fan": 1500, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
     "sanctuary-terrace": 2600,
     "ambient-survey-glider": 1100, "ambient-cavern-moth": 400,

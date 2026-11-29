@@ -659,19 +659,31 @@ test('the garden meshes from Blender fit their scenery budgets and stand on a Y-
  }
 });
 
-test('grotto cliffs preserve vertex pigment, opaque facets and the per-module triangle budget',async()=>{
+test('grotto cliffs and distinct amethyst formations preserve their materials and triangle budgets',async()=>{
  const loader=new GLTFLoader();
- const ids=new Set(campaignWorld('demo',2).models.map(([id])=>id).filter(id=>/(buttress|shelf|seam|escarpment)$/.test(id)));
- for(const id of ids){
+ const models=campaignWorld('demo',2).models.filter(([id])=>/(buttress|shelf|seam|fan|escarpment|terrain)$/.test(id));
+ const load=async id=>{
   const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));
   const bytes=file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength);
-  const {scene}=await loader.parseAsync(bytes,'');
+  return (await loader.parseAsync(bytes,'')).scene;
+ };
+ const terrain=await load('grotto-terrain');
+ terrain.position.fromArray(models.find(([id])=>id==='grotto-terrain')[1]);
+ terrain.updateMatrixWorld(true);
+ const [,ledgeAnchor,ledgeScale,ledgeYaw]=models.find(([id])=>id==='grotto-buttress');
+ const ledge=await load('grotto-buttress');
+ ledge.position.fromArray(ledgeAnchor);ledge.scale.setScalar(ledgeScale);ledge.rotation.y=ledgeYaw;ledge.updateMatrixWorld(true);
+ assert.deepEqual(models.map(([id])=>id).filter(id=>id.startsWith('grotto-crystal-')),['grotto-crystal-seam','grotto-crystal-fan']);
+ for(const [id,anchor,scale,yaw] of models.filter(([name])=>name!=='grotto-terrain')){
+  const scene=await load(id),crystals=id.startsWith('grotto-crystal-');
   const bounds=new Box3().setFromObject(scene);
   assert.ok(Math.abs(bounds.min.y)<1e-5,id+' starts at its base');
   let triangles=0,passes=0;
+  const finishes=new Map();
   scene.traverse(node=>{
    if(!node.isMesh)return;
    passes++;
+   finishes.set(node.material.name,node.material);
    const {color,position}=node.geometry.attributes;
    assert.equal(color?.count,position.count,id+' has pigment on every vertex');
    const tones=new Set();
@@ -683,8 +695,21 @@ test('grotto cliffs preserve vertex pigment, opaque facets and the per-module tr
    triangles+=node.geometry.index.count/3;
   });
   assert.ok(triangles>0&&triangles<=1500,id+' exceeds its geometry budget');
-  const materialBudget=id==='grotto-crystal-seam'?6:3;
+  const materialBudget=crystals?6:3;
   assert.ok(passes<=materialBudget,id+' exceeds its material budget');
+  if(crystals){
+   assert.ok(finishes.has('Smoky amethyst roots')&&finishes.has('Amethyst growth faces'),id+' retains its growth layers');
+   assert.ok(finishes.get('Amethyst fracture highlights')?.emissive.getHex()>0,id+' has softly lit tips');
+   assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
+   scene.position.fromArray(anchor);scene.scale.setScalar(scale);scene.rotation.y=yaw;scene.updateMatrixWorld(true);
+   assert.ok(new Box3().setFromObject(scene).max.y<-.6,id+' stays below the active tiles');
+   for(const x of [-1.65,0,2.4]){
+    const foot=scene.localToWorld(new Vector3(x,0,0));
+    const ray=new Raycaster(foot.clone().setY(15),new Vector3(0,-1,0));
+    const rock=ray.intersectObjects([terrain,ledge],true)[0];
+    assert.ok(rock?.point.y>=foot.y-.10,id+' meets the surrounding stone');
+   }
+  }
  }
 });
 
