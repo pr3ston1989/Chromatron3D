@@ -1,5 +1,10 @@
 # QA
 
+## 30 listopada 2026 · Plansza na telefonie w poziomie
+
+- W emulacji 568 × 320 kadr 3D miał około 100 px wysokości na poziomie wprowadzającym. Układ poziomy otwiera teraz mapę z góry, na której plansza zajmuje około 200 px wysokości. Oddzielne panele boczne i dolny rząd sterowania pozostawiają widoczne pole gry po wybraniu przyrządu.
+- Test obejmuje 568 × 320, 844 × 390 i przejście do pionu 390 × 844. Sprawdza narożniki planszy, ustawienie i obrót lustra, odsłonięcie przycisków w 3D oraz powiększenie i przewinięcie mapy do krawędzi.
+
 ## 29 listopada 2026 · Ekran startowy na telefonie
 
 - Przy 320 × 480 odstęp pod logo powodował przewijanie menu. W krótkim układzie poziomym przyciski miały 34 px wysokości. Przebudowany ekran pokazuje akcję główną i cztery opcje dodatkowe w dwóch kolumnach z celami dotykowymi od 48 px. Kadrowanie stacji dopasowuje się do orientacji telefonu.

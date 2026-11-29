@@ -5,6 +5,82 @@ import {packFingerprint} from '../src/hint-economy.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 
+test('the landscape phone frames the playable board beside touch tools',async({page},testInfo)=>{
+ test.setTimeout(100000);
+ await page.setViewportSize({width:568,height:320});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ const map=page.locator('#phone-camera-map'),orbit=page.locator('#phone-camera-orbit'),zoom=page.locator('#phone-magnify');
+ const tray=page.locator('#inventory [data-slot=mirror]');
+ await expect(tray).toBeVisible();
+ await expect(map).toHaveAttribute('aria-pressed','true');
+ for(const button of [map,orbit,zoom,tray,page.locator('#hint')]){
+  await expect(button).toBeInViewport({ratio:.99});
+  const box=await button.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+ }
+ expect(await tray.locator('.equipment-name').evaluate(el=>el.offsetHeight))
+  .toBeLessThanOrEqual(18);
+ await page.screenshot({path:testInfo.outputPath('landscape-568x320.png')});
+ const framing=()=>page.evaluate(()=>{
+  const {projectCell}=window.chromatron;
+  const corners=[[-.5,-.5],[14.5,-.5],[14.5,14.5],[-.5,14.5]].map(([x,y])=>projectCell(x,y));
+  const band=corners.map(p=>p.y);
+  const visible=corners.every(p=>document.elementFromPoint(p.x,p.y)?.matches('#scene canvas'));
+  return {visible,height:Math.max(...band)-Math.min(...band)};
+ });
+ const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+ await expect.poll(framing).toMatchObject({visible:true});
+ expect((await framing()).height).toBeGreaterThan(175);
+ await tray.tap();
+ const cell=await project(7,7);
+ await page.touchscreen.tap(cell.x,cell.y);
+ await expect(tray).toHaveCount(0);
+ await expect.poll(framing).toMatchObject({visible:true});
+ expect((await framing()).height).toBeGreaterThan(175);
+ await page.screenshot({path:testInfo.outputPath('landscape-568x320-selected.png')});
+ await page.setViewportSize({width:844,height:390});
+ await orbit.tap();
+ await expect(orbit).toHaveAttribute('aria-pressed','true');
+ await expect.poll(framing).toMatchObject({visible:true});
+ for(const id of ['turn-left','turn-right','relocate','return-tray','cancel-selection']){
+  const button=page.locator('#'+id);
+  await expect(button).toBeInViewport({ratio:.99});
+  expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ }
+ await page.screenshot({path:testInfo.outputPath('landscape-844x390-3d.png')});
+ await map.tap();
+ await zoom.tap();
+ await expect(zoom).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#phone-overview')).toBeVisible();
+ const tile=async()=>Math.abs((await project(8,7)).x-(await project(7,7)).x);
+ await expect.poll(tile).toBeGreaterThan(45);
+ const overview=page.locator('#phone-overview');
+ await overview.tap({position:{x:3,y:3}});
+ await expect.poll(()=>page.evaluate(()=>{
+  const side=parseFloat(document.querySelector('#app').style.getPropertyValue('--phone-map-side'));
+  const corner=window.chromatron.projectCell(-.5,-.5);
+  return Math.abs(corner.x-side);
+ })).toBeLessThan(1.1);
+ await zoom.tap();
+ await expect.poll(framing).toMatchObject({visible:true});
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(framing).toMatchObject({visible:true});
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='mirror')))
+  .toMatchObject({x:7,y:7,inTray:false});
+ await page.setViewportSize({width:568,height:320});
+ const turn=page.locator('#turn-right');
+ await expect(turn).toBeInViewport({ratio:.99});
+ expect((await turn.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await turn.tap();
+ await expect(page.locator('#win')).toBeVisible();
+});
+
 test('the phone atlas keeps the next puzzle visible across a campaign sector boundary',async({page},testInfo)=>{
  test.setTimeout(100000);
  const source={levels:Array.from({length:50},()=>({pieces:[

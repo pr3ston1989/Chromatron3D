@@ -1,5 +1,5 @@
 // The same controls retain their keyboard handlers, ARIA state and translations.
-export function mountPhoneControls(portrait){
+export function mountPhoneControls(phoneBoard){
  const tools=document.querySelector('#phone-tools');
  const menu=tools.querySelector('.phone-tools-menu');
  const goal=document.querySelector('#phone-goal');
@@ -35,10 +35,10 @@ export function mountPhoneControls(portrait){
  function layout(){
   tools.open=false;
   closeGoal();
-  if(portrait.matches)goal.querySelector('.phone-goal-card').append(description);
+  if(phoneBoard.matches)goal.querySelector('.phone-goal-card').append(description);
   else descriptionHome.after(description);
   for(const {button,placeholder,host} of placements){
-   if(portrait.matches||(!pilot&&button.id==='orbital-settings'))host.append(button);
+   if(phoneBoard.matches||(!pilot&&button.id==='orbital-settings'))host.append(button);
    else placeholder.after(button);
   }
  }
@@ -63,7 +63,7 @@ export function mountPhoneControls(portrait){
   if(tools.open&&!tools.contains(event.target))tools.open=false;
   if(!goal.contains(event.target))closeGoal();
  });
- portrait.addEventListener('change',layout);
+ phoneBoard.addEventListener('change',layout);
  layout();
  return closeGoal;
 }

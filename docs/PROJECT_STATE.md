@@ -126,6 +126,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Widok z góry kadruje siatkę między widocznymi kontrolkami. Kliknięcie wybiera pole. Powrót do perspektywy przywraca wcześniejszy kąt i zoom.
 - Na telefonie kadr 3D dopasowuje planszę do miejsca między opisem poziomu a paskiem narzędzi. Przy ustawianiu urządzenia przeciągnięcie palca wskazuje pole, a podniesienie palca zatwierdza ruch.
 - W pionowym układzie telefonu gra otwiera mapę z góry. Przyciski „Mapa” i „3D” w dolnym pasku pokazują oba dostępne widoki i podświetlają aktywny. „Powiększ pola” otwiera mapę roboczą z minimapą do nawigacji.
+- W poziomie na telefonie planszę kadrują boczne panele. Cel poziomu i minimapa są po lewej, narzędzia przyrządu po prawej, a zasobnik i sterowanie widokiem mieszczą się w jednym dolnym rzędzie. Obrócenie telefonu zachowuje układ zagadki i wybrany widok.
 - Powiększona mapa kończy przesuwanie na krawędziach planszy. Granice w pionie i poziomie uwzględniają rozmiar widocznego obszaru gry, a przyciemnienie minimapy pokazuje, które pola są poza kadrem.
 - Gdy narzędzia lub opis zmniejszają powiększoną mapę, kadr zachowuje w zasięgu pole wybranego przyrządu, jeśli było widoczne przed zmianą. Przesuwanie palcem i nawigacja minimapą pozwalają dalej oglądać inne części planszy.
 - Panel rezonatora na telefonie otwiera się nad dolnym paskiem i rezerwuje miejsce w kadrze planszy. Pokazuje nazwane kolory wymagany i otrzymany, a przy kilku rezonatorach pozwala przejść do następnego i pokazuje jego pole na powiększonej mapie.

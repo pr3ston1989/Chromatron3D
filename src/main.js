@@ -93,9 +93,12 @@ let debugFrozen=false,manualFrames=false,debugTheme=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#0d1b2c');scene.fog=new THREE.FogExp2('#0d1b2c',0.008);
 const camera=new THREE.PerspectiveCamera(40,1,.1,200);
 const cameraTarget=new THREE.Vector3(0,0,0);
-const compactBoard=window.matchMedia('(max-width:680px), (max-width:960px) and (orientation:portrait)');
-const phonePortrait=window.matchMedia('(pointer:coarse) and (max-width:680px) and (orientation:portrait)');
-const closePhoneGoal=mountPhoneControls(phonePortrait);
+const touchPortrait='(pointer:coarse) and (max-width:680px) and (orientation:portrait)';
+const touchLandscape='(pointer:coarse) and (min-width:540px) and (max-width:960px) and (max-height:500px) and (orientation:landscape)';
+const compactBoard=window.matchMedia(`(max-width:680px), (max-width:960px) and (orientation:portrait), ${touchLandscape}`);
+const phonePortrait=window.matchMedia(touchPortrait),phoneLandscape=window.matchMedia(touchLandscape);
+const phoneBoard=window.matchMedia(`${touchPortrait}, ${touchLandscape}`);
+const closePhoneGoal=mountPhoneControls(phoneBoard);
 const defaultZoom=44;
 let yaw=-.80,pitch=.86,zoomLastFrame=0;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
@@ -1020,7 +1023,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   return false;
  }
  cancelBoardGesture();finishTrayGesture(null,false);
- if(phonePortrait.matches)resetPhoneFraming();
+ if(phoneBoard.matches)resetPhoneFraming();
  cancelSolutionSearch();
  guidedSolution=offeredGuide=null;
  if(victoryFX){victoryFX.dispose();victoryFX=null}
@@ -1116,7 +1119,7 @@ function update(){
 function syncEquipmentScroll(){
  const slots=$('equipment-slots');
  if(!slots)return;
- const width=phonePortrait.matches?slots.closest('.equipment-bay').clientWidth:slots.clientWidth;
+ const width=phoneBoard.matches?slots.closest('.equipment-bay').clientWidth:slots.clientWidth;
  // On phones the arrows flank the strip. Compare against the width without
  // arrows so they can disappear again when the remaining cards fit.
  $('equipment-scroll').hidden=!width||slots.scrollWidth<=width+1;
@@ -1247,7 +1250,7 @@ function inspectReceiver(part){
  $('receiver-card').hidden=false;
  $('receiver-toggle').setAttribute('aria-expanded','true');
  refreshReceiver();
- if(phonePortrait.matches)refreshOverheadLayout(part);
+ if(phoneBoard.matches)refreshOverheadLayout(part);
 }
 function syncAnalyzer(){
  $('analysis-panel').classList.toggle('hidden',!analysisActive);
@@ -1442,7 +1445,7 @@ let toastTimeout;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2600)}
 const beep=soundscape.effect;
 
-let cameraTween=null,cameraTop=phonePortrait.matches,overheadBlend=Number(cameraTop),overheadFrame=null;
+let cameraTween=null,cameraTop=phoneBoard.matches,overheadBlend=Number(cameraTop),overheadFrame=null;
 let phoneOrbitFrame=null;
 const phonePan={x:0,z:0};
 let manualCamera=false;
@@ -1457,7 +1460,7 @@ const drawPhoneOverview=createPhoneOverview($('phone-overview'),GRID,COLORS,(x,z
 });
 function phoneMapSpan(){
  const tile=overheadFrame.size*defaultZoom/(GRID*overheadZoom.current);
- return {across:innerWidth/tile,down:overheadFrame.height/tile};
+ return {across:overheadFrame.width/tile,down:overheadFrame.height/tile};
 }
 function includePhoneMapCell(piece,{across,down}){
  const x=(piece.x-HALF)*T,z=(piece.y-HALF)*T;
@@ -1468,9 +1471,9 @@ function includePhoneMapCell(piece,{across,down}){
 function syncBoardOverlay(){
  if(!boardOverlayDirty)return;
  boardOverlayDirty=false;
- const marked=phonePortrait.matches&&inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
+ const marked=phoneBoard.matches&&inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,marked);
- if(phonePortrait.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
+ if(phoneBoard.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
   const {across,down}=phoneMapSpan();
   drawPhoneOverview(pieces,currentResult?.segments??[],GRID/2+phonePan.x/T,GRID/2+phonePan.z/T,across,down);
  }
@@ -1486,13 +1489,13 @@ function resetPhoneFraming(){
 function syncPhoneZoomLabel(){
  const button=$('phone-magnify');
  const enlarged=cameraTop&&overheadZoom.target<defaultZoom-.1;
- $('app').classList.toggle('phone-working',phonePortrait.matches&&enlarged);
+ $('app').classList.toggle('phone-working',phoneBoard.matches&&enlarged);
  button.setAttribute('aria-pressed',String(enlarged));
  button.lastElementChild.textContent=t(language,enlarged?'phoneFit':'phoneEnlarge');
  syncPhoneInstruction();
 }
 function syncPhoneInstruction(){
- if(!phonePortrait.matches)return;
+ if(!phoneBoard.matches)return;
  const placing=selected&&(placementMode||relocation);
  const enlarged=cameraTop&&overheadZoom.target<defaultZoom-.1;
  const hasStock=$('equipment-slots')?.childElementCount;
@@ -1511,15 +1514,16 @@ const overheadObstacles=[...document.querySelectorAll('.optic-workbench,#analysi
 const overheadHeader=document.querySelector('.header'),overheadMission=document.querySelector('.mission');
 const overheadDock=document.querySelector('.game-dock');
 function measureBoardFrame(){
- if(!cameraTop&&!phonePortrait.matches)return;
+ if(!cameraTop&&!phoneBoard.matches)return;
  const portrait=innerHeight>innerWidth;
  const headerEnd=overheadHeader.getBoundingClientRect().bottom;
  const top=(portrait?Math.max(headerEnd,overheadMission.getBoundingClientRect().bottom):headerEnd)+8;
  let bottom=overheadDock.getBoundingClientRect().top-8;
  const center=innerWidth/2;
- let halfWidth=center-10;
+ const rail=phoneLandscape.matches?overheadMission.getBoundingClientRect().right+8:10;
+ let halfWidth=center-rail;
  for(const element of overheadObstacles){
-  if(overheadHeader.contains(element)||(element.id==='receiver-card'&&!phonePortrait.matches))continue;
+  if(overheadHeader.contains(element)||(element.id==='receiver-card'&&!phoneBoard.matches))continue;
   const bounds=element.getBoundingClientRect();
   if(!bounds.height||getComputedStyle(element).visibility==='hidden')continue;
   if(bounds.left<=center&&bounds.right>=center)bottom=Math.min(bottom,bounds.top-8);
@@ -1534,21 +1538,23 @@ function measureBoardFrame(){
  const size=Math.max(32,Math.min(height,halfWidth*2));
  const focus=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected&&!selected.inTray?selected:null;
  const guide=inspectedReceiver===null?guidedFocus:null;
- const previousSpan=phonePortrait.matches&&overheadFrame&&(focus||guide)&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
- if(phonePortrait.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
+ const previousSpan=phoneBoard.matches&&overheadFrame&&(focus||guide)&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
+ if(phoneBoard.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
   // Keep the physical touch target stable when selection tools occupy a row.
   const target=Math.min(defaultZoom,overheadZoom.target*size/overheadFrame.size);
   overheadZoom.current=overheadZoom.target=target;
   syncPhoneZoomLabel();
  }
- if(phonePortrait.matches){
+ const width=phoneLandscape.matches?Math.max(32,halfWidth*2):innerWidth;
+ if(phoneBoard.matches){
   $('app').style.setProperty('--phone-map-top',Math.ceil(top)+'px');
   $('app').style.setProperty('--phone-map-bottom',Math.ceil(innerHeight-bottom)+'px');
+  $('app').style.setProperty('--phone-map-side',Math.floor((innerWidth-width)/2)+'px');
  }
- overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
+ overheadFrame={size,width,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
  if(previousSpan){
   const span=phoneMapSpan();
-  if(span.down<previousSpan.down){
+  if(span.down<previousSpan.down||span.across<previousSpan.across){
    // Preserve the visible selection and then the guide destination when the
    // workbench opens. Already hidden cells stay out of the player's way.
    const visible=[focus,guide].filter(cell=>cell&&
@@ -1568,7 +1574,7 @@ function toggleCameraPreset(manual=true){
  measureBoardFrame();
  const nextYaw=cameraTop?0:orbitAngles.yaw,nextPitch=cameraTop?Math.PI/2:orbitAngles.pitch;
  const endBlend=cameraTop?1:0;
- if(reducedMotion.matches||phonePortrait.matches){
+ if(reducedMotion.matches||phoneBoard.matches){
   cameraTween=null;yaw=nextYaw;pitch=nextPitch;overheadBlend=endBlend;updateCamera();
  }else cameraTween={yaw0:yaw,pitch0:pitch,yaw1:nextYaw,pitch1:nextPitch,
   blend0:overheadBlend,blend1:endBlend,time:performance.now()};
@@ -1587,8 +1593,8 @@ function updateCamera(){
  // With both HUD drawers folded away the board can occupy more of the viewport.
  const focusScale=boardFocus&&!mobile?(innerHeight<650 ? .93 : .86):1;
  const kepler=isKepler();
- const phoneFrame=phonePortrait.matches&&!cameraTop?phoneOrbitFrame:null;
- const portraitOrbit=phoneFrame?activeEnvironment?.portraitOrbit:null;
+ const phoneFrame=phoneBoard.matches&&!cameraTop?phoneOrbitFrame:null;
+ const portraitOrbit=phoneFrame&&phonePortrait.matches?activeEnvironment?.portraitOrbit:null;
  // Taper the elevation offset towards both limits so touch orbit keeps its range.
  const orbitPitch=portraitOrbit
   ?pitch+portraitOrbit.pitchOffset*Math.max(0,Math.min((pitch-.35)/.51,(1.49-pitch)/.63))
@@ -1601,7 +1607,7 @@ function updateCamera(){
   orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
  const overheadDistance=overheadFrame?overheadFrame.distance*overheadZoom.current/defaultZoom:orbitDistance;
  const cameraDistance=THREE.MathUtils.lerp(orbitDistance,overheadDistance,overheadBlend);
- const mapSpan=phonePortrait.matches&&cameraTop&&overheadFrame?phoneMapSpan():null;
+ const mapSpan=phoneBoard.matches&&cameraTop&&overheadFrame?phoneMapSpan():null;
  const panLimitX=mapSpan?Math.max(0,(GRID-mapSpan.across)*T/2):0;
  const panLimitZ=mapSpan?Math.max(0,(GRID-mapSpan.down)*T/2):0;
  phonePan.x=THREE.MathUtils.clamp(phonePan.x,-panLimitX,panLimitX);
@@ -1627,13 +1633,13 @@ function refreshOverheadLayout(reveal){
  if(compactBoard.matches){
   const height=document.querySelector('.optic-workbench').getBoundingClientRect().height;
   $('app').style.setProperty('--workbench-height',height+'px');
-  if(phonePortrait.matches)$('app').style.setProperty('--phone-dock-height',overheadDock.offsetHeight+'px');
+  if(phoneBoard.matches)$('app').style.setProperty('--phone-dock-height',overheadDock.offsetHeight+'px');
  }
  // Selecting a piece can open controls under a drag. Keep its projected
  // start position stable until the gesture ends.
- if((!cameraTop&&!phonePortrait.matches)||down||touchPinch||trayGesture?.active)return;
+ if((!cameraTop&&!phoneBoard.matches)||down||touchPinch||trayGesture?.active)return;
  measureBoardFrame();
- if(reveal&&phonePortrait.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)includePhoneMapCell(reveal,phoneMapSpan());
+ if(reveal&&phoneBoard.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)includePhoneMapCell(reveal,phoneMapSpan());
  updateCamera();
 }
 const overheadObserver=new ResizeObserver(()=>refreshOverheadLayout());
@@ -1876,19 +1882,19 @@ function beginTouchPinch(){
  resetBoardPointer();
  const [a,b]=boardTouches.values();
  touchPinch={span:touchSpan(),zoom:activeZoom().target,
-  anchor:phonePortrait.matches&&cameraTop?boardPoint((a.x+b.x)/2,(a.y+b.y)/2):null};
+  anchor:phoneBoard.matches&&cameraTop?boardPoint((a.x+b.x)/2,(a.y+b.y)/2):null};
 }
 function endBoardTouch(e){
  if(!boardTouches.delete(e.pointerId)||!touchPinch)return false;
  // After a pinch, suppress the remaining finger until it also lifts.
  if(boardTouches.size===0)touchPinch=null;
  else if(boardTouches.size>=2)beginTouchPinch();
- if(!touchPinch&&phonePortrait.matches)refreshOverheadLayout();
+ if(!touchPinch&&phoneBoard.matches)refreshOverheadLayout();
  return true;
 }
 function setBoardZoom(value){
  const zoom=activeZoom();
- const phoneMap=cameraTop&&phonePortrait.matches;
+ const phoneMap=cameraTop&&phoneBoard.matches;
  const minZoom=phoneMap?Math.min(14,defaultZoom*(overheadFrame?.size??innerWidth)/(GRID*48)):22;
  zoom.target=THREE.MathUtils.clamp(value,minZoom,phoneMap?defaultZoom:60);
  if(phoneMap||reducedMotion.matches){zoom.current=zoom.target;updateCamera()}
@@ -1903,7 +1909,7 @@ function panToAnchor(anchor,x,y){
 // The board handles touch through pointer events. Prevent a synthesized
 // click from landing on controls that open under the finger after selection.
 renderer.domElement.addEventListener('touchstart',e=>{
- if(phonePortrait.matches&&e.cancelable)e.preventDefault();
+ if(phoneBoard.matches&&e.cancelable)e.preventDefault();
 },{passive:false});
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(cameraTween)return;
@@ -1932,8 +1938,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const offset=draggingCandidate?boardPoint(e.clientX,e.clientY)?.sub(vec(origin.piece.x,origin.piece.y,0)):null;
  down={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,button:e.button,moved:false,offset,
        mode:commitOnRelease?'place-cell':draggingCandidate?'piece':'orbit',origin,
-       slidePlacement:touch&&commitOnRelease&&phonePortrait.matches&&!cameraTop,
-       panAnchor:touch&&cameraTop&&phonePortrait.matches?boardPoint(e.clientX,e.clientY):null};
+       slidePlacement:touch&&commitOnRelease&&phoneBoard.matches&&!cameraTop,
+       panAnchor:touch&&cameraTop&&phoneBoard.matches?boardPoint(e.clientX,e.clientY):null};
  if(draggingCandidate&&!touch)select(origin.piece);
  if(commitOnRelease)updatePlacementPreview(e);
  if(!touch)renderer.domElement.setPointerCapture(e.pointerId);
@@ -2332,8 +2338,8 @@ $('phone-magnify').onclick=()=>{
  renderInventory();
  refreshOverheadLayout();
 };
-phonePortrait.addEventListener('change',()=>{
- if(!manualCamera&&phonePortrait.matches!==cameraTop)toggleCameraPreset(false);
+phoneBoard.addEventListener('change',()=>{
+ if(!manualCamera&&phoneBoard.matches!==cameraTop)toggleCameraPreset(false);
  renderInventory();resize();
 });
 $('keyboard-board-button').onclick=focusKeyboardBoard;
@@ -2416,7 +2422,7 @@ $('close-hint').onclick=()=>closeScreen('hint-overlay');
 $('hint-show-move').onclick=()=>{
  if(!offeredGuide)return;
  guidedSolution=offeredGuide;
- if(phonePortrait.matches)closeReceiver();
+ if(phoneBoard.matches)closeReceiver();
  refreshHintGuide(true);
  closeScreen('hint-overlay');
 };
@@ -2624,7 +2630,7 @@ function showHintGuide(hint,reveal=false){
  if(copy.textContent!==body)copy.textContent=body;
  setHintMarker(focus);
  // Follow a new verified destination. Ordinary redraws leave manual panning alone.
- if(focus&&(reveal||changed)&&phonePortrait.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)
+ if(focus&&(reveal||changed)&&phoneBoard.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)
   refreshOverheadLayout(focus);
 }
 function refreshHintGuide(reveal=false){
