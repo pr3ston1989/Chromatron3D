@@ -1,7 +1,62 @@
 import {expect,test} from '@playwright/test';
 import {getCampaignWorld} from '../src/campaign-worlds.js';
+import {convertClassicPack} from '../src/classic-import.js';
+import {packFingerprint} from '../src/hint-economy.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+
+test('the phone atlas keeps the next puzzle visible across a campaign sector boundary',async({page},testInfo)=>{
+ test.setTimeout(100000);
+ const source={levels:Array.from({length:50},()=>({pieces:[
+  {type:2,rotation:2,color:4,x:2,y:7},{type:10,rotation:0,color:1,x:12,y:7}
+ ]}))};
+ const packs=[1,2,3,4].map(game=>convertClassicPack(source,{game}));
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(({packs,packId})=>{
+  for(const [index,pack] of packs.entries())localStorage.setItem('chromatron-classic-'+(index+1),JSON.stringify(pack));
+  localStorage.setItem('chromatron-start-campaign','classic1');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-reborn-level-'+packId,'24');
+  localStorage.setItem('chromatron-reborn-solved-'+packId,JSON.stringify(Array.from({length:25},(_,index)=>index)));
+ },{packs,packId:packFingerprint(packs[0])});
+ await page.goto('/?play=1');
+ await expect(page.locator('#level-index')).toHaveText('025');
+ const atlas=page.locator('#level-menu'),grid=atlas.locator('#level-grid');
+ const current=grid.locator('[data-level-index="24"]'),next=grid.locator('[data-level-index="25"]');
+ const close=atlas.getByRole('button',{name:'Zamknij mapę poziomów'});
+ await page.locator('#levels-button').tap();
+ await expect(current).toHaveAttribute('aria-current','step');
+ await expect(current).toBeFocused();
+ const fullyVisible=async()=>{
+  const tabs=await atlas.getByRole('tab').all();
+  expect(tabs).toHaveLength(5);
+  for(const button of [current,next,close,atlas.locator('#atlas-import'),...tabs]){
+   await expect(button).toBeInViewport({ratio:.98});
+   const box=await button.boundingBox();
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.height).toBeGreaterThanOrEqual(44);
+   expect(await button.evaluate(el=>{
+    const {x,y,width,height}=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(x+width/2,y+height/2));
+   })).toBe(true);
+  }
+ };
+ await fullyVisible();
+ const [firstSector,secondSector]=await grid.locator('.atlas-sector').evaluateAll(sectors=>sectors.map(sector=>sector.getBoundingClientRect().toJSON()));
+ expect(secondSector.x).toBeCloseTo(firstSector.x,0);
+ expect(secondSector.top).toBeGreaterThanOrEqual(firstSector.bottom);
+ await expect(next).toHaveAttribute('data-status','available');
+ await page.screenshot({path:testInfo.outputPath('phone-atlas-320x568.png')});
+ await atlas.locator('#campaign-demo').tap();
+ await expect(grid.locator('button')).toHaveCount(8);
+ await atlas.locator('#campaign-classic1').tap();
+ await expect(grid.locator('button')).toHaveCount(50);
+ await fullyVisible();
+ await expect(page.locator('#level-index')).toHaveText('025');
+ await next.tap();
+ await expect(atlas).toBeHidden();
+ await expect(page.locator('#level-index')).toHaveText('026');
+});
 
 test('the phone result keeps touch actions reachable through the campaign finale',async({page},testInfo)=>{
  test.setTimeout(100000);

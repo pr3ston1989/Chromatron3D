@@ -120,6 +120,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Faza 6 obejmuje pełną regresję po zmianie interfejsu, pomiary oraz arkusz z ośmiu publicznych demonstracji. Stan pomiarów i ograniczenia są w [QA_LOG.md](QA_LOG.md).
 - Po fazie 6 dodano przybliżanie dwoma palcami. Dotknięcie zatwierdza wybrane pole dopiero po podniesieniu palca, więc początek gestu daje czas na zmianę przybliżenia przed postawieniem optyki.
 - Menu główne spina start, powrót do częściowego układu i przejście do mapy po finale. Na telefonie karta wyniku otwiera się od dołu i zostawia widoczny fragment rozwiązanej planszy. Przycisk „Pokaż wynik” przywraca kartę po powrocie do gry, a po ostatniej zagadce główny przycisk otwiera mapę kampanii. Kolejne ulepszenia sterowania są opisane w audycie w [QA_LOG.md](QA_LOG.md).
+- Na telefonie mapa kampanii na wejściu odsłania bieżącą i następną odblokowaną zagadkę, gdy oba pola mieszczą się w widocznym obszarze. Dotyczy to również granicy pomiędzy sektorami. Przyciski zagadek i zakładki kampanii mają co najmniej 44 px wysokości.
 - Plansza ma sterowanie klawiaturą, kursor pola i lokalizowaną informację o zawartości. Reset jest odwracalny w historii ruchów bieżącej sesji.
 - Widok z góry kadruje siatkę między widocznymi kontrolkami. Kliknięcie wybiera pole. Powrót do perspektywy przywraca wcześniejszy kąt i zoom.
 - Na telefonie kadr 3D dopasowuje planszę do miejsca między opisem poziomu a paskiem narzędzi. Przy ustawianiu urządzenia przeciągnięcie palca wskazuje pole, a podniesienie palca zatwierdza ruch.

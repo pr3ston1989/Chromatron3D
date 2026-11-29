@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Mapa kampanii na telefonie
+
+- W emulacji 320 × 568 poziom 026 znajdował się poza kadrem mimo widocznego poziomu 025, a pola miały wysokość 39 px. Mapa ma teraz bardziej zwarty nagłówek, poziomy w sektorach mają co najmniej 44 px wysokości, a przewijanie odsłania następny dostępny poziom także pod nagłówkiem kolejnego sektora.
+- Test używa czterech syntetycznych paczek po 50 wpisów. Sprawdza widoczność i możliwość dotknięcia obu pól, pięciu zakładek oraz przycisków zamknięcia i importu w 320 × 568. Przełącza kampanie, wraca do 025 i otwiera 026. Kontrola desktopowa obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 29 listopada 2026 · Wynik zagadki i finał na telefonie
 
 - W widoku 320 × 568 przycisk zamknięcia wyniku miał 38 px szerokości. Karta wyniku pojawia się teraz przy dolnej krawędzi. Jej cztery przyciski mają pola dotyku przynajmniej 44 × 44 px, a przycisk ponownego otwarcia wyniku ma nazwę dostępną dla czytników ekranu.

@@ -706,6 +706,11 @@ test('level atlas is accessible on laptop and mobile, localized, and never block
  await expect(page.locator('#level-grid [data-level-index="0"] .level-atlas-card-biome')).not.toBeEmpty();
  await expect(page.locator('#level-grid [data-level-index="1"]')).toBeDisabled();
  await expect(page.locator('#level-atlas-summary')).toContainText('0 Z 8');
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  for(const selector of ['#levels-close','#campaign-demo','#atlas-import','#level-grid [aria-current=step]'])
+   await expect(page.locator(selector)).toBeInViewport({ratio:.98});
+ }
  await page.screenshot({path:'test-results/chromatron-level-map-laptop.png',animations:'disabled'});
  await page.keyboard.press('Escape');
  await expect(page.locator('#level-menu')).toBeHidden();

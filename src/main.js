@@ -841,11 +841,23 @@ function renderLevelAtlas(){
  grid.append(fragment);
  if(focused!==null)grid.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
 }
+function revealPhoneAtlasLevels(){
+ if(!phonePortrait.matches)return;
+ const grid=$('level-grid'),current=grid.querySelector('[aria-current="step"]');
+ if(!current)return;
+ const nextIndex=Number(current.dataset.levelIndex)+1;
+ const next=grid.querySelector(`[data-level-index="${nextIndex}"]:not(:disabled)`);
+ const viewport=grid.getBoundingClientRect(),start=current.getBoundingClientRect();
+ const nextBottom=next?.getBoundingClientRect().bottom??start.bottom;
+ const end=nextBottom-start.top<=viewport.height?nextBottom:start.bottom;
+ grid.scrollTop+=(start.top+end-viewport.top-viewport.bottom)/2;
+}
 function openLevelAtlas(opener=document.activeElement){
  atlasCampaign=currentCampaign();
  showScreen('level-menu','levels-close',opener);
  renderLevelAtlas();
- ($('level-grid').querySelector('[tabindex="0"]')??$('levels-close')).focus();
+ ($('level-grid').querySelector('[tabindex="0"]')??$('levels-close')).focus({preventScroll:phonePortrait.matches});
+ revealPhoneAtlasLevels();
 }
 function closeLevelAtlas(){
  closeScreen('level-menu');
@@ -2223,6 +2235,7 @@ for(const tab of document.querySelectorAll('.campaign-tab')){
   atlasCampaign=tab.dataset.campaign;
   $('level-grid').scrollTop=0;
   renderLevelAtlas();
+  revealPhoneAtlasLevels();
  });
 }
 $('campaign-tabs').addEventListener('keydown',event=>{
