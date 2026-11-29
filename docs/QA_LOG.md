@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Ekran startowy na telefonie
+
+- Przy 320 × 480 odstęp pod logo powodował przewijanie menu. W krótkim układzie poziomym przyciski miały 34 px wysokości. Przebudowany ekran pokazuje akcję główną i cztery opcje dodatkowe w dwóch kolumnach z celami dotykowymi od 48 px. Kadrowanie stacji dopasowuje się do orientacji telefonu.
+- Test sprawdza wszystkie pięć akcji bez przewijania przy 320 × 480, 568 × 320, 320 × 568 i 390 × 844. Sprawdza także wejście do kampanii, powrót fokusu, zmianę języka i wznowienie ułożenia lustra po odświeżeniu. Kontrola desktopowa obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 29 listopada 2026 · Mapa kampanii na telefonie
 
 - W emulacji 320 × 568 poziom 026 znajdował się poza kadrem mimo widocznego poziomu 025, a pola miały wysokość 39 px. Mapa ma teraz bardziej zwarty nagłówek, poziomy w sektorach mają co najmniej 44 px wysokości, a przewijanie odsłania następny dostępny poziom także pod nagłówkiem kolejnego sektora.

@@ -162,3 +162,52 @@
   .startup-status { margin-top: 10px; }
   .settings-modal { max-height: calc(100dvh - 18px); overflow-y: auto; }
 }
+
+@media (pointer: coarse) and (max-width: 680px) and (orientation: portrait),
+       (pointer: coarse) and (max-height: 495px) and (orientation: landscape) {
+  .menu-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .menu-actions button {
+    min-height: 48px; gap: 6px; padding: 6px 8px;
+    clip-path: none; border: 1px solid #789cb965; border-radius: 9px;
+    background: linear-gradient(139deg, #203449, #111d2e 82%);
+    font: 700 13px/1.1 var(--body); letter-spacing: .025em;
+  }
+  .menu-actions .menu-symbol { min-width: 18px; color: #9fddec; font-size: 15px; }
+  .menu-actions button:not(.menu-play) .menu-arrow { display: none; }
+  .menu-actions .menu-play {
+    grid-column: 1 / -1; min-height: 64px; padding: 10px 14px;
+    border-color: #ffe0af; background: linear-gradient(110deg, #ffd897, #efb06d);
+  }
+  .menu-actions .menu-play strong { font-size: clamp(24px, 7vw, 35px); }
+}
+
+@media (pointer: coarse) and (max-width: 680px) and (orientation: portrait) {
+  .menu-art {
+    inset: 0; height: auto; overflow: hidden;
+    background: radial-gradient(ellipse at 55% 46%, #1e3b56, #080e19 68%);
+  }
+  .menu-art::before {
+    content: ''; position: absolute; top: 43%; left: 50%;
+    width: max(149vw, 77dvh); aspect-ratio: 16 / 9; transform: translate(-50%, -43%);
+    background: url('/art/main-menu.jpg') center / cover no-repeat;
+    mask-image: linear-gradient(180deg, transparent, #000 16% 77%, transparent);
+  }
+  .menu-content {
+    align-items: center; gap: clamp(20px, 7dvh, 52px);
+    padding: max(clamp(22px, 6dvh, 54px), env(safe-area-inset-top)) max(14px, 5vw) max(16px, env(safe-area-inset-bottom));
+  }
+  .menu-content h1 { text-align: center; font-size: clamp(34px, 13vw, 90px); }
+  .menu-content h1 span { padding-left: .48em; }
+  .startup-status { margin: 0; }
+}
+
+@media (pointer: coarse) and (max-height: 495px) and (orientation: landscape) {
+  .menu-art {
+    background:
+      linear-gradient(90deg, #080e19, #080e1966 22%, transparent 58%),
+      linear-gradient(0deg, #080e19, transparent 30%),
+      url('/art/main-menu.jpg') 54% center / cover no-repeat;
+  }
+  .menu-content { width: min(68vw, 440px); }
+  .menu-actions { max-width: 310px; }
+}

@@ -15,6 +15,10 @@ test('main menu owns focus, settings apply and Continue restores a partial puzzl
  await expect(play).toBeEnabled();
  await expect(play).toContainText('GRAJ');
  await expect(play).toBeFocused();
+ for(const [width,height] of [[1280,720],[1093,614],[1366,768]]){
+  await page.setViewportSize({width,height});
+  for(const button of await menu.getByRole('navigation').getByRole('button').all())await expect(button).toBeInViewport({ratio:.99});
+ }
  await menu.screenshot({path:'test-results/main-menu-desktop.png'});
  await expect(page.locator('#play-surface')).toHaveAttribute('inert','');
  await page.keyboard.press('Shift+Tab');
@@ -203,6 +207,48 @@ test('keyboard navigation selects tray and board optics and places and moves the
 
 test.describe('mobile menu and movement',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+
+ test('the touch title screen fits short viewports and resumes a saved draft',async({page},testInfo)=>{
+  test.setTimeout(100000);
+  await page.addInitScript(()=>localStorage.setItem('chromatron-coach-dismissed','yes'));
+  await page.setViewportSize({width:320,height:480});
+  await page.goto('/');
+  const play=page.locator('#menu-play'),menu=page.locator('#main-menu'),campaign=page.locator('#menu-campaign');
+  await expect(play).toBeEnabled();
+  for(const [width,height] of [[320,480],[568,320],[320,568],[390,844]]){
+   await page.setViewportSize({width,height});
+   for(const button of await menu.getByRole('navigation').getByRole('button').all()){
+    await expect(button).toBeInViewport({ratio:.99});
+    const box=await button.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+   }
+   expect(await menu.evaluate(el=>({x:el.scrollWidth-el.clientWidth,y:el.scrollHeight-el.clientHeight})))
+    .toEqual({x:0,y:0});
+   await page.screenshot({path:testInfo.outputPath(`title-${width}x${height}.png`)});
+  }
+  await campaign.tap();
+  await expect(page.locator('#level-menu')).toBeVisible();
+  await page.locator('#levels-close').tap();
+  await expect(campaign).toBeFocused();
+  await page.locator('#menu-settings').tap();
+  await page.locator('#menu-language').selectOption('en');
+  await page.locator('#close-settings').tap();
+  await expect(play).toContainText('PLAY');
+  await play.tap();
+  await page.locator('#inventory [data-slot=mirror]').tap();
+  const cell=await page.evaluate(()=>window.chromatron.projectCell(6,8));
+  await page.touchscreen.tap(cell.x,cell.y);
+  await page.locator('#main-menu-toggle').tap();
+  await expect(play).toContainText('CONTINUE');
+  await page.reload();
+  await expect(play).toContainText('CONTINUE');
+  await expect(play.locator('#menu-destination')).toContainText('Puzzle 001');
+  await play.tap();
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(piece=>piece.type==='mirror')))
+   .toMatchObject({x:6,y:8,inTray:false});
+ });
 
  test('touch can inspect the solved board and reopen its result without another reward',async({page})=>{
   await page.goto('/');
