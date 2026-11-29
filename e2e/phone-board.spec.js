@@ -67,6 +67,46 @@ test('the phone map paints each marker with its board frame after zooming or ope
  await page.screenshot({path:'test-results/phone-map-adjacent-symbols.png'});
 });
 
+test('the phone map keeps a selected edge cell visible as its controls expand',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Przyrząd przy krawędzi',pieces:[
+  ['laser',2,5,2,1],['target',9,6,0,2],['mirror',7,12,0,0]
+ ]}]));
+ await page.locator('#phone-magnify').tap();
+ const cell=()=>page.evaluate(()=>{
+  const {projectCell}=window.chromatron;
+  const style=getComputedStyle(document.querySelector('#app'));
+  const top=parseFloat(style.getPropertyValue('--phone-map-top'));
+  const bottom=innerHeight-parseFloat(style.getPropertyValue('--phone-map-bottom'));
+  return {center:projectCell(7,12),top:projectCell(7,11.5).y-top,bottom:bottom-projectCell(7,12.5).y,clipBottom:bottom};
+ });
+ const margin=async()=>{const {top,bottom}=await cell();return Math.min(top,bottom)};
+ await expect.poll(margin).toBeGreaterThan(0);
+ const {center,clipBottom:unselectedBottom}=await cell();
+ await page.touchscreen.tap(center.x,center.y);
+ await expect(page.locator('#relocate')).toBeVisible();
+ await expect.poll(async()=>(await cell()).clipBottom).toBeLessThan(unselectedBottom);
+ await expect.poll(margin).toBeGreaterThanOrEqual(-1);
+ const note=page.locator('#phone-optic-note');
+ await expect(note).toHaveAttribute('aria-expanded','false');
+ await expect(page.locator('#optic-info')).toBeHidden();
+ const toolbarBottom=(await cell()).clipBottom;
+ await note.tap();
+ await expect(page.locator('#optic-info')).toBeVisible();
+ await expect.poll(async()=>(await cell()).clipBottom).toBeLessThan(toolbarBottom);
+ await expect.poll(margin).toBeGreaterThanOrEqual(-1);
+ await page.screenshot({path:'test-results/phone-map-edge-selection.png'});
+ await page.locator('#phone-overview').tap({position:{x:32,y:3}});
+ await expect.poll(margin).toBeLessThan(-24);
+ await expect(note).toHaveAccessibleName(/lustro/i);
+});
+
 test('a near tap selects a single optic in phone 3D without guessing between neighbours',async({page})=>{
  await page.setViewportSize({width:360,height:740});
  await page.addInitScript(()=>{

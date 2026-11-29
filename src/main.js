@@ -1504,6 +1504,8 @@ function measureBoardFrame(){
   return;
  }
  const size=Math.max(32,Math.min(height,halfWidth*2));
+ const focus=selected&&!selected.inTray?selected:null;
+ const previousSpan=phonePortrait.matches&&overheadFrame&&focus&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
  if(phonePortrait.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
   // Keep the physical touch target stable when selection tools occupy a row.
   const target=Math.min(defaultZoom,overheadZoom.target*size/overheadFrame.size);
@@ -1515,6 +1517,18 @@ function measureBoardFrame(){
   $('app').style.setProperty('--phone-map-bottom',Math.ceil(innerHeight-bottom)+'px');
  }
  overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
+ if(previousSpan){
+  const {down}=phoneMapSpan();
+  const x=(focus.x-HALF)*T,z=(focus.y-HALF)*T;
+  const wasVisible=Math.abs(x-phonePan.x)<(previousSpan.across+1)*T/2&&
+   Math.abs(z-phonePan.z)<(previousSpan.down+1)*T/2;
+  // HUD reflow may crop a selected edge cell. Keep it inside with the
+  // smallest pan needed. Panning away on purpose should remain possible.
+  if(wasVisible&&down<previousSpan.down){
+   const room=Math.max(0,(down-1)*T/2);
+   phonePan.z=THREE.MathUtils.clamp(phonePan.z,z-room,z+room);
+  }
+ }
 }
 function toggleCameraPreset(manual=true){
  if(manual)manualCamera=true;
@@ -1851,6 +1865,11 @@ function panToAnchor(anchor,x,y){
  phonePan.x+=anchor.x-point.x;phonePan.z+=anchor.z-point.z;
  updateCamera();
 }
+// The board handles touch through pointer events. Prevent a synthesized
+// click from landing on controls that open under the finger after selection.
+renderer.domElement.addEventListener('touchstart',e=>{
+ if(phonePortrait.matches&&e.cancelable)e.preventDefault();
+},{passive:false});
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(cameraTween)return;
  setKeyboardCursor(false);

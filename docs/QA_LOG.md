@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Widoczność wybranego pola przy otwieraniu panelu
+
+- W emulacji 390 × 844 zaznaczenie lustra blisko dołu kadru powodowało, że dolna krawędź jego pola wypadała prawie 43 piksele poniżej widocznego obszaru. Przy zmniejszeniu kadru kamera przesuwa się teraz o minimalny dystans potrzebny, by pomieścić pole wybranego, wcześniej widocznego przyrządu.
+- Scenariusz dotykowy sprawdza całe pole po pokazaniu przycisków i otwarciu opisu. Przycisk opisu wymaga osobnego stuknięcia po wybraniu przyrządu. Następnie test przesuwa planszę minimapą poza wybrane pole i sprawdza, że wybór lustra pozostaje aktywny.
+
 ## 29 listopada 2026 · Krawędzie powiększonej mapy telefonu
 
 - Przed poprawką stuknięcie w górny lewy róg minimapy przy 390 × 844 odsłaniało około 93 piksele poza planszą. Przesuwanie wykorzystuje teraz osobne granice dla obu osi, wyliczone z tego samego rozmiaru widocznego obszaru co obrys minimapy.

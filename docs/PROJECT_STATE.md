@@ -99,6 +99,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Na telefonie kadr 3D dopasowuje planszę do miejsca między opisem poziomu a paskiem narzędzi. Przy ustawianiu urządzenia przeciągnięcie palca wskazuje pole, a podniesienie palca zatwierdza ruch.
 - W pionowym układzie telefonu gra otwiera mapę z góry. Przyciski „Mapa” i „3D” w dolnym pasku pokazują oba dostępne widoki i podświetlają aktywny. „Powiększ pola” otwiera mapę roboczą z minimapą do nawigacji.
 - Powiększona mapa kończy przesuwanie na krawędziach planszy. Granice w pionie i poziomie uwzględniają rozmiar widocznego obszaru gry, a przyciemnienie minimapy pokazuje, które pola są poza kadrem.
+- Gdy narzędzia lub opis zmniejszają powiększoną mapę, kadr zachowuje w zasięgu pole wybranego przyrządu, jeśli było widoczne przed zmianą. Przesuwanie palcem i nawigacja minimapą pozwalają dalej oglądać inne części planszy.
 - W widoku z góry symbole mieszczą się w polach swoich przyrządów. Znaczniki i klatka gry korzystają z tej samej projekcji podczas powiększania, przesuwania mapy i otwierania opisu przyrządu.
 - W mobilnym widoku 3D krótkie stuknięcie tuż przy modelu zaznacza go, gdy można jednoznacznie wskazać najbliższy przyrząd. Mapa z góry i ustawianie elementów opierają się na dokładnych polach siatki.
 - Pełny zasobnik ma strzałki przewijania. Poziomy gest na ekranie dotykowym przewija też od miniatury przyrządu, a rozpoczęcie gestu w górę podnosi przyrząd.
