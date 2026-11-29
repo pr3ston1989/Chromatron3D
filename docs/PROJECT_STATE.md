@@ -12,6 +12,9 @@ Kuźnia ma estakadę dla wagonu, piec z obudową ze stali, otwartą linię
 odlewniczą i śluzę z pomostem obsługi. Spływ ze śluzy wpada do jednego
 z dwóch wymodelowanych kanałów. Gorące pęknięcia skorupy przesuwają się ze
 spadkiem koryta i przygasają wraz z odległością.
+Pod piecem zachodnie zbocze mieści otwarty osadnik żużla. Pod wyciągiem
+widać zastygające płyty z żarzącymi się szczelinami. Dwa wyloty odciągu
+wyrzucają pył poniżej planszy.
 W Grocie przelatują ćmy nad ametystem. Wzdłuż galerii biegnie wąska żyła,
 a przy sklepieniu kryształy tworzą szerszy wachlarz na żebrach z łupku.
 Mineralna kaskada zasila jezioro, a po drugiej stronie planszy pomost ujęcia

@@ -75,14 +75,16 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    {count:23,origin:[-11.4,-3.2,-13.7],spread:[3.2,.28,1.9],travel:[3.4,2.1,.56],
     tint:0x92716a,size:.65,length:1.48,opacity:.23,rate:.28},
    {count:22,origin:[29.7,-15.8,9.2],spread:[1.58,.52,1.63],travel:[2.65,5.1,1.74],
-    tint:0xd6956f,size:.88,length:1.72,opacity:.19,rate:.34}],
+    tint:0xd6956f,size:.88,length:1.72,opacity:.19,rate:.34},
+   {count:19,origin:[-10.15,-7.35,-6.74],spread:[.73,.20,1.05],travel:[-.91,3.05,1.46],
+    tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['forge-lava-runs',[0,-23,0],1,0],
     ['forge-furnace-bank',[-10.9,-8.8,-13.6],1.31,-.41],
     ['forge-casting-line',[9.8,-9.29,15.1],1.23,-.51],
     ['forge-service-rail',[24.5,-13.8,-6.5],1.16,-.54],
-    ['forge-basalt',[-17.5,-11.8,10.4],[1.25,1.13,1.35],-.31],
+    ['forge-slag-sump',[-15,-16.55,-6],[.94,1.32,.89],.15],
     ['forge-spillway',[31.8,-17.13,5.5],1,-.51]
    ]
   }),

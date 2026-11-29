@@ -42,6 +42,7 @@ test('the final forge, grotto and shipyard landmarks preserve their geometry and
   'forge-furnace-bank':[3800,'Furnace refractory throat'],
   'forge-casting-line':[3000,'Foundry flowing metal'],
   'forge-spillway':[2600,'Spillway molten glass'],
+  'forge-slag-sump':[2310,'Slag seam embers'],
   'forge-lava-runs':[3700,'Forge channel lava'],
   'grotto-pump-causeway':[2300,'Grotto intake gallery pilot lights']
  };
@@ -92,7 +93,7 @@ test('the cargo gantry clears the berth deck and stays on both rails throughout 
  }
 });
 
-test('the forge has open casting pans and a spillway that reaches the lava channel',async()=>{
+test('the forge keeps the casting pans and slag sump open and the spillway connected',async()=>{
  const loader=new GLTFLoader();
  async function modelFor(id){
   const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));
@@ -122,6 +123,29 @@ test('the forge has open casting pans and a spillway that reaches the lava chann
  terrain.position.fromArray(models.find(([id])=>id==='forge-terrain')[1]);
  channel.updateMatrixWorld(true);terrain.updateMatrixWorld(true);
  const down=new Vector3(0,-1,0);
+ const sump=await modelFor('forge-slag-sump');
+ const [,sumpAnchor,sumpScale,sumpYaw]=models.find(([id])=>id==='forge-slag-sump');
+ sump.position.fromArray(sumpAnchor);sump.scale.fromArray(sumpScale);sump.rotation.y=sumpYaw;
+ sump.updateMatrixWorld(true);
+ assert.ok(new Box3().setFromObject(sump).max.y<-1,'the extractor stays below the board');
+ const atSump=(x,z)=>{
+  const foot=sump.localToWorld(new Vector3(x,0,z));
+  return {foot,ray:new Raycaster(foot.clone().setY(20),down)};
+ };
+ for(const [x,z] of [[-4,0],[3,0],[0,-3],[0,3]]){
+  const {foot,ray}=atSump(x,z);
+  const ground=ray.intersectObject(terrain,true)[0];
+  const rock=ray.intersectObject(sump,true)[0];
+  assert.ok(ground&&rock&&ground.point.y>foot.y&&ground.point.y<rock.point.y,
+   'the base crosses the slope beneath its exposed rock rim');
+ }
+ const {ray:sumpCenter}=atSump(.54,-1.05);
+ const slag=sumpCenter.intersectObject(sump,true)[0],basin=sumpCenter.intersectObject(terrain,true)[0];
+ assert.equal(slag?.object.material.name,'Slag seam embers','the open pit exposes the hot seam');
+ assert.ok(basin?.point.y<slag.point.y-.6,'the ground is cut back below the hot seam');
+ const inlet=sump.localToWorld(new Vector3(5.25,6.90,0));
+ assert.ok(campaignWorld('demo',4).currents.some(({origin,travel})=>
+  new Vector3(...origin).distanceTo(inlet)<.25&&travel[1]>0),'dust starts at the paired vent outlets');
  const outfall=gate.localToWorld(new Vector3(0,.23,4.30));
  const liquid=(x,z)=>new Raycaster(new Vector3(x,20,z),down).intersectObject(channel,true)[0];
  const landing=liquid(outfall.x,outfall.z);

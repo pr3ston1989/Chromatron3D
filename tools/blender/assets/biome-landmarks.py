@@ -640,6 +640,71 @@ def basalt_basin():
     return m
 
 
+def forge_slag_sump():
+    m = Landmark("Slag extraction", "graphite", "steel", "amber", "obsidian")
+    basalt = paint("Broken basalt benches", (.075,.055,.059), .045,.86)
+    crust = paint("Sintered slag crust", (.125,.077,.060), .07,.79)
+    scale = paint("Slate fractures", (.10,.076,.084), .06,.83)
+    iron = paint("Oxidized extraction iron", (.105,.069,.049), .51,.48)
+    ceramic = paint("Refractory chute liner", (.200,.125,.073), .13,.70)
+    ember = paint("Slag seam embers", (.53,.086,.016), .03,.75,.68)
+    rng = Random(396)
+    # A single rock cut has a buried foot, broken terrace and recessed floor.
+    count = 15
+    rim = [(tau*i/count+.045*sin(i*3.8),rng.uniform(.88,1.10),rng.uniform(-.39,.47))
+           for i in range(count)]
+    rings = []
+    for rx,ry,level,xshift,jag in [(6.65,4.75,0,-.10,0),(6.56,4.58,3.15,-.16,.61),
+                                   (5.92,4.27,5.00,-.12,1),(4.24,3.05,5.44,.27,1.2),
+                                   (3.79,2.67,4.97,.42,.85),(2.75,1.94,3.91,.51,.26)]:
+        rings.append([(xshift+rx*radius*cos(angle),ry*radius*sin(angle),level+jag*height)
+                      for angle,radius,height in rim])
+    m.s.loft(rings,m.stone,[m.stone,basalt,scale,basalt,crust])
+    for i,(x,y,z,rx,ry,h) in enumerate([(-4.89,1.30,3.13,1.41,1.46,2.40),(-3.74,2.99,3.45,1.65,1.24,2.87),
+                                         (1.71,3.37,3.53,1.64,1.17,2.75),(3.37,2.82,3.19,1.73,1.57,2.51),
+                                         (5.12,.63,3.69,1.50,1.11,1.94),(-3.60,-3.40,3.06,1.63,1.25,2.04)]):
+        m.rock((x,y,z),(rx,ry),h,62+i,cap=scale)
+
+    # Chilled crust floats in the bottom, with narrow hot seams between rafts.
+    m.s.loft([[(.5+rx*cos(a),ry*sin(a),z) for a,_,_ in rim]
+              for rx,ry,z in [(2.84,2.04,3.80),(2.75,1.97,4.06)]],crust,[ember])
+    for i,cx in enumerate([-1.23,-.03,1.39,2.20]):
+        outline = [(-.78,-.66),(.04,-.92),(.74,-.49),(.91,.21),(.34,.80),(-.48,.68)]
+        cy = (.34,-.53,.40,-.48)[i]
+        m.s.loft([[(cx+factor*u,cy+.84*factor*v,level+.02*sin(j*2+i))
+                   for j,(u,v) in enumerate(outline)] for factor,level in [(1.,4.035),(.94,4.14+i*.025)]],
+                 basalt,[crust])
+
+    # A shielded intake hangs between two grouted steel columns.
+    for y in (-2.35,2.36):
+        m.slab((2.91,y),.73,.52,3.82,1.74,.31,m.stone)
+        m.slab((2.91,y),.43,.32,5.33,2.93,.16,m.body)
+        for k in (-.28,.28):
+            m.pipe([(2.44,y+k,5.50),(1.95,y+k,6.87),(1.75,y+k,7.38)],.087,m.edge,4)
+        m.slab((2.52,y),.37,.41,7.93,.26,.13,iron)
+    m.slab((2.62,0),.56,2.73,7.77,.39,.21,m.body)
+    hood = [(-2.07,1.42,6.40),(-1.84,1.28,6.69),(-.77,.75,7.45),(.36,.68,7.57)]
+    for y in (-1,1):
+        panels = [[(x,y*r,z) for x,r,z in hood],[(x,y*(r+.13),z+.12) for x,r,z in hood]]
+        m.s.loft(panels,iron,[m.edge])
+    m.s.loft([[(x,-r,z),(x,r,z),(x,r,z+.15),(x,-r,z+.15)] for x,r,z in hood],
+             ceramic,[iron,m.body,m.dark])
+    m.pipe([(-2.04,-1.30,6.44),(-2.04,1.30,6.44)],.072,ceramic)
+    for y in (-.85,-.43,0,.43,.85):
+        m.pipe([(-1.92,y,6.52),(-.52,y*.54,7.44)],.072,m.dark,4)
+    m.pipe([(.22,0,7.56),(1.28,0,7.65),(2.40,0,7.95),(3.72,0,7.95),
+            (4.36,0,7.73),(4.78,0,7.05),(4.98,0,5.83)],.40,iron,10)
+    for x in (2.62,3.61):
+        m.pipe([(x-.10,0,7.95),(x+.10,0,7.95)],.48,m.edge,10)
+    for y in (-.53,.53):
+        m.pipe([(4.68,y,5.24),(4.88,y,6.03),(5.20,y,6.72)],.21,iron,8)
+        m.pipe([(5.18,y,6.68),(5.25,y,6.86)],.29,m.edge,8)
+        m.pipe([(5.23,y,6.80),(5.27,y,6.90)],.155,m.dark,8)
+    for y in (-1.28,1.28):
+        m.pipe([(2.01,y,7.93),(2.38,y,7.93)],.044,m.signal,4)
+    return m
+
+
 def bathysphere():
     m = Landmark("Abyssal habitat", "jade", "titanium", "cyan", "navy")
     m.slab((0,0),4.35,3.35,.95,.37,.78)
@@ -1570,7 +1635,7 @@ BUILDERS = {
     "frost-calved-shelf": frost_calved_shelf,
     "frost-ridge": frost_ridge,
     "frost-core-bridge": frost_core_bridge,
-    "forge-smelter": smelter, "forge-basalt": basalt_basin,
+    "forge-smelter": smelter, "forge-basalt": basalt_basin, "forge-slag-sump": forge_slag_sump,
     "abyss-habitat": bathysphere, "abyss-reef": reef,
     "abyss-observatory": abyss_observatory, "abyss-vent-reef": abyss_vent_reef,
     "abyss-survey-rov": abyss_survey_rov, "abyss-rov-berth": abyss_rov_berth,
@@ -1596,7 +1661,8 @@ LANDMARK_BUDGETS = {
     "frost-optical-lab": 3200, "frost-icefall": 2400, "frost-calved-shelf": 1750, "frost-ridge": 480,
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
-    "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600, "grotto-pump-causeway": 2300,
+    "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600,
+    "forge-slag-sump": 2310, "grotto-pump-causeway": 2300,
     "grotto-crystal-seam": 1500, "grotto-crystal-fan": 1500, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
     "sanctuary-terrace": 2600,

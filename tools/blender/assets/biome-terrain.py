@@ -138,6 +138,10 @@ def bed(theme):
         hills = exp(-((radial-61)/24)**2)
         floor += hills*(3.5+(2.4 if theme in ('grotto','frost') else 1.14)*broad)
         if theme == 'forge':
+            # Seat the slag sump in the western slope. Keep the furnace pad
+            # and the deck piers above the cut.
+            basin = exp(-((x+15.0)/4.05)**4-((z+6.0)/3.07)**4)
+            floor -= basin*max(0,floor-(-13.60+.19*sediment))
             for run in CHANNELS:
                 channel = channel_section(run,z)
                 if channel:

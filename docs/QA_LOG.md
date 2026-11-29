@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Osadnik żużla w Kuźni Widmowej
+
+- Osadnik z odciągiem zastąpił skupisko głazów. Dno osadzono w gnieździe terenu, a żar widać w szczelinach między płytami skorupy. Model ma 1892 z 2310 trójkątów. Testy sprawdzają styk z terenem w czterech punktach, odsłonięcie dna, położenie wylotu oraz prześwit pod planszą.
+- Zrzuty z gry i pomiary prześwitu wykonano przy 1672 × 941, 1366 × 768, 1280 × 720, 1093 × 614 oraz w emulacji telefonu 390 × 844. Wszystkie 225 pól było widocznych w każdym rozmiarze i przy czterech ćwierćobrotach na desktopie. Przeszły także dwa scenariusze Playwright dla ruchu i obrotu kamery w Kuźni.
+
 ## 29 listopada 2026 · Spękana półka Laboratorium Polarnego
 
 - Drugą kopię lodospadu zastąpiła półka z trzema uskokami, pasmami błękitnego lodu i śnieżnymi nawisami. Po kontroli w grze półkę przesunięto bliżej laboratorium i wydłużono jej podstawę w głąb zbocza. Model z Blendera ma 1446 z 1750 trójkątów.

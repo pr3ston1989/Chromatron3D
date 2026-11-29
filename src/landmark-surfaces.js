@@ -49,6 +49,15 @@ const finishes={
   float heat=smoothstep(.07,.78,roll*.52+crust*.48);
   diffuseColor.rgb=diffuseColor.rgb*(.66+.42*heat)+vec3(.24,.076,.008)*heat;
  `,
+ 'Slag seam embers':`
+  vec2 slag=landmarkPoint.xz;
+  float fold=sin(slag.x*6.7+slag.y*5.1+.66*sin(slag.y*8.4));
+  float seams=abs(sin(slag.y*7.2+.49*fold));
+  float hot=1.-smoothstep(.09,.30+fwidth(seams),seams);
+  float pulse=.82+.18*sin(landmarkTime*1.4-slag.x*2.8+slag.y*1.3);
+  float glow=(.12+.71*hot)*pulse;
+  diffuseColor.rgb=mix(vec3(.095,.034,.018),vec3(.68,.164,.024),glow);
+ `,
  'Spillway molten glass':`
   float distanceAlongFall=landmarkPoint.z*.61-landmarkPoint.y;
   float ripples=sin(distanceAlongFall*5.8-landmarkTime*3.9+1.25*sin(landmarkPoint.x*4.7));
@@ -189,6 +198,7 @@ export function applyLandmarkFinish(THREE,material,time){
  if(!finish&&!coral)return false;
  const channel=material.name==='Forge channel lava';
  const spillway=material.name==='Spillway molten glass';
+ const slag=material.name==='Slag seam embers';
  if(material.name==='Garden running water'||spillway)material.side=THREE.DoubleSide;
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
@@ -209,9 +219,9 @@ export function applyLandmarkFinish(THREE,material,time){
   shader.fragmentShader='varying vec3 landmarkPoint; uniform float landmarkTime;\n'+flowVarying+
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);
-  if(spillway||channel)shader.fragmentShader=shader.fragmentShader.replace(
-   '#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*='+
-   (spillway?'.26+.74*flow;':'.09+1.26*flow;'));
+  const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':null;
+  if(emission)shader.fragmentShader=shader.fragmentShader.replace(
+   '#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance*=${emission};`);
  };
  return true;
 }

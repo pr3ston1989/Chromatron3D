@@ -82,6 +82,9 @@ otrzymuje w grze animowany refleks. Pliki GLB i odpowiadające im edytowalne
 korzystają ze wspólnych przekrojów z modelem `forge-terrain`. W GLB zapisano
 współrzędne przepływu wzdłuż spadku, a shader `Forge channel lava` odsłania
 gorące pęknięcia między fragmentami skorupy. Ograniczony ruch zatrzymuje spływ.
+`forge-slag-sump` ma 1892 z 2310 trójkątów. Powstaje w `biome-landmarks.py`
+i jest osadzony w gnieździe wyrzeźbionym w `forge-terrain`. Materiał
+`Slag seam embers` moduluje żar między wymodelowanymi płytami żużla.
 
 ```powershell
 & 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --python-exit-code 1 -P tools/blender/assets/forge-lava-runs.py
