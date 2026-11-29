@@ -739,29 +739,50 @@ def reliquary():
 
 
 def sanctuary_terrace():
-    m = Landmark("Sanctuary terrace", "plum", "amethyst", "cyan", "obsidian", masonry=True)
-    tread = paint("Weathered sanctuary stair treads", (.104,.092,.108), .06,.83)
-    silt = paint("Soil between stair stones", (.075,.078,.064), .06,.88)
-    for i,(x,y,rx,ry) in enumerate([(-2.7,.3,2.4,2.1),(0,.6,2.8,2.4),(2.9,.2,2.32,1.9)]):
-        m.rock((x,y,0),(rx,ry),2.73+i*.25,205+i)
-    m.slab((0,.32),4.17,2.30,2.61,.45,.63,m.body,cap=tread)
-    m.slab((0,.51),3.71,2.03,3.01,.33,.54,m.edge,cap=tread)
-    # A continuous masonry core is visible between the treads from a low camera.
-    stair_core = [(-4.70,0),(1.36,0),(1.36,2.93),(-1.15,2.93)]
-    for i in reversed(range(6)):
-        y,z = -4.16+i*.53,.37+i*.45
-        stair_core.extend(((y+.25,z+.25),(y-.29,z+.25)))
-    m.s.loft([[(x,y,z) for y,z in stair_core] for x in (-2.07,1.94)],m.stone,[m.body])
-    for i in range(6):
-        z = .37+i*.45
-        y = -4.16+i*.53
-        m.slab((-.22+i*.087,y),2.31+.21*cos(i),.59,z,.34,.37,m.body,cap=tread)
-        if i%2==0:
-            m.slab((.19,y-.10),.31,.29,z+.33,.031,.071,silt,cap=silt)
-    for x in (-3.14,-1.04,1.04,3.14):
-        m.slab((x,2.10),.35,.23,2.61,.59,.14,m.edge,cap=tread)
-    for i in range(4):
-        m.rock((-3.07+i*.26,-2.79-i*.34,0),(.72,.54),.97-.10*i,385+i,cap=tread)
+    m = Landmark("Meridian approach", "plum", "amethyst", "cyan", "obsidian", masonry=True)
+    tread = paint("Approach worn slate", (.147,.120,.141), .04,.88)
+    riser = paint("Approach dark risers", (.065,.049,.069), .03,.87)
+    coping = paint("Approach edge stones", (.196,.155,.165), .04,.80)
+    bronze = paint("Approach oxidized bronze", (.139,.079,.049), .54,.53)
+    first, run, rise = -5.10, .57, .45
+    steps = [(first+i*run,1.18+i*rise) for i in range(8)]
+    landing = steps[-1][1]
+
+    # The step profile is a closed volume from the rock bed to the upper landing.
+    core = [(-6.46,0),(2.35,0),(2.35,landing+.23),(1.18,landing+.23),(1.18,landing-.11)]
+    for y,z in reversed(steps):
+        core.extend(((y+run,z-.11),(y,z-.11)))
+    core.extend(((first,.61),(-6.46,.61)))
+    m.s.loft([[(x,y,z) for y,z in core] for x in (-2.13,2.13)],m.stone,[riser])
+
+    for i,(y,z) in enumerate(steps):
+        seam = .23*sin(i*2.14)
+        for left,right in [(-2.19,seam-.024),(seam+.024,2.19)]:
+            center,width = (left+right)/2,(right-left)/2
+            plate(m.s,[(width,.302,.10,z-.16),(width,.302,.10,z-.065),
+                       (width-.045,.271,.087,z)],riser,[riser,tread],(center,y+run/2))
+        if i in (1,4,7):
+            for side in (-1,1):
+                m.slab((side*2.42,y+.32),.34,.40,z-.60,.83,.13,riser,cap=coping)
+                if i!=4:
+                    m.slab((side*2.44,y+.25),.23,.28,z+.23,.18,.09,bronze,cap=m.signal)
+
+    curb = [(first,.48),(steps[-1][0]+run,.48)]
+    for y,z in reversed(steps):
+        curb.extend(((y+run,z+.07),(y,z+.07)))
+    for side in (-1,1):
+        m.s.loft([[(side*x,y,z) for y,z in curb] for x in (2.13,2.37)],m.body,[coping])
+
+    for left,right in [(-2.13,-.66),(-.62,.91),(.95,2.13)]:
+        center,width = (left+right)/2,(right-left)/2
+        m.slab((center,-5.79),width,.66,.61,.31,.14,m.body,cap=tread)
+        m.slab((center,.31),width,.82,landing-.14,.14,.14,m.body,cap=tread)
+        m.slab((center,1.77),width,.54,landing+.16,.19,.14,m.body,cap=tread)
+    for side in (-1,1):
+        m.slab((side*2.38,-5.74),.27,.66,0,.97,.14,m.stone,cap=coping)
+        m.slab((side*2.37,.27),.32,.80,landing-.63,.91,.11,m.body,cap=coping)
+        m.slab((side*2.48,1.34),.32,.46,landing-.18,.73,.14,m.stone,cap=coping)
+        m.rock((side*2.77,-3.7,0),(.50,.85),.82,385+side,cap=riser)
     return m
 
 
@@ -1383,6 +1404,7 @@ LANDMARK_BUDGETS = {
     "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600, "grotto-pump-causeway": 2300,
     "grotto-crystal-seam": 1500, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
+    "sanctuary-terrace": 2600,
     "ambient-survey-glider": 1100, "ambient-cavern-moth": 400,
     "ambient-pelagic-fish": 520, "ambient-forge-hauler": 950, "forge-service-rail": 1800,
 }

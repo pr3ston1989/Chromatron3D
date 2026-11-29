@@ -113,7 +113,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['sanctuary-collimator',[12.8,-9.02,12.25],1.28,-.54,'right'],
     ['sanctuary-broken-span',[17,-12.6,-24.4],1.45,-.53],
     ['sanctuary-calibration',[36.4,-14.83,2.8],1.24,-.62,'calibration'],
-    ['sanctuary-terrace',[-12.75,-12.72,-10.8],.92,-.82],
+    ['sanctuary-terrace',[-12.75,-13.03,-10.8],.92,-.82],
     ['grotto-escarpment',[36,-46,-54],[1.82,1.64,2.00],-.54,'horizon']
    ]
   })

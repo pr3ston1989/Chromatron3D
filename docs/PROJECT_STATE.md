@@ -50,6 +50,9 @@ się w prądzie. Obie formacje mają własne skalne podstawy połączone z dnem.
 W Sanktuarium Soczewek kamienna ścieżka prowadzi od niższego tarasu
 kolimatora do stanowiska kalibracji. Ruchomy pryzmat ma osobną oś wspartą
 w dwóch filarach. Ograniczony ruch zatrzymuje mechanizm i dryf mgły.
+Pod łukiem południkowym osiem kamiennych stopni i dwa podesty opierają się
+na wspólnym trzonie. Zbocze jest ukształtowane wzdłuż podejścia, a dolne
+i górne krawędzie wyznaczają małe światła.
 
 Węzeł Keplera otwiera się przez `?benchmark=orbital`. Prom startuje z galerii
 serwisowej, okrąża dok i wraca na pomost. Antena śledząca zmienia elewację.

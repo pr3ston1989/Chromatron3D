@@ -1,5 +1,5 @@
 """Sculpt a continuous landscape for each of the six grounded campaign scenes."""
-from math import exp, hypot, sin
+from math import cos, exp, hypot, sin
 from pathlib import Path
 from random import Random
 import sys
@@ -100,6 +100,15 @@ def bed(theme):
         for px,pz,height,radius in pads:
             distance = hypot(x-px,z-pz)
             floor = max(floor,height-1.02*max(0,distance-radius*.65))
+        if theme == 'sanctuary':
+            # Cut a graded approach in the frame of the modeled meridian stair.
+            dx,dz = x+12.75,z+10.8
+            cross = (cos(.82)*dx+sin(.82)*dz)/.92
+            along = (sin(.82)*dx-cos(.82)*dz)/.92
+            verge = min(1,max(0,(4.95-abs(cross))/1.75))
+            approach = verge*min(1,max(0,(along+8.9)/2.15),max(0,(2.35-along)/1.10))
+            verge_height = -12.72+.51*max(0,min(6.7,along+5.4))
+            floor -= approach*max(0,floor-verge_height)
         if theme == 'abyss':
             # A low, continuous ledge below the observatory. Fade the cut
             # before the platform's footings and the habitat landing.

@@ -13,7 +13,7 @@ na przypisanej części lokalnej kampanii.
 | 5 | Laboratorium polarne | Oszroniony stop, ciemniejszy lodowiec i ciepłe światła stanowisk. | Stacja na palach, trójsegmentowa głowica na łożyskach, oświetlone podejście, pomost nad szczeliną i przelot szybowca. |
 | 6 | Kuźnia widmowa | Ciemny bazalt, stal, oksydowana miedź i pękająca skorupa lawy. | Piec, otwarte formy odlewnicze, dwa kanały ze skalnymi brzegami i wagon na estakadzie. |
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa, dok, ławica, kominy hydrotermalne, wachlarze koralowców i półka gąbek. |
-| 8 | Sanktuarium soczewek | Przygaszony łupek, patynowany brąz i chłodna mgła. | Uszkodzony instrument południkowy, kolimator na niższym tarasie, zerwany most i pryzmat na ruchomej osi. |
+| 8 | Sanktuarium soczewek | Przygaszony łupek, patynowany brąz i chłodna mgła. | Kamienne podejście pod łukiem południkowym, kolimator na niższym tarasie, zerwany most i pryzmat na ruchomej osi. |
 
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,
 układy i zapisy kampanii są niezależne od scenografii.

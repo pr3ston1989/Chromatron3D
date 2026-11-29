@@ -1,5 +1,11 @@
 # QA
 
+## 29 listopada 2026 · Kamienne podejście Sanktuarium Soczewek
+
+- Porównanie ośmiu światów w aktualnej grze pokazało zbocze przecinające stopnie przy łuku południkowym. Powstał nowy bieg z ośmioma stopniami, ciągłym fundamentem, podestami i światłami przy krawędziach. Podniesiono dolny podest po pomiarze prawej krawędzi na zboczu.
+- Blender wyeksportował 2600 trójkątów schodów i 2880 trójkątów terenu. Test sprawdza podparcie, prześwit kamiennych powierzchni nad gruntem w trzech przekrojach oraz wysokość poniżej pola gry.
+- Wszystkie 225 pól były widoczne w rozgrywce przy 1672 × 941, 1366 × 768, 1280 × 720, 1093 × 614 oraz w emulacji telefonu 390 × 844. Cztery ćwierćobroty przy każdym rozmiarze desktopowym również zachowały prześwit. Przeszło 263 testy i kompilacja produkcyjna.
+
 ## 29 listopada 2026 · Regresje widoku z góry i testu mobilnego
 
 - W pełnym CI widok z góry zasłaniał kolorowy wskaźnik filtra znacznikiem typu przyrządu. Po odtworzeniu błędu przy 1366, 1280 i 1093 px znacznik odsunięto od centrum pola, zachowując go wewnątrz obrysu. Test nadal mierzy barwę wskaźnika, białej wiązki wejściowej i zielonej wyjściowej.

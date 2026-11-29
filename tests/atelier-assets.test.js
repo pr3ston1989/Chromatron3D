@@ -266,7 +266,7 @@ test('the garden waterwheel joins an open headrace and a grounded stone basin',a
  }
 });
 
-test('the sanctuary prism has a separate axle on a grounded stone terrace',async()=>{
+test('the sanctuary calibration pivot and meridian stairs stay above grounded footings',async()=>{
  const {models}=campaignWorld('demo',6),loader=new GLTFLoader();
  async function placed(id){
   const [,anchor,scale,yaw]=models.find(([name])=>name===id);
@@ -278,7 +278,7 @@ test('the sanctuary prism has a separate axle on a grounded stone terrace',async
   scene.rotation.y=yaw;scene.updateMatrixWorld(true);
   return scene;
  }
- const [terrain,terrace]=await Promise.all(['sanctuary-terrain','sanctuary-calibration'].map(placed));
+ const [terrain,terrace,approach]=await Promise.all(['sanctuary-terrain','sanctuary-calibration','sanctuary-terrace'].map(placed));
  const pivot=terrace.getObjectByName('Calibration_Pivot');
  assert.equal(pivot?.parent.name,'sanctuary-calibration');
  let triangles=0;
@@ -295,6 +295,25 @@ test('the sanctuary prism has a separate axle on a grounded stone terrace',async
   pivot.rotation.x=angle;terrace.updateMatrixWorld(true);
   assert.ok(new Box3().setFromObject(terrace).max.y<-.6,'the prism remains safely below the active tiles');
   assert.deepEqual(pivot.getWorldPosition(new Vector3()).toArray(),bearing.toArray(),'the axle stays in its bearing');
+ }
+ const approachBounds=new Box3().setFromObject(approach);
+ let approachTriangles=0;
+ approach.traverse(mesh=>{if(mesh.isMesh)approachTriangles+=mesh.geometry.index.count/3});
+ assert.ok(approachTriangles>0&&approachTriangles<=2600,'the stair assembly fits its polygon budget');
+ assert.ok(approachBounds.max.y<-.6,'the stair assembly stays below the active tiles');
+ assert.ok(readFileSync(new URL('../assets/models/scenery/sanctuary-terrace.blend',import.meta.url)).length>0);
+ for(const x of [-1.53,.61,1.53]){
+  let lastElevation=-Infinity;
+  for(const z of [5.78,...Array.from({length:8},(_,i)=>5.10-(i+.5)*.57),-.31,-1.76]){
+   const sample=approach.localToWorld(new Vector3(x,0,z));
+   const ray=new Raycaster(sample.setY(12),new Vector3(0,-1,0));
+   const tread=ray.intersectObject(approach,true)[0]?.point.y;
+   const ground=ray.intersectObject(terrain,true)[0]?.point.y;
+   assert.ok(ground>=approachBounds.min.y,'the footing reaches the stone bed');
+   assert.ok(tread-ground>.10,`the stone surface stays above grade at ${x}, ${z.toFixed(2)}`);
+   assert.ok(tread>=lastElevation-.01,'the pathway rises continuously toward the meridian');
+   lastElevation=tread;
+  }
  }
 });
 
