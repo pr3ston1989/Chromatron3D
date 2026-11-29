@@ -4,6 +4,54 @@ import {test,expect} from '@playwright/test';
 test.describe('touch gestures',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
 
+ test('the phone tray pages through overflow and lets the player place the last optic',async({page},testInfo)=>{
+  await page.setViewportSize({width:320,height:568});
+  await openFullTray(page);
+  const slots=page.locator('#equipment-slots');
+  const previous=page.getByRole('button',{name:'Przewiń zasobnik w lewo'});
+  const next=page.getByRole('button',{name:'Przewiń zasobnik w prawo'});
+  const last=slots.locator('[data-slot=primaryLogicGate]');
+  const scroll=()=>slots.evaluate(el=>el.scrollLeft);
+  await expect(last).not.toBeInViewport();
+  await expect(previous).toBeVisible();
+  await expect(previous).toBeDisabled();
+  for(const arrow of [previous,next]){
+   await expect(arrow).toBeInViewport({ratio:1});
+   const box=await arrow.boundingBox();
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await next.tap();
+  await expect.poll(scroll).toBeGreaterThan(0);
+  await expect(previous).toBeEnabled();
+  await previous.tap();
+  await expect.poll(scroll).toBe(0);
+  await page.screenshot({path:testInfo.outputPath('phone-tray-start-320x568.png')});
+  for(let step=0;step<12&&await next.isEnabled();step++){
+   const before=await scroll();
+   await next.tap();
+   await expect.poll(scroll).toBeGreaterThan(before);
+  }
+  await expect(next).toBeDisabled();
+  await expect(last).toBeInViewport({ratio:.99});
+  await last.tap();
+  await expect(last).toHaveAttribute('aria-pressed','true');
+  await expect(next).toBeDisabled();
+  await expect.poll(()=>page.evaluate(()=>{
+   const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+   return bounds('.game-dock').top-bounds('.optic-workbench').bottom;
+  })).toBeGreaterThanOrEqual(3);
+  await page.screenshot({path:testInfo.outputPath('phone-tray-last-320x568.png')});
+  const cell=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+  await page.touchscreen.tap(cell.x,cell.y);
+  expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='primaryLogicGate')))
+   .toMatchObject({x:7,y:7,inTray:false});
+  await page.evaluate(()=>window.chromatron.loadLevels([{title:'Mniejszy zasobnik',startMovablesInTray:true,
+   pieces:[['laser',1,8,2,1],['target',12,4,0,1],['dualReflector',3,8,1,0],['primaryLogicGate',4,8,1,0]]}]));
+  await expect(next).toBeHidden();
+  for(const slot of await slots.getByRole('button').all())await expect(slot).toBeInViewport({ratio:.99});
+ });
+
  test('swiping over an optic scrolls the tray and lifting upward carries it onto the board',async({page})=>{
   await openFullTray(page);
   const slots=page.locator('.equipment-slots');
@@ -81,14 +129,16 @@ test.describe('touch gestures',()=>{
   const cell=await project(7,8);
   await page.touchscreen.tap(cell.x,cell.y);
   expect(mirror(await state())).toMatchObject({inTray:false,x:7,y:8});
-  const dest=await project(8,8);
-  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...cell}]});
-  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,...dest}]});
-  await touch.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  // Placing the last optic collapses the tray row and refits the board.
+  const dragMirror=async(type)=>{
+   const start=await project(7,8),dest=await project(8,8);
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...start}]});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,...dest}]});
+   await touch.send('Input.dispatchTouchEvent',{type,touchPoints:[]});
+  };
+  await dragMirror('touchCancel');
   expect(mirror(await state())).toMatchObject({inTray:false,x:7,y:8});
-  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...cell}]});
-  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,...dest}]});
-  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await dragMirror('touchEnd');
   expect(mirror(await state())).toMatchObject({inTray:false,x:8,y:8});
   await expect(page.locator('#drop-zone')).toBeHidden();
  });

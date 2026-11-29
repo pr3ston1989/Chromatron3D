@@ -1103,8 +1103,11 @@ function update(){
 function syncEquipmentScroll(){
  const slots=$('equipment-slots');
  if(!slots)return;
+ const width=phonePortrait.matches?slots.closest('.equipment-bay').clientWidth:slots.clientWidth;
+ // On phones the arrows flank the strip. Compare against the width without
+ // arrows so they can disappear again when the remaining cards fit.
+ $('equipment-scroll').hidden=!width||slots.scrollWidth<=width+1;
  const end=slots.scrollWidth-slots.clientWidth;
- $('equipment-scroll').hidden=end<=1||!slots.clientWidth;
  $('equipment-prev').setAttribute('aria-disabled',String(slots.scrollLeft<=1));
  $('equipment-next').setAttribute('aria-disabled',String(slots.scrollLeft>=end-1));
 }

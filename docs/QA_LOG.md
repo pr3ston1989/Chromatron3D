@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Przewijanie zasobnika na telefonie
+
+- Na ekranie 320 × 568 karty zasobnika były ucięte, a strzałki niedostępne. Przyciski po obu stronach paska pozwalają odsłonić kolejne karty bez dodatkowego rzędu interfejsu.
+- Scenariusz dotykowy sprawdza obszar 44 × 44, przewijanie w obie strony, ustawienie ostatniego przyrządu na planszy i zniknięcie strzałek na poziomie, na którym mieszczą się wszystkie karty. Sprawdza też, czy narzędzia wybranego przyrządu pozostają nad zasobnikiem. Test zasobnika na laptopie obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 29 listopada 2026 · Wskazówki na powiększonej mapie telefonu
 
 - Przy 320 × 568 odtworzono sytuację, w której przycisk „Pokaż na planszy” wyświetlał instrukcję, ale jej pole leżało poza mapą. Po poprawce mapa odsłania wskazany cel przy aktualnym powiększeniu. Po przejściu do kolejnego ruchu odsłania nowe pole.

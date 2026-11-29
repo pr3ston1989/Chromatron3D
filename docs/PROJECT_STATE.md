@@ -129,7 +129,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Panel rezonatora na telefonie otwiera się nad dolnym paskiem i rezerwuje miejsce w kadrze planszy. Pokazuje nazwane kolory wymagany i otrzymany, a przy kilku rezonatorach pozwala przejść do następnego i pokazuje jego pole na powiększonej mapie.
 - W widoku z góry symbole mieszczą się w polach swoich przyrządów. Znaczniki i klatka gry korzystają z tej samej projekcji podczas powiększania, przesuwania mapy i otwierania opisu przyrządu.
 - W mobilnym widoku 3D krótkie stuknięcie tuż przy modelu zaznacza go, gdy można jednoznacznie wskazać najbliższy przyrząd. Mapa z góry i ustawianie elementów opierają się na dokładnych polach siatki.
-- Pełny zasobnik ma strzałki przewijania. Poziomy gest na ekranie dotykowym przewija też od miniatury przyrządu, a rozpoczęcie gestu w górę podnosi przyrząd.
+- Kiedy karty nie mieszczą się w zasobniku, pojawiają się strzałki przewijania. Na telefonie przyciski 44 × 44 są po obu stronach kart, w tym samym rzędzie. Poziomy gest na ekranie dotykowym przewija też od miniatury przyrządu, a rozpoczęcie gestu w górę podnosi przyrząd.
 - W widoku z góry mały symbol przy modelu oznacza typ przyrządu. Symbole są dopasowane do kadru i można je wyłączyć w ustawieniach.
 - Granice 15 × 15 pól w widoku z góry zachowują czytelność w małych oknach dzięki siatce o szerokości dopasowanej do rozdzielczości renderera.
 - Zweryfikowany trzeci etap podpowiedzi można przypiąć do planszy. Znacznik i instrukcja przechodzą do następnego ruchu w miarę gry i cofania.

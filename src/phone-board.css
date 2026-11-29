@@ -12,7 +12,7 @@
 #return-tray span {font:inherit;letter-spacing:inherit;opacity:1}
 
 @media (pointer:coarse) and (max-width:680px) and (orientation:portrait) {
- #app,#app.orbital-pilot {--inset:12px;--dock-raised:var(--phone-dock-height,145px);--dock-bottom:0px}
+ #app.game-hud {--inset:12px;--dock-raised:var(--phone-dock-height,145px);--dock-bottom:0px}
  #app .header {inset:0 0 auto;height:calc(50px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;gap:8px;background:#0c1524e8;border-bottom:1px solid #96bdd32b}
  #app .header .brand,#app .header #levels-button,#app .header #help {min-height:44px}
  #app .header .brand strong {font:650 13px/1.1 system-ui,sans-serif;letter-spacing:.04em}
@@ -65,7 +65,15 @@
  #app .game-dock::before,#app .game-dock::after {display:none}
  #app .game-dock .dock-actions,#app .game-dock .dock-history,#app .game-dock .hud-bottom,#app .game-dock .dock-view {display:contents}
  #app .game-dock .tool-panel {grid-area:1 / 1 / 2 / -1;align-self:stretch;margin:0;padding:0;border:0}
- #app .equipment-heading,#app .quality-widget,#app .dock-credits,#app #keyboard-board-button {display:none}
+ #app .equipment-heading {display:contents}
+ #app .quality-widget,#app .dock-credits,#app #keyboard-board-button {display:none}
+ #app.game-hud .equipment-bay:has(#equipment-scroll:not([hidden])) {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;column-gap:4px;align-items:center}
+ #app #equipment-scroll:not([hidden]) {display:contents}
+ #app #equipment-scroll button {grid-row:1;width:44px;height:44px;border-radius:7px;background:#182a3d;color:#e1f4ff;font:500 24px/1 system-ui,sans-serif}
+ #app #equipment-prev {grid-column:1}
+ #app #equipment-next {grid-column:3}
+ #app .equipment-bay:has(#equipment-scroll:not([hidden])) #inventory {grid-area:1 / 2;min-width:0}
+ #app .equipment-bay:has(#equipment-scroll:not([hidden])) #phone-instruction {grid-column:1 / -1}
  #app #inventory,.equipment-slots {margin:0}
  #app #inventory .equipment-slots {display:flex;gap:6px;min-height:0;padding:0 0 1px;scrollbar-width:none}
  #app #inventory .equipment-slots:empty {display:none}
