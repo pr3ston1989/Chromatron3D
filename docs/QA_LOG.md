@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Panel rezonatora na telefonie
+
+- Przy 320 × 568 panel otwierany z planszy zajmował część siatki. Po przeniesieniu nad dolny pasek kamera rezerwuje miejsce na odczyt, a znacznik wybranego rezonatora wyróżnia jego pole. Przyciski zamknięcia i zmiany celu mają po co najmniej 44 piksele w obu wymiarach.
+- Scenariusz sprawdza odczyt zielonego wymaganego światła i czerwonego odebranego, przejście do odległego rezonatora oraz odsłonięcie jego pola w powiększonej mapie.
+
 ## 29 listopada 2026 · Widoczność wybranego pola przy otwieraniu panelu
 
 - W emulacji 390 × 844 zaznaczenie lustra blisko dołu kadru powodowało, że dolna krawędź jego pola wypadała prawie 43 piksele poniżej widocznego obszaru. Przy zmniejszeniu kadru kamera przesuwa się teraz o minimalny dystans potrzebny, by pomieścić pole wybranego, wcześniej widocznego przyrządu.

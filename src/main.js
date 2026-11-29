@@ -1202,6 +1202,7 @@ function renderInventory(){
 }
 let inspectedReceiver=null;
 function closeReceiver(restoreFocus=false){
+ if(inspectedReceiver!==null)boardOverlayDirty=true;
  inspectedReceiver=null;
  $('receiver-card').hidden=true;
  $('receiver-toggle').setAttribute('aria-expanded','false');
@@ -1215,6 +1216,7 @@ function refreshReceiver(){
  const part=pieces.find(piece=>piece.id===inspectedReceiver);
  if(!part){closeReceiver();return}
  $('receiver-name').textContent=t(language,'spectralTarget')+' · '+(part.x+1)+', '+(part.y+1);
+ $('receiver-next').hidden=!pieces.some(piece=>piece.type==='target'&&piece!==part);
  for(const [id,mask] of [['receiver-required',part.color],['receiver-actual',currentResult?.received.get(part.id)||0]]){
   $(id).textContent=mask?colorName(mask,language):t(language,'analysisNoLight');
   $(id).style.setProperty('--signal',mask?COLORS[mask]:'#516075');
@@ -1227,6 +1229,7 @@ function inspectReceiver(part){
  $('receiver-card').hidden=false;
  $('receiver-toggle').setAttribute('aria-expanded','true');
  refreshReceiver();
+ if(phonePortrait.matches)refreshOverheadLayout(part);
 }
 function syncAnalyzer(){
  $('analysis-panel').classList.toggle('hidden',!analysisActive);
@@ -1438,10 +1441,17 @@ function phoneMapSpan(){
  const tile=overheadFrame.size*defaultZoom/(GRID*overheadZoom.current);
  return {across:innerWidth/tile,down:overheadFrame.height/tile};
 }
+function includePhoneMapCell(piece,{across,down}){
+ const x=(piece.x-HALF)*T,z=(piece.y-HALF)*T;
+ const roomX=Math.max(0,(across-1)*T/2),roomZ=Math.max(0,(down-1)*T/2);
+ phonePan.x=THREE.MathUtils.clamp(phonePan.x,x-roomX,x+roomX);
+ phonePan.z=THREE.MathUtils.clamp(phonePan.z,z-roomZ,z+roomZ);
+}
 function syncBoardOverlay(){
  if(!boardOverlayDirty)return;
  boardOverlayDirty=false;
- boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,selected);
+ const marked=phonePortrait.matches&&inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
+ boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,marked);
  if(phonePortrait.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
   const {across,down}=phoneMapSpan();
   drawPhoneOverview(pieces,currentResult?.segments??[],GRID/2+phonePan.x/T,GRID/2+phonePan.z/T,across,down);
@@ -1479,7 +1489,7 @@ function syncCameraLabel(){
  $('phone-camera-orbit').setAttribute('aria-pressed',String(!cameraTop));
  syncPhoneZoomLabel();
 }
-const overheadObstacles=[...document.querySelectorAll('.optic-workbench,#analysis-panel,#coach,#receiver-toggle')];
+const overheadObstacles=[...document.querySelectorAll('.optic-workbench,#analysis-panel,#coach,#receiver-toggle,#receiver-card')];
 const overheadHeader=document.querySelector('.header'),overheadMission=document.querySelector('.mission');
 const overheadDock=document.querySelector('.game-dock');
 function measureBoardFrame(){
@@ -1491,7 +1501,7 @@ function measureBoardFrame(){
  const center=innerWidth/2;
  let halfWidth=center-10;
  for(const element of overheadObstacles){
-  if(overheadHeader.contains(element))continue;
+  if(overheadHeader.contains(element)||(element.id==='receiver-card'&&!phonePortrait.matches))continue;
   const bounds=element.getBoundingClientRect();
   if(!bounds.height||getComputedStyle(element).visibility==='hidden')continue;
   if(bounds.left<=center&&bounds.right>=center)bottom=Math.min(bottom,bounds.top-8);
@@ -1504,7 +1514,7 @@ function measureBoardFrame(){
   return;
  }
  const size=Math.max(32,Math.min(height,halfWidth*2));
- const focus=selected&&!selected.inTray?selected:null;
+ const focus=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected&&!selected.inTray?selected:null;
  const previousSpan=phonePortrait.matches&&overheadFrame&&focus&&overheadZoom.current<defaultZoom-.1?phoneMapSpan():null;
  if(phonePortrait.matches&&overheadFrame&&overheadZoom.target<defaultZoom-.1){
   // Keep the physical touch target stable when selection tools occupy a row.
@@ -1518,16 +1528,13 @@ function measureBoardFrame(){
  }
  overheadFrame={size,height,distance:GRID*T*innerHeight/(2*size*Math.tan(camera.fov*Math.PI/360)),offset};
  if(previousSpan){
-  const {down}=phoneMapSpan();
+  const span=phoneMapSpan();
   const x=(focus.x-HALF)*T,z=(focus.y-HALF)*T;
   const wasVisible=Math.abs(x-phonePan.x)<(previousSpan.across+1)*T/2&&
    Math.abs(z-phonePan.z)<(previousSpan.down+1)*T/2;
   // HUD reflow may crop a selected edge cell. Keep it inside with the
   // smallest pan needed. Panning away on purpose should remain possible.
-  if(wasVisible&&down<previousSpan.down){
-   const room=Math.max(0,(down-1)*T/2);
-   phonePan.z=THREE.MathUtils.clamp(phonePan.z,z-room,z+room);
-  }
+  if(wasVisible&&span.down<previousSpan.down)includePhoneMapCell(focus,span);
  }
 }
 function toggleCameraPreset(manual=true){
@@ -1590,7 +1597,7 @@ function updateCamera(){
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
  boardOverlayDirty=true;
 }
-function refreshOverheadLayout(){
+function refreshOverheadLayout(reveal){
  if(compactBoard.matches){
   const height=document.querySelector('.optic-workbench').getBoundingClientRect().height;
   $('app').style.setProperty('--workbench-height',height+'px');
@@ -1599,9 +1606,11 @@ function refreshOverheadLayout(){
  // Selecting a piece can open controls under a drag. Keep its projected
  // start position stable until the gesture ends.
  if((!cameraTop&&!phonePortrait.matches)||down||touchPinch||trayGesture?.active)return;
- measureBoardFrame();updateCamera();
+ measureBoardFrame();
+ if(reveal&&phonePortrait.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)includePhoneMapCell(reveal,phoneMapSpan());
+ updateCamera();
 }
-const overheadObserver=new ResizeObserver(refreshOverheadLayout);
+const overheadObserver=new ResizeObserver(()=>refreshOverheadLayout());
 for(const element of [overheadHeader,overheadMission,overheadDock,...overheadObstacles])overheadObserver.observe(element);
 function syncBoardFocus(){
  const enabled=boardFocus&&!compactBoard.matches;

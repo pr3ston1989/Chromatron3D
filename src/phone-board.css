@@ -31,6 +31,15 @@
  #phone-tools .phone-tools-menu {position:absolute;z-index:10;top:100%;right:0;min-width:155px;padding:5px;background:#122031;border:1px solid #536478;border-radius:9px;box-shadow:0 10px 22px #0007}
  #app #phone-tools #receiver-toggle {position:static}
  #app #phone-tools #receiver-toggle::after {content:attr(aria-label)}
+ #app #receiver-card:not([hidden]) {inset:auto 8px calc(var(--phone-dock-height,145px) + 4px);width:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:5px 8px;background:#132338;font:600 12px/1.2 system-ui,sans-serif}
+ #app #receiver-card header {display:contents}
+ #receiver-name {grid-area:1 / 1}
+ #receiver-close {grid-area:1 / 2;justify-self:end;font-size:20px}
+ #app #receiver-card dl {grid-area:2 / 1;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;margin:0}
+ #app #receiver-card dt {font-size:10px;letter-spacing:.02em}
+ #receiver-next {grid-area:2 / 2;max-width:108px}
+ #app #receiver-card button {min-width:44px;min-height:44px;border-radius:6px}
+ #app:has(#receiver-card:not([hidden])) .optic-workbench {display:none}
  #app #phone-tools #keyboard-board-button,#app #phone-tools #board-focus {display:none!important}
  #app #phone-tools button {display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:transparent;color:#e6eef6;text-align:left}
  .phone-tool-label {display:inline;font:600 13px system-ui,sans-serif}
