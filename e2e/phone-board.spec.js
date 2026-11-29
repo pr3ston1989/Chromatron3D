@@ -3,6 +3,71 @@ import {getCampaignWorld} from '../src/campaign-worlds.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 
+test('the phone result keeps touch actions reachable through the campaign finale',async({page},testInfo)=>{
+ test.setTimeout(100000);
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ const result=page.locator('#win'),next=result.locator('#continue'),atlas=page.locator('#level-menu');
+ const solve=async()=>{
+  await page.locator('#inventory [data-slot=mirror]').tap();
+  const tile=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+  await page.touchscreen.tap(tile.x,tile.y);
+  await page.locator('#turn-right').tap();
+  await expect(result).toBeVisible();
+ };
+ const touchTarget=async(button)=>{
+  await expect(button).toBeInViewport({ratio:.99});
+  const box=await button.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+ };
+ await solve();
+ const card=await result.locator('.victory-modal').boundingBox();
+ expect(card.y+card.height).toBeGreaterThan(550);
+ await page.screenshot({path:testInfo.outputPath('phone-result-320x568.png')});
+ for(const button of [next,result.locator('#win-close'),result.locator('#levels-from-win'),result.locator('#menu-from-win')])
+  await touchTarget(button);
+ await expect(result.locator('#win-resonators')).toHaveText('1 / 1');
+ await expect(result.locator('#win-reward')).toContainText('+5');
+ await expect(next).toHaveAccessibleName(/następna zagadka.*podwójny zakręt/i);
+ await result.locator('#levels-from-win').tap();
+ await expect(atlas).toBeVisible();
+ await atlas.locator('#levels-close').tap();
+ await expect(result.locator('#levels-from-win')).toBeFocused();
+ await result.getByRole('button',{name:'Wróć do planszy'}).tap();
+ const review=page.getByRole('button',{name:'Pokaż wynik',exact:true});
+ await touchTarget(review);
+ await expect(review).toBeFocused();
+ await review.tap();
+ await expect(next).toBeFocused();
+ await next.tap();
+ await expect(page.locator('#level-index')).toHaveText('002');
+ await expect(result).toBeHidden();
+
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>{
+  window.chromatron.setLanguage('en');
+  window.chromatron.loadLevels([{title:'Final experiment',startMovablesInTray:true,
+   pieces:[['laser',2,7,2,4],['target',7,3,0,4],['mirror',7,9,0,0]]}]);
+ });
+ await solve();
+ await expect(next).toHaveAccessibleName(/view campaign/i);
+ await expect(result.locator('#levels-from-win')).toBeHidden();
+ await touchTarget(next);
+ await touchTarget(result.getByRole('button',{name:/^game menu$/i}));
+ await page.screenshot({path:testInfo.outputPath('phone-finale-390x844.png')});
+ await next.tap();
+ await expect(atlas).toBeVisible();
+ await expect(atlas.locator('#level-grid [data-level-index="0"]')).toHaveAttribute('data-status','solved');
+ await atlas.locator('#levels-close').tap();
+ await expect(next).toBeFocused();
+});
+
 test('a verified phone hint brings each next tile into the zoomed map',async({page},testInfo)=>{
  test.setTimeout(100000);
  await page.setViewportSize({width:320,height:568});

@@ -152,6 +152,13 @@ test('first puzzle teaches the three interactions and can be solved using the UI
  await page.keyboard.press('e');
  await expect(page.locator('#counter')).toContainText('1 / 1');
  await expect(page.locator('#win')).toBeVisible();
+ const viewport=page.viewportSize();
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  for(const selector of ['#continue','#levels-from-win','#menu-from-win','#win-close'])
+   await expect(page.locator(selector)).toBeInViewport({ratio:.99});
+ }
+ await page.setViewportSize(viewport);
  await expect(page.locator('#next')).toBeEnabled();
  await page.locator('#levels-from-win').click();
  await expect(page.locator('#level-menu')).toBeVisible();

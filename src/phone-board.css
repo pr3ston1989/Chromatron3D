@@ -88,6 +88,8 @@
  #app .game-dock #redo {grid-column:2}
  #app .game-dock .hint-button {grid-column:3;color:#ffce7e}
  #app .game-dock .hint-button[hidden],#app .game-dock .hint-button [data-i18n],#app .game-dock #hint-badge {display:none}
+ #app .game-dock #review-result {color:#a9ead8}
+ #review-result > span:last-child {display:none}
  #phone-camera {grid-area:2 / 5;display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));padding:1px;gap:2px;border:1px solid #4a617a;border-radius:8px;background:#101b2a}
  #phone-camera button {min-height:44px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a9c0d5;font:650 12px/1 system-ui,sans-serif}
  #phone-camera button[aria-pressed=true] {border-color:#6db1c6;background:#234757;color:#eefaff}
@@ -100,6 +102,25 @@
  #app .hint-guide p {font:500 12px/1.35 system-ui,sans-serif}
  #app #hint-dismiss-guide {width:44px;height:44px;border-radius:7px}
  #hint-overlay .hint-modal .ui-button {min-height:44px}
+ #win {align-items:end;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#07101d48,#070d18db);backdrop-filter:blur(3px)}
+ #win .victory-modal {width:min(100%,440px);max-height:100%;overscroll-behavior:contain;border-radius:14px;background:#101b2a;box-shadow:0 12px 36px #060b13ba}
+ #win .victory-hero {padding:16px 15px 14px;background:linear-gradient(90deg,#101b2aea 10%,#101b2a60),linear-gradient(0deg,#101b2a,transparent 68%),var(--victory-art,none) center 50% / cover,#213349}
+ #win .victory-hero .eyebrow {font:650 11px/1.3 system-ui,sans-serif;letter-spacing:.07em;padding-right:50px}
+ #win .victory-hero h2 {margin:7px 0 4px;font:750 clamp(24px,7.3vw,32px)/1.05 system-ui,sans-serif;letter-spacing:-.03em}
+ #win .victory-hero p {font:600 13px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;padding-right:32px}
+ #win .victory-emblem {right:20px;bottom:18px;width:20px}
+ #win .victory-emblem i {width:8px}
+ #win #win-close {min-width:44px;min-height:44px;border-radius:8px}
+ #win .victory-body {padding:0 12px 12px}
+ #win .victory-stats > div {padding:8px 9px;border-radius:8px;background:#17273a}
+ #win .victory-stats strong {font:750 20px/1.1 system-ui,sans-serif;color:#b9e9fb}
+ #win .victory-stats span {font:650 10px/1.25 system-ui,sans-serif;letter-spacing:.025em}
+ #win .win-reward {margin:9px 0;font:650 11px/1.3 system-ui,sans-serif!important;letter-spacing:.025em}
+ #win .victory-actions {gap:6px}
+ #win .victory-actions button {min-height:44px;border-radius:8px;font:650 12px/1.25 system-ui,sans-serif;letter-spacing:.025em}
+ #win #continue {min-height:54px}
+ #win #continue strong {font:750 16px/1.2 system-ui,sans-serif;letter-spacing:.025em}
+ #win-next {font:650 11px/1.25 system-ui,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
  #app .optic-workbench .transform-tools {padding:4px 5px;border-radius:8px}
  #app .transform-heading {margin:0;align-items:center;border-bottom:1px solid #57708950}
  #app .transform-caption {display:none}

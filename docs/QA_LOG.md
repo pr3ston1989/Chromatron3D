@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Wynik zagadki i finał na telefonie
+
+- W widoku 320 × 568 przycisk zamknięcia wyniku miał 38 px szerokości. Karta wyniku pojawia się teraz przy dolnej krawędzi. Jej cztery przyciski mają pola dotyku przynajmniej 44 × 44 px, a przycisk ponownego otwarcia wyniku ma nazwę dostępną dla czytników ekranu.
+- Test dotykowy obejmuje ukończenie zagadki, nagrodę, otwarcie i zamknięcie mapy kampanii, powrót do wyniku i przejście do następnego poziomu. Po ostatniej zagadce przy 390 × 844 sprawdza pojedynczą akcję prowadzącą do mapy. Kontrola desktopowa obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 29 listopada 2026 · Przewijanie zasobnika na telefonie
 
 - Na ekranie 320 × 568 karty zasobnika były ucięte, a strzałki niedostępne. Przyciski po obu stronach paska pozwalają odsłonić kolejne karty bez dodatkowego rzędu interfejsu.

@@ -520,6 +520,8 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 #win .win-reward { margin: 7px 0; font: 700 12px/1.25 var(--display) !important; }
 .victory-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 #win .victory-actions button { width: 100%; min-height: 37px; margin: 0; padding: 5px 8px; border-radius: 3px; }
+#win #levels-from-win[hidden] { display: none; }
+#win #levels-from-win[hidden] + #menu-from-win { grid-column: 1 / -1; }
 #win #continue { grid-column: 1 / -1; display: grid; justify-items: start; padding: 8px 11px; text-align: left; background: #f6c583; border-color: #ffdda9; color: #20160d; }
 #win #continue:hover { background: #ffda9f; color: #20160d; }
 #win #continue strong { font: 800 19px/1 var(--display); }

@@ -739,6 +739,7 @@ function syncVictorySummary(){
  $('win-progress').textContent=solvedCount+' / '+total;
  $('win-action-label').textContent=t(language,next?'next':'viewCampaign');
  $('win-next').textContent=next?loc(next.title,language):'';
+ $('levels-from-win').hidden=!next;
  $('win-reward').textContent=winReward?t(language,'earnedCredits',{amount:winReward}):t(language,'noRewardRepeat');
 }
 function openVictory(){
