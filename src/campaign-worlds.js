@@ -99,7 +99,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['abyss-observatory',[-9.7,-7.85,-13.4],1.27,-.36,'left'],
-    ['abyss-fan-slope',[22.6,-12.38,10.7],1.20,-.55],
+    ['abyss-fan-slope',[20.95,-12.38,9.05],1.20,-.55],
     ['abyss-vent-reef',[9.3,-10.28,16.4],1.31,-.33,'vent'],
     ['abyss-sponge-ledge',[-14.3,-12.0,-9.8],.98,.28],
     ['abyss-rov-berth',[31,-13.48,6.8],1.10,-.37],

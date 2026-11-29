@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Ażurowe wachlarze Optyki Głębinowej
+
+- Trzy koralowce przy doku mają różne sylwetki, przestrzenne otwory i grubsze żebra. Półkę przesunięto do środka domyślnego kadru. Eksport ma 2856 z 3000 trójkątów. Testy sprawdzają kontakt pni ze skałą, styk półki z dnem i prześwit przez tkankę.
+- Wszystkie 225 pól pozostało widocznych przy 1672 × 941, 1366 × 768, 1280 × 720 i 1093 × 614 podczas obrotu kamery oraz w emulowanym pionowym widoku 3D 390 × 844. Porównanie klatek przy doku wykryło ruch wachlarzy i potwierdziło jego zatrzymanie przy ograniczonym ruchu. W początkowym pionowym ujęciu 3D dok i wachlarze wypadają poza ekran.
+
 ## 29 listopada 2026 · Osadnik żużla w Kuźni Widmowej
 
 - Osadnik z odciągiem zastąpił skupisko głazów. Dno osadzono w gnieździe terenu, a żar widać w szczelinach między płytami skorupy. Model ma 1892 z 2310 trójkątów. Testy sprawdzają styk z terenem w czterech punktach, odsłonięcie dna, położenie wylotu oraz prześwit pod planszą.

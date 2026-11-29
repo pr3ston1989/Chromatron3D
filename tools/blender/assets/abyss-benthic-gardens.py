@@ -1,6 +1,7 @@
 """Model two distinct colonies on the abyssal observatory's rock shelves."""
 from math import cos, sin, tau
 from pathlib import Path
+from mathutils import Vector
 from random import Random
 import sys
 
@@ -21,6 +22,9 @@ def build(name, sponge_bank):
     copper = paint("Gorgonian copper cartilage", (.300,.134,.094), .10,.62,.035)
     wine = paint("Gorgonian wine branches", (.192,.067,.122), .09,.70,.034)
     rose = paint("Gorgonian amber polyps", (.540,.218,.130), .12,.55,.27)
+    tissue = paint("Gorgonian perforated tissue", (.374,.110,.136), .08,.68,.08)
+    tissue_gold = paint("Gorgonian honeycomb tissue", (.390,.175,.087), .10,.63,.075)
+    rim_light = paint("Gorgonian polyp fringe", (.623,.275,.179), .09,.61,.16)
     sponge = paint("Glass sponge lattice", (.058,.179,.177), .20,.53)
     throat = paint("Glass sponge inner walls", (.022,.074,.077), .11,.70)
     collar = paint("Glass sponge pale collars", (.142,.307,.283), .15,.52,.13)
@@ -88,6 +92,72 @@ def build(name, sponge_bank):
             rings.append(ring)
         shape.loft(rings,throat,[sponge,sponge,sponge,collar,collar,throat,throat,throat])
 
+    def sea_fan(x,y,z,height,width,angle,spokes,bias,material,web):
+        """Sculpt an asymmetric, pierced fan with ribs on its curved face."""
+        u,v = cos(angle),sin(angle)
+        origin = Vector((x,y,z))
+        up = Vector((0,0,1))
+        across,depth = Vector((u,v,0)),Vector((-v,u,0))
+        radii = (.20,.46,.73,1.)
+        grid = []
+        for row,r in enumerate(radii):
+            arc = []
+            for i in range(spokes+1):
+                theta = (2*i/spokes-1)*1.22
+                theta += bias*(.2+.8*r)+.09*sin(2.43*i+1.67*row+bias*5)
+                edge = 1+.10*cos(i*2.15-.71*row)+.12*sin(i*.97+bias*6)
+                lateral = width*r**.82*(sin(theta)*edge+.25*bias*r)
+                bend = height*r*(.052+.26*sin(theta)**2+.085*sin(3.8*theta+row*.23))
+                rise = height*(.14+.86*r*(.55+.45*cos(theta))*edge)
+                point = origin+lateral*across+bend*depth+rise*up
+                arc.append(point)
+            grid.append(arc)
+
+        def layers(points):
+            start = len(shape.vertices)
+            shape.vertices.extend(tuple(point+offset*depth) for point in points for offset in (-.04,.04))
+            return list(range(start,len(shape.vertices),2))
+
+        grid_vertices = [layers(row) for row in grid]
+
+        def open_cell(outer, inset, face_material):
+            points = [Vector(shape.vertices[index])+.04*depth for index in outer]
+            center = sum(points,Vector())/len(points)
+            opening = layers([p.lerp(center,inset+.11*sin(1.5*i+center.z)) for i,p in enumerate(points)])
+            for j,a in enumerate(outer):
+                k = (j+1)%len(outer)
+                b,c,d = outer[k],opening[k],opening[j]
+                shape.face((a,b,c,d),face_material)
+                shape.face((d+1,c+1,b+1,a+1),face_material)
+                shape.face((d,c,c+1,d+1),material)
+
+        for row,(lower,upper) in enumerate(zip(grid_vertices,grid_vertices[1:])):
+            for i in range(spokes):
+                patch = [lower[i],lower[i+1],upper[i+1],upper[i]]
+                inset = (.53,.45,.37)[row]+.085*cos(i*1.87+row)
+                if (i+2*row)%4==1:
+                    open_cell([patch[0],patch[1],patch[2]],inset,material)
+                    open_cell([patch[0],patch[2],patch[3]],inset,web)
+                else:
+                    open_cell(patch,inset,web if (i+row)%3 else material)
+        outline = (grid_vertices[0]+[row[-1] for row in grid_vertices[1:]]
+                   +grid_vertices[-1][-2::-1]+[row[0] for row in grid_vertices[-2:0:-1]])
+        for a,b in zip(outline,outline[1:]+outline[:1]):
+            shape.face((a,a+1,b+1,b),material)
+
+        stem = [origin,origin+.15*height*up,grid[0][spokes//2]]
+        shape.cable([(*p,r) for p,r in zip(stem,(.146,.116,.086))],material,6)
+        for i in range(spokes+1):
+            if i not in (1,spokes//2+1,spokes-1):
+                continue
+            rib = [stem[1],*(row[i]-.043*depth for row in grid)]
+            shape.cable([(*point,r) for point,r in zip(rib,(.071,.062,.050,.035,.021))],material,4)
+        for i,tip in enumerate(grid[-1]):
+            if i%3==1:
+                root = grid[-2][i].lerp(tip,.87)
+                bud = tip+.034*height*up+.04*across
+                shape.cable([(*root,.042),(*tip,.058),(*bud,.022)],rim_light,4)
+
     if sponge_bank:
         shelf(-.82,.18,4.83,2.62,1.47,.20)
         shelf(2.28,.27,2.13,1.89,1.30,.63,.27)
@@ -101,11 +171,10 @@ def build(name, sponge_bank):
     else:
         shelf(-.72,.36,4.12,2.36,1.40,.40)
         shelf(1.92,.82,2.57,1.76,1.13,.18,.31)
-        fan(-2.55,-.38,1.01,2.54,1.43,-.35,6,wine)
-        fan(-.81,.09,1.31,4.63,2.61,.11,8,copper)
-        fan(1.87,.81,1.40,3.56,2.12,-.34,7,wine)
-        fan(2.43,-.28,1.30,1.97,1.40,.48,4,copper)
-        for x in (-2.78,2.55,3.03):
+        sea_fan(-2.42,-.86,1.01,2.74,1.47,-.68,6,-.26,wine,tissue)
+        sea_fan(-.95,.43,1.32,4.40,2.63,-.27,8,.16,copper,tissue_gold)
+        sea_fan(1.97,.70,1.39,3.88,2.06,-.87,7,.38,wine,tissue)
+        for x in (-2.78,2.55):
             tube(x,.19,1.22,1.27,.29,rng.uniform(-.2,.2),rng.uniform(0,tau))
     model = shape.object(name)
     finish_surface(model,reach=.54)
@@ -117,5 +186,7 @@ def build(name, sponge_bank):
 
 
 if __name__ == "__main__":
-    build("abyss-fan-slope",False)
-    build("abyss-sponge-ledge",True)
+    gardens = {"abyss-fan-slope":False,"abyss-sponge-ledge":True}
+    names = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else gardens
+    for name in names:
+        build(name,gardens[name])

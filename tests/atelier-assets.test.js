@@ -408,7 +408,7 @@ test('the deepwater landmarks use authored meshes below the playing surface',asy
  const landmarks={
   'abyss-observatory':{budget:3900,material:'Bathyal coated glass'},
   'abyss-vent-reef':{budget:3300,material:'Sulfide chimney rim'},
-  'abyss-fan-slope':{budget:3000,material:'Gorgonian copper cartilage'},
+  'abyss-fan-slope':{budget:3000,material:'Gorgonian perforated tissue'},
   'abyss-sponge-ledge':{budget:3000,material:'Glass sponge lattice'},
   'abyss-survey-rov':{budget:1200,material:'Inspection camera glass'},
   'abyss-rov-berth':{budget:2350,material:'Dock approach markers'}
@@ -438,6 +438,28 @@ test('the deepwater landmarks use authored meshes below the playing surface',asy
   assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
   const bounds=new Box3().setFromObject(scene);
   assert.ok(Math.abs(bounds.min.y)<1e-5,id+' has a Y-up base');
+  if(id==='abyss-fan-slope'){
+   const shelf=[],coral=[];
+   scene.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    if(mesh.material.name.startsWith('Garden '))shelf.push(mesh);
+    if(mesh.material.name.startsWith('Gorgonian '))coral.push(mesh);
+   });
+   scene.updateMatrixWorld(true);
+   assert.ok(coral.some(mesh=>mesh.material.name==='Gorgonian honeycomb tissue'));
+   assert.ok(coral.some(mesh=>mesh.material.name==='Gorgonian polyp fringe'));
+   const down=new Vector3(0,-1,0),forward=new Vector3(0,0,-1);
+   for(const [x,y,z] of [[-2.42,1.01,.86],[-.95,1.32,-.43],[1.97,1.39,-.70]]){
+    const root=new Raycaster(new Vector3(x,10,z),down).intersectObjects(shelf)[0];
+    assert.ok(root&&root.point.y>=y&&root.point.y<y+.4,'each colony is rooted in the shelf');
+   }
+   for(const height of [4.85,4.95]){
+    const opening=new Raycaster(new Vector3(-1.54,height,10),forward).intersectObjects(coral);
+    const rib=new Raycaster(new Vector3(-1.82,height,10),forward).intersectObjects(coral);
+    assert.equal(opening.length,0,'the opening shows through both faces of the fan');
+    assert.ok(rib.length>0,'the opening borders modeled tissue');
+   }
+  }
   const placements=models.filter(([name])=>name===id);
   assert.ok(placements.length>0,id+' is placed in the Abyss');
   for(const [,anchor,scale,,role] of placements){
