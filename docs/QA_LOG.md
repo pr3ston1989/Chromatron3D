@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Spękana półka Laboratorium Polarnego
+
+- Drugą kopię lodospadu zastąpiła półka z trzema uskokami, pasmami błękitnego lodu i śnieżnymi nawisami. Po kontroli w grze półkę przesunięto bliżej laboratorium i wydłużono jej podstawę w głąb zbocza. Model z Blendera ma 1446 z 1750 trójkątów.
+- Sprawdzono styk trzech sekcji z terenem, prześwit pod planszą i zatrzymywanie dryfu śniegu przy ograniczonym ruchu. Rzeczywiste zrzuty gry obejmują 1672 × 941, 1366 × 768, 1280 × 720, 1093 × 614 i emulowany mobilny widok 3D 390 × 844. We wszystkich ujęciach i czterech ćwierćobrotach na desktopie 225 pól pozostało odsłoniętych.
+
 ## 29 listopada 2026 · Dwie formacje ametystu w Kryształowej Grocie
 
 - Podłużna żyła przy galerii i wachlarz przy sklepieniu mają osobne modele. Kryształy wyrastają z wymodelowanej skały i mają pasy narastania oraz asymetryczne zakończenia. Skośne żebra łupku sięgają dna pod prawą formacją. Lewa opiera się na istniejącej przyporze.

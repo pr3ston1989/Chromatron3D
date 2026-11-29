@@ -40,8 +40,10 @@ Laboratorium polarne stoi na palach zakotwionych w lodowcu. Stacja ma
 ciemniejsze ciągi serwisowe i ciepłe podświetlenie szyb. Trzy panele
 radiometru wychylają się w łożyskach na nieruchomym podeście. Dwa ogrzewane
 słupki znaczą dojście po lodzie, a pomost z wiertnicą łączy brzegi szczeliny.
-Szybowiec przelatuje za planszą na tle grzbietu. Bliskie bloki lodu mają
-osobne modele, a dalsze grzbiety należą do wspólnej siatki terenu.
+Szybowiec przelatuje za planszą na tle grzbietu. Pod stacją lodospad i
+spękana półka z warstwami błękitnego lodu tworzą różne formacje. Lico półki
+sięga w głąb zbocza, a wiatr niesie po nim drobiny śniegu. Dalsze grzbiety
+należą do wspólnej siatki terenu.
 
 W Optyce głębinowej pojazd badawczy oświetla zawiesinę w toni podczas
 patrolu między rafą a dokiem. Rafa ma nieregularne kominy i kolonie

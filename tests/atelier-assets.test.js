@@ -448,6 +448,7 @@ test('the polar instruments and core bridge sit on the ice below a clear glider 
   'frost-radiometer':[2400,'Radiometer optical panels'],
   'frost-core-bridge':[2600,'Frosted sampling core'],
   'frost-icefall':[2400,'Glacier clear fracture'],
+  'frost-calved-shelf':[1750,'Calved ice shear faces'],
   'frost-ridge':[480,'Distant snow line']
  };
  const originals=new Map();
@@ -481,8 +482,10 @@ test('the polar instruments and core bridge sit on the ice below a clear glider 
  const mounts={
   'frost-optical-lab':[[-3.51,-1.83],[-3.51,1.83],[3.51,-1.83],[3.51,1.83]],
   'frost-radiometer':[[-2.12,-1.34],[-2.12,1.28],[2.12,-1.34],[2.12,1.28],[-.48,2.30]],
-  'frost-core-bridge':[[-4.16,-1.16],[-4.16,1.16],[4.16,-1.16],[4.16,1.16]]
+  'frost-core-bridge':[[-4.16,-1.16],[-4.16,1.16],[4.16,-1.16],[4.16,1.16]],
+  'frost-calved-shelf':[[-4.12,-.71],[-.47,-.98],[3.31,-.52]]
  };
+ assert.equal(models.filter(([id])=>id==='frost-icefall').length,1,'the two ice formations are distinct');
  const down=new Vector3(0,-1,0);
  const ice=placed(terrain);
  for(const [id,points] of Object.entries(mounts)){

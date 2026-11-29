@@ -58,6 +58,8 @@ spoczynkowy kształt gałęzi.
 Modele Laboratorium polarnego z zestawu to `frost-optical-lab` (limit 3200
 trójkątów), `frost-icefall` (2400) i `frost-core-bridge` (2600). Cztery stopy
 pomostu stoją na przeciwległych brzegach szczeliny w `frost-terrain`.
+Spękana półka `frost-calved-shelf` z `biome-landmarks.py` ma 1446 z 1750
+trójkątów, osobne materiały kolejnych warstw lodu i źródło `.blend`.
 Radiometr ma 2118 z 2400 trójkątów i osobne źródło Blendera. Węzeł
 `Radiometer_Pivot` zawiera trzy panele i oś wspartą w dwóch łożyskach.
 Podest oraz oświetlone dojście pozostają nieruchome.

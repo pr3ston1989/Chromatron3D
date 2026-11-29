@@ -490,6 +490,67 @@ def frost_icefall():
     return m
 
 
+def frost_calved_shelf():
+    m = Landmark("Calved glacier shelf", "steel", "cyan", "cyan", "navy", masonry=True)
+    buried = paint("Calved ice in shadow", (.024,.087,.163), .10,.57)
+    compressed = paint("Calved ice compression bands", (.061,.202,.305), .15,.37)
+    fracture = paint("Calved ice shear faces", (.097,.281,.379), .19,.27)
+    rind = paint("Shelf wind-packed frost", (.246,.390,.503), .04,.67)
+    snow = paint("Shelf snow cornices", (.468,.580,.651), .01,.86)
+    # Three adjoining sections share the lower glacial bed. The higher crowns
+    # shear away from each other, leaving a notch seen from across the board.
+    outline = [(-1,-.28),(-.79,-.78),(-.27,-1),(.42,-.91),(.87,-.67),
+               (1,.08),(.65,.73),(.11,1),(-.61,.84),(-.91,.47)]
+    for i,(x,y,w,d,h,skew) in enumerate([(-4.12,.71,2.85,2.95,4.86,-.21),
+                                        (-.47,.98,2.70,2.87,7.20,-.12),
+                                        (3.31,.52,2.86,2.72,6.20,.22)]):
+        rings = []
+        ox = (0,-.14,.19)[i]
+        for level,spread,drift in [(0,1.05,-.06),(.22,1.04,-.08),(.41,.94,-.09),(.47,.95,-.033),
+                                   (.66,.88,0),(.72,.85,.028),(.89,.77,.072),(.98,.74,.112),(1,.49,.138)]:
+            ring = []
+            for k,(u,v) in enumerate(outline):
+                rough = 1+.097*sin(3.18*k+1.72*i)
+                bend = ox*level+drift
+                height = h*(level+level*(skew*.41*u+.046*sin(k*2.53+.57*i)))
+                ring.append((x+w*(spread*u*rough+bend),y+d*(spread*v*rough+.19*level),height))
+            rings.append(ring)
+        first = len(m.s.faces)
+        m.s.loft(rings,buried,[buried,compressed,fracture,compressed,fracture,compressed,rind,snow])
+        for band in (1,3,5):
+            # Broken darker faces continue downward between the exposed bands.
+            for side in ((i+band)%len(outline),(i+band+4)%len(outline)):
+                m.s.finishes[first+1+band*len(outline)+side] = m.s.palette.index(buried)
+
+    # Low blocks of ice have tumbled onto the connected toe of the shelf.
+    for x,y,rx,ry,h,lean in [(-5.25,-2.09,1.34,1.31,2.64,-.17),(-2.32,-2.28,1.43,1.02,3.35,.23),
+                              (.24,-2.40,1.31,1.15,2.62,-.29),(2.60,-2.06,1.47,1.20,3.39,.25),
+                              (4.49,-1.66,1.63,1.38,2.06,.13)]:
+        rings = []
+        contour = [(-1,-.23),(-.54,-.92),(.25,-.82),(.89,-.33),(.88,.42),(.16,.94),(-.71,.66)]
+        for height,width in [(0,.9),(.38,1.),(.73,.86),(.93,.71),(1,.42)]:
+            rings.append([(x+rx*(width*u+lean*height),y+ry*(width*v-.20*height),
+                           h*max(0,height*(1+.11*u-.054*v))) for u,v in contour])
+        m.s.loft(rings,buried,[buried,compressed,fracture,rind])
+
+    for x,y,h,w in [(-6.24,-2.16,.91,1.14),(-3.69,-3.02,.77,1.03),(-1.18,-3.31,.82,.94),
+                    (1.36,-3.24,.76,1.13),(3.81,-3.10,.83,.88),(5.46,-2.45,.86,1.17)]:
+        m.rock((x,y,0),(w,w*.76),h,730+int(15*(x+7)),cap=rind)
+    bed = BVHTree.FromPolygons(m.s.vertices,m.s.faces)
+    for drift in [[(-6.10,-1.36,.32),(-5.38,-1.45,.66),(-4.52,-1.52,.64),(-3.64,-1.43,.35)],
+                  [(.58,-2.12,.33),(1.39,-2.16,.59),(2.29,-2.05,.63),(3.06,-1.98,.38)]]:
+        path = []
+        for x,y,width in drift:
+            surface,_,_,_ = bed.ray_cast((x,y,12),(0,0,-1))
+            if surface is None:
+                raise ValueError(f"Drift misses the calved ice at {x:.2f}, {y:.2f}")
+            path.append((x,y,surface.z-.022,width,.12*width))
+        m.s.blade(path,snow,rind)
+    # Continue the foot of the shelf below the exposed layers into the slope.
+    m.s.vertices[:] = [(x,y,z+4.4*min(1,max(0,z))) for x,y,z in m.s.vertices]
+    return m
+
+
 def frost_ridge():
     m = Landmark("Distant glacial divide", "steel", "titanium", "cyan", "navy", masonry=True)
     snow = paint("Distant snow line", (.37,.49,.60), .02,.84)
@@ -1506,6 +1567,7 @@ BUILDERS = {
     "heliostat-optical-collector": heliostat_optical_collector,
     "frost-escarpment": glacier, "frost-traverser": polar_station,
     "frost-optical-lab": frost_optical_lab, "frost-icefall": frost_icefall,
+    "frost-calved-shelf": frost_calved_shelf,
     "frost-ridge": frost_ridge,
     "frost-core-bridge": frost_core_bridge,
     "forge-smelter": smelter, "forge-basalt": basalt_basin,
@@ -1531,7 +1593,7 @@ BUILDERS = {
 
 LANDMARK_BUDGETS = {
     "abyss-observatory": 3900, "abyss-vent-reef": 3300, "abyss-survey-rov": 1200, "abyss-rov-berth": 2350,
-    "frost-optical-lab": 3200, "frost-icefall": 2400, "frost-ridge": 480,
+    "frost-optical-lab": 3200, "frost-icefall": 2400, "frost-calved-shelf": 1750, "frost-ridge": 480,
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
     "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600, "grotto-pump-causeway": 2300,

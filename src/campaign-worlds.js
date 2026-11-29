@@ -53,14 +53,16 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     from:[17.5,-3.4,-11.4],to:[34,-2.6,-.7],scale:.87,
     palette:{'Survey glider body':0x9db8c9,'Glider solar laminate':0x28435f}},
    currents:[{count:27,origin:[22.6,-12.37,6.7],spread:[4.91,.48,2.38],travel:[6.82,.47,1.63],
-    tint:0xa5cede,size:.44,length:2.44,opacity:.19,rate:.42}],
+    tint:0xa5cede,size:.44,length:2.44,opacity:.19,rate:.42},
+    {count:18,origin:[-19.1,-6.87,-1.75],spread:[3.7,.38,1.13],travel:[2.45,.27,1.05],
+     tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['frost-optical-lab',[-10.5,-10.62,-13.9],1.20,-.41],
     ['frost-icefall',[-15.1,-13.5,-16.1],[1.06,.84,1.01],-.58],
     ['frost-radiometer',[8.7,-10.42,13.95],1.27,-.59,'radiometer'],
     ['frost-core-bridge',[28.75,-15.08,6.9],1,1.32],
-    ['frost-icefall',[-17.5,-11.6,10.4],[1.18,.96,1.51],.39]
+    ['frost-calved-shelf',[-15.95,-17.25,-3.20],[1.06,1.02,1.02],.29]
    ]
   }),
  world('forge','Kuźnia widmowa','Spectral Forge','nebula',
