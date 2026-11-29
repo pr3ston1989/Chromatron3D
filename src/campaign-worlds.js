@@ -91,6 +91,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
  world('abyss','Optyka głębinowa','Abyssal Optics','verdant',
   0x041322,0x215974,0x183a4d,0xbde0f2,0x73c9c4,'deck',{
    face:.50,groove:.59,dust:0x88bebc,deckTint:0xaeced2,air:'current',footing:{body:0x223941,bevel:0x487176},
+   portraitOrbit:{yawOffset:-1.48,pitchOffset:.26},
    traffic:{model:'ambient-pelagic-fish',period:23,duration:14,offset:3.1,count:9,
     from:[19.8,-4.5,-11.6],to:[32.8,-5.6,-1.5],scale:.79,
     palette:{'Bathyal lanternfish body':0x264854,'Lanternfish silver side':0x557980}},

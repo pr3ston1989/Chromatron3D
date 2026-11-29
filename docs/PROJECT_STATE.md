@@ -55,7 +55,9 @@ rurkoczułkowców. Woda tłumi światło nad dalszym dnem, a nad stokiem przepł
 Poniżej stacji rośnie kolonia gąbek. Przy doku trzy ażurowe wachlarze
 koralowców uginają się w prądzie. Ich skręcone żebra, otwory w tkance i jasne
 polipy są wymodelowane w Blenderze. Obie formacje mają skalne podstawy
-połączone z dnem.
+połączone z dnem. W pionowym widoku 3D dok i wachlarze widać nad planszą.
+Po obróceniu sceny palcem można przełączyć się na mapę i wrócić do
+ostatniego ujęcia 3D.
 [Pracownia modeli](../tools/README.md)
 
 W Sanktuarium Soczewek kamienna ścieżka prowadzi od niższego tarasu

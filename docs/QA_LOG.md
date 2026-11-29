@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Pionowe ujęcie Optyki Głębinowej
+
+- W pionowym widoku 3D Optyki Głębinowej zmieniono kąt początkowy tak, aby nad planszą było widać dok i ażurowe koralowce. Porównano siedem ujęć w emulacji 320 × 568 i 390 × 844.
+- Scenariusz dotykowy sprawdza widoczność rafy i wszystkich 225 pól, szerokość planszy oraz zachowanie ręcznego obrotu po przejściu z widoku 3D do mapy i z powrotem. Kontrolne ujęcia desktopowe obejmują 1366 × 768, 1280 × 720 i 1093 × 614.
+
 ## 29 listopada 2026 · Prześwietlenie znacznika filtra
 
 - Pełne CI wykryło spadek kontrastu znacznika zielonego filtra przy 1366 × 768. Punktowe światło trasy białej wiązki znajdowało się bezpośrednio nad kasetą. Światła trasy otrzymują teraz wyłącznie puste pola, a poświaty kontaktu nadal odpowiadają typom przyrządów.

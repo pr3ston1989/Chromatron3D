@@ -1,6 +1,65 @@
 import {expect,test} from '@playwright/test';
+import {getCampaignWorld} from '../src/campaign-worlds.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+
+test('the portrait Abyss orbit frames the reef above the board and preserves a manual rotation',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(()=>{
+  window.__debug.switchCampaign('demo');
+  window.__debug.loadLevel(6);
+  window.__debug.freezeAnimations(true,{onDemand:true});
+ });
+ await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
+ const map=page.locator('#phone-camera-map'),orbit=page.locator('#phone-camera-orbit');
+ const [,anchor,scale]=getCampaignWorld('abyss').models.find(([id])=>id==='abyss-fan-slope');
+ const crown=[7+anchor[0]/1.3,7+anchor[2]/1.3,anchor[1]+4.2*scale];
+ const framing=()=>page.evaluate(crown=>{
+  const {projectCell}=window.chromatron;
+  const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+  const top=Math.max(bounds('.header').bottom,bounds('.mission').bottom);
+  const bottom=bounds('.game-dock').top;
+  const corners=[[-.5,-.5],[14.5,-.5],[14.5,14.5],[-.5,14.5]].map(([x,y])=>projectCell(x,y));
+  const reef=projectCell(...crown);
+  const boardTop=Math.min(...corners.map(({y})=>y));
+  return {
+   boardFits:corners.every(({x,y})=>x>=8&&x<=innerWidth-8&&y>=top&&y<=bottom),
+   boardWidth:Math.max(...corners.map(({x})=>x))-Math.min(...corners.map(({x})=>x)),
+   reefVisible:reef.x>=16&&reef.x<=innerWidth-16&&reef.y>=top&&reef.y<boardTop-4
+  };
+ },crown);
+ await expect(map).toHaveAttribute('aria-pressed','true');
+ for(const [width,height] of [[320,568],[390,844]]){
+  await page.setViewportSize({width,height});
+  await orbit.tap();
+  await expect.poll(framing).toMatchObject({boardFits:true,reefVisible:true});
+  expect((await framing()).boardWidth).toBeGreaterThan(width*.86);
+  const occluded=await page.evaluate(()=>{
+   window.__debug.renderStill();
+   return window.__debug.getSceneryOcclusion();
+  });
+  expect(occluded).toEqual([]);
+  await map.tap();
+ }
+
+ await orbit.tap();
+ const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+ const start=await project(6,8),initial=await project(0,0);
+ const touch=await page.context().newCDPSession(page);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...start}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:start.x+52,y:start.y-18}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await expect.poll(()=>project(0,0)).not.toEqual(initial);
+ const rotated=await project(0,0);
+ await map.tap();
+ await orbit.tap();
+ await expect.poll(()=>project(0,0)).toEqual(rotated);
+ expect((await framing()).boardFits).toBe(true);
+});
 
 test('the Kepler phone map keeps the contextual receiver inspector reachable',async({page})=>{
  await page.setViewportSize({width:360,height:740});

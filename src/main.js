@@ -1566,10 +1566,15 @@ function updateCamera(){
  // With both HUD drawers folded away the board can occupy more of the viewport.
  const focusScale=boardFocus&&!mobile?(innerHeight<650 ? .93 : .86):1;
  const kepler=isKepler();
- const framing=pilot?Math.min(1,Math.max(0,(1.49-pitch)/.63)):0;
- const viewPitch=Math.max(.27,pitch-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
- const viewYaw=yaw+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
  const phoneFrame=phonePortrait.matches&&!cameraTop?phoneOrbitFrame:null;
+ const portraitOrbit=phoneFrame?activeEnvironment?.portraitOrbit:null;
+ // Taper the elevation offset towards both limits so touch orbit keeps its range.
+ const orbitPitch=portraitOrbit
+  ?pitch+portraitOrbit.pitchOffset*Math.max(0,Math.min((pitch-.35)/.51,(1.49-pitch)/.63))
+  :pitch;
+ const framing=pilot?Math.min(1,Math.max(0,(1.49-orbitPitch)/.63)):0;
+ const viewPitch=Math.max(.27,orbitPitch-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
+ const viewYaw=yaw+(portraitOrbit?.yawOffset??0)+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
  const orbitDistance=phoneFrame?fitPhoneOrbit(phoneFrame,{yaw:viewYaw,pitch:viewPitch,halfBoard:GRID*T/2,
   objectHeight:1.10,fov:camera.fov,viewportHeight:innerHeight})*orbitZoom.current/defaultZoom:
   orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
