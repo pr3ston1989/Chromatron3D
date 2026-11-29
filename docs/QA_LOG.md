@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Prześwietlenie znacznika filtra
+
+- Pełne CI wykryło spadek kontrastu znacznika zielonego filtra przy 1366 × 768. Punktowe światło trasy białej wiązki znajdowało się bezpośrednio nad kasetą. Światła trasy otrzymują teraz wyłącznie puste pola, a poświaty kontaktu nadal odpowiadają typom przyrządów.
+- Test geometrii sprawdza liczbę wywołań rysowania i położenie lampy względem filtra. Test przeglądarkowy używa jawnie profilu „Zrównoważona” i mierzy znacznik, białe wejście i zielone wyjście przy 1366 × 768, 1280 × 720, 1093 × 614 i 390 × 844.
+
 ## 29 listopada 2026 · Ażurowe wachlarze Optyki Głębinowej
 
 - Trzy koralowce przy doku mają różne sylwetki, przestrzenne otwory i grubsze żebra. Półkę przesunięto do środka domyślnego kadru. Eksport ma 2856 z 3000 trójkątów. Testy sprawdzają kontakt pni ze skałą, styk półki z dnem i prześwit przez tkankę.

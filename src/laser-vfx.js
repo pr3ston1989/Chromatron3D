@@ -148,10 +148,13 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  // the laser wavelength. Bound the cost for integrated laptop GPUs.
  const maxBeamLights=Math.max(0,Math.min(4,Number.isFinite(lightingProfile.maxBeamLights)?lightingProfile.maxBeamLights:4));
  const maxOpticLights=Math.max(0,Math.min(9,Number.isFinite(lightingProfile.maxOpticLights)?lightingProfile.maxOpticLights:9));
- const glowLights=Math.min(maxBeamLights,segments.length);
- const stride=Math.max(1,Math.floor(segments.length/Math.max(1,glowLights)));
+ // Route lights illuminate empty tiles. A lamp over an instrument is close
+ // enough to wash out its colour index, and contacts already have their own FX.
+ const lightPath=segments.filter(({nx,ny})=>!positions.has(nx+','+ny));
+ const glowLights=Math.min(maxBeamLights,lightPath.length);
+ const stride=Math.max(1,Math.floor(lightPath.length/Math.max(1,glowLights)));
  for(let i=0;i<glowLights;i++){
-  const s=segments[Math.min(segments.length-1,i*stride)];
+  const s=lightPath[i*stride];
   const l=new THREE.PointLight(new THREE.Color(palette[s.color]),5.5,4.3,2);
   l.position.copy(point(s.nx,s.ny,1.65));
   parent.add(l);

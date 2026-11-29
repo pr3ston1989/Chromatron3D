@@ -109,6 +109,7 @@ test('filter colour follows the cartridge from stock through drag to the overhea
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
+ await selectQuality(page,'balanced');
  await page.evaluate(()=>{
   const filters=Array.from({length:7},(_,i)=>['filter',i+1,4,0,i+1]);
   window.chromatron.loadLevels([{startMovablesInTray:true,pieces:[
