@@ -1,4 +1,4 @@
-#phone-camera,#phone-magnify,#phone-instruction,#phone-overview,#phone-optic-note,.phone-tool-label,#return-tray .phone-stow {display:none}
+#phone-camera,#phone-magnify,#phone-instruction,#phone-overview,#phone-optic-note,#phone-goal,.phone-tool-label,#return-tray .phone-stow {display:none}
 #phone-tools {position:relative;display:block;order:3}
 #phone-tools summary {display:grid;place-items:center;width:40px;height:40px;cursor:pointer;list-style:none;border-radius:5px;font-size:0}
 #phone-tools summary::before {content:'⚙';font:18px/1 system-ui;color:#bdd4e7}
@@ -43,15 +43,24 @@
  #app #phone-tools #keyboard-board-button,#app #phone-tools #board-focus {display:none!important}
  #app #phone-tools button {display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:transparent;color:#e6eef6;text-align:left}
  .phone-tool-label {display:inline;font:600 13px system-ui,sans-serif}
- #app .mission {inset:calc(62px + env(safe-area-inset-top)) 12px auto;gap:10px}
- #app .mission h1 {font:700 clamp(20px,5.5vw,28px)/1.04 system-ui,sans-serif;letter-spacing:-.035em;margin:3px 0 5px}
- #app .mission p {font:500 12px/1.35 system-ui,sans-serif;max-width:37ch}
+ #app .mission {inset:calc(57px + env(safe-area-inset-top)) 12px auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px}
+ #app .mission-copy {grid-area:1 / 1;width:auto;min-width:0;align-self:end}
+ #app .mission h1 {font:700 clamp(19px,5.1vw,27px)/1.08 system-ui,sans-serif;letter-spacing:-.035em;margin:0 0 3px}
  #app .mission-location {font:650 9px/1.15 system-ui,sans-serif;letter-spacing:.11em}
  #app .mission-location #level-pack-label {display:none}
- #app .mission-objective {width:132px}
+ #app .mission-objective {display:contents}
+ #app .mission .progress-track {display:none}
  #app .stage-arrow {width:44px;height:44px;flex:none}
  #app .mission-number {font-size:20px}
- #app .mission-progress {font-size:9px;letter-spacing:0}
+ #app .mission-progress {grid-area:2 / 1;justify-content:flex-start;justify-self:start;gap:6px;font-size:9px;letter-spacing:.03em}
+ #phone-goal:has(#level-desc:not(:empty)) {display:block;grid-area:1 / 2 / 3 / 3;pointer-events:auto}
+ #phone-goal summary {display:flex;align-items:center;justify-content:center;gap:7px;min-width:56px;min-height:44px;padding:0 9px;cursor:pointer;list-style:none;background:#142538;border:1px solid #4a617a;border-radius:8px;color:#d9ebf7;font:650 12px/1 system-ui,sans-serif}
+ #phone-goal summary::-webkit-details-marker {display:none}
+ #phone-goal summary::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+ #phone-goal[open] summary {background:#234757;border-color:#6db1c6;color:#eefaff}
+ #phone-goal[open] summary::after {transform:translateY(2px) rotate(225deg)}
+ #phone-goal .phone-goal-card {position:absolute;inset:calc(100% + 5px) 0 auto auto;width:min(285px,100%);max-height:min(40dvh,220px);overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid #52738a;border-radius:8px;background:#132338;box-shadow:0 8px 18px #070c19a6}
+ #app #phone-goal #level-desc {display:block;max-width:none;margin:0;color:#e6eef6;font:500 13px/1.45 system-ui,sans-serif;text-shadow:none;overflow-wrap:anywhere}
  #app .game-dock {left:0;right:0;bottom:0;width:auto;transform:none;display:grid;isolation:isolate;grid-template-columns:repeat(3,44px) minmax(48px,1fr) 94px;gap:7px 5px;padding:9px 10px max(10px,env(safe-area-inset-bottom));border:0;border-top:1px solid #7793ad80;border-radius:15px 15px 0 0;background:linear-gradient(160deg,#1a283a,#0b1420 75%);box-shadow:0 -8px 25px #070d171f}
  #app .game-dock::before,#app .game-dock::after {display:none}
  #app .game-dock .dock-actions,#app .game-dock .dock-history,#app .game-dock .hud-bottom,#app .game-dock .dock-view {display:contents}
@@ -101,14 +110,9 @@
  #app .header:has(#phone-tools[open]) {z-index:8}
  #app.phone-working #scene,#app.phone-working #board-symbols {clip-path:inset(var(--phone-map-top,120px) 0 var(--phone-map-bottom,120px))}
  #app.phone-working #play-surface {background:linear-gradient(155deg,#111e31,#0c1726 64%,#132432)}
- #app.phone-working .stage-navigation,#app.phone-working .mission p,#app.phone-working .progress-track {display:none}
- #app.phone-working .mission {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
- #app.phone-working .mission-copy {grid-area:1 / 1;width:auto;align-self:end}
- #app.phone-working .mission-objective {display:contents}
- #app.phone-working .mission-progress {grid-area:2 / 1;justify-content:flex-start;align-self:start;justify-self:start;gap:5px}
- #app.phone-working .mission #level-status:empty {display:none}
- #app.phone-working #draft-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- #app.phone-working #phone-overview {grid-area:1 / 2 / 3 / 3;display:block;margin-left:auto;pointer-events:auto;cursor:crosshair;width:64px;height:64px;max-width:100%;padding:2px;border:1px solid #7098af;border-radius:5px;background:#0d1a2c}
+ #app.phone-working .stage-navigation {display:none}
+ #app.phone-working .mission {grid-template-columns:minmax(0,1fr) auto auto}
+ #app.phone-working #phone-overview {grid-area:1 / 3 / 3 / 4;display:block;margin-left:auto;pointer-events:auto;cursor:crosshair;width:64px;height:64px;max-width:100%;padding:2px;border:1px solid #7098af;border-radius:5px;background:#0d1a2c}
  #phone-overview canvas {width:100%;height:100%;display:block;border-radius:3px}
 }
 @media (pointer:coarse) and (max-width:375px) and (orientation:portrait) {

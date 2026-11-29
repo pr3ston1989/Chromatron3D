@@ -95,7 +95,7 @@ const camera=new THREE.PerspectiveCamera(40,1,.1,200);
 const cameraTarget=new THREE.Vector3(0,0,0);
 const compactBoard=window.matchMedia('(max-width:680px), (max-width:960px) and (orientation:portrait)');
 const phonePortrait=window.matchMedia('(pointer:coarse) and (max-width:680px) and (orientation:portrait)');
-mountPhoneControls(phonePortrait);
+const closePhoneGoal=mountPhoneControls(phonePortrait);
 const defaultZoom=44;
 let yaw=-.80,pitch=.86,zoomLastFrame=0;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
@@ -642,6 +642,7 @@ function syncScreenFocus(){
  return top;
 }
 function showScreen(id,focusId,opener=document.activeElement){
+ closePhoneGoal();
  if(!activeScreen()){cancelBoardGesture();finishTrayGesture(null,false);hideOpticTooltip()}
  if(!screenVisible(id))screenOpeners.set(id,opener);
  $(id).classList.remove('hidden');
@@ -1013,6 +1014,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  // ── Level transition animation: fog-in → swap → fog-out ──
  const prevBiome=activeEnvironment?.id;
  levelIndex=requested;
+ closePhoneGoal();
  closeReceiver();
  applyLevelEnvironment();
  const newBiome=activeEnvironment?.id;
@@ -2163,6 +2165,7 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
+ if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
  if(handleBoardKeyboard(e))return;
  if(e.code==='Escape'){
   if(inspectedReceiver){closeReceiver(true);return}

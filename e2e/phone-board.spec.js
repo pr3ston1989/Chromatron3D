@@ -3,6 +3,60 @@ import {getCampaignWorld} from '../src/campaign-worlds.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 
+test('the phone goal opens on demand without shifting map or 3D camera framing',async({page})=>{
+ test.setTimeout(100000);
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(()=>{
+  window.chromatron.setLanguage('pl');
+  window.__debug.switchCampaign('demo');
+  window.__debug.loadLevel(2);
+  window.__debug.freezeAnimations(true,{onDemand:true});
+ });
+ const description=page.locator('#level-desc');
+ const goal=page.locator('#phone-goal summary');
+ const framing=()=>page.evaluate(()=>{
+  window.__debug.renderStill();
+  const {projectCell}=window.chromatron;
+  return [[0,0],[7,7],[14,14]].map(([x,y])=>projectCell(x,y));
+ });
+ await expect(goal).toHaveAccessibleName('Cel poziomu');
+ await expect(description).toBeHidden();
+ const button=await goal.boundingBox();
+ expect(button.width).toBeGreaterThanOrEqual(44);
+ expect(button.height).toBeGreaterThanOrEqual(44);
+ for(const mode of ['phone-camera-orbit','phone-magnify']){
+  await page.locator('#'+mode).tap();
+  const before=await framing();
+  await goal.tap();
+  await expect(description).toBeVisible();
+  await expect(description).toHaveText(/Dwa odbicia/);
+  expect(await framing()).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(goal).toBeFocused();
+  await expect(description).toBeHidden();
+  expect(await framing()).toEqual(before);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('#phone-overview')).toBeVisible();
+ await goal.tap();
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(goal).toHaveAccessibleName('Level goal');
+ await expect(description).toHaveText(/Two reflections/);
+ await page.locator('#phone-overview').tap();
+ await expect(description).toBeHidden();
+ await goal.tap();
+ await page.evaluate(()=>window.__debug.loadLevel(3));
+ await expect(description).toBeHidden();
+ await goal.tap();
+ await expect(description).toHaveText(/filter blocks/i);
+ await page.setViewportSize({width:1366,height:768});
+ await expect(goal).toBeHidden();
+ await expect(page.locator('.mission-copy #level-desc')).toBeVisible();
+});
+
 test('the portrait Abyss orbit frames the reef above the board and preserves a manual rotation',async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:320,height:568});

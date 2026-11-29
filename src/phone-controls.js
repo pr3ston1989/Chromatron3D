@@ -2,6 +2,10 @@
 export function mountPhoneControls(portrait){
  const tools=document.querySelector('#phone-tools');
  const menu=tools.querySelector('.phone-tools-menu');
+ const goal=document.querySelector('#phone-goal');
+ const description=document.querySelector('#level-desc');
+ const descriptionHome=document.createComment('level-desc');
+ description.before(descriptionHome);
  const pilot=document.querySelector('#app').classList.contains('orbital-pilot');
  const utilities=pilot?[]:[
   ['analysis-toggle','phoneAnalysis'],['keyboard-board-button'],
@@ -30,10 +34,19 @@ export function mountPhoneControls(portrait){
  });
  function layout(){
   tools.open=false;
+  closeGoal();
+  if(portrait.matches)goal.querySelector('.phone-goal-card').append(description);
+  else descriptionHome.after(description);
   for(const {button,placeholder,host} of placements){
    if(portrait.matches||(!pilot&&button.id==='orbital-settings'))host.append(button);
    else placeholder.after(button);
   }
+ }
+ function closeGoal(restoreFocus=false){
+  if(!goal.open)return false;
+  goal.open=false;
+  if(restoreFocus)goal.querySelector('summary').focus();
+  return true;
  }
  menu.addEventListener('click',event=>{
   const button=event.target.closest('button');
@@ -48,9 +61,11 @@ export function mountPhoneControls(portrait){
  });
  document.addEventListener('pointerdown',event=>{
   if(tools.open&&!tools.contains(event.target))tools.open=false;
+  if(!goal.contains(event.target))closeGoal();
  });
  portrait.addEventListener('change',layout);
  layout();
+ return closeGoal;
 }
 
 export function createPhoneOverview(button,grid,palette,onNavigate){

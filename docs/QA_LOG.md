@@ -1,5 +1,10 @@
 # QA
 
+## 29 listopada 2026 · Opis poziomu na telefonie
+
+- W pionie pełny opis rozwija się po dotknięciu przycisku „Cel”. Działa także po powiększeniu mapy. Tytuł i licznik rezonatorów pozostają widoczne podczas gry.
+- Test sprawdza obszar dotyku 44 × 44, położenie pól przed otwarciem i po zamknięciu karty, przełączanie PL/EN oraz działanie klawisza Escape i dotknięcia poza kartą. Opis zamyka się po zmianie poziomu i wraca na swoje miejsce po przejściu na szerszy ekran.
+
 ## 29 listopada 2026 · Kadry 3D biomów na telefonie
 
 - Do ujęcia rafy dołączyły osobne kadry sześciu światów. Widać między innymi młyn i misy Ogrodu, ametysty Groty, lodowiec Laboratorium, kanał lawy Kuźni, łuk Sanktuarium oraz dok Stoczni.

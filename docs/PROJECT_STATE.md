@@ -33,6 +33,11 @@ pniach. Korzenie i płaty ziemi dopasowano do geometrii kamiennego podłoża.
 Ekran ładowania jest widoczny od pierwszego wyświetlenia dokumentu.
 Ustępuje po inicjalizacji gry i wyświetla przycisk ponowienia przy błędzie.
 
+Na telefonie nagłówek poziomu pokazuje tytuł i licznik rezonatorów. Przycisk
+„Cel” otwiera opis w niewielkiej karcie bez przesuwania planszy. Jest
+dostępny w widoku 3D, mapie i powiększonej mapie. Po zmianie poziomu karta
+się zamyka, a układ desktopowy nadal pokazuje opis przy tytule.
+
 Poza orbitą platformy i budowle stoją na wspólnych, wymodelowanych
 powierzchniach. Test sprawdza położenie gruntu pod każdą z dwunastu nóg ramy
 i ciągłość terenu po bokach. W Stoczni dwa ramiona kratownicowe łączą
