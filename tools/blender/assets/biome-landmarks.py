@@ -1325,8 +1325,38 @@ def forge_furnace_bank():
     m.s.loft([[(r*cos(i*tau/16),y,3.01+r*sin(i*tau/16)) for i in range(16)] for y,r in shell],
              m.dark,[dark_steel,m.body,m.stone,m.body,dark_steel])
     m.ring((0,-1.86,3.01),.92,1.63,.22,m.edge,segments=12)
-    m.ring((0,-2.08,3.01),.72,1.15,.07,fire,segments=12)
-    m.ring((0,-1.95,3.01),.41,.74,.06,enamel,segments=10)
+    # Refractory arch around a recessed, incandescent opening with a flat sill.
+    brick = paint("Hearth scorched firebrick", (.31,.124,.046), .08,.87)
+    mouth = [(-.82,-.60),(.82,-.60),(.88,-.08),(.81,.37),(.56,.73),
+             (.24,.90),(-.24,.90),(-.56,.73),(-.81,.37),(-.88,-.08)]
+    throat = [[(x*scale,y,3.01+z*scale) for x,z in mouth]
+              for y,scale in ((-1.84,1.20),(-2.21,1.29),(-2.29,1.21),
+                              (-2.29,.94),(-1.91,.73),(-1.85,.70))]
+    m.s.loft(throat,dark_steel,[dark_steel,m.edge,brick,enamel,fire])
+    # Charred grate fingers rise from the sill in front of the incandescent bed.
+    for x, height in ((-.45,.26),(-.21,.38),(.07,.31),(.36,.43)):
+        m.s.cable([(x,-2.16,2.52,.083),(x,-2.06,2.78,.075),
+                   (x+.025,-1.98,2.78+height,.046)],dark_steel,5)
+    for a in (34,62,90,118,146):
+        angle = a*pi/180
+        m.pipe([(.90*cos(angle),-2.295,3.01+.92*sin(angle)),
+                (1.11*cos(angle),-2.295,3.01+1.08*sin(angle))],.031,dark_steel,4)
+    # Overlapping heat shields follow the barrel rather than clipping through it.
+    for angle in (30,60,90,120,150):
+        middle = angle*pi/180
+        angles = [middle+offset*pi/180 for offset in (-14,0,14)]
+        profiles = []
+        for y,r in ((-1.31,2.13),(-.84,2.25),(.82,2.25),(1.32,2.03)):
+            profiles.append([(r*cos(a),y,3.01+r*sin(a)) for a in angles]
+                            + [((r-.10)*cos(a),y,3.01+(r-.10)*sin(a)) for a in reversed(angles)])
+        m.s.loft(profiles,dark_steel,[m.edge,brick if angle in (60,120) else enamel,dark_steel])
+    # The V-shaped runner carries a hot seam from the hearth down to the apron.
+    trough = []
+    for y,z,width in ((-1.97,2.52,.62),(-2.51,2.39,.69),(-3.17,1.79,.44)):
+        trough.append([(x*width,y,z+h) for x,h in
+                       ((-1,.17),(-.75,.18),(-.43,0),(.43,0),(.75,.18),(1,.17),(.69,-.17),(-.69,-.17))])
+    m.s.loft(trough,enamel,[brick,enamel])
+    m.pipe([(0,-2.01,2.54),(0,-2.51,2.43),(0,-3.18,1.83)],.103,fire,7)
     for i in range(8):
         a = tau*i/8
         x,z = 1.38*cos(a),3.01+1.38*sin(a)
@@ -1382,8 +1412,44 @@ def forge_casting_line():
         for x in (-4.57,-1.54,1.47,4.56):
             m.pipe([(x,y,2.19),(x,y,3.29)],.041,m.edge,5)
         m.pipe([(-4.65,y,3.31),(4.61,y,3.31)],.052,m.edge,5)
-    m.slab((-4.14,0),1.08,1.20,3.53,.61,.37,m.body)
-    m.pipe([(-4.90,0,4.09),(-5.38,0,4.34),(-5.69,.03,4.34)],.16,m.edge)
+    # A tilting ladle pours into the second mould. The shell turns back
+    # inside its lip so both the refractory lining and the melt read from above.
+    oxide = paint("Ladle oxidised steel", (.136,.065,.044), .52,.61)
+    brick = paint("Ladle fired refractory", (.38,.168,.075), .08,.81)
+    heat = paint("Ladle pouring stream", (.95,.32,.034), .08,.31,1.06)
+    cx, axle = -4.22, 4.77
+    rings = []
+    for radius, height, beak in ((.61,-.87,0),(.72,-.70,0),(.90,-.43,0),
+                                (.94,-.35,0),(.95,-.24,0),(1.04,.54,.23),
+                                (1.07,.69,.49),(.91,.67,.54),(.64,-.52,0)):
+        ring = []
+        for i in range(16):
+            a = tau*i/16
+            x = radius*cos(a) + beak*max(0,cos(a))**12
+            ring.append((cx+x,radius*sin(a),axle+height-.44*x))
+        rings.append(ring)
+    m.s.loft(rings,mould,[oxide,mould,m.edge,mould,oxide,m.edge,brick,brick])
+    # The free liquid surface stays horizontal as the crucible tips.
+    pool = []
+    for rim, foot in zip(rings[-2],rings[-1]):
+        t = (axle-foot[2])/(rim[2]-foot[2])
+        pool.append((foot[0]+t*(rim[0]-foot[0]),foot[1]+t*(rim[1]-foot[1]),axle))
+    pool[0] = (-2.67,0,4.77)
+    m.s.loft([[(x,y,z-.045) for x,y,z in pool],pool],hot,[hot])
+    m.pipe([(-2.70,0,4.78),(-2.55,0,4.72),(-2.44,0,4.48),
+            (-2.38,0,4.08),(-2.35,0,3.47)],.095,heat,7)
+    for side in (-1,1):
+        y = side*1.80
+        # A triangular cheek and two bearing collars transfer the load to the rail.
+        m.s.loft([[(cx-.69,y-.20,2.44),(cx+.63,y-.20,2.44),(cx+.23,y-.20,4.81),(cx-.25,y-.20,4.89)],
+                  [(cx-.69,y+.20,2.44),(cx+.63,y+.20,2.44),(cx+.23,y+.20,4.81),(cx-.25,y+.20,4.89)]],
+                 m.body,[oxide])
+        m.pipe([(cx,side*.77,axle),(cx,side*2.08,axle)],.24,m.edge,10)
+        m.pipe([(cx,side*1.58,axle),(cx,side*2.02,axle)],.38,mould,12)
+        m.pipe([(cx,side*2.01,axle),(cx,side*2.13,axle)],.26,lining,10)
+    # A cooled casting has shrunk back from the wall of the final mould.
+    plate(m.s,[(.45,.76,.14,3.70),(.53,.87,.19,3.82),(.47,.80,.20,3.92)],
+          oxide,[lining,mould],(3.8,0))
     return m
 
 

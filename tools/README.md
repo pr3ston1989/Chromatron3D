@@ -71,6 +71,10 @@ Podest oraz oświetlone dojście pozostają nieruchome.
 Stocznia korzysta z `shipyard-transfer-dock` i `shipyard-cargo-tug` (limity
 3800 i 1400 trójkątów). Kuźnia używa `forge-furnace-bank`,
 `forge-casting-line` i `forge-spillway` (limity 3800, 3000 i 2600).
+Źródłem pieca i linii odlewniczej jest `tools/blender/assets/biome-landmarks.py`.
+Piec z osłonami termicznymi, wymurowanym wylotem, rusztem i rynną ma 2274 trójkąty.
+Linia z przechylną kadzią na łożyskach, strumieniem metalu i stygnącym odlewem ma 2574.
+Oba edytowalne pliki Blender i eksporty GLB są w `assets/models/scenery`.
 Pomost w Grocie korzysta z `grotto-pump-causeway` (1882 z 2300 trójkątów),
 a kaskada z `grotto-calcite-spring` (1136 z 2400). Podłużna żyła
 `grotto-crystal-seam` ma 1332, a wachlarz `grotto-crystal-fan` 1436 z 1500

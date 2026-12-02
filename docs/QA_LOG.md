@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Odlewnia w Kuźni Widmowej
+
+- Dwa modele z Blendera mają wspólne wykończenia rozgrzanej ceramiki i ciemnego metalu. Piec ma 2274 z 3800 trójkątów, a linia form z kadzią 2574 z 3000.
+- Test GLB sprawdza wysokość lustra metalu w kadzi i kontakt wylewu z drugą formą. Przegląd w grze obejmuje 1366 × 768, 1280 × 720, 1093 × 614 oraz pionowy mobilny widok 3D 390 × 844.
+
 ## 2 grudnia 2026 · Cofanie na powiększonej mapie
 
 Przy 320 × 568 po cofnięciu dalekiego ruchu zaznaczone lustro wracało poza ekran. Test dotykowy przenosi lustro ze środka na prawą krawędź, cofa i ponawia ten ruch oraz sprawdza widoczność całego pola i rozmiar kafelka. Oddzielnie sprawdza zachowanie ręcznego kadru po cofnięciu samego obrotu.

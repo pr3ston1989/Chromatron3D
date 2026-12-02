@@ -107,6 +107,20 @@ test('the forge keeps the casting pans and slag sump open and the spillway conne
   for(let i=0;i<normal.count;i++)if(normal.getY(i)>.97)exposed++;
  });
  assert.ok(exposed>=24,'three pan surfaces have upward-facing molten metal');
+ const melt=[];
+ let stream;
+ casting.traverse(mesh=>{
+  if(mesh.material?.name==='Foundry flowing metal')melt.push(mesh);
+  if(mesh.material?.name==='Ladle pouring stream')stream=mesh;
+ });
+ casting.updateMatrixWorld(true);
+ const downward=new Vector3(0,-1,0);
+ const pool=new Raycaster(new Vector3(-4.22,7,0),downward).intersectObjects(melt)[0];
+ assert.ok(pool&&Math.abs(pool.point.y-4.77)<.01,'molten metal sits level inside the tipped ladle');
+ assert.ok(stream,'the spout feeds a separate pouring stream');
+ const outlet=new Box3().setFromObject(stream);
+ const fill=new Raycaster(new Vector3(-2.35,6,0),downward).intersectObjects(melt)[0];
+ assert.ok(fill&&Math.abs(outlet.min.y-fill.point.y)<.13,'the stream reaches the metal in the second mould');
 
  const gate=await modelFor('forge-spillway');
  const [,anchor,scale,yaw]=campaignWorld('demo',4).models.find(([id])=>id==='forge-spillway');
