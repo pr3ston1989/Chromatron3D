@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Pierwsza zagadka na telefonie
+
+- W emulacji 320 × 568 samouczek był ukryty mimo podświetlonej karty lustra. Wskazówki dotykowe mają teraz kompaktową kartę z zamknięciem o rozmiarze co najmniej 44 × 44 px. W poziomie karta zostaje obok planszy.
+- Test obejmuje błędne ustawienie lustra, wznowienie zapisu, ponowne zaznaczenie, przeniesienie i obrót. Sprawdza też cel, powiększenie, minimapę oraz przejście do poziomu 002 po rozwiązaniu planszy w 568 × 320.
+
 ## 2 grudnia 2026 · Ustawienia na telefonie
 
 - W starym oknie zamknięcie miało szerokość 38 px, a pozostałe kontrolki 37 px wysokości. Ustawienia mają teraz nagłówek ze stale widocznym zamknięciem, kontrolki od 44 px i dwie kolumny w widoku poziomym.

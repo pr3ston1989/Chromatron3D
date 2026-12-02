@@ -225,6 +225,71 @@ test('keyboard navigation selects tray and board optics and places and moves the
 test.describe('mobile menu and movement',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
 
+ test('the first puzzle teaches touch placement and rotation on a small phone',async({page},testInfo)=>{
+  test.setTimeout(100000);
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/');
+  await page.locator('#menu-play').tap();
+  const coach=page.locator('#coach'),tray=page.locator('#inventory [data-slot=mirror]');
+  await expect(tray).toHaveClass(/coach-focus/);
+  await page.screenshot({path:testInfo.outputPath('tutorial-320x568.png')});
+  await expect(coach).toBeInViewport({ratio:.99});
+  await expect(coach).toContainText('Dotknij podświetlonego lustra');
+  await expect(page.locator('#phone-instruction')).toBeHidden();
+  const hide=coach.getByRole('button',{name:'Ukryj samouczek'});
+  const hideBox=await hide.boundingBox();
+  expect(hideBox.width).toBeGreaterThanOrEqual(44);
+  expect(hideBox.height).toBeGreaterThanOrEqual(44);
+  await tray.tap();
+  await expect(coach).toContainText('2. Ustaw lustro');
+  const tapTile=async(x,y)=>{
+   const tile=await page.evaluate(([cx,cy])=>window.chromatron.projectCell(cx,cy),[x,y]);
+   await page.touchscreen.tap(tile.x,tile.y);
+  };
+  await tapTile(6,8);
+  await expect(coach).toContainText('2. Przenieś lustro');
+  await page.reload();
+  await page.locator('#menu-play').tap();
+  await expect(coach).toContainText('Zaznacz lustro');
+  await tapTile(6,8);
+  await expect(coach).toContainText('2. Przenieś lustro');
+  await page.locator('#relocate').tap();
+  await expect(coach).toContainText('2. Ustaw lustro');
+  await tapTile(7,7);
+  await expect(coach).toContainText('3. Obróć lustro');
+  const visibleBoard=()=>page.evaluate(()=>[[0,0],[0,14],[14,0],[14,14]].every(([x,y])=>{
+   const p=window.chromatron.projectCell(x,y);
+   return document.elementFromPoint(p.x,p.y)?.matches('#scene canvas');
+  }));
+  await expect.poll(visibleBoard).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('tutorial-rotation-320x568.png')});
+  await page.setViewportSize({width:568,height:320});
+  const goal=page.locator('#phone-goal summary'),turn=page.locator('#turn-right');
+  for(const control of [goal,turn,hide]){
+   await expect(control).toBeInViewport({ratio:.99});
+   expect(await control.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   })).toBe(true);
+  }
+  await expect(coach).toContainText('3. Obróć lustro');
+  await expect.poll(visibleBoard).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('tutorial-rotation-568x320.png')});
+  const zoom=page.locator('#phone-magnify'),overview=page.locator('#phone-overview');
+  await zoom.tap();
+  await expect(overview).toBeInViewport({ratio:.99});
+  await expect(hide).toBeInViewport({ratio:.99});
+  await overview.tap({position:{x:4,y:4}});
+  await zoom.tap();
+  await expect.poll(visibleBoard).toBe(true);
+  await turn.tap();
+  await expect(page.locator('#win')).toBeVisible();
+  await expect(coach).toBeHidden();
+  await page.locator('#continue').tap();
+  await expect(page.locator('#level-index')).toHaveText('002');
+  await expect(coach).toBeHidden();
+ });
+
  test('touch settings fit a short screen and keep the current puzzle intact',async({page},testInfo)=>{
   test.setTimeout(110000);
   await page.setViewportSize({width:320,height:480});

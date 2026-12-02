@@ -422,7 +422,7 @@ let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
 let hintWorker=null,solvingId=null,solverStatus='';
 let offeredGuide=null,guidedSolution=null,guidedFocus=null;
-let coachDismissed=false,tutorialPlaced=false;
+let coachDismissed=false;
 let placementMode=false,relocation=false,draggedPiece=null;
 let hasPlayed=false,winPending=false;
 let winReward=0;
@@ -1054,7 +1054,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
    else gameStorage().removeItem(key);
   }
  }catch{}
- selected=null;wheelRotation.reset();placementMode=false;relocation=false;draggedPiece=null;history=[];redoHistory=[];won=false;winPending=false;tutorialPlaced=false;
+ selected=null;wheelRotation.reset();placementMode=false;relocation=false;draggedPiece=null;history=[];redoHistory=[];won=false;winPending=false;
  closeScreen('win',false);closeScreen('hint-overlay',false);
  let legacyHints=0;
  if(currentPackId===demoPackId){
@@ -1303,12 +1303,19 @@ function updateCoach(){
  const show=isMirrorTutorial()&&!currentResult?.won;
  coach.classList.toggle('hidden',!show);
  if(!show)return;
- // A single clear next action, rather than a wall of controls.
- const step=!selected&&!tutorialPlaced?0:selected?.inTray?1:2;
+ const mirror=pieces.find(piece=>piece.type==='mirror');
+ const touch=phoneBoard.matches;
+ const step=mirror?.inTray?Number(selected===mirror):touch&&relocation?1:2;
+ const target=levels[levelIndex].hintFocus;
+ let label=['coachChoose','coachPlace','coachRotate'][step];
+ if(touch&&step===2){
+  if(!selected)label='coachSelectPlaced';
+  else if(mirror&&target&&(mirror.x!==target.x||mirror.y!==target.y))label='coachReposition';
+ }
+ coach.dataset.step=label;
  $('coach-number').innerHTML=String(step+1).padStart(2,'0')+' <span>/ 03</span>';
- const label=['coachChoose','coachPlace','coachRotate'][step];
  $('coach-title').textContent=t(language,label);
- $('coach-detail').textContent=t(language,label+'Detail');
+ $('coach-detail').textContent=t(language,label+(touch?'TouchDetail':'Detail'));
  $('coach').setAttribute('aria-label',t(language,label));
 }
 function syncTransformTools(){
@@ -1433,7 +1440,7 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
- placementMode=false;relocation=false;draggedPiece=null;tutorialPlaced=true;update();beep(620,.06);
+ placementMode=false;relocation=false;draggedPiece=null;update();beep(620,.06);
  return true;
 }
 function returnToTray(){
@@ -2298,7 +2305,7 @@ function resetLevel(allowLocked=false){
  cancelBoardGesture();finishTrayGesture(null,false);
  if(changed)saveHistory();
  pieces=initialBoard(level,pieces);
- selected=null;placementMode=false;relocation=false;tutorialPlaced=false;wheelRotation.reset();
+ selected=null;placementMode=false;relocation=false;wheelRotation.reset();
  closeScreen('win',false);closeScreen('hint-overlay',false);hideLevelIntro();
  update();
  if(changed)toast(t(language,'resetUndo'));
@@ -2315,7 +2322,7 @@ function toggleRelocation(){
  syncPhoneInstruction();
  // The placement instruction changes the height of the phone dock. Keep
  // the projection in sync before the next tap can choose a destination.
- if(phoneBoard.matches)refreshOverheadLayout();
+ if(phoneBoard.matches){updateCoach();refreshOverheadLayout()}
 }
 $('relocate').onclick=toggleRelocation;
 $('phone-optic-note').onclick=event=>{
@@ -2344,7 +2351,7 @@ $('phone-magnify').onclick=()=>{
 };
 phoneBoard.addEventListener('change',()=>{
  if(!manualCamera&&phoneBoard.matches!==cameraTop)toggleCameraPreset(false);
- renderInventory();resize();
+ updateCoach();renderInventory();resize();
 });
 $('keyboard-board-button').onclick=focusKeyboardBoard;
 $('continue').onclick=()=>{
@@ -2458,7 +2465,10 @@ $('skip-level').onclick=()=>{
  }
  load(levelIndex+1);toast(t(language,'skipNotice'))
 };
-$('coach-dismiss').onclick=()=>{coachDismissed=true;store('chromatron-coach-dismissed','yes');updateCoach();renderInventory()};
+$('coach-dismiss').onclick=()=>{
+ coachDismissed=true;store('chromatron-coach-dismissed','yes');updateCoach();renderInventory();
+ if(phoneBoard.matches)refreshOverheadLayout();
+};
 $('board-focus').onclick=toggleBoardFocus;
 $('mission-drawer').onclick=()=>toggleBoardDrawer('.mission');
 $('tool-drawer').onclick=()=>toggleBoardDrawer('.tool-panel');
