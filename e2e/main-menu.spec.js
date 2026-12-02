@@ -24,6 +24,18 @@ test('main menu owns focus, settings apply and Continue restores a partial puzzl
  await expect(page.locator('#play-surface')).toHaveAttribute('inert','');
  await page.keyboard.press('Shift+Tab');
  await expect(page.locator('#menu-guide')).toBeFocused();
+ await page.keyboard.press('Enter');
+ const keyboardGuide=page.locator('#help-keyboard');
+ for(const [width,height] of [[1280,720],[1093,614],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await expect(page.locator('#close-help')).toBeInViewport({ratio:.99});
+  await expect(keyboardGuide).toHaveAttribute('open','');
+  await expect(keyboardGuide.getByText(/Ctrl\+Z cofa/)).toBeVisible();
+ }
+ await page.keyboard.press('Tab');
+ await expect(keyboardGuide.locator('summary')).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#menu-guide')).toBeFocused();
  await page.locator('#menu-settings').click();
  const settings=page.locator('#settings-overlay');
  await expect(settings).toBeVisible();
@@ -208,6 +220,45 @@ test('keyboard navigation selects tray and board optics and places and moves the
 
 test.describe('mobile menu and movement',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+
+ test('the touch guide starts with playable actions and keeps its close button in reach',async({page},testInfo)=>{
+  test.setTimeout(100000);
+  await page.setViewportSize({width:320,height:480});
+  await page.goto('/');
+  const help=page.locator('#help-overlay'),menuHelp=page.locator('#menu-guide'),close=help.locator('#close-help');
+  await menuHelp.tap();
+  await expect(help).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('help-320x480.png')});
+  await expect(help.getByText('Ustaw i przenieś',{exact:true})).toBeInViewport({ratio:.99});
+  await expect(close).toBeFocused();
+  const box=await close.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const keyboard=help.locator('#help-keyboard'),shortcuts=keyboard.locator('summary');
+  await expect(keyboard).not.toHaveAttribute('open','');
+  await expect(help.getByText(/Ctrl\+Z cofa/)).toBeHidden();
+  await shortcuts.tap();
+  await expect(help.getByText(/Ctrl\+Z cofa/)).toBeVisible();
+  await help.locator('#import-classic').scrollIntoViewIfNeeded();
+  await expect(close).toBeInViewport({ratio:.99});
+  const file=page.waitForEvent('filechooser');
+  await help.locator('#import-classic').tap();
+  await (await file).setFiles([]);
+  await close.tap();
+  await expect(menuHelp).toBeFocused();
+
+  await page.evaluate(()=>window.chromatron.setLanguage('en'));
+  await page.setViewportSize({width:568,height:320});
+  await page.locator('#menu-play').tap();
+  const boardHelp=page.getByRole('button',{name:'How to play',exact:true});
+  await boardHelp.tap();
+  await expect(help.getByText('Place and move',{exact:true})).toBeInViewport({ratio:.99});
+  await expect(keyboard).not.toHaveAttribute('open','');
+  await page.screenshot({path:testInfo.outputPath('help-568x320.png')});
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect(boardHelp).toBeFocused();
+ });
 
  test('the touch title screen fits short viewports and resumes a saved draft',async({page},testInfo)=>{
   test.setTimeout(100000);

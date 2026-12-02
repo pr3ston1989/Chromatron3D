@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Instrukcja sterowania dotykiem
+
+- Przy 320 × 480 fokus na dolnym przycisku „Rozumiem” otwierał instrukcję od końca. Nowa instrukcja ma nagłówek ze stale widocznym zamknięciem i przewijaną treść. Na telefonie najpierw pokazuje ustawianie, przenoszenie, obrót, zmianę widoku i odczyt rezonatora. Sterowanie myszą i klawiaturą można rozwinąć.
+- Test obejmuje instrukcję w pionie 320 × 480, w poziomie 568 × 320, PL/EN, otwarcie okna importu i powrót fokusu do przycisku otwierającego. Kontrola klawiatury na laptopie obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 2 grudnia 2026 · Przenoszenie i zasobnik na telefonie
 
 - Pełne CI wykazało zmianę trafionego pola w mobilnym 3D po naciśnięciu „Przenieś”. Lokalnie odtworzono przesunięcie projekcji o 11 px między naciśnięciem i następną klatką. Kamera uwzględnia teraz zmianę wysokości zasobnika przed kolejnym dotknięciem.

@@ -86,6 +86,32 @@
 .startup-status:empty { display: none; }
 
 #win, #hint-overlay, #help-overlay { z-index: 13; }
+#help-overlay { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+#help-overlay .help-modal {
+  display: flex; flex-direction: column; width: min(620px, 100%); max-height: 100%; min-height: 0;
+  overflow: hidden; padding: 0; border-radius: 12px; text-align: left; background: #101b2a;
+}
+.help-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 14px; border-bottom: 1px solid #6f98b35e; background: linear-gradient(120deg, #1a3047, #101c2b);
+}
+#help-overlay #guide-title { margin: 0; font: 750 clamp(22px, 5vw, 32px)/1.08 system-ui, sans-serif; letter-spacing: -.025em; }
+#close-help { width: 44px; height: 44px; border-radius: 8px; }
+.help-content {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: 12px 14px; color: #dce8f4; font: 500 13px/1.45 system-ui, sans-serif;
+}
+#help-overlay .help-content p { margin: 0 0 8px; font: inherit; color: #cbd9e7; }
+.help-touch { display: none; }
+.help-touch-actions { display: grid; gap: 7px; margin: 0 0 10px; }
+.help-touch-actions > div { padding: 8px 10px; border: 1px solid #7aa4c44d; border-radius: 8px; background: #17283b; }
+.help-touch-actions dt { margin-bottom: 3px; color: #c9eeff; font-weight: 700; }
+.help-touch-actions dd { margin: 0; }
+.help-keyboard summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: #badbea; font-weight: 700; }
+.help-keyboard summary:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+#help-overlay .classic-import { margin: 7px 0 0; padding-top: 10px; }
+#help-overlay #import-classic { min-height: 44px; border-radius: 7px; font: 650 12px/1.2 system-ui, sans-serif; }
+#help-overlay #classic-import-status:empty { display: none; }
 #settings-overlay { z-index: 14; }
 #toast { z-index: 22; }
 .settings-modal { width: min(560px, 91vw); text-align: left; padding: clamp(14px, 4vw, 36px); }

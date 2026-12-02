@@ -107,7 +107,7 @@
     <button id="audio" aria-pressed="false" data-i18n-aria="soundAria" class="icon-btn" type="button" data-i18n-title="soundAria" aria-label="Dźwięk">♪</button>
     <button id="board-focus" class="icon-btn focus-btn" type="button" data-i18n-title="focusEnter" aria-pressed="false" aria-label="Tryb skupienia na planszy">▣</button>
     <button id="fullscreen" class="icon-btn fullscreen-btn" type="button" data-i18n-title="fullscreenEnter" aria-label="Pełny ekran" aria-pressed="false">⛶</button>
-    <button id="help" class="icon-btn" type="button" data-i18n-title="helpAria" aria-label="Pomoc">?</button>
+    <button id="help" class="icon-btn" type="button" data-i18n-title="helpAria" data-i18n-aria="helpAria" aria-label="Instrukcja">?</button>
   </div>
  </header>
  <button id="receiver-toggle" class="pilot-control" type="button" aria-controls="receiver-card" aria-expanded="false" data-i18n-aria="receiverInfo" data-i18n-title="receiverInfo">i</button>
@@ -286,14 +286,31 @@
   </div>
  </div>
  <div id="help-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-  <div class="modal help-modal"><h2 id="guide-title" data-i18n="menuGuide">JAK GRAĆ</h2>
-   <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p><p data-i18n="prototypeNote"></p>
-   <div class="classic-import">
-    <p data-i18n="classicImportIntro">Odtwarzanie klasycznych plansz: wybierz lokalny JSON wyeksportowany z własnej kopii gry. Pliki pozostają na Twoim komputerze.</p>
-    <button id="import-classic" class="ui-button" type="button" data-i18n="classicImportButton">IMPORTUJ DANE POZIOMÓW (.JSON)</button>
-    <p id="classic-import-status" role="status" aria-live="polite"></p>
+  <div class="modal help-modal">
+   <header class="help-heading">
+    <h2 id="guide-title" data-i18n="menuGuide">JAK GRAĆ</h2>
+    <button id="close-help" class="level-atlas-close" type="button" data-i18n-aria="helpClose" data-i18n-title="helpClose">×</button>
+   </header>
+   <div class="help-content" id="help-content">
+    <div class="help-touch">
+     <p data-i18n="manualTouchGoal"></p>
+     <dl class="help-touch-actions">
+      <div><dt data-i18n="manualTouchPlace"></dt><dd data-i18n="manualTouchPlaceDetail"></dd></div>
+      <div><dt data-i18n="manualTouchRotate"></dt><dd data-i18n="manualTouchRotateDetail"></dd></div>
+      <div><dt data-i18n="manualTouchView"></dt><dd data-i18n="manualTouchViewDetail"></dd></div>
+      <div><dt data-i18n="manualTouchReceiver"></dt><dd data-i18n="manualTouchReceiverDetail"></dd></div>
+     </dl>
+    </div>
+    <details class="help-keyboard" id="help-keyboard" open>
+     <summary data-i18n="manualKeyboard"></summary>
+     <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p>
+    </details>
+    <div class="classic-import">
+     <p data-i18n="classicImportIntro"></p>
+     <button id="import-classic" class="ui-button" type="button" data-i18n="classicImportButton">IMPORTUJ POZIOMY</button>
+     <p id="classic-import-status" role="status" aria-live="polite"></p>
+    </div>
    </div>
-   <button id="close-help" class="ui-button accent" type="button" data-i18n="understood">ROZUMIEM</button>
   </div>
  </div>
  <div id="settings-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">

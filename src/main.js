@@ -664,7 +664,7 @@ function closeScreen(id,restore=true){
  else $(top).querySelector('button:not(:disabled)')?.focus();
 }
 function keepScreenFocus(event,id){
- const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),a[href]')]
+ const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),a[href],details > summary')]
   .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
  if(!controls.length)return;
  const first=controls[0],last=controls.at(-1),active=document.activeElement;
@@ -2232,7 +2232,7 @@ $('receiver-close').onclick=()=>closeReceiver(true);
 $('menu-play').onclick=playFromMainMenu;
 $('menu-campaign').onclick=()=>openLevelAtlas($('menu-campaign'));
 $('menu-settings').onclick=()=>showScreen('settings-overlay','menu-language',$('menu-settings'));
-$('menu-guide').onclick=()=>showScreen('help-overlay','close-help',$('menu-guide'));
+$('menu-guide').onclick=openHelp;
 $('menu-from-win').onclick=()=>{closeScreen('win',false);openMainMenu()};
 $('review-result').onclick=openVictory;
 $('win-close').onclick=()=>closeScreen('win');
@@ -2462,7 +2462,12 @@ $('board-focus').onclick=toggleBoardFocus;
 $('mission-drawer').onclick=()=>toggleBoardDrawer('.mission');
 $('tool-drawer').onclick=()=>toggleBoardDrawer('.tool-panel');
 $('fullscreen').onclick=toggleFullscreen;
-$('help').onclick=()=>showScreen('help-overlay','close-help',$('help'));
+function openHelp(event){
+ $('help-keyboard').open=!phoneBoard.matches;
+ showScreen('help-overlay','close-help',event.currentTarget);
+ $('help-content').scrollTop=0;
+}
+$('help').onclick=openHelp;
 $('close-help').onclick=()=>closeScreen('help-overlay');
 $('close-settings').onclick=()=>closeScreen('settings-overlay');
 $('menu-language').onchange=event=>setLanguage(event.target.value);
