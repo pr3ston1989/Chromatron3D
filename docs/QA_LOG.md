@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Upuszczanie na powiększonej mapie
+
+- W 320 × 568 panel otwarty po przeniesieniu lustra zasłaniał prawie 38 px pola docelowego. Po ruchu mapa przesuwa się o tyle, by odsłonić całe pole przy zachowaniu powiększenia.
+- Test przesuwa mapę, przenosi lustro tuż nad dolną granicę widoku i sprawdza jego pozycję, widoczność całego pola oraz stały rozmiar kafelka. Gdy na planszy jest aktywna wskazówka, kadr nadal podąża za jej celem.
+
 ## 2 grudnia 2026 · Przeciąganie lustra do dolnej krawędzi
 
 - W 320 × 568 panel obrotu otwierał się przed puszczeniem niezaznaczonego lustra i przykrywał dolny rząd. Podczas przeciągania gra pokazuje teraz podgląd przyrządu. Panel otwiera się po puszczeniu na planszy.

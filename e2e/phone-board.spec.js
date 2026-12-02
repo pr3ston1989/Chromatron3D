@@ -440,6 +440,49 @@ test('dragging an unselected phone optic leaves the bottom row available until r
  await expect.poll(mirror).toMatchObject({x:7,y:8});
 });
 
+test('dropping on the zoomed phone map keeps the entire destination tile in view',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Powiększona mapa',pieces:[
+  ['laser',1,5,2,1],['target',12,3,0,1],['mirror',7,8,1,0]
+ ]}]));
+ await page.locator('#phone-magnify').tap();
+ await expect(page.locator('#phone-overview')).toBeVisible();
+ const touch=await page.context().newCDPSession(page);
+ const send=(type,point)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{id:1,...point}]:[]});
+ const frame=y=>page.evaluate(y=>{
+  const {projectCell}=window.chromatron;
+  const style=getComputedStyle(document.querySelector('#app'));
+  const bottom=innerHeight-parseFloat(style.getPropertyValue('--phone-map-bottom'));
+  return {start:projectCell(7,8),destination:projectCell(7,y),empty:projectCell(5,7),
+   margin:bottom-projectCell(7,y+.5).y,tile:projectCell(7,y+1).y-projectCell(7,y).y};
+ },y);
+ const row=9;
+ const {empty,margin,tile}=await frame(row);
+ expect(tile).toBeGreaterThan(45);
+ expect(margin-4).toBeGreaterThan(12);
+ await send('touchStart',empty);
+ await send('touchMove',{x:empty.x,y:empty.y+margin-4});
+ await send('touchEnd');
+ await expect.poll(async()=> (await frame(row)).margin).toBeCloseTo(4,0);
+
+ const {start,destination}=await frame(row);
+ await send('touchStart',start);
+ await send('touchMove',destination);
+ await send('touchEnd');
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getState().pieces.find(piece=>piece.type==='mirror')))
+  .toMatchObject({x:7,y:row});
+ await expect(page.locator('#relocate')).toBeVisible();
+ await expect.poll(async()=> (await frame(row)).margin,{timeout:2000}).toBeGreaterThanOrEqual(-1);
+ expect((await frame(row)).tile).toBeCloseTo(tile,0);
+ await page.screenshot({path:testInfo.outputPath('telefon-lustro-po-przeniesieniu-na-powiekszeniu.png')});
+});
+
 test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:568});
  await page.addInitScript(()=>{

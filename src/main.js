@@ -2100,9 +2100,11 @@ renderer.domElement.addEventListener('pointerup',e=>{
    const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY,state.offset);
    if(dest){
     // On touch, opening the workbench during a drag can cover its destination.
-    if(e.pointerType==='touch')select(state.origin.piece);
+    const touch=e.pointerType==='touch';
+    if(touch)select(state.origin.piece);
     else selected=state.origin.piece;
-    move(dest.x,dest.y,true);
+    if(move(dest.x,dest.y,true)&&touch&&phoneBoard.matches&&cameraTop&&!guidedFocus)
+     refreshOverheadLayout(dest);
    }
   }
   draggedPiece=null;placementPreview.visible=false;
