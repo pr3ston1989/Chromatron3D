@@ -40,6 +40,10 @@ test('main menu owns focus, settings apply and Continue restores a partial puzzl
  const settings=page.locator('#settings-overlay');
  await expect(settings).toBeVisible();
  await expect(menu).toHaveAttribute('inert','');
+ for(const [width,height] of [[1280,720],[1093,614],[1366,768]]){
+  await page.setViewportSize({width,height});
+  for(const control of await settings.locator('button,select').all())await expect(control).toBeInViewport({ratio:.99});
+ }
  await page.locator('#menu-language').selectOption('en');
  await page.locator('#menu-quality').selectOption('balanced');
  await page.locator('#menu-audio').click();
@@ -220,6 +224,56 @@ test('keyboard navigation selects tray and board optics and places and moves the
 
 test.describe('mobile menu and movement',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+
+ test('touch settings fit a short screen and keep the current puzzle intact',async({page},testInfo)=>{
+  test.setTimeout(110000);
+  await page.setViewportSize({width:320,height:480});
+  await page.addInitScript(()=>localStorage.setItem('chromatron-coach-dismissed','yes'));
+  await page.goto('/');
+  const settings=page.locator('#settings-overlay'),menuSettings=page.locator('#menu-settings');
+  const close=settings.locator('#close-settings'),language=settings.locator('#menu-language');
+  const touchControls=async()=>{
+   for(const control of await settings.locator('button,select').all()){
+    await expect(control).toBeInViewport({ratio:.99});
+    const box=await control.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(await control.evaluate(el=>{
+     const r=el.getBoundingClientRect();
+     return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })).toBe(true);
+   }
+  };
+  await menuSettings.tap();
+  await expect(settings).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('settings-320x480.png')});
+  await touchControls();
+  await language.selectOption('en');
+  await settings.locator('#menu-quality').selectOption('balanced');
+  await settings.locator('#menu-symbols').tap();
+  await settings.locator('#menu-audio').tap();
+  await expect(settings.locator('#menu-audio')).toHaveAttribute('aria-pressed','true');
+  await close.tap();
+  await expect(menuSettings).toBeFocused();
+  await page.locator('#menu-play').tap();
+  await page.locator('#inventory [data-slot=mirror]').tap();
+  const tile=await page.evaluate(()=>window.chromatron.projectCell(6,8));
+  await page.touchscreen.tap(tile.x,tile.y);
+  await page.setViewportSize({width:568,height:320});
+  const tools=page.locator('#phone-tools summary');
+  await tools.tap();
+  await page.locator('#orbital-settings').tap();
+  await expect(settings.locator('#settings-title')).toHaveText('SETTINGS');
+  await expect(settings.locator('#menu-quality')).toHaveValue('balanced');
+  await expect(settings.locator('#menu-symbols')).toHaveAttribute('aria-pressed','false');
+  await expect(settings.locator('#menu-audio')).toHaveAttribute('aria-pressed','true');
+  await touchControls();
+  await page.screenshot({path:testInfo.outputPath('settings-568x320.png')});
+  await close.tap();
+  await expect(tools).toBeFocused();
+  expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(piece=>piece.type==='mirror')))
+   .toMatchObject({x:6,y:8,inTray:false});
+ });
 
  test('the touch guide starts with playable actions and keeps its close button in reach',async({page},testInfo)=>{
   test.setTimeout(100000);

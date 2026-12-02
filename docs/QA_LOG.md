@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Ustawienia na telefonie
+
+- W starym oknie zamknięcie miało szerokość 38 px, a pozostałe kontrolki 37 px wysokości. Ustawienia mają teraz nagłówek ze stale widocznym zamknięciem, kontrolki od 44 px i dwie kolumny w widoku poziomym.
+- Test obejmuje wszystkie sześć kontrolek w 320 × 480 i 568 × 320, zmianę języka, grafiki, symboli i dźwięku oraz powrót z ustawień do planszy z ustawionym lustrem. Test desktopowy obejmuje 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 2 grudnia 2026 · Instrukcja sterowania dotykiem
 
 - Przy 320 × 480 fokus na dolnym przycisku „Rozumiem” otwierał instrukcję od końca. Nowa instrukcja ma nagłówek ze stale widocznym zamknięciem i przewijaną treść. Na telefonie najpierw pokazuje ustawianie, przenoszenie, obrót, zmianę widoku i odczyt rezonatora. Sterowanie myszą i klawiaturą można rozwinąć.

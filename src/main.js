@@ -2216,10 +2216,11 @@ $('levels-from-win').onclick=()=>openLevelAtlas($('levels-from-win'));
 $('levels-close').onclick=closeLevelAtlas;
 $('main-menu-toggle').onclick=openMainMenu;
 $('menu-orbital').onclick=()=>location.assign('?benchmark=orbital');
-$('orbital-settings').onclick=()=>{
- const button=$('orbital-settings');
+function openSettings({currentTarget:button}){
  showScreen('settings-overlay','menu-language',button.closest('details')?.querySelector('summary')??button);
-};
+ $('settings-content').scrollTop=0;
+}
+$('orbital-settings').onclick=openSettings;
 $('receiver-toggle').onclick=()=>{
   if(inspectedReceiver){closeReceiver(true);return}
   inspectReceiver(pieces.find(p=>p.type==='target'&&currentResult?.received.get(p.id)!==p.color)??pieces.find(p=>p.type==='target'));
@@ -2231,7 +2232,7 @@ $('receiver-next').onclick=()=>{
 $('receiver-close').onclick=()=>closeReceiver(true);
 $('menu-play').onclick=playFromMainMenu;
 $('menu-campaign').onclick=()=>openLevelAtlas($('menu-campaign'));
-$('menu-settings').onclick=()=>showScreen('settings-overlay','menu-language',$('menu-settings'));
+$('menu-settings').onclick=openSettings;
 $('menu-guide').onclick=openHelp;
 $('menu-from-win').onclick=()=>{closeScreen('win',false);openMainMenu()};
 $('review-result').onclick=openVictory;
@@ -2478,7 +2479,7 @@ $('menu-symbols').onclick=()=>{
  syncMenuSettings();boardOverlayDirty=true;
 };
 function syncMenuSettings(){
- $('menu-symbols').textContent=t(language,showBoardSymbols?'soundOn':'soundOff');
+ $('menu-symbols').textContent=t(language,showBoardSymbols?'symbolsOn':'symbolsOff');
  $('menu-symbols').setAttribute('aria-pressed',String(showBoardSymbols));
  $('menu-audio').textContent=t(language,wantsAudio?'soundOn':'soundOff');
  $('menu-audio').setAttribute('aria-pressed',String(wantsAudio));
@@ -2486,7 +2487,7 @@ function syncMenuSettings(){
  $('audio').classList.toggle('enabled',wantsAudio);
  $('menu-quality').value=graphicsMode;
  const full=Boolean(document.fullscreenElement);
- $('settings-fullscreen').textContent=t(language,full?'fullscreenExit':'fullscreenEnter');
+ $('settings-fullscreen').textContent=t(language,full?'settingsFullExit':'settingsFullEnter');
  $('settings-fullscreen').setAttribute('aria-pressed',String(full));
 }
 async function applySound(enabled){

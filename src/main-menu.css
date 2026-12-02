@@ -86,18 +86,18 @@
 .startup-status:empty { display: none; }
 
 #win, #hint-overlay, #help-overlay { z-index: 13; }
-#help-overlay { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-#help-overlay .help-modal {
+#help-overlay, #settings-overlay { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+#help-overlay .help-modal, #settings-overlay .settings-modal {
   display: flex; flex-direction: column; width: min(620px, 100%); max-height: 100%; min-height: 0;
   overflow: hidden; padding: 0; border-radius: 12px; text-align: left; background: #101b2a;
 }
-.help-heading {
+.help-heading, .settings-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 11px 14px; border-bottom: 1px solid #6f98b35e; background: linear-gradient(120deg, #1a3047, #101c2b);
 }
-#help-overlay #guide-title { margin: 0; font: 750 clamp(22px, 5vw, 32px)/1.08 system-ui, sans-serif; letter-spacing: -.025em; }
-#close-help { width: 44px; height: 44px; border-radius: 8px; }
-.help-content {
+#help-overlay #guide-title, #settings-overlay #settings-title { margin: 0; font: 750 clamp(22px, 5vw, 32px)/1.08 system-ui, sans-serif; letter-spacing: -.025em; }
+#close-help, #close-settings { width: 44px; height: 44px; border-radius: 8px; }
+.help-content, .settings-content {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   padding: 12px 14px; color: #dce8f4; font: 500 13px/1.45 system-ui, sans-serif;
 }
@@ -114,25 +114,20 @@
 #help-overlay #classic-import-status:empty { display: none; }
 #settings-overlay { z-index: 14; }
 #toast { z-index: 22; }
-.settings-modal { width: min(560px, 91vw); text-align: left; padding: clamp(14px, 4vw, 36px); }
-.settings-heading { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 15px; }
-.settings-heading h2 { margin: 0; font-size: clamp(38px, 6vw, 61px); }
-.settings-row { min-height: 61px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
-.settings-row :is(label,span) { color: var(--muted); font: 700 17px/1 var(--display); text-transform: uppercase; letter-spacing: .08em; }
-.settings-row select, .settings-row button {
-  appearance: auto;
-  min-height: 37px;
-  min-width: min(51%, 152px);
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: #142032;
-  color: var(--ink);
-  font: 700 14px/1 var(--display);
+#settings-overlay .settings-modal { width: min(540px, 100%); }
+.settings-content { display: grid; gap: 7px; color-scheme: dark; }
+.settings-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 8px;
+  padding: 6px 8px; border: 1px solid #7998b049; border-radius: 8px; background: #17283b;
 }
-.settings-row select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.settings-row button[aria-pressed='true'] { color: var(--world); border-color: var(--world); }
-#settings-fullscreen { margin-top: 10px; min-height: 37px; }
+.settings-row :is(label,span) { color: #dce8f4; font-weight: 650; }
+#settings-overlay .settings-row :is(select,button), #settings-fullscreen {
+  min-width: 0; min-height: 44px; padding: 5px 8px; border: 1px solid #718ca26b; border-radius: 7px;
+  background: #102033; color: #e6f0fa; font: 650 12px/1.2 system-ui, sans-serif; letter-spacing: 0; box-shadow: none;
+}
+.settings-row select:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+#settings-overlay .settings-row button[aria-pressed='true'], #settings-fullscreen[aria-pressed='true'] { color: #c3f3ff; border-color: #69a6bc; background: #1b3d4d; }
+#settings-fullscreen { grid-column: 1 / -1; }
 .win-menu-button { margin-top: 8px; width: 100%; }
 .header #main-menu-toggle {
   width: max-content;
@@ -186,7 +181,6 @@
   .menu-actions button { min-height: 34px; }
   .menu-actions .menu-play { min-height: 55px; padding-block: 5px; }
   .startup-status { margin-top: 10px; }
-  .settings-modal { max-height: calc(100dvh - 18px); overflow-y: auto; }
 }
 
 @media (pointer: coarse) and (max-width: 680px) and (orientation: portrait),
