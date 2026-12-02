@@ -33,6 +33,7 @@ test('the playable campaign and Kepler share their header, inventory and context
  });
  await page.mouse.click(target.x,target.y);
  await expect(page.locator('#receiver-card')).toBeVisible();
+ await expect(page.locator('#receiver-diagnosis')).toBeInViewport({ratio:1});
  await page.locator('#receiver-close').click();
  await openTools(page);await page.locator('#orbital-settings').click();
  await expect(page.locator('#settings-overlay')).toBeVisible();
@@ -63,6 +64,7 @@ test('receiver details stay contextual on compact campaign layouts with an old s
  await expect(card).toBeVisible();
  await expect(page.locator('#receiver-required')).not.toBeEmpty();
  await expect(page.locator('#receiver-actual')).not.toBeEmpty();
+ await expect(card.getByRole('status')).not.toBeEmpty();
 
  await page.setViewportSize({width:1093,height:614});
  await expect(card).toBeInViewport({ratio:1});

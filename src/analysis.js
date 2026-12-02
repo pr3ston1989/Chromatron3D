@@ -9,6 +9,11 @@ const NAMES = {
 };
 export const colorName = (mask, lang='pl') => NAMES[lang==='en'?'en':'pl'][mask & 7];
 export const channels = mask => ['R','G','B'].filter((_,i)=>(mask & (1<<i))!==0);
+export function compareSpectrum(required,received){
+ required&=7;
+ received&=7;
+ return {required,received,correct:received===required,missing:required&~received,unexpected:received&~required};
+}
 const cell=(x,y)=>x+','+y;
 const wrap=n=>(n+8)%8;
 
@@ -16,11 +21,9 @@ const wrap=n=>(n+8)%8;
 export function inspectLight(pieces,result){
  const board=pieces.filter(p=>!p.inTray&&p.x>=0&&p.y>=0&&p.x<15&&p.y<15);
  const occupied=new Map(board.map(p=>[cell(p.x,p.y),p]));
- const targets=board.filter(p=>p.type==='target').map(p=>{
-  const required=p.color&7,received=(result.received?.get(p.id)||0)&7;
-  return {id:p.id,x:p.x,y:p.y,required,received,
-   correct:received===required,missing:required&~received,unexpected:received&~required};
- });
+ const targets=board.filter(p=>p.type==='target').map(p=>({
+  id:p.id,x:p.x,y:p.y,...compareSpectrum(p.color,result.received?.get(p.id))
+ }));
  const collisions=[],seen=new Set();
  for(const segment of result.segments||[]){
   const p=occupied.get(cell(segment.nx,segment.ny));

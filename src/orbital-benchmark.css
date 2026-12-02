@@ -95,6 +95,8 @@
 #receiver-card dt {color:#aebfd2}
 #receiver-card dd {display:flex;align-items:center;gap:6px;margin:0}
 #receiver-card dd::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--signal)}
+#receiver-diagnosis {margin:0 0 8px;padding:4px 7px;border-radius:4px;background:#332b29;color:#ffddac;font-weight:650}
+#receiver-diagnosis.matched {background:#143631;color:#b1f5da}
 #receiver-card button {color:#d1e3f3;background:#182e43;border:1px solid #3d5971;border-radius:4px;padding:5px 9px}
 .game-hud .pilot-control:focus-visible,#receiver-card button:focus-visible {outline:2px solid #a4e9ff}
 @media (max-width:700px) and (pointer:fine), (max-width:700px) and (orientation:landscape){

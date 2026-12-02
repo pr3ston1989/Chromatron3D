@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Składowe światła w panelu rezonatora
+
+- Dla żółtego rezonatora oświetlonego magentą karta pokazuje „Brakuje G · Nadmiar B”. Test dotykowy sprawdza też brak wiązki, zgodny kolor, przełączenie PL/EN i widoczność pola przy zmianie wybranego rezonatora w 320 × 568.
+- Testy desktopowe sprawdzają kontekstowy odczyt na ekranach 1366 × 768, 1280 × 720 i CSS 1093 × 614.
+
 ## 2 grudnia 2026 · Pierwsza zagadka na telefonie
 
 - W emulacji 320 × 568 samouczek był ukryty mimo podświetlonej karty lustra. Wskazówki dotykowe mają teraz kompaktową kartę z zamknięciem o rozmiarze co najmniej 44 × 44 px. W poziomie karta zostaje obok planszy.

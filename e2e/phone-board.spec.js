@@ -390,7 +390,7 @@ test('the Kepler phone map keeps the contextual receiver inspector reachable',as
  await expect(page.locator('#spectral-toggle, #spectral-inspector')).toHaveCount(0);
 });
 
-test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page})=>{
+test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:568});
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-start-campaign','demo');
@@ -399,10 +399,12 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  });
  await page.goto('/?play=1');
  await page.evaluate(()=>window.chromatron.loadLevels([{title:'Odczyt rezonatorów',pieces:[
-  ['laser',1,6,2,1],['target',6,6,0,2],['target',13,13,0,4],['mirror',8,8,0,0]
+  ['laser',1,6,2,5],['target',6,6,0,3],['target',13,13,0,6],
+  ['laser',1,10,2,1],['target',5,10,0,1],['mirror',8,8,0,0]
  ]}]));
  await page.locator('#phone-magnify').tap();
  const card=page.locator('#receiver-card');
+ const diagnosis=card.getByRole('status');
  const close=page.locator('#receiver-close'),next=page.locator('#receiver-next');
  await expect(card).toBeHidden();
  const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
@@ -410,8 +412,12 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  await page.touchscreen.tap(first.x,first.y);
  await expect(card).toBeVisible();
  await expect(page.locator('#receiver-name')).toHaveText(/7, 7$/);
- await expect(page.locator('#receiver-required')).toHaveText(/zielon/i);
- await expect(page.locator('#receiver-actual')).toHaveText(/czerwon/i);
+ await expect(page.locator('#receiver-required')).toHaveText('Żółty');
+ await expect(page.locator('#receiver-actual')).toHaveText('Magenta');
+ await expect(diagnosis).toHaveText('Brakuje G · Nadmiar B');
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(diagnosis).toHaveText('Missing G · Extra B');
+ await page.evaluate(()=>window.chromatron.setLanguage('pl'));
  const visibleLayout=(x,y)=>page.evaluate(([x,y])=>{
   const {projectCell}=window.chromatron;
   const style=getComputedStyle(document.querySelector('#app'));
@@ -423,7 +429,7 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
   return panel.top>=bottom&&panel.bottom<=dock.top&&first.x>=-1&&last.x<=innerWidth+1&&first.y>=top-1&&last.y<=bottom+1;
  },[x,y]);
  await expect.poll(()=>visibleLayout(6,6)).toBe(true);
- await page.screenshot({path:'test-results/phone-receiver-colors.png'});
+ await page.screenshot({path:testInfo.outputPath('telefon-rezonator-kolory.png')});
  for(const button of [close,next]){
   await expect(button).toBeInViewport({ratio:1});
   const {width,height}=await button.boundingBox();
@@ -432,9 +438,14 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  await next.tap();
  await expect(page.locator('#receiver-name')).toHaveText(/14, 14$/);
  await expect(page.locator('#receiver-actual')).toHaveText(/brak światła/i);
+ await expect(diagnosis).toHaveText('Brakuje G + B');
  await expect.poll(()=>visibleLayout(13,13)).toBe(true);
  await expect(page.locator('.board-symbol[data-optic-type=target].selected')).toHaveCount(1);
- await page.screenshot({path:'test-results/phone-receiver-next.png'});
+ await page.screenshot({path:testInfo.outputPath('telefon-rezonator-bez-swiatla.png')});
+ await next.tap();
+ await expect(page.locator('#receiver-name')).toHaveText(/6, 11$/);
+ await expect(diagnosis).toHaveText('Zgodny kolor');
+ await expect.poll(()=>visibleLayout(5,10)).toBe(true);
  await close.tap();
  await expect(card).toBeHidden();
  await expect(page.locator('.board-symbol[data-optic-type=target].selected')).toHaveCount(0);

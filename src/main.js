@@ -11,7 +11,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {createSoundscape} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
-import {inspectLight,colorName,channels} from './analysis.js';
+import {inspectLight,colorName,channels,compareSpectrum} from './analysis.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,packFingerprint,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
@@ -1238,10 +1238,18 @@ function refreshReceiver(){
  if(!part){closeReceiver();return}
  $('receiver-name').textContent=t(language,'spectralTarget')+' · '+(part.x+1)+', '+(part.y+1);
  $('receiver-next').hidden=!pieces.some(piece=>piece.type==='target'&&piece!==part);
- for(const [id,mask] of [['receiver-required',part.color],['receiver-actual',currentResult?.received.get(part.id)||0]]){
+ const {required,received,correct,missing,unexpected}=compareSpectrum(part.color,currentResult?.received.get(part.id));
+ for(const [id,mask] of [['receiver-required',required],['receiver-actual',received]]){
   $(id).textContent=mask?colorName(mask,language):t(language,'analysisNoLight');
   $(id).style.setProperty('--signal',mask?COLORS[mask]:'#516075');
  }
+ const diagnosis=$('receiver-diagnosis');
+ const differences=[];
+ if(missing)differences.push(t(language,'receiverMissing',{channels:channels(missing).join(' + ')}));
+ if(unexpected)differences.push(t(language,'receiverExtra',{channels:channels(unexpected).join(' + ')}));
+ const message=correct?t(language,'receiverMatched'):differences.join(' · ');
+ if(diagnosis.textContent!==message)diagnosis.textContent=message;
+ diagnosis.classList.toggle('matched',correct);
 }
 function inspectReceiver(part){
  if(!part)return;
