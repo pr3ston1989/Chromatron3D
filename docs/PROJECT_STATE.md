@@ -132,6 +132,7 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 - Samouczek pierwszej planszy na telefonie pokazuje bieżącą czynność. Rozpoznaje lustro ustawione poza trasą i prowadzi do przeniesienia. Po odświeżeniu dobiera wskazówkę do zapisanego położenia lustra.
 - Powiększona mapa kończy przesuwanie na krawędziach planszy. Granice w pionie i poziomie uwzględniają rozmiar widocznego obszaru gry, a przyciemnienie minimapy pokazuje, które pola są poza kadrem.
 - Gdy narzędzia lub opis zmniejszają powiększoną mapę, kadr zachowuje w zasięgu pole wybranego przyrządu, jeśli było widoczne przed zmianą. Przesuwanie palcem i nawigacja minimapą pozwalają dalej oglądać inne części planszy.
+- Przy przeciąganiu niezaznaczonego przyrządu palcem panel otwiera się dopiero po puszczeniu na planszy. Anulowanie gestu zachowuje położenie i wcześniejszy wybór.
 - Panel rezonatora pokazuje nazwane kolory wymagany i otrzymany oraz brakujące i nadmiarowe składowe RGB lub potwierdzenie zgodności. Na telefonie otwiera się nad dolnym paskiem i rezerwuje miejsce w kadrze planszy. Przejście do następnego rezonatora odsłania jego pole na powiększonej mapie.
 - W widoku z góry symbole mieszczą się w polach swoich przyrządów. Znaczniki i klatka gry korzystają z tej samej projekcji podczas powiększania, przesuwania mapy i otwierania opisu przyrządu.
 - W mobilnym widoku 3D krótkie stuknięcie tuż przy modelu zaznacza go, gdy można jednoznacznie wskazać najbliższy przyrząd. Mapa z góry i ustawianie elementów opierają się na dokładnych polach siatki.

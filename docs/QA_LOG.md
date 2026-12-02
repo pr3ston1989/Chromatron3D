@@ -1,5 +1,11 @@
 # QA
 
+## 2 grudnia 2026 · Przeciąganie lustra do dolnej krawędzi
+
+- W 320 × 568 panel obrotu otwierał się przed puszczeniem niezaznaczonego lustra i przykrywał dolny rząd. Podczas przeciągania gra pokazuje teraz podgląd przyrządu. Panel otwiera się po puszczeniu na planszy.
+- Test dotykowy sprawdza anulowanie gestu, przeniesienie do ostatniego rzędu i cofnięcie ruchu.
+- Kontrola myszy obejmuje obrót i ustawianie przy 1366 × 768, 1280 × 720 i CSS 1093 × 614. Scenariusz przeciągania jednego z dwóch luster przeszedł po zwiększeniu lokalnego limitu czasu Playwright przy renderowaniu programowym.
+
 ## 2 grudnia 2026 · Składowe światła w panelu rezonatora
 
 - Dla żółtego rezonatora oświetlonego magentą karta pokazuje „Brakuje G · Nadmiar B”. Test dotykowy sprawdza też brak wiązki, zgodny kolor, przełączenie PL/EN i widoczność pola przy zmianie wybranego rezonatora w 320 × 568.

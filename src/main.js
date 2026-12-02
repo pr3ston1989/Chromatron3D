@@ -1833,15 +1833,16 @@ function previewInstrument(piece){
 
 const placingByCell=()=>Boolean(selected&&(selected.inTray?placementMode:relocation));
 function updatePlacementPreview(e){
- if(!selected||(!placingByCell()&&!draggedPiece)){placementPreview.visible=false;return}
+ const piece=draggedPiece??(placingByCell()?selected:null);
+ if(!piece){placementPreview.visible=false;return}
  const dest=cellAt(e.clientX,e.clientY,draggedPiece?down?.offset:null);
  if(!dest){placementPreview.visible=false;return}
  const {x,y}=dest;
- const occupied=pieces.some(p=>!p.inTray&&p!==selected&&p.x===x&&p.y===y);
+ const occupied=pieces.some(p=>!p.inTray&&p!==piece&&p.x===x&&p.y===y);
  previewMat.color.setHex(occupied?0xff728c:0x72eac1);
  previewEdgeMat.color.setHex(occupied?0xff728c:0xa8f9d3);
  placementPreview.position.copy(vec(x,y,.075));
- previewInstrument(selected);
+ previewInstrument(piece);
  placementPreview.visible=true;
 }
 function hideOpticTooltip(){$('optic-tooltip').classList.add('hidden')}
@@ -2052,7 +2053,6 @@ renderer.domElement.addEventListener('pointermove',e=>{
   return;
  }
  if(down.mode==='piece'){
-  if(e.pointerType==='touch'&&!draggedPiece)select(down.origin.piece);
   draggedPiece=down.origin.piece;
   renderer.domElement.style.cursor='grabbing';
   updatePlacementPreview(e);
@@ -2098,7 +2098,12 @@ renderer.domElement.addEventListener('pointerup',e=>{
  if(state.moved){
   if(state.mode==='piece'){
    const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY,state.offset);
-   if(dest){selected=state.origin.piece;move(dest.x,dest.y,true)}
+   if(dest){
+    // On touch, opening the workbench during a drag can cover its destination.
+    if(e.pointerType==='touch')select(state.origin.piece);
+    else selected=state.origin.piece;
+    move(dest.x,dest.y,true);
+   }
   }
   draggedPiece=null;placementPreview.visible=false;
   renderer.domElement.style.cursor='default';

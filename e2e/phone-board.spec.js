@@ -390,6 +390,56 @@ test('the Kepler phone map keeps the contextual receiver inspector reachable',as
  await expect(page.locator('#spectral-toggle, #spectral-inspector')).toHaveCount(0);
 });
 
+test('dragging an unselected phone optic leaves the bottom row available until release',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Dolna krawędź',pieces:[
+  ['laser',1,5,2,1],['target',12,3,0,1],['mirror',7,8,1,0]
+ ]}]));
+ const tools=page.locator('#transform-tools');
+ const touch=await page.context().newCDPSession(page);
+ const send=(type,point)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{id:1,...point}]:[]});
+ const startDrag=async()=>{
+  const {start,destination,available}=await page.evaluate(()=>{
+   const {projectCell}=window.chromatron;
+   const destination=projectCell(7,14);
+   return {start:projectCell(7,8),destination,available:document.elementFromPoint(destination.x,destination.y)?.matches('#scene canvas')};
+  });
+  expect(available).toBe(true);
+  await send('touchStart',start);
+  await send('touchMove',destination);
+  return destination;
+ };
+ const state=()=>page.evaluate(()=>window.chromatron.getState());
+ const mirror=async()=>(await state()).pieces.find(piece=>piece.type==='mirror');
+ await expect(tools).toBeHidden();
+ await startDrag();
+ await expect(tools).toBeHidden({timeout:2000});
+ await send('touchCancel');
+ expect((await state()).selectedId).toBeNull();
+ expect(await mirror()).toMatchObject({x:7,y:8});
+
+ const destination=await startDrag();
+ expect(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.matches('#scene canvas'),destination)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('telefon-przeciaganie-do-krawedzi.png')});
+ await send('touchEnd');
+ await expect.poll(mirror).toMatchObject({x:7,y:14});
+ await expect(tools).toBeVisible();
+ await expect(page.locator('#relocate')).toBeInViewport({ratio:1});
+ await expect.poll(()=>page.evaluate(()=>{
+  const {x,y}=window.chromatron.projectCell(7,14);
+  return document.elementFromPoint(x,y)?.matches('#scene canvas');
+ })).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('telefon-lustro-po-upuszczeniu.png')});
+ await page.locator('#undo').tap();
+ await expect.poll(mirror).toMatchObject({x:7,y:8});
+});
+
 test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:568});
  await page.addInitScript(()=>{
