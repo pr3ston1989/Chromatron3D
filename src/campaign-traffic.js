@@ -9,6 +9,7 @@ export function trafficProgress(seconds,{period,duration,offset=0,shuttle=false}
 
 export function createCampaignTraffic(THREE,source,spec){
  const root=new THREE.Group(),materials=new Map(),parts=[];
+ const poseTime={value:0};
  const count=spec.count??1;
  const from=new THREE.Vector3(...spec.from),to=new THREE.Vector3(...spec.to);
  const direction=to.clone().sub(from).normalize();
@@ -23,6 +24,25 @@ export function createCampaignTraffic(THREE,source,spec){
    const material=original.clone();
    const tint=spec.palette?.[material.name];
    if(tint!==undefined)material.color.setHex(tint);
+   if(spec.motion){
+    // Bend each animal in its own local frame before Three applies the instance transform.
+    // A distinct phase per instance keeps a flock from beating its wings in unison.
+    const flutter=spec.motion==='flutter';
+    material.customProgramCacheKey=()=>spec.motion;
+    material.onBeforeCompile=shader=>{
+     shader.uniforms.poseTime=poseTime;
+     shader.vertexShader='uniform float poseTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n'+(flutter?`
+       float beat=sin(poseTime*10.0+float(gl_InstanceID)*2.4);
+       float wing=smoothstep(.10,.82,abs(position.x));
+       transformed.y+=abs(position.x)*wing*beat*.40;
+       transformed.x*=1.-wing*.10*beat*beat;
+      `:`
+       float tail=smoothstep(-.30,1.35,-position.z);
+       transformed.x+=.22*tail*tail*sin(poseTime*5.7+position.z*2.9+float(gl_InstanceID)*2.4);
+      `));
+    };
+   }
    materials.set(original,material);
   }
   const mesh=new THREE.InstancedMesh(node.geometry,materials.get(original),count);
@@ -35,13 +55,14 @@ export function createCampaignTraffic(THREE,source,spec){
   parts.push({mesh,base:node.matrixWorld.clone()});
  });
  function update(time,still){
+  poseTime.value=still?0:time;
   const progress=trafficProgress(time,spec,still);
   root.visible=progress!==null;
   if(progress===null)return;
   for(let i=0;i<count;i++){
    const phase=i*2.39996;
    const offset=count>1?(i-(count-1)*.5):0;
-   const t=spec.shuttle?0:time;
+   const t=spec.shuttle?0:time*(spec.swayRate??1);
    dummy.position.lerpVectors(from,to,progress);
    dummy.position.addScaledVector(direction,offset*.93);
    dummy.position.addScaledVector(side,Math.sin(phase)*.98+.34*Math.sin(t*.72+phase));

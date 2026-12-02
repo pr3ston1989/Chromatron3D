@@ -26,7 +26,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   0x0f1428,0x4e6582,0x313a54,0xffefe2,0xbb9ee1,'grotto',{
    portraitOrbit:{yawOffset:-.60,pitchOffset:.32},
    face:.54,groove:.61,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
-   traffic:{model:'ambient-cavern-moth',period:24,duration:13,offset:3.5,count:4,
+   traffic:{model:'ambient-cavern-moth',motion:'flutter',period:24,duration:13,offset:3.5,count:4,
     from:[27.1,-4.7,.7],to:[34.2,-5.9,8.9],scale:.69},
    currents:[{count:22,origin:[30.38,-15.2,10.62],spread:[1.24,.41,1.02],travel:[1.30,.94,1.49],
     tint:0x689faf,size:.89,length:1.38,opacity:.21,rate:.29},
@@ -54,9 +54,8 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    portraitOrbit:{yawOffset:1.73,pitchOffset:.28},
    face:.59,groove:.65,dust:0xa7c3d5,deckTint:0xd4e7ff,air:'aurora',surface:'frost',
    footing:{body:0x24394c,bevel:0x485b70},
-   traffic:{model:'ambient-survey-glider',period:37,duration:12,offset:4.8,
-    from:[17.5,-3.4,-11.4],to:[34,-2.6,-.7],scale:.87,
-    palette:{'Survey glider body':0x9db8c9,'Glider solar laminate':0x28435f}},
+   traffic:{model:'ambient-polar-mapper',swayRate:.53,period:37,duration:12,offset:4.8,
+    from:[17.5,-3.4,-7.4],to:[34,-2.6,3.3],scale:.87},
    currents:[{count:27,origin:[22.6,-12.37,6.7],spread:[4.91,.48,2.38],travel:[6.82,.47,1.63],
     tint:0xa5cede,size:.44,length:2.44,opacity:.19,rate:.42},
     {count:18,origin:[-19.1,-6.87,-1.75],spread:[3.7,.38,1.13],travel:[2.45,.27,1.05],
@@ -98,7 +97,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   0x041322,0x215974,0x183a4d,0xbde0f2,0x73c9c4,'deck',{
    face:.50,groove:.59,dust:0x88bebc,deckTint:0xaeced2,air:'current',footing:{body:0x223941,bevel:0x487176},
    portraitOrbit:{yawOffset:-1.48,pitchOffset:.26},
-   traffic:{model:'ambient-pelagic-fish',period:23,duration:14,offset:3.1,count:9,
+   traffic:{model:'ambient-pelagic-fish',motion:'swim',period:23,duration:14,offset:3.1,count:9,
     from:[19.8,-4.5,-11.6],to:[32.8,-5.6,-1.5],scale:.79,
     palette:{'Bathyal lanternfish body':0x264854,'Lanternfish silver side':0x557980}},
    currents:[{count:24,origin:[26.5,-11.0,1.4],spread:[4.86,2.21,4.9],travel:[5.1,.78,2.95],
@@ -116,6 +115,8 @@ export const CAMPAIGN_WORLDS=Object.freeze([
  world('sanctuary','Sanktuarium soczewek','Lens Sanctuary','polar',
   0x101528,0x4d6988,0x333e58,0xf5ded0,0xc1b7eb,'grotto',{
    portraitOrbit:{yawOffset:1.36,pitchOffset:.32},
+   traffic:{model:'ambient-meridian-aerostat',swayRate:.22,period:41,duration:27,offset:6,
+    from:[8,-5.7,-24],to:[27,-5.2,-11],scale:1.04},
    face:.53,groove:.60,dust:0xb6afd7,deckTint:0xe1d4eb,air:'twilight',masonry:true,footing:{body:0x424359,bevel:0x6a677b},
    currents:[{count:20,origin:[29.6,-12.16,-4.2],spread:[6.4,.41,2.31],travel:[10.4,.72,1.4],
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19}],

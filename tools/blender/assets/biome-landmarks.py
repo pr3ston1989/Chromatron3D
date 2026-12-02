@@ -1595,6 +1595,80 @@ def ambient_survey_glider():
     return m
 
 
+def ambient_meridian_aerostat():
+    m = Landmark("Meridian observatory aerostat", "bronze", "copper", "amber", "plum")
+    silk = paint("Sunbleached sailcloth", (.58,.44,.28), .06,.82)
+    ochre = paint("Saffron sail gores", (.50,.24,.073), .10,.77)
+    indigo = paint("Indigo pennant", (.071,.083,.158), .12,.68)
+    lens = paint("Aerostat observation lens", (.042,.20,.22), .45,.22,.14)
+    # Taper the envelope towards the stern. Alternating cloth gores run
+    # continuously from nose to tail; the two hoop belts carry the basket.
+    stations = [(-3.35,.13),(-2.87,.76),(-1.78,1.22),(-.32,1.38),
+                (1.25,1.29),(2.45,.90),(3.10,.47),(3.53,.10)]
+    start = len(m.s.vertices)
+    for y,r in stations:
+        for i in range(16):
+            a = tau*i/16
+            m.s.vertices.append((r*cos(a),y,2.38+r*.85*sin(a)))
+    m.s.face(tuple(range(start+15,start-1,-1)),m.edge)
+    for row in range(len(stations)-1):
+        for i in range(16):
+            a = start+16*row+i
+            b = start+16*row+(i+1)%16
+            cloth = ochre if i%4==0 else silk
+            if i in (0,7) and 1 <= row <= 5:
+                cloth = indigo
+            m.s.face((a,b,b+16,a+16),cloth)
+    last_ring = start+16*(len(stations)-1)
+    m.s.face(tuple(range(last_ring,last_ring+16)),m.edge)
+    for y,r in (stations[2],stations[4]):
+        hoop = [((r+.025)*cos(tau*i/16),y,2.38+(.85*r+.025)*sin(tau*i/16)) for i in range(17)]
+        m.pipe(hoop,.035,m.edge,5)
+        for side in (-1,1):
+            m.pipe([(side*r,y,2.38),(side*.40,y*.51,.60)],.031,m.body,5)
+    m.s.loft([[(x,y,z) for x,y in clipped_rectangle(w,d,.14)]
+              for z,w,d in ((.08,.24,.69),(.31,.44,1.08),(.57,.46,1.17),(.65,.38,1.06))],
+             m.dark,[m.body,indigo,m.edge])
+    m.pipe([(0,-.55,.39),(0,-1.30,.40),(0,-1.49,.41)],.19,m.body,10)
+    m.pipe([(0,-1.48,.41),(0,-1.54,.41)],.15,lens,10)
+    for side in (-1,1):
+        m.s.blade([(side*.37,2.47,2.40,.38,.07),(side*.89,3.01,2.62,.49,.06),
+                   (side*1.35,3.62,2.81,.08,.019)],indigo,m.edge)
+        # Brass trunnions carry the glass survey ports outboard of the basket.
+        m.pipe([(side*.37,-.29,.43),(side*.56,-.29,.43)],.22,m.body,10)
+        m.pipe([(side*.55,-.29,.43),(side*.60,-.29,.43)],.165,lens,10)
+    # A swept vertical rudder reads above the envelope from the game camera.
+    rudder = [(2.03,2.97),(2.36,3.36),(3.38,4.03),(3.54,4.01),(3.19,2.61)]
+    m.s.loft([[(x,y,z) for y,z in rudder] for x in (-.055,.055)],indigo,[m.edge])
+    return m
+
+
+def ambient_polar_mapper():
+    m = Landmark("Polar mapping aircraft", "ceramic", "titanium", "amber", "navy")
+    orange = paint("Survey rescue orange", (.76,.19,.040), .24,.48)
+    blue = paint("Polar observation glazing", (.023,.092,.14), .48,.20)
+    hull = [(-1.94,.13,.14),(-1.60,.39,.33),(-.96,.49,.48),
+            (-.13,.53,.47),(.74,.37,.31),(1.06,.22,.22)]
+    m.s.loft([[(w*cos(i*tau/10),y,.75+h*sin(i*tau/10)) for i in range(10)] for y,w,h in hull],
+             orange,[orange,blue,m.body,m.body,m.stone])
+    for sign in (-1,1):
+        wing = [(sign*x,y,z,w,h) for x,y,z,w,h in
+                ((.27,-.23,.90,.50,.11),(1.42,-.06,.91,.58,.13),
+                 (2.82,.20,.99,.38,.07),(3.63,.40,1.15,.16,.043))]
+        m.s.blade(wing[:3],m.body,m.stone)
+        m.s.blade(wing[2:],orange,m.edge)
+        x = sign*1.44
+        m.s.loft([[(x+w*cos(i*tau/8),y,z+h*sin(i*tau/8)) for i in range(8)]
+                  for y,z,w,h in ((-.96,.84,.16,.17),(-.70,.86,.27,.25),(.44,.89,.23,.22),
+                                  (1.74,1.03,.12,.12),(2.64,1.14,.08,.09))],m.dark,[orange,m.body,m.stone,m.body])
+        m.s.blade([(x,2.25,1.14,.28,.05),(x*.95,2.45,1.46,.27,.048),
+                   (x*.87,2.59,1.72,.10,.03)],orange,m.stone)
+    m.s.blade([(-1.44,2.46,1.15,.24,.05),(0,2.37,1.15,.31,.06),(1.44,2.46,1.15,.24,.05)],m.body,m.stone)
+    m.s.lathe([(0,-.92,.17,.22,.22),(0,-.92,.28,.29,.28),(0,-.92,.54,.22,.22)],
+              blue,10,bands=[blue,m.stone])
+    return m
+
+
 def ambient_cavern_moth():
     m = Landmark("Cavern moth", "plum", "lilac", "lilac", "obsidian")
     wing = paint("Moth translucent purple wing", (.075,.039,.135), .13,.45,.13)
@@ -1718,6 +1792,7 @@ BUILDERS = {
     "grotto-pump-causeway": grotto_pump_causeway,
     "biome-deck-truss": alloy_support, "biome-deck-arcade": stone_support,
     "ambient-survey-glider": ambient_survey_glider, "ambient-cavern-moth": ambient_cavern_moth,
+    "ambient-meridian-aerostat": ambient_meridian_aerostat, "ambient-polar-mapper": ambient_polar_mapper,
     "ambient-pelagic-fish": ambient_pelagic_fish, "ambient-forge-hauler": ambient_forge_hauler,
     "forge-service-rail": forge_service_rail,
 }
@@ -1733,6 +1808,7 @@ LANDMARK_BUDGETS = {
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
     "sanctuary-terrace": 2600,
     "ambient-survey-glider": 1100, "ambient-cavern-moth": 400,
+    "ambient-meridian-aerostat": 1400, "ambient-polar-mapper": 950,
     "ambient-pelagic-fish": 520, "ambient-forge-hauler": 950, "forge-service-rail": 1800,
 }
 

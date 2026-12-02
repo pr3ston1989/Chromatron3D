@@ -20,9 +20,10 @@ test('background flybys leave a quiet interval and rail traffic parks in reduced
 
 test('all campaign traffic models load and remain below the active puzzle during their entire route',async()=>{
  const loader=new GLTFLoader();
- const expected=['heliostat','grotto','frost','forge','abyss'];
+ const expected=['heliostat','grotto','frost','forge','abyss','sanctuary'];
  const definitions=CAMPAIGN_WORLDS.filter(world=>world.traffic);
  assert.deepEqual(definitions.map(world=>world.id),expected);
+ assert.equal(new Set(definitions.map(world=>world.traffic.model)).size,expected.length);
  for(const {id,traffic} of definitions){
   const source=await readFile(new URL('../assets/models/scenery/'+traffic.model+'.glb',import.meta.url));
   const asset=await loader.parseAsync(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'');

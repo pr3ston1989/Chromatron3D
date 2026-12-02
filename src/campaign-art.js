@@ -362,6 +362,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
  }
  return {setLevel,update,isVisible:()=>Boolean(active),getStatus:()=>requested?.status??null,
   getMotionTimes:()=>({finishTime:active?.scenicTime.value??null,poolTime:active?.pool?.material.uniforms.seconds.value??null,
+   visibleTraffic:active?.traffic?.root.visible?active.traffic.root.name:null,
    waterwheelAngle:active?.props.find(prop=>prop.role==='waterwheel')?.pivot?.rotation.z??null,
    radiometerAngle:active?.props.find(prop=>prop.role==='radiometer')?.pivot?.rotation.x??null})};
 }
