@@ -2312,6 +2312,9 @@ function toggleRelocation(){
  placementPreview.visible=false;
  syncTransformTools();
  syncPhoneInstruction();
+ // The placement instruction changes the height of the phone dock. Keep
+ // the projection in sync before the next tap can choose a destination.
+ if(phoneBoard.matches)refreshOverheadLayout();
 }
 $('relocate').onclick=toggleRelocation;
 $('phone-optic-note').onclick=event=>{

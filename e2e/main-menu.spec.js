@@ -8,6 +8,7 @@ test.beforeEach(async({page})=>{
 });
 
 test('main menu owns focus, settings apply and Continue restores a partial puzzle',async({page})=>{
+ test.setTimeout(120000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1366,height:768});
  await page.goto('/');

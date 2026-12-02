@@ -1,5 +1,10 @@
 # QA
 
+## 2 grudnia 2026 · Przenoszenie i zasobnik na telefonie
+
+- Pełne CI wykazało zmianę trafionego pola w mobilnym 3D po naciśnięciu „Przenieś”. Lokalnie odtworzono przesunięcie projekcji o 11 px między naciśnięciem i następną klatką. Kamera uwzględnia teraz zmianę wysokości zasobnika przed kolejnym dotknięciem.
+- Przy szerszym kroju pisma dwie karty w zasobniku 320 px mogły wymagać przewijania. Limit szerokości pojedynczej karty pozwala zmieścić obie, a scenariusz z większą liczbą przyrządów nadal sprawdza przewijanie i ustawienie ostatniej karty na planszy.
+
 ## 30 listopada 2026 · Plansza na telefonie w poziomie
 
 - W emulacji 568 × 320 kadr 3D miał około 100 px wysokości na poziomie wprowadzającym. Układ poziomy otwiera teraz mapę z góry, na której plansza zajmuje około 200 px wysokości. Oddzielne panele boczne i dolny rząd sterowania pozostawiają widoczne pole gry po wybraniu przyrządu.

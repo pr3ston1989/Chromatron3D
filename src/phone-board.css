@@ -218,6 +218,8 @@
 }
 @media (pointer:coarse) and (max-width:375px) and (orientation:portrait) {
  #app .header .brand::after {font-size:10px;letter-spacing:.05em}
+ /* Two cards fit without paging even when the system font is wider. */
+ #app #inventory button.inventory-item {max-width:calc((100vw - 28px) / 2)}
  #phone-magnify {font-size:11px}
  #phone-magnify span:first-child {display:none}
 }

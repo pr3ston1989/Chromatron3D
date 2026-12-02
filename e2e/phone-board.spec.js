@@ -581,8 +581,17 @@ test('a near tap selects a single optic in phone 3D without guessing between nei
  expect((await state()).selectedId).toBe(id);
  await expect(page.locator('#relocate')).toBeVisible();
  await page.screenshot({path:'test-results/phone-3d-assisted-pick.png'});
+ await page.evaluate(()=>{
+  document.querySelector('#relocate').addEventListener('click',()=>{
+   window.relocationTapPoint=window.chromatron.projectCell(6,9);
+  },{once:true});
+ });
  await page.locator('#relocate').tap();
- const destination=await page.evaluate(()=>window.chromatron.projectCell(6,9));
+ const destination=await page.evaluate(()=>window.relocationTapPoint);
+ const painted=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  resolve(window.chromatron.projectCell(6,9));
+ }))));
+ expect(Math.hypot(painted.x-destination.x,painted.y-destination.y)).toBeLessThan(.5);
  await page.touchscreen.tap(destination.x,destination.y);
  const {pieces}=await state();
  expect(pieces.find(piece=>piece.id===id)).toMatchObject({x:6,y:9});

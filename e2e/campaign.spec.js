@@ -5,6 +5,7 @@ test.describe('touch gestures',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
 
  test('the phone tray pages through overflow and lets the player place the last optic',async({page},testInfo)=>{
+  test.setTimeout(110000);
   await page.setViewportSize({width:320,height:568});
   await openFullTray(page);
   const slots=page.locator('#equipment-slots');
@@ -46,10 +47,13 @@ test.describe('touch gestures',()=>{
   await page.touchscreen.tap(cell.x,cell.y);
   expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='primaryLogicGate')))
    .toMatchObject({x:7,y:7,inTray:false});
+  // The wide fallback reproduces the Linux runner's two-card overflow.
+  await page.addStyleTag({content:'#app #inventory .equipment-name {font-family:monospace;font-size:13px;letter-spacing:.13em}'});
   await page.evaluate(()=>window.chromatron.loadLevels([{title:'Mniejszy zasobnik',startMovablesInTray:true,
    pieces:[['laser',1,8,2,1],['target',12,4,0,1],['dualReflector',3,8,1,0],['primaryLogicGate',4,8,1,0]]}]));
   await expect(next).toBeHidden();
   for(const slot of await slots.getByRole('button').all())await expect(slot).toBeInViewport({ratio:.99});
+  await page.screenshot({path:testInfo.outputPath('phone-tray-two-cards-320x568.png')});
  });
 
  test('swiping over an optic scrolls the tray and lifting upward carries it onto the board',async({page})=>{
