@@ -483,6 +483,63 @@ test('dropping on the zoomed phone map keeps the entire destination tile in view
  await page.screenshot({path:testInfo.outputPath('telefon-lustro-po-przeniesieniu-na-powiekszeniu.png')});
 });
 
+test('phone undo and redo reveal an optic moved across the zoomed map',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Historia ruchów',pieces:[
+  ['laser',1,5,2,1],['target',12,3,0,1],['mirror',7,7,1,0]
+ ]}]));
+ await page.waitForLoadState('networkidle');
+ const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+ const tapCell=async(x,y)=>{const point=await project(x,y);await page.touchscreen.tap(point.x,point.y)};
+ const frame=x=>page.evaluate(x=>{
+  const {projectCell}=window.chromatron;
+  const style=getComputedStyle(document.querySelector('#app'));
+  const top=parseFloat(style.getPropertyValue('--phone-map-top'));
+  const bottom=innerHeight-parseFloat(style.getPropertyValue('--phone-map-bottom'));
+  const first=projectCell(x-.5,6.5),last=projectCell(x+.5,7.5);
+  return {span:last.x-first.x,margin:Math.min(first.x,innerWidth-last.x,first.y-top,bottom-last.y)};
+ },x);
+ const mirror=()=>page.evaluate(()=>window.chromatron.getState().pieces.find(piece=>piece.type==='mirror'));
+ const overview=page.locator('#phone-overview');
+ await tapCell(7,7);
+ await expect(page.locator('#relocate')).toBeVisible();
+ await page.locator('#phone-magnify').tap();
+ await expect(overview).toBeVisible();
+ const {span}=await frame(7);
+ expect(span).toBeGreaterThan(45);
+ await page.locator('#relocate').tap();
+ await overview.tap({position:{x:60,y:32}});
+ await tapCell(14,7);
+ await expect.poll(mirror).toMatchObject({x:14,y:7,rot:1});
+ expect((await frame(7)).margin).toBeLessThan(-48);
+
+ await page.locator('#undo').tap();
+ await expect.poll(mirror).toMatchObject({x:7,y:7,rot:1});
+ await expect.poll(async()=> (await frame(7)).margin,{timeout:2000}).toBeGreaterThanOrEqual(-1);
+ expect((await frame(7)).span).toBeCloseTo(span,0);
+ await page.screenshot({path:testInfo.outputPath('telefon-lustro-po-cofnieciu.png')});
+ await page.locator('#redo').tap();
+ await expect.poll(mirror).toMatchObject({x:14,y:7,rot:1});
+ await expect.poll(async()=> (await frame(14)).margin).toBeGreaterThanOrEqual(-1);
+ expect((await frame(14)).span).toBeCloseTo(span,0);
+ await page.screenshot({path:testInfo.outputPath('telefon-lustro-po-ponowieniu.png')});
+
+ await page.locator('#turn-right').tap();
+ await expect.poll(mirror).toMatchObject({x:14,y:7,rot:2});
+ await overview.tap({position:{x:3,y:32}});
+ expect((await frame(14)).margin).toBeLessThan(-48);
+ const beforeRotationUndo=await project(2,7);
+ await page.locator('#undo').tap();
+ await expect.poll(mirror).toMatchObject({x:14,y:7,rot:1});
+ expect(await project(2,7)).toEqual(beforeRotationUndo);
+});
+
 test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:568});
  await page.addInitScript(()=>{

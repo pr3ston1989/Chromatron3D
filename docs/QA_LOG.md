@@ -1,5 +1,9 @@
 # QA
 
+## 2 grudnia 2026 · Cofanie na powiększonej mapie
+
+Przy 320 × 568 po cofnięciu dalekiego ruchu zaznaczone lustro wracało poza ekran. Test dotykowy przenosi lustro ze środka na prawą krawędź, cofa i ponawia ten ruch oraz sprawdza widoczność całego pola i rozmiar kafelka. Oddzielnie sprawdza zachowanie ręcznego kadru po cofnięciu samego obrotu.
+
 ## 2 grudnia 2026 · Upuszczanie na powiększonej mapie
 
 - W 320 × 568 panel otwarty po przeniesieniu lustra zasłaniał prawie 38 px pola docelowego. Po ruchu mapa przesuwa się o tyle, by odsłonić całe pole przy zachowaniu powiększenia.

@@ -1352,26 +1352,22 @@ function syncUndoButtons(){
  $('redo').disabled=redoHistory.length===0;
 }
 function saveHistory(){history.push(snapshot());if(history.length>100)history.shift();redoHistory=[];syncUndoButtons()}
-function undo(){
- if(!history.length)return;
+function restoreHistory(source,destination,tone){
+ if(!source.length)return;
  wheelRotation.reset();
- const selection=selected?.id;
- redoHistory.push(snapshot());pieces=history.pop();
- selected=pieces.find(p=>p.id===selection)||null;
+ const previous=selected;
+ destination.push(snapshot());pieces=source.pop();
+ selected=pieces.find(p=>p.id===previous?.id)||null;
  placementMode=Boolean(selected?.inTray);
  relocation=false;
- update();syncUndoButtons();beep(410,.045);
+ update();
+ const restoredPosition=previous&&selected&&!selected.inTray&&(previous.inTray||previous.x!==selected.x||previous.y!==selected.y);
+ if(restoredPosition&&phoneBoard.matches&&cameraTop&&inspectedReceiver===null&&!guidedFocus)
+  refreshOverheadLayout(selected);
+ syncUndoButtons();beep(tone,.045);
 }
-function redo(){
- if(!redoHistory.length)return;
- wheelRotation.reset();
- const selection=selected?.id;
- history.push(snapshot());pieces=redoHistory.pop();
- selected=pieces.find(p=>p.id===selection)||null;
- placementMode=Boolean(selected?.inTray);
- relocation=false;
- update();syncUndoButtons();beep(580,.045);
-}
+function undo(){restoreHistory(history,redoHistory,410)}
+function redo(){restoreHistory(redoHistory,history,580)}
 function select(p){
  if(p.type==='target'){inspectReceiver(p);return}
  closeReceiver();
