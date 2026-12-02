@@ -362,6 +362,7 @@ test('physical laser absorber walls stop rays at their visible edge',async({page
 
 test('scenery uses cached, genuine GLB hero models without touching optics',async({page})=>{
  test.setTimeout(process.env.CI?120000:75000);
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?play=1');
  const first=await page.evaluate(()=>window.chromatron.getVisualStats());
@@ -383,27 +384,23 @@ test('scenery uses cached, genuine GLB hero models without touching optics',asyn
  expect(dressed.midgroundScenery.visible).toBe({performance:3,balanced:6,cinematic:10}[dressed.effectiveQuality]);
  expect(dressed.midgroundScenery.loadErrors).toEqual([]);
  expect(dressed.beamSegments).toBe(first.beamSegments);
- await page.screenshot({path:'test-results/chromatron-premium-glb-world.png',animations:'disabled'});
- await page.screenshot({path:'test-results/chromatron-layered-midground.png',animations:'disabled'});
  const life=await page.evaluate(()=>window.chromatron.getVisualStats().ambientLife);
  expect(life.biome).toBe(biome);
  expect(life.craft).toBe({performance:1,balanced:2,cinematic:3}[loaded.effectiveQuality]);
  expect(life.rigs).toBe({performance:1,balanced:2,cinematic:2}[loaded.effectiveQuality]);
  expect(life.beacons).toBe({performance:4,balanced:8,cinematic:12}[loaded.effectiveQuality]);
  expect(life.motes).toBe({performance:6,balanced:16,cinematic:32}[loaded.effectiveQuality]);
- await page.screenshot({path:'test-results/chromatron-living-ambient.png',animations:'disabled'});
  const terrain=loaded.environment.terrain;
  expect(terrain.biome).toBe(biome);
  expect(terrain.courtyards).toBe(4);
  expect(terrain.textured).toBe(true);
  expect(terrain.rocks).toBe({performance:14,balanced:30,cinematic:48}[loaded.effectiveQuality]);
  expect(terrain.features).toBe({performance:24,balanced:52,cinematic:90}[loaded.effectiveQuality]);
- await page.screenshot({path:'test-results/chromatron-textured-biome-ground.png',animations:'disabled'});
  const far=loaded.environment.horizon;
  expect(far).toBeTruthy();
  expect(far.structures).toBe({performance:1,balanced:2,cinematic:3}[loaded.effectiveQuality]);
  expect(far.clouds).toBe(far.structures);
- await page.screenshot({path:'test-results/chromatron-deep-horizon.png',animations:'disabled'});
+ await page.screenshot({path:'test-results/chromatron-premium-glb-world.png',animations:'disabled'});
  expect(loaded.environment.rimHabitat).toBeLessThanOrEqual(8);
  expect(loaded.beamSegments).toBe(first.beamSegments);
  await page.locator('#levels-button').click();
