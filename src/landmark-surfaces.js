@@ -137,6 +137,14 @@ const finishes={
   float grain=sin(slate.x*1.8+landmarkPoint.y*.89)+.41*cos(2.1*slate.y+slate.x*.37);
   float weathering=.88+.19*smoothstep(-.21,.77,breakInStone*.69+grain*.31);
   diffuseColor.rgb*=weathering;
+  // Silt collects between the inclined beds. The exposed lips stay pale
+  // while patches of grey-green thyme soften the flatter valley floor.
+  float bed=landmarkPoint.y*.62+.14*breakInStone+.065*slate.x-.092*slate.y;
+  float seam=abs(fract(bed)-.5);
+  float lip=(1.-smoothstep(.025,.11+fwidth(bed),seam))/(1.+4.*fwidth(bed));
+  float cover=smoothstep(.04,1.28,breakInStone+.31*grain+.43*cos(.23*slate.y));
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.69,.90,.70),cover*.84);
+  diffuseColor.rgb+=vec3(.022,.016,.014)*lip*(1.-cover*.82);
   float distanceTint=smoothstep(38.,105.,length(vViewPosition));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.039,.047,.074),distanceTint*.78);
  `,
@@ -195,7 +203,8 @@ const finishes={
 export function applyLandmarkFinish(THREE,material,time){
  const finish=finishes[material.name];
  const coral=material.name.startsWith('Gorgonian ');
- if(!finish&&!coral)return false;
+ const tree=material.name.startsWith('Ginkgo ')||material.name==='Twisted olive bark';
+ if(!finish&&!coral&&!tree)return false;
  const channel=material.name==='Forge channel lava';
  const spillway=material.name==='Spillway molten glass';
  const slag=material.name==='Slag seam embers';
@@ -203,6 +212,19 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(tree){
+   // Bend the branches and fans together. The roots stay fixed and the
+   // phase follows the court's position on the hillside.
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float height=clamp((position.y-3.52)/4.3,0.,1.);
+     float phase=dot(modelMatrix[3].xz,vec2(.21,.14))+.22*position.x;
+     float breeze=sin(landmarkTime*.82+phase)-sin(phase);
+     transformed.x+=.105*height*height*breeze;
+     transformed.z+=.044*height*height*breeze;
+    `);
+   return;
+  }
   if(coral){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>

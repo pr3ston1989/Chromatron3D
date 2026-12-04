@@ -5,6 +5,7 @@ import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
+import {placeStationGallery,stationGalleryUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
@@ -30,13 +31,14 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
  function startLoading(){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
-  Promise.all([assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl].map(load))
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm])=>{
+  Promise.all([assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl,stationGalleryUrl].map(load))
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,gallery])=>{
    platform.position.y=-3.768;
    platform.traverse(node=>{
     if(!node.isMesh)return;
     node.receiveShadow=true;
     const material=node.material;
+    node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
     if(material.name==='Uniform playing surface'||material.name==='Machined upper bevel')
      material.color.multiplyScalar(.59);
     if(material.name==='Inlay seam')material.color.multiplyScalar(.70);
@@ -49,6 +51,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    place(terminal,-11.7,-8.69,-13.5,1.22,-.45);
    place(berth,8.92,-8.68,13.1,1.04,.47);
    place(dock,30.1,-10.8,-17.6,1.10,-.30);
+   for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
+   placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
    terminal.traverse(mesh=>{
     if(!mesh.isMesh)return;
     if(mesh.material.emissive.getHex()>0)mesh.material.emissiveIntensity=.56;

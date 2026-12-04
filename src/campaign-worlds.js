@@ -15,6 +15,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-outcrops',[0,-18.4915,0],1,0],
     ['heliostat-optical-collector',[-10.5,-9.1,-13.4],1.25,-.26,'left'],
     ['heliostat-waterworks',[22.55,-8.98,6.65],1.17,-.51,'waterwheel'],
     ['heliostat-orchard',[-16.4,-10.6,3.1],[1.04,1.02,1.10],-.38],
@@ -34,6 +35,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['grotto-outcrops',[0,-18.3762,0],1,0],
     ['grotto-buttress',[-17.9,-24.65,-17.9],1.34,-.16,'cliff'],
     ['grotto-survey',[12.8,-8.62,10.5],1.47,-.54,'cliff'],
     ['grotto-pump-causeway',[-11.8,-20.0556,-10.4],1.28,-.35],
@@ -62,6 +64,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-outcrops',[0,-18.0913,0],1,0],
     ['frost-optical-lab',[-10.5,-10.62,-13.9],1.20,-.41],
     ['frost-icefall',[-15.1,-13.5,-16.1],[1.06,.84,1.01],-.58],
     ['frost-radiometer',[8.7,-10.42,13.95],1.27,-.59,'radiometer'],
@@ -85,6 +88,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-outcrops',[0,-19.4674,0],1,0],
     ['forge-lava-runs',[0,-23,0],1,0],
     ['forge-furnace-bank',[-10.9,-8.8,-13.6],1.31,-.41],
     ['forge-casting-line',[9.8,-9.29,15.1],1.23,-.51],
@@ -104,6 +108,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x83aeab,size:.056,length:.12,opacity:.32,rate:.23}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['abyss-outcrops',[0,-18.3460,0],1,0],
     ['abyss-observatory',[-9.7,-7.85,-13.4],1.27,-.36,'left'],
     ['abyss-fan-slope',[20.95,-12.38,9.05],1.20,-.55],
     ['abyss-vent-reef',[9.3,-10.28,16.4],1.31,-.33,'vent'],
@@ -122,11 +127,14 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-verges',[0,-17.540,0],1,0],
     ['sanctuary-meridian',[-10.4,-8.5,-15.4],[1.00,1.19,1.10],-.43,'left'],
     ['sanctuary-collimator',[12.8,-9.02,12.25],1.28,-.54,'right'],
     ['sanctuary-broken-span',[17,-12.6,-24.4],1.45,-.53],
     ['sanctuary-calibration',[36.4,-14.83,2.8],1.24,-.62,'calibration'],
     ['sanctuary-terrace',[-12.75,-13.03,-10.8],.92,-.82],
+    ['sanctuary-leaf-court',[-12.6,-13.43,-7.4],1.02,1.60],
+    ['sanctuary-leaf-court',[43,-20.49,-8],1.55,-.40],
     ['grotto-escarpment',[36,-46,-54],[1.82,1.64,2.00],-.54,'horizon']
    ]
   })

@@ -6,6 +6,7 @@ import {applyOpticFinish} from './optic-textures.js';
 import {applyLandmarkFinish,createSurveyLights,createVentPlumes} from './landmark-surfaces.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
+import {finishTerrain} from './terrain-surface.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -164,6 +165,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    if(!node.isMesh)return;
    node.receiveShadow=true;
    const material=node.material;
+   node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
    if(!materials.has(material)){
     const paint=material.clone();
     if(material.name==='Uniform playing surface'||material.name==='Machined upper bevel'){
@@ -190,6 +192,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
      }
     }
     node.receiveShadow=true;
+    node.castShadow=true;
    });
    root.add(supports);
   }
@@ -211,6 +214,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
         applyOpticFinish(THREE,finish,'brushed');
        }
       }
+      if(role==='ground')finishTerrain(THREE,finish,definition.id);
       materials.set(node.material,finish);
      }
      node.material=materials.get(node.material);

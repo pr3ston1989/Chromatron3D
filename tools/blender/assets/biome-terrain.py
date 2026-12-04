@@ -1,5 +1,5 @@
 """Sculpt a continuous landscape for each of the six grounded campaign scenes."""
-from math import cos, exp, hypot, sin
+from math import cos, exp, hypot, radians, sin
 from pathlib import Path
 from random import Random
 import sys
@@ -163,6 +163,13 @@ def bed(theme):
             r,g,b,route = TRAILS[theme]
             path = .76*exp(-(trail_distance(x,z,route)/(1.36+.23*broad))**2)
             shade = tuple(value*(1-path)+gravel*path for value,gravel in zip(shade,(r,g,b)))
+        # Soft indirect shade under the deck and structures survives on
+        # graphics presets that omit the directional light's shadow map.
+        edge = max(abs(x-.65),abs(z-.45))
+        cover = max(0,min(1,(12.7-edge)/4.3))
+        footing = max((exp(-((hypot(x-px,z-pz)/(radius*.57))**2))
+                       for px,pz,_,radius in pads),default=0)
+        shade = tuple(c*(1-.28*cover*cover*(3-2*cover))*(1-.18*footing) for c in shade)
         return floor,shade
 
     for j,z in enumerate(lines):
@@ -191,6 +198,11 @@ def bed(theme):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices,[],faces)
     mesh.update()
+    # Gentle slopes share lighting across the coarse elevation grid. Keep
+    # sharp escarpments and the vertical skirts hard-edged.
+    for face in mesh.polygons:
+        face.use_smooth = face.index < (width-1)**2*2
+    mesh.set_sharp_from_angle(angle=radians(52))
     model = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(model)
     material = bpy.data.materials.new('Terrain · '+theme)
@@ -216,7 +228,7 @@ if __name__ == '__main__':
     for theme in [arg for arg in args if arg != '--preview'] or SCENES:
         reset_scene()
         model = bed(theme)
-        export_model(model,3100,folder)
+        export_model(model,3100,folder,preserve_shading=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/(model.name+'.blend')),compress=True)
         if '--preview' in args:
             render('scenery/'+model.name,model=model)

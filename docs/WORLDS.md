@@ -18,6 +18,20 @@ na przypisanej części lokalnej kampanii.
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,
 układy i zapisy kampanii są niezależne od scenografii.
 
+W sześciu krajobrazach naziemnych i podwodnych teren ciągnie się pod
+podporami i poza kadr kamery. Niskie murki ogrodu, półki łupku w grocie,
+grzbiety lodowe, bazaltowe kolumny oraz łachy piasku mają podstawy dopasowane
+do siatki gruntu. W Sanktuarium zbocza porastają kępy traw i kwiaty,
+a przy schodach i na odległym tarasie rosną drzewa o wachlarzowatych liściach.
+W Obserwatorium i Stoczni kratowane galerie łączą doki na różnych wysokościach.
+
+Przy przebudowie terenu najpierw uruchom w Blenderze
+`tools/blender/assets/biome-terrain.py`, następnie `ground-outcrops.py`
+i `sanctuary-verges.py` z tego samego katalogu. Te dwa skrypty rzutują
+wierzchołki na zapisaną siatkę terenu i wypisują wysokości do
+`src/campaign-worlds.js`. Modele źródłowe BLEND i eksporty GLB są w
+`assets/models/scenery/`.
+
 Pionowy widok 3D kadruje charakterystyczne elementy każdego świata wokół
 planszy. Pasek „Mapa / 3D” pozwala wrócić do mapy i zachować ręczny obrót
 sceny. Kąt startowy poszczególnych światów jest zdefiniowany w

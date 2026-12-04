@@ -50,12 +50,13 @@ def rotation_from_profile(sculpture, points, depths, angle, material, bands=None
                    material, bands)
 
 
-def export_model(model, budget, folder=MODELS):
+def export_model(model, budget, folder=MODELS, *, preserve_shading=False):
     bpy.context.view_layer.update()
     if model.location.length > 1e-6 or abs(min(v.co.z for v in model.data.vertices)) > 1e-6:
         raise ValueError(f"{model.name}: base and origin must be at Z=0")
     for face in model.data.polygons:
-        face.use_smooth = False
+        if not preserve_shading:
+            face.use_smooth = False
         if face.area < 1e-8:
             raise ValueError(f"{model.name}: degenerate face {face.index}")
     model.data.calc_loop_triangles()

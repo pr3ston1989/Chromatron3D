@@ -1,0 +1,59 @@
+import {loadSurfaceSample} from './panel-surface.js';
+
+// Each landscape reads one shared Blender height/roughness/slope sample.
+// The large pattern follows the local geology, the fine cut breaks up its edges.
+const surfaces={
+ heliostat:['limestone',`float growth=smoothstep(.35,.64,field);
+  diffuseColor.rgb*=mix(vec3(1.05,.86,.66),vec3(.69,1.08,.72),growth);`],
+ grotto:['slate',`float bed=landmarkPoint.y*.55+.17*p.x-.21*p.y+field*1.6;
+  float vein=1.-smoothstep(.028,.095+fwidth(bed),abs(fract(bed)-.5));
+  diffuseColor.rgb+=vec3(.047,.036,.068)*vein*(.32+.68*field);`],
+ frost:['frost',`float line=.72*p.x+.26*p.y+1.6*sin(.29*p.y)+field*1.95;
+  float split=1.-smoothstep(.055,.20+fwidth(line),abs(fract(line*.22)-.5));
+  float snow=smoothstep(.34,.62,field+.08*sin(line*2.7));
+  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.76,.92,1.04),vec3(.32,.44,.53),snow*.43);
+  diffuseColor.rgb*=1.-.34*split*(1.-snow*.8);`],
+ forge:['slate',`float rind=smoothstep(.42,.69,field);
+  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.67,.76),diffuseColor.rgb*vec3(1.35,.93,.69),rind);`],
+ abyss:['limestone',`float bed=.96*p.y+.45*p.x+field*3.1+.77*sin(.43*p.x);
+  float sand=smoothstep(.38,.66,field);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.170,.154),sand*.65);
+  diffuseColor.rgb*=1.+.17*cos(bed*3.7)*sand;`],
+ sanctuary:['slate',`float turf=smoothstep(.38,.64,field+.061*cos(.39*p.y+.26*p.x));
+  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.12,.99,1.04),vec3(.072,.103,.071),turf*.72);`]
+};
+
+export function finishTerrain(THREE,material,world){
+ const [kind,pigment]=surfaces[world];
+ const sample={value:null},ready={value:0};
+ loadSurfaceSample(THREE,kind).then(texture=>{
+  if(texture){sample.value=texture;ready.value=1}
+ });
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>key+'-ground-relief';
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.groundSheet=sample;shader.uniforms.groundReady=ready;
+  shader.fragmentShader='uniform sampler2D groundSheet; uniform float groundReady;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   vec2 p=landmarkPoint.xz;
+   vec2 wide=mat2(.91,.42,-.42,.91)*p*.047+.017*landmarkPoint.y;
+   vec2 cut=mat2(.76,-.65,.65,.76)*p*.22+.26;
+   vec2 u=1.-abs(mod(wide,2.)-1.);
+   vec2 v=1.-abs(mod(cut,2.)-1.);
+   vec4 reliefSample=textureGrad(groundSheet,v,dFdx(cut),dFdy(cut));
+   float field=textureGrad(groundSheet,u,dFdx(wide),dFdy(wide)).r*.75+reliefSample.r*.25;
+   vec3 basePigment=diffuseColor.rgb;
+   ${pigment}
+   diffuseColor.rgb*=.72+.56*field+.47*(reliefSample.r-.5);
+   diffuseColor.rgb=mix(basePigment,diffuseColor.rgb,groundReady);
+   roughnessFactor=mix(roughnessFactor,clamp(.53+.45*reliefSample.g,.55,.99),groundReady*.62);
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   vec2 slope=(reliefSample.ba-.5)*sign(1.-mod(cut,2.));
+   vec2 lean=mat2(.76,.65,-.65,.76)*slope;
+   normal=normalize(normal+mat3(viewMatrix)*vec3(lean.x,0.,lean.y)*.58*groundReady);
+  `);
+ };
+}

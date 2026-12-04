@@ -7,8 +7,52 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
+import {placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
+
+test('modeled landscape detail touches the terrain on every side of the six ground boards',async()=>{
+ const loader=new GLTFLoader();
+ async function place([id,anchor,scale,yaw]){
+  const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));
+  const {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  scene.position.fromArray(anchor);
+  if(Array.isArray(scale))scene.scale.fromArray(scale);
+  else scene.scale.setScalar(scale);
+  scene.rotation.y=yaw;
+  scene.updateMatrixWorld(true);
+  return scene;
+ }
+ for(const {id,models} of CAMPAIGN_WORLDS.filter(world=>world.models?.some(([name])=>name.endsWith('-terrain')))){
+  const [bed,relief]=await Promise.all(['-terrain',id==='sanctuary'?'-verges':'-outcrops'].map(
+   suffix=>place(models.find(([name])=>name===id+suffix))));
+  assert.ok(new Box3().setFromObject(relief).max.y<-.6,id+' keeps the tiles clear');
+  const seated=new Set(),down=new Vector3(0,-1,0),point=new Vector3();
+  relief.traverse(part=>{
+   if(!part.isMesh)return;
+   const vertices=part.geometry.attributes.position;
+   for(let i=0;i<vertices.count;i+=7){
+    point.fromBufferAttribute(vertices,i).applyMatrix4(part.matrixWorld);
+    if(Math.max(Math.abs(point.x),Math.abs(point.z))<12)continue;
+    const side=Math.abs(point.x)>Math.abs(point.z)?(point.x>0?'east':'west'):(point.z>0?'south':'north');
+    if(seated.has(side))continue;
+    const hit=new Raycaster(new Vector3(point.x,20,point.z),down).intersectObject(bed,true)[0];
+    if(hit&&Math.abs(hit.point.y-point.y)<.45)seated.add(side);
+   }
+  });
+  assert.equal(seated.size,4,id+' has terrain contact north, south, east and west');
+ }
+});
+
+test('service galleries meet both docks even with a change of elevation',()=>{
+ for(const [from,to] of [[[12.2,-4.85,7.1],[25,-5.80,-5]],[[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]]]){
+  const parent=new THREE.Group(),model=new THREE.Group();
+  placeStationGallery(THREE,parent,model,from,to);
+  for(const [x,end] of [[-12,from],[12,to]]){
+   assert.ok(model.localToWorld(new Vector3(x,0,0)).distanceTo(new Vector3(...end))<1e-8);
+  }
+ }
+});
 
 function gltf(path){
  const data=readFileSync(new URL('../public/models/'+path+'.glb',import.meta.url));
@@ -347,6 +391,21 @@ test('the sanctuary calibration pivot and meridian stairs stay above grounded fo
   return scene;
  }
  const [terrain,terrace,approach]=await Promise.all(['sanctuary-terrain','sanctuary-calibration','sanctuary-terrace'].map(placed));
+ const courtId='sanctuary-leaf-court';
+ const court=await placed(courtId);
+ const beds=models.filter(([id])=>id===courtId);
+ assert.equal(beds.length,2,'there is a planting on each side of the valley');
+ for(const [,anchor,scale,yaw] of beds){
+  court.position.fromArray(anchor);court.scale.setScalar(scale);court.rotation.y=yaw;court.updateMatrixWorld(true);
+  assert.ok(new Box3().setFromObject(court).max.y<-.6,'the highest foliage stays below the puzzle');
+  for(const [x,z] of [[-1.18,-.37],[1.69,-.13]]){
+   const base=court.localToWorld(new Vector3(x,0,z));
+   const ray=new Raycaster(base.clone().setY(15),new Vector3(0,-1,0));
+   const ground=ray.intersectObject(terrain,true)[0]?.point.y;
+   const bedTop=ray.intersectObject(court,true).find(hit=>hit.object.material.name==='Court thyme and earth')?.point.y;
+   assert.ok(ground>=base.y&&ground<bedTop,'both trees grow from an exposed bed seated in the terrain');
+  }
+ }
  const pivot=terrace.getObjectByName('Calibration_Pivot');
  assert.equal(pivot?.parent.name,'sanctuary-calibration');
  let triangles=0;
@@ -390,7 +449,8 @@ test('the terrace heliostat and meridian ruins retain their authored finishes in
  const landmarks=[
   [1,'heliostat-optical-collector',4600,['Heliostat coated glass','Pale limestone footing','Heliostat machined axles']],
   [1,'heliostat-ravine',4600,['Garden running water','Ravine cypress foliage']],
-  [6,'sanctuary-meridian',4300,['Meridian fractured filter','Meridian cut stone','Oxidized meridian copper']]
+  [6,'sanctuary-meridian',4300,['Meridian fractured filter','Meridian cut stone','Oxidized meridian copper']],
+  [6,'sanctuary-leaf-court',4400,['Old violet limestone','Ginkgo sage lamina','Twisted olive bark']]
  ];
  for(const [level,id,budget,expectedFinishes] of landmarks){
   const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));

@@ -978,6 +978,88 @@ def sanctuary_terrace():
     return m
 
 
+def sanctuary_leaf_court():
+    m = Landmark("Meridian planting court", "plum", "limestone", "jade", "obsidian", masonry=True)
+    soil = paint("Court thyme and earth", (.082,.083,.073), .02,.94)
+    bark = paint("Twisted olive bark", (.103,.077,.059), .04,.82)
+    stone = paint("Old violet limestone", (.168,.139,.160), .04,.85)
+    shade = paint("Ginkgo shaded lamina", (.037,.101,.098), .02,.77)
+    blade = paint("Ginkgo sage lamina", (.112,.236,.176), .02,.70)
+    tip = paint("Ginkgo pale new growth", (.292,.335,.164), .02,.69)
+
+    # A retaining wall bends around the slope. Stagger the joints between courses
+    # and leave the uphill side open so the planted bed runs into the hillside.
+    contour = [(-3.7,-.72),(-3.1,-1.80),(-1.6,-2.16),(.12,-1.98),(2.03,-1.36),
+               (3.4,-.46),(3.63,.67),(2.52,1.52),(.42,1.96),(-2.44,1.38)]
+    m.s.loft([[(x*s,y*s,z+.095*x) for x,y in contour]
+              for s,z in ((1.24,-1.30),(1.14,.42),(.98,1.49),(.86,1.84))],soil,[m.stone,stone,soil])
+    for row in range(2):
+        for i in range(7):
+            a = -pi+.41*i+row*.18
+            rings = []
+            for z,outer,inner in ((.24+.67*row,1.0,.76),(.84+.67*row,1.0,.76),
+                                  (.91+.67*row,.975,.78)):
+                rings.append([(3.86*r*cos(a+d),2.18*r*sin(a+d),z+.34*r*cos(a+d))
+                              for d,r in ((.01,outer),(.21,outer+.025),(.40,outer),
+                                          (.40,inner),(.21,inner),(.01,inner))])
+            m.s.loft(rings,m.stone,[stone,m.body])
+
+    def fan(origin,angle,size,lift,young):
+        # A bifid leaf with a rolled edge, radial pleats and a deep central notch.
+        center = Vector(origin)
+        forward = Vector((cos(angle),sin(angle),0))
+        across = Vector((-sin(angle),cos(angle),0))
+        start = len(m.s.vertices)
+        m.s.vertices.extend([tuple(center),tuple(center+Vector((0,0,-.045*size)))])
+        for j in range(9):
+            theta = (j-4)*.26
+            reach = size*(.72 if j==4 else 1.-.048*abs(j-4))
+            direction = forward*cos(theta)+across*sin(theta)
+            for radius,rise in ((.57,.31+lift+.12*(j%2)),(1.,.27+lift*1.52+.085*(j%2))):
+                m.s.vertices.append(tuple(center+direction*reach*radius+Vector((0,0,rise*reach))))
+        for j in range(8):
+            k = start+2+2*j
+            m.s.face((start,k,k+2),shade if j%2==0 else blade)
+            m.s.face((k,k+1,k+3,k+2),tip if young and j in (1,2,5,6) else blade)
+            m.s.face((start+1,k+3,k+1),shade)
+        for k in (start+2,start+18):
+            m.s.face((start,start+1,k+1,k),shade)
+
+    def tree(x,y,height,turn):
+        ground = 1.77+.095*x
+        def point(dx,dy,h):
+            return (x+dx*height,y+dy*height,ground+h*height)
+        m.s.cable([(*point(dx,dy,h),r*height) for dx,dy,h,r in
+                   ((0,0,-.03,.12),(.05,-.02,.16,.085),(-.035,.035,.40,.067),
+                    (.02,.015,.59,.049),(.125,-.025,.83,.021))],bark,8)
+        for i in range(4):
+            angle=turn+i*1.63
+            m.s.cable([(*point(cos(angle+.22)*d,sin(angle)*d,h),r*height)
+                       for d,h,r in ((.028,.105,.061),(.13,.027,.039),(.25,-.012,.013))],bark,5)
+        for i in range(5):
+            a = turn+i*2.39
+            spread = (.30 if i<4 else .10)
+            z = .49+.074*i
+            end = point(spread*cos(a),spread*sin(a),z+.16)
+            m.s.cable([(*point(.015,.01,z-.14),height*.049),
+                       (*point(spread*.68*cos(a),spread*.68*sin(a),z-.03),height*.035),
+                       (*end,height*.016)],bark,6)
+            for j in range(5):
+                fan(end,a+j*1.255,height*(.265+.028*((i+j)%3)),.12+.065*((i+j)%2),i>=3)
+    tree(-1.18,.37,4.35,.35)
+    tree(1.69,.13,2.77,2.2)
+    for i,(x,y) in enumerate([(-2.53,-.42),(-.57,-1.05),(.48,.75),(2.29,-.48)]):
+        for j in range(5):
+            fan((x,y,1.83+.095*x),i+j*tau/5,.46+.11*(j%2),.36,True)
+    # Weathered fragments form a low scree below the exposed face; at the
+    # uphill end they run under the existing ground, breaking up the silhouette.
+    for i,(x,y,r) in enumerate([(-3.43,-1.32,.68),(-2.11,-2.14,.72),
+                                 (-1.10,-2.23,.81),(.10,-2.12,.66),(1.08,-1.93,.55),
+                                 (2.11,-1.58,.72),(3.45,-.58,.47)]):
+        m.rock((x,y,-.09+.095*x),(r,r*.61),.65+.37*r,327+i,cap=stone)
+    return m
+
+
 def sanctuary_collimator():
     m = Landmark("Sanctuary collimator", "navy", "amethyst", "cyan", "plum", masonry=True)
     bronze = paint("Dark engraved bronze", (.23,.107,.060), .61,.38)
@@ -1595,6 +1677,34 @@ def ambient_survey_glider():
     return m
 
 
+def station_service_gallery():
+    m = Landmark("Station service gallery", "graphite", "titanium", "amber", "navy")
+    deck = paint("Gallery gunmetal tread", (.066,.099,.140), .55,.58)
+    paintline = paint("Gallery ochre route stripe", (.39,.218,.073), .22,.64)
+    # Flared docking ends and a widened inspection bay. Cross frames and
+    # pipes carry on under the opaque plates across the open grating bays.
+    stations=[(-12,1.67),(-10.5,1.67),(-9.45,1.21),(-4.2,1.21),(-3.3,1.88),
+              (1.14,1.88),(2.28,1.21),(8.95,1.21),(10.1,1.66),(12,1.66)]
+    for sign in (-1,1):
+        beam=[[(x,sign*(w+dy),z) for dy,z in ((-.17,.04),(.13,0),(.20,.20),
+               (.16,.64),(.07,.78),(-.17,.73))] for x,w in stations]
+        m.s.loft(beam,m.dark,[m.body]*(len(beam)-1))
+        m.pipe([(x,sign*(w+.15),.40) for x,w in stations],.082,m.edge,8)
+    for i in range(12):
+        x=-11+i*2
+        w=next(w0+(w1-w0)*(x-a)/(b-a) for (a,w0),(b,w1) in zip(stations,stations[1:]) if a<=x<=b)
+        m.slab((x,0),.99,w-.12,.23,.25,.19,m.dark,cap=m.stone)
+        if i in (2,5,6,9):
+            for j in range(7):
+                m.slab((x-.80+j*.265,0),.064,w-.14,.48,.16,.036,m.body,cap=m.edge)
+        else:
+            m.slab((x,0),.94,w-.09,.48,.20,.14,m.body,cap=deck)
+            m.slab((x,-w+.29),.72,.049,.68,.028,.023,paintline)
+        if i%3==0:
+            m.slab((x,w+.03),.36,.096,.78,.045,.045,m.dark,cap=m.signal)
+    return m
+
+
 def ambient_meridian_aerostat():
     m = Landmark("Meridian observatory aerostat", "bronze", "copper", "amber", "plum")
     silk = paint("Sunbleached sailcloth", (.58,.44,.28), .06,.82)
@@ -1781,12 +1891,14 @@ BUILDERS = {
     "abyss-survey-rov": abyss_survey_rov, "abyss-rov-berth": abyss_rov_berth,
     "sanctuary-gate": sanctuary_gate, "sanctuary-reliquary": reliquary,
     "sanctuary-terrace": sanctuary_terrace,
+    "sanctuary-leaf-court": sanctuary_leaf_court,
     "sanctuary-collimator": sanctuary_collimator, "sanctuary-broken-span": sanctuary_broken_span,
     "sanctuary-meridian": sanctuary_meridian,
     "grotto-crystal-seam": crystal_seam, "grotto-crystal-fan": crystal_fan, "grotto-calcite-spring": grotto_calcite_spring,
     "shipyard-graving-dock": graving_dock,
     "shipyard-transfer-dock": shipyard_transfer_dock, "shipyard-cargo-tug": shipyard_cargo_tug,
     "shipyard-service-arm": shipyard_service_arm,
+    "station-service-gallery": station_service_gallery,
     "forge-furnace-bank": forge_furnace_bank, "forge-casting-line": forge_casting_line,
     "forge-spillway": forge_spillway,
     "grotto-pump-causeway": grotto_pump_causeway,
@@ -1807,6 +1919,8 @@ LANDMARK_BUDGETS = {
     "grotto-crystal-seam": 1500, "grotto-crystal-fan": 1500, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
     "sanctuary-terrace": 2600,
+    "sanctuary-leaf-court": 4400,
+    "station-service-gallery": 5200,
     "ambient-survey-glider": 1100, "ambient-cavern-moth": 400,
     "ambient-meridian-aerostat": 1400, "ambient-polar-mapper": 950,
     "ambient-pelagic-fish": 520, "ambient-forge-hauler": 950, "forge-service-rail": 1800,

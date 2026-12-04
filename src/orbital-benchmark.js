@@ -1,6 +1,7 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {createDockPatrol,createRelayMotion} from './kepler-traffic.js';
+import {placeStationGallery,stationGalleryUrl} from './station-gallery.js';
 
 export const orbitalArt={
  id:'kepler',scene:'kepler',pl:'Stacja orbitalna',en:'Orbital Station',legacyId:'orbital',deck:'kepler',
@@ -96,7 +97,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   if(!enabled||status!=='idle')return;
   status='loading';
   const load=name=>loader.loadAsync(urls['../assets/models/benchmark/'+name+'.glb']).then(gltf=>gltf.scene);
-  Promise.all(['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load)).then(([deck,dock,relay,fragment,gantry])=>{
+  const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
+  Promise.all([...kit,loader.loadAsync(stationGalleryUrl).then(gltf=>gltf.scene)]).then(([deck,dock,relay,fragment,gantry,gallery])=>{
    deck.traverse(mesh=>{
     if(mesh.material?.name!=='Satin deck')return;
     mesh.material.onBeforeCompile=shader=>{
@@ -125,6 +127,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    // The Blender kit shares the centre of the logical deck. Its lowest
    // maintenance skid sits 6.80 m below the playing surface.
    dock.position.y=-6.80;root.add(dock);
+   placeStationGallery(THREE,root,gallery,[12.2,-4.85,7.1],[25,-5.80,-5]);
+   station.attach(gallery);
    const beltGroup=new THREE.Group();
    root.add(beltGroup);
    const dummy=new THREE.Object3D(),matrix=new THREE.Matrix4();
