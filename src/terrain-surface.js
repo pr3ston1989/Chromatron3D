@@ -8,11 +8,12 @@ const surfaces={
  grotto:['slate',`float bed=landmarkPoint.y*.55+.17*p.x-.21*p.y+field*1.6;
   float vein=1.-smoothstep(.028,.095+fwidth(bed),abs(fract(bed)-.5));
   diffuseColor.rgb+=vec3(.047,.036,.068)*vein*(.32+.68*field);`],
- frost:['frost',`float line=.72*p.x+.26*p.y+1.6*sin(.29*p.y)+field*1.95;
-  float split=1.-smoothstep(.055,.20+fwidth(line),abs(fract(line*.22)-.5));
-  float snow=smoothstep(.34,.62,field+.08*sin(line*2.7));
-  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.76,.92,1.04),vec3(.32,.44,.53),snow*.43);
-  diffuseColor.rgb*=1.-.34*split*(1.-snow*.8);`],
+ frost:['frost',`float snowDrift=.27*p.x+.12*p.y+.73*sin(.17*p.y)+.41*(field-.5);
+  float snow=smoothstep(-.65,.85,sin(snowDrift));
+  float ribbon=abs(fract(snowDrift*.47)-.5);
+  float split=1.-smoothstep(.012,.036+fwidth(snowDrift),ribbon);
+  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.83,.96,1.07),vec3(.27,.38,.48),.15+.37*snow);
+  diffuseColor.rgb*=1.-.21*split*(1.-snow*.7);`],
  forge:['slate',`float rind=smoothstep(.42,.69,field);
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.67,.76),diffuseColor.rgb*vec3(1.35,.93,.69),rind);`],
  abyss:['limestone',`float bed=.96*p.y+.45*p.x+field*3.1+.77*sin(.43*p.x);
@@ -25,6 +26,9 @@ const surfaces={
 
 export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
+ // Powder snow and fine silt carry broad wind/current marks. Suppress the
+ // tiny high-contrast grains that suit cut rock at the same camera height.
+ const grain=world==='frost'?.27:world==='abyss'?.55:1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}
@@ -45,15 +49,15 @@ export function finishTerrain(THREE,material,world){
    vec4 reliefSample=textureGrad(groundSheet,v,dFdx(cut),dFdy(cut));
    float field=textureGrad(groundSheet,u,dFdx(wide),dFdy(wide)).r*.75+reliefSample.r*.25;
    vec3 basePigment=diffuseColor.rgb;
-   ${pigment}
-   diffuseColor.rgb*=.72+.56*field+.47*(reliefSample.r-.5);
+   { ${pigment} }
+   diffuseColor.rgb*=1.+${grain.toFixed(2)}*(.56*(field-.5)+.47*(reliefSample.r-.5));
    diffuseColor.rgb=mix(basePigment,diffuseColor.rgb,groundReady);
    roughnessFactor=mix(roughnessFactor,clamp(.53+.45*reliefSample.g,.55,.99),groundReady*.62);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    vec2 slope=(reliefSample.ba-.5)*sign(1.-mod(cut,2.));
    vec2 lean=mat2(.76,.65,-.65,.76)*slope;
-   normal=normalize(normal+mat3(viewMatrix)*vec3(lean.x,0.,lean.y)*.58*groundReady);
+   normal=normalize(normal+mat3(viewMatrix)*vec3(lean.x,0.,lean.y)*${(.58*grain).toFixed(2)}*groundReady);
   `);
  };
 }

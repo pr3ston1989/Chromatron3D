@@ -1,5 +1,13 @@
 # Decyzje
 
+## Powiązanie pokładu z terenem w widoku mapy
+
+Przyłącza biegną prostopadle do dwóch różnych boków planszy. Dzięki temu
+w poziomym kadrze widać połączenie z boku, a na wąskim telefonie także
+powyżej lub poniżej planszy. Podstawy filarów są dopasowane do siatki biomu
+podczas eksportu w Blenderze. Gracz z włączonym ograniczeniem ruchu widzi
+wirniki, wskazówkę i wózek w pozycji spoczynkowej.
+
 ## Sanktuarium Soczewek · 28 listopada 2026
 
 Kolimator i instrument kalibracyjny stoją na różnych wysokościach wzdłuż

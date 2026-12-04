@@ -13,4 +13,8 @@ export function placeStationGallery(THREE,parent,model,from,to){
   if(part.isMesh){part.castShadow=true;part.receiveShadow=true}
  });
  parent.add(model);
+ const carriage=model.getObjectByName('Gallery_carriage');
+ return seconds=>{
+  if(carriage)carriage.position.x=-8*Math.cos(seconds*Math.PI/12);
+ };
 }

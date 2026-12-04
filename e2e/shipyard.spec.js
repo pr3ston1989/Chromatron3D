@@ -9,6 +9,7 @@ for(const [name,level,channel] of [
  ['polar radiometer',4,'radiometerAngle'],
  ['polar shelf drift',4,'finishTime'],
  ['abyss reef current',6,'finishTime'],
+ ['abyss intake impeller',6,'outletAngle'],
  ['sanctuary prism',7,'calibrationAngle'],
  ['shipyard gantry',8,'cargoGantryTravel']
 ])test(`${name} moves and parks with reduced motion`,async({page})=>{
@@ -33,6 +34,10 @@ for(const [name,level,channel] of [
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
  test.setTimeout(120000);
+ const shaderErrors=[];
+ page.on('console',message=>{
+  if(message.type()==='error'&&/WebGLProgram|WebGLShader/.test(message.text()))shaderErrors.push(message.text());
+ });
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.setViewportSize({width:1366,height:768});
  await page.goto('/?debug=1');
@@ -51,6 +56,7 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion()),`Demo ${level} · ${width} × ${height}`).toEqual([]);
   }
  }
+ expect(shaderErrors).toEqual([]);
 });
 
 test.describe('touch scenery',()=>{

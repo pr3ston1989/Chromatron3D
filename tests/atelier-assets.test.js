@@ -11,21 +11,21 @@ import {placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
-test('modeled landscape detail touches the terrain on every side of the six ground boards',async()=>{
- const loader=new GLTFLoader();
- async function place([id,anchor,scale,yaw]){
+async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   const file=readFileSync(new URL('../assets/models/scenery/'+id+'.glb',import.meta.url));
-  const {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
   scene.position.fromArray(anchor);
   if(Array.isArray(scale))scene.scale.fromArray(scale);
   else scene.scale.setScalar(scale);
   scene.rotation.y=yaw;
   scene.updateMatrixWorld(true);
   return scene;
- }
+}
+
+test('modeled landscape detail touches the terrain on every side of the six ground boards',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS.filter(world=>world.models?.some(([name])=>name.endsWith('-terrain')))){
   const [bed,relief]=await Promise.all(['-terrain',id==='sanctuary'?'-verges':'-outcrops'].map(
-   suffix=>place(models.find(([name])=>name===id+suffix))));
+   suffix=>loadScenery(models.find(([name])=>name===id+suffix))));
   assert.ok(new Box3().setFromObject(relief).max.y<-.6,id+' keeps the tiles clear');
   const seated=new Set(),down=new Vector3(0,-1,0),point=new Vector3();
   relief.traverse(part=>{
@@ -44,10 +44,44 @@ test('modeled landscape detail touches the terrain on every side of the six grou
  }
 });
 
-test('service galleries meet both docks even with a change of elevation',()=>{
+test('both ground spurs reach the deck and their outlet foundations penetrate the landscape',async()=>{
+ for(const {id,models} of CAMPAIGN_WORLDS.filter(world=>world.models?.some(([name])=>name.endsWith('-terrain')))){
+  const [approaches,ground]=await Promise.all(['-approaches','-terrain'].map(
+   suffix=>loadScenery(models.find(([name])=>name===id+suffix))));
+  assert.ok(new Box3().setFromObject(approaches).max.y<-.6,id+' has clear sight over both outlets');
+  const rotor=approaches.getObjectByName('Outlet_rotor');
+  assert.ok(rotor,id+' has a separately mounted rotor');
+  const atDeck=new Set(),atBank=new Set(),point=new Vector3(),ray=new Raycaster();
+  ray.ray.direction.set(0,-1,0);
+  approaches.traverse(part=>{
+   if(!part.isMesh)return;
+   const positions=part.geometry.attributes.position;
+   for(let i=0;i<positions.count;i++){
+    point.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
+    const side=Math.abs(point.x)>Math.abs(point.z)?'x':'z';
+    const reach=Math.max(Math.abs(point.x),Math.abs(point.z));
+    if(reach<9.75&&point.y>-2.25)atDeck.add(side);
+    if(reach<16||part.material.name!==id+' dressed casing'||atBank.has(side))continue;
+    ray.ray.origin.set(point.x,10,point.z);
+    const contact=ray.intersectObject(ground,true)[0];
+    if(contact&&point.y<contact.point.y-.2)atBank.add(side);
+   }
+  });
+  assert.equal(atDeck.size,2,id+' meets perpendicular deck edges');
+  assert.equal(atBank.size,2,id+' reaches the ground at both outer ends');
+ }
+});
+
+test('service galleries meet both docks and their carriers shuttle on the tread',async()=>{
  for(const [from,to] of [[[12.2,-4.85,7.1],[25,-5.80,-5]],[[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]]]){
-  const parent=new THREE.Group(),model=new THREE.Group();
-  placeStationGallery(THREE,parent,model,from,to);
+  const parent=new THREE.Group(),model=await loadScenery(['station-service-gallery']);
+  const update=placeStationGallery(THREE,parent,model,from,to);
+  const cart=model.getObjectByName('Gallery_carriage');
+  for(const [time,x] of [[0,-8],[6,0],[12,8],[24,-8],[0,-8]]){
+   update(time);
+   assert.ok(Math.abs(cart.position.x-x)<1e-6);
+   assert.ok(Math.abs(cart.position.y-.68)<1e-5);
+  }
   for(const [x,end] of [[-12,from],[12,to]]){
    assert.ok(model.localToWorld(new Vector3(x,0,0)).distanceTo(new Vector3(...end))<1e-8);
   }

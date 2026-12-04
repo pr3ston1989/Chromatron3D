@@ -52,7 +52,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    place(berth,8.92,-8.68,13.1,1.04,.47);
    place(dock,30.1,-10.8,-17.6,1.10,-.30);
    for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
-   placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
+   const galleryMotion=placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
+   gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    terminal.traverse(mesh=>{
     if(!mesh.isMesh)return;
     if(mesh.material.emissive.getHex()>0)mesh.material.emissiveIntensity=.56;
@@ -91,7 +92,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
    });
    root.add(courier.root);
-   nodes={scout,tug,courier,gantry,gantryOrigin};
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -108,6 +109,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   if(!root.visible)return;
   const t=still?0:seconds;
   trafficTime.value=t;
+  nodes.galleryMotion(t);
   const {scout,tug,courier,gantry,gantryOrigin}=nodes;
   gantry.position.x=gantryOrigin+2.245*(1-Math.cos(t*.29));
   courier.update(seconds,still);

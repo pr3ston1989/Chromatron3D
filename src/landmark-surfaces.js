@@ -26,6 +26,17 @@ const crustCells=`
 `;
 
 const finishes={
+ 'Runnel water':`
+  float slope=landmarkPoint.y*3.1+landmarkTime*1.6;
+  float ripple=sin(slope+.36*sin(landmarkPoint.x*3.2-landmarkPoint.z));
+  float crest=smoothstep(.72,.99,ripple);
+  diffuseColor.rgb=diffuseColor.rgb*(.82+.14*ripple)+vec3(.055,.105,.10)*crest;
+ `,
+ 'Runout iron':`
+  float travel=landmarkPoint.y*2.7+landmarkTime*1.35;
+  float skin=sin(travel+.56*sin(landmarkPoint.x*2.8+landmarkPoint.z*3.1));
+  diffuseColor.rgb=mix(diffuseColor.rgb*.61,vec3(.67,.19,.025),smoothstep(.15,.86,skin));
+ `,
  'Heliostat coated glass':`
   float glint=exp(-5.2*abs(landmarkPoint.y-.41*landmarkPoint.x-4.59-.13*sin(landmarkTime*.29)));
   diffuseColor.rgb*=.87+.13*smoothstep(-1.4,1.8,landmarkPoint.x);

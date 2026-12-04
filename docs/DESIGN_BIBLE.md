@@ -1,5 +1,11 @@
 # Projekt wizualny
 
+W rzucie z góry linia koryta, stopni lub rur zaczyna się w bocznej ścianie
+pokładu i kończy na gruncie. Każdy z sześciu modeli ma dwa przyłącza,
+wspólny budżet 5500 trójkątów i jedną ruchomą część. Obróbka gruntu przy
+wylocie zależy od biomu. Drobiny śniegu i osadu mają niższy kontrast
+niż krawędzie urządzeń.
+
 ## Cztery zaakceptowane kierunki
 
 | Świat | Plansza i konstrukcja | Dominanty otoczenia | Światło i ruch |

@@ -89,7 +89,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  root.visible=false;world.add(root);
  const sky=createOrbitalSky(THREE);
  sky.visible=false;scene.add(sky);
- let wanted=false,status='idle',carriage,patrol,relayMotion,elapsed=0;
+ let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
   if(!enabled)elapsed=0;
@@ -127,7 +127,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    // The Blender kit shares the centre of the logical deck. Its lowest
    // maintenance skid sits 6.80 m below the playing surface.
    dock.position.y=-6.80;root.add(dock);
-   placeStationGallery(THREE,root,gallery,[12.2,-4.85,7.1],[25,-5.80,-5]);
+   galleryMotion=placeStationGallery(THREE,root,gallery,[12.2,-4.85,7.1],[25,-5.80,-5]);
    station.attach(gallery);
    const beltGroup=new THREE.Group();
    root.add(beltGroup);
@@ -161,6 +161,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    });
    station.userData.clearSight=true;
    relayMotion=createRelayMotion(station);
+   gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);
    // The benchmark caches its shadow map. Moving hardware already carries
    // baked cavity shading and must not leave a stationary shadow in its berth.
@@ -174,6 +175,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   elapsed=still?0:elapsed+delta;
   patrol(elapsed);
   relayMotion(elapsed);
+  galleryMotion(elapsed);
   if(carriage)carriage.rotation.z=Math.PI*(.61+.31*Math.sin(elapsed*.19));
   for(const prop of root.children)if(prop.userData.clearSight)
    prop.visible=prop.position.x*camera.x+prop.position.z*camera.z<30;

@@ -1,5 +1,19 @@
 # QA
 
+## 5 grudnia 2026 · Połączenia platformy z terenem
+
+Porównano osiem biomów z góry na laptopie 1366 × 768, w pionowej emulacji
+telefonu 390 × 844 i z kamery ukośnej. Po pierwszym przeglądzie zmniejszono
+kontrast śniegu i osadu, dodano kamieniste obrzeża wylotów, roślinność
+przy wodzie i osobne detale tarczy południkowej oraz odlewni. Test konsoli
+Chrome wykrył konflikt nazw w materiale lodu. Poprawiona wersja przeszła
+kontrolę kompilacji shaderów we wszystkich ośmiu scenach.
+
+Testy GLB sprawdzają styk obu przyłączy z krawędziami pokładu i zanurzenie
+ich fundamentów w siatce terenu. Modele mają od 3632 do 5416 trójkątów.
+Test ruchu sprawdza wirnik głębinowy przy zwykłej animacji i ograniczeniu
+ruchu. Osobny test śledzi pozycję wózka na obu pochyłych galeriach.
+
 ## 2 grudnia 2026 · Odlewnia w Kuźni Widmowej
 
 - Dwa modele z Blendera mają wspólne wykończenia rozgrzanej ceramiki i ciemnego metalu. Piec ma 2274 z 3800 trójkątów, a linia form z kadzią 2574 z 3000.

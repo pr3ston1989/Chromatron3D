@@ -9,7 +9,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from tools.blender.style import MODELS, Sculpture, export_model, make_material, plate, render, reset_scene
+from tools.blender.style import MODELS, Sculpture, export, export_model, make_material, plate, render, reset_scene
 from tools.blender.orbital_finish import finish_surface
 from tools.style import clipped_rectangle
 from blender_sculpt import paint
@@ -1705,6 +1705,23 @@ def station_service_gallery():
     return m
 
 
+def gallery_carriage():
+    m = Landmark("Gallery parts carrier","steel","titanium","amber","graphite")
+    m.slab((0,0),1.01,.57,.17,.26,.18,m.dark,cap=m.edge)
+    m.slab((-.14,0),.75,.49,.42,.29,.16,m.body)
+    # A low copper sample canister in two retaining hoops on the trolley.
+    for radius,start,end,mat in ((.33,-.80,.31,m.body),(.36,-.66,-.55,m.edge),(.36,.09,.20,m.edge)):
+        m.s.cable([(start,0,.79,radius*.92),(start+.04,0,.79,radius),
+                   (end-.04,0,.79,radius),(end,0,.79,radius*.92)],mat,12)
+    m.slab((.67,0),.27,.45,.43,.50,.13,m.stone,cap=m.edge)
+    m.slab((.68,0),.14,.28,.93,.08,.07,m.signal)
+    for x in (-.68,.67):
+        for side in (-1,1):
+            m.s.cable([(x,side*.44,.205,.18),(x,side*.50,.205,.205),
+                       (x,side*.63,.205,.205),(x,side*.655,.205,.14)],m.dark,12)
+    return m.s.object("Gallery_carriage")
+
+
 def ambient_meridian_aerostat():
     m = Landmark("Meridian observatory aerostat", "bronze", "copper", "amber", "plum")
     silk = paint("Sunbleached sailcloth", (.58,.44,.28), .06,.82)
@@ -1939,7 +1956,21 @@ if __name__ == "__main__":
         sculpture.vertices = [(x,y,z-floor) for x,y,z in sculpture.vertices]
         model = sculpture.object(name)
         finish_surface(model,reach=.72)
-        export_model(model,LANDMARK_BUDGETS.get(name,4900),folder)
+        if name=="station-service-gallery":
+            cart=gallery_carriage()
+            cart.parent=model
+            cart.location=(-8.0,0,.68)
+            finish_surface(cart,reach=.25)
+            triangles=0
+            for part in (model,cart):
+                part.data.calc_loop_triangles()
+                triangles+=len(part.data.loop_triangles)
+            if triangles>LANDMARK_BUDGETS[name]:
+                raise ValueError(f"{name}: {triangles} exceeds its triangle budget")
+            print(f"{name}: {triangles} triangles")
+            export(name,[model,cart],folder)
+        else:
+            export_model(model,LANDMARK_BUDGETS.get(name,4900),folder)
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+".blend")),compress=True)
         if "--preview" in args:
             render("scenery/"+name,model=model)

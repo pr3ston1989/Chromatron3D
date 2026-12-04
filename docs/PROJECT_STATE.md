@@ -1,5 +1,12 @@
 # Stan projektu
 
+Z góry w sześciu krajobrazach kampanii widać po dwa połączenia bocznych ścian
+platformy z gruntem. Ogród i grota odprowadzają wodę korytami, kuźnia ma spust
+żeliwa, laboratorium polarne i głębiny mają pary rur, a przy Sanktuarium
+schody prowadzą do tarczy południkowej. W obu scenach orbitalnych po galerii
+kursuje wózek z pojemnikiem. Modele połączeń można ponownie wyeksportować
+z Blendera skryptem `tools/blender/assets/platform-approaches.py`.
+
 Obserwatorium pryzmatyczne w kampanii korzysta z tej samej sceny i tych
 samych ustawień obrazu co Węzeł Keplera. Pozostałe siedem światów ma własne
 charakterystyczne budowle wymodelowane w Blenderze. Kamienne arkady i metalowe kratownice
