@@ -5,7 +5,7 @@ import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
-import {placeStationGallery,stationGalleryUrl} from './station-gallery.js';
+import {loadStationGallery,placeStationGallery} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
@@ -31,7 +31,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
  function startLoading(){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
-  Promise.all([assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl,stationGalleryUrl].map(load))
+  const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl].map(load);
+  Promise.all([...kit,loadStationGallery(loader,'shipyard')])
   .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,gallery])=>{
    platform.position.y=-3.768;
    platform.traverse(node=>{
@@ -54,6 +55,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
    const galleryMotion=placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
+   gallery.getObjectByName('Freight_sled').traverse(node=>{if(node.isMesh)node.castShadow=false});
    terminal.traverse(mesh=>{
     if(!mesh.isMesh)return;
     if(mesh.material.emissive.getHex()>0)mesh.material.emissiveIntensity=.56;

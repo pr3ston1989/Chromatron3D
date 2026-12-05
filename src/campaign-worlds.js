@@ -15,6 +15,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-ground-detail',[0,-15.6351,0],1,0],
     ['heliostat-approaches',[0,-13.7858,0],1,0,'outlet'],
     ['heliostat-outcrops',[0,-18.4915,0],1,0],
     ['heliostat-optical-collector',[-10.5,-9.1,-13.4],1.25,-.26,'left'],
@@ -29,13 +30,14 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    portraitOrbit:{yawOffset:-.60,pitchOffset:.32},
    face:.54,groove:.61,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
    traffic:{model:'ambient-cavern-moth',motion:'flutter',period:24,duration:13,offset:3.5,count:4,
-    from:[27.1,-4.7,.7],to:[34.2,-5.9,8.9],scale:.69},
+    from:[15.1,-5.8,-8.7],to:[23.7,-6.1,-1.8],scale:.69},
    currents:[{count:22,origin:[30.38,-15.2,10.62],spread:[1.24,.41,1.02],travel:[1.30,.94,1.49],
     tint:0x689faf,size:.89,length:1.38,opacity:.21,rate:.29},
     {count:16,origin:[37,-14.3,-15.6],spread:[5.2,.55,3.2],travel:[4.7,.61,.62],
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['grotto-ground-detail',[0,-14.3060,0],1,0],
     ['grotto-approaches',[0,-15.24,0],1,0,'outlet'],
     ['grotto-outcrops',[0,-18.3762,0],1,0],
     ['grotto-buttress',[-17.9,-24.65,-17.9],1.34,-.16,'cliff'],
@@ -66,6 +68,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-ground-detail',[0,-20.0098,0],1,0],
     ['frost-approaches',[0,-15.0904,0],1,0,'outlet'],
     ['frost-outcrops',[0,-18.0913,0],1,0],
     ['frost-optical-lab',[-10.5,-10.62,-13.9],1.20,-.41],
@@ -91,6 +94,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-ground-detail',[0,-14.4134,0],1,0],
     ['forge-approaches',[0,-16.6051,0],1,0,'outlet'],
     ['forge-outcrops',[0,-19.4674,0],1,0],
     ['forge-lava-runs',[0,-23,0],1,0],
@@ -106,12 +110,13 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    face:.50,groove:.59,dust:0x88bebc,deckTint:0xaeced2,air:'current',footing:{body:0x223941,bevel:0x487176},
    portraitOrbit:{yawOffset:-1.48,pitchOffset:.26},
    traffic:{model:'ambient-pelagic-fish',motion:'swim',period:23,duration:14,offset:3.1,count:9,
-    from:[19.8,-4.5,-11.6],to:[32.8,-5.6,-1.5],scale:.79,
+    from:[16.4,-5.3,-5.4],to:[24.4,-6.4,5.6],scale:.79,
     palette:{'Bathyal lanternfish body':0x264854,'Lanternfish silver side':0x557980}},
    currents:[{count:24,origin:[26.5,-11.0,1.4],spread:[4.86,2.21,4.9],travel:[5.1,.78,2.95],
     tint:0x83aeab,size:.056,length:.12,opacity:.32,rate:.23}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['abyss-ground-detail',[0,-14.9603,0],1,0],
     ['abyss-approaches',[0,-15.0789,0],1,0,'outlet'],
     ['abyss-outcrops',[0,-18.3460,0],1,0],
     ['abyss-observatory',[-9.7,-7.85,-13.4],1.27,-.36,'left'],
@@ -132,6 +137,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-ground-detail',[0,-15.3533,0],1,0],
     ['sanctuary-approaches',[0,-14.9602,0],1,0,'outlet'],
     ['sanctuary-verges',[0,-17.540,0],1,0],
     ['sanctuary-meridian',[-10.4,-8.5,-15.4],[1.00,1.19,1.10],-.43,'left'],

@@ -1,0 +1,252 @@
+"""Sculpt paired patches of near-field scenery in the six campaign landscapes."""
+from math import cos, pi, sin, tau
+from pathlib import Path
+from random import Random
+import sys
+
+import bpy
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from tools.blender.style import MODELS, Sculpture, export_model, reset_scene
+from tools.blender.orbital_finish import finish_surface
+from blender_sculpt import paint
+
+
+# The first site reads beside the landscape board, the second above/below
+# the portrait board. X and Z match the campaign terrain coordinates.
+SITES = {
+    'heliostat': [(-20.4,8.8,-.42,1.22),(1.2,-17.5,1.15,.98)],
+    'grotto': [(17.7,-5,.92,1.0),(-2.7,17.4,.15,.87)],
+    'frost': [(19.3,6.1,-.34,1.08),(2.6,18.3,-.48,.93)],
+    'forge': [(-19.1,1.4,-.78,1.06),(-4.2,17.6,.37,.87)],
+    'abyss': [(19,1.8,.24,1.08),(3.8,-18.3,-.69,.89)],
+    'sanctuary': [(-19.3,3.8,.33,1.12),(2.9,-17.8,-.81,.92)]
+}
+
+
+class Patch:
+    def __init__(self, mesh, bed, site, rng):
+        self.mesh,self.bed,self.rng=mesh,bed,rng
+        self.x,self.z,self.angle,self.scale=site
+        self.drips=[]
+
+    def xy(self,u,v):
+        a,s=self.angle,self.scale
+        return (self.x+s*(u*cos(a)-v*sin(a)),-self.z+s*(u*sin(a)+v*cos(a)))
+
+    def floor(self,u,v):
+        x,y=self.xy(u,v)
+        hit=self.bed.ray_cast((x,y,100),(0,0,-1))[0]
+        return hit.z-40
+
+    def pt(self,u,v,h=0):
+        return (*self.xy(u,v),self.floor(u,v)+h*self.scale)
+
+    def blade(self,u,v,a,length,width,height,mat,trim):
+        root=self.floor(u,v)
+        path=[]
+        for t,w,h in ((0,.14,-.06),(.57,1,.79),(1,.05,1)):
+            bend=a+.42*t
+            x,y=self.xy(u+length*t*cos(bend),v+length*t*sin(bend))
+            path.append((x,y,root+self.scale*height*h,width*w*self.scale,.057*w*self.scale))
+        self.mesh.blade(path,mat,trim)
+
+
+def orchard(p):
+    soil=paint_once('Irrigated furrow',(.116,.073,.039))
+    leaf=paint_once('Saffron foliage',(.091,.204,.070))
+    bud=paint_once('Crocus petals',(.48,.25,.31))
+    for row in range(3):
+        def line(t):
+            return -3.1+6.6*t,row*1.03-1.1+.77*sin(2.65*t+.3*row)
+        rings=[]
+        for i in range(13):
+            t=i/12
+            u,v=line(t)
+            w=.12+.34*sin(t*pi)
+            rings.append([p.pt(u,v+w*k,h) for k,h in
+                          ((-1,-.12),(-.84,.12),(-.37,.23),(.36,.21),(.90,.09),(1,-.11))])
+        p.mesh.loft(rings,soil)
+        for i in range(6-row%2):
+            u,v=line((i+.6)/6.7)
+            for j in range(4):
+                p.blade(u,v,j*tau/4+.37*i,.63,.18,.61,leaf,leaf)
+            if (i+row)%3!=0:
+                # Upright crocus petals fold toward each other at the base.
+                for j in range(3):
+                    p.blade(u,v,.62+j*tau/3,.37,.16,.89,bud,bud)
+
+
+def rimstone(p):
+    rock=paint_once('Ochre cave travertine',(.195,.139,.111))
+    rim=paint_once('Calcite rim',(.37,.32,.249))
+    water=paint_once('Drip basin surface',(.039,.145,.155),.28,.29)
+    centers=[(-2.55,.53,1.89,1.36),(.44,-.87,1.76,1.10),(2.94,-1.27,1.18,.74),
+             (1.84,.99,.94,.61),(-1.15,2.25,.78,.49)]
+    for u,v,rx,ry in centers:
+        contour=[]
+        for j in range(22):
+            a=tau*j/22
+            s=1+.17*sin(3*a+u)+.09*cos(5*a+v)
+            contour.append((rx*s*cos(a),ry*s*sin(a)))
+        # A horizontal pool within a rim that grows out of the surveyed bank.
+        level=max(p.floor(u+du,v+dv) for du,dv in contour)+.13
+        wall=[]
+        for scale,lip in ((1.30,None),(1.17,-.23),(1.08,-.16),(1.03,-.08),
+                          (.98,.10),(.91,.14),(.83,-.02)):
+            ring=[]
+            for j,(du,dv) in enumerate(contour):
+                a,b=u+du*scale,v+dv*scale
+                h=p.floor(a,b)-.28 if lip is None else level+lip+.04*sin(j*1.9)
+                ring.append((*p.xy(a,b),h))
+            wall.append(ring)
+        p.mesh.loft(wall,rock,[rock,rock,rim,rock,rim,rim])
+        waterline=[(*p.xy(u+du*.858,v+dv*.858),level+.025) for du,dv in contour]
+        p.mesh.loft([[(x,y,h-.05) for x,y,h in waterline],waterline],water)
+        p.drips.append(p.xy(u+.17,v-.12))
+
+
+def ice_fault(p):
+    ice=paint_once('Fractured glacial blue',(.074,.224,.32),.14,.45)
+    frost=paint_once('Wind-scoured ice lip',(.405,.535,.57))
+    for bank in (-1,1):
+        for i in range(10):
+            a=-4.75+i*.91
+            b=a+p.rng.uniform(.78,.93)
+            def crack(u):
+                return .56*sin(u*.77)+.12*sin(2.6*u)
+            outline=[(a,.12),(b,.12),(b+.14,.71),(b-.22,p.rng.uniform(.98,1.65)),(a-.21,.95)]
+            courses=[]
+            for layer in range(3):
+                ring=[]
+                for u,v in outline:
+                    spread=v if layer!=1 else v*.96
+                    h=(-.24 if layer==0 else .15 if layer==1 else .27+.56*(1-v))
+                    ring.append(p.pt(u,crack(u)+bank*spread,h))
+                courses.append(ring)
+            p.mesh.loft(courses,ice,[ice,frost if i%4!=1 else ice])
+
+
+def lava(p):
+    rind=paint_once('Basalt clinker',(.064,.046,.048))
+    scoria=paint_once('Cinder fold',(.126,.075,.059))
+    slag=paint_once('Cooling lava seams',(.39,.091,.022),.18,.55,.49)
+    for branch in range(2):
+        def path(u):
+            return -.28*u+.68*sin(u*.71)+branch*(1.16+.13*u)
+        rings=[]
+        for i in range(22):
+            t=i/21
+            u=-4+8.7*t
+            w=(.15+.82*sin(pi*t)**.66)*(1-.32*branch)
+            rings.append([p.pt(u,path(u)+s*w,h) for s,h in
+                         ((-1,-.12),(-.91,.12),(-.48,.21),(.59,.20),(.96,.08),(1,-.12))])
+        p.mesh.loft(rings,slag)
+        for i in range(12):
+            u=-3.68+.69*i+p.rng.uniform(-.14,.14)
+            w=(.25+.52*sin(pi*(i+.4)/12))*p.rng.uniform(.73,1.12)
+            skew=p.rng.uniform(-.27,.33)
+            offset=p.rng.uniform(-.18,.18)
+            outline=[(-.36,-.76),(-.17,-1),(.38,-.88),(.42,-.22),(.19,.87),(-.13,1),(-.41,.63)]
+            courses=[]
+            for s,h in ((1,.13),(1,.25),(.78,.40)):
+                courses.append([p.pt(u+(x+skew*y)*s,path(u+x*s)+y*s*w+offset,h+.07*y) for x,y in outline])
+            p.mesh.loft(courses,rind,[rind,scoria if i%4==0 else rind])
+
+
+def kelp(p):
+    olive=paint_once('Kelp olive blade',(.103,.203,.096))
+    jade=paint_once('Kelp jade blade',(.046,.167,.120))
+    rock=paint_once('Kelp holdfast',(.119,.124,.088))
+    for i in range(13):
+        u=-3.75+i*.57+p.rng.uniform(-.31,.31)
+        v=1.16*sin(i*.57)+p.rng.uniform(-.71,.71)
+        rings=[[p.pt(u+rx*cos(j*tau/7),v+rx*.72*sin(j*tau/7),h) for j in range(7)]
+               for rx,h in ((.42,-.12),(.39,.22),(.18,.37))]
+        p.mesh.loft(rings,rock)
+        for j in range(5):
+            p.blade(u,v,1.18*j+.57*i,p.rng.uniform(.87,1.58),p.rng.uniform(.18,.31),
+                    p.rng.uniform(1.34,2.62),jade if j%2 else olive,olive)
+
+
+def mosaic(p):
+    stone=paint_once('Worn porphyry',(.173,.127,.144))
+    light=paint_once('Pale tesserae',(.33,.282,.242))
+    patina=paint_once('Meridian patina',(.097,.205,.168),.46,.53)
+    for course,(r,w,n) in enumerate(((1.46,.33,17),(2.22,.31,23),(3.28,.45,29))):
+        for i in range(n):
+            a=i*tau/n+.12*course
+            if (i+2*course)%9 in (0,1) or (course==2 and i%6==0):
+                continue
+            angles=[a+.023,a+pi/n,a+tau/n-.026]
+            floor=p.rng.uniform(.03,.13)
+            loops=[]
+            for angle in angles:
+                loops.append([p.pt((r+d)*cos(angle),(r+d)*sin(angle),h) for d,h in
+                             ((-w,-.15),(w,-.15),(w,floor),(w-.06,floor+.05),(-w+.06,floor+.05),(-w,floor))])
+            face=patina if course==1 and i%3==0 else light if (i+course)%4==0 else stone
+            p.mesh.loft(loops,face)
+    for a in (.28,1.85,3.42,4.99):
+        p.mesh.blade([(*p.pt(r*cos(a),r*sin(a),.12),w,.058)
+                      for r,w in ((.16,.06),(.61,.20),(1.23,.035))],patina,stone)
+    ochre=paint_once('Fallen copper leaves',(.30,.154,.055))
+    for j in range(13):
+        a=p.rng.uniform(-1.6,2.1)
+        r=p.rng.uniform(1.0,4.0)
+        u,v=r*cos(a),r*sin(a)
+        p.mesh.blade([(*p.pt(u+t*.66,v+.19*t*t,.20+h),width,.036)
+                      for t,width,h in ((0,.029,0),(.49,.16,.09),(1,.024,.016))],ochre,ochre)
+
+
+def paint_once(name,color,metal=0,rough=.8,emission=0):
+    return bpy.data.materials.get(name) or paint(name,color,metal,rough,emission)
+
+
+BUILDERS=dict(heliostat=orchard,grotto=rimstone,frost=ice_fault,forge=lava,abyss=kelp,sanctuary=mosaic)
+
+
+def build(theme):
+    reset_scene()
+    folder=MODELS/'scenery'
+    with bpy.data.libraries.load(str(folder/(theme+'-terrain.blend'))) as (_,target):
+        target.meshes=[theme+'-terrain']
+    terrain=target.meshes[0]
+    bed=BVHTree.FromPolygons([v.co.copy() for v in terrain.vertices],[tuple(f.vertices) for f in terrain.polygons])
+    bpy.data.meshes.remove(terrain)
+    shape=Sculpture()
+    drips=[]
+    for index,site in enumerate(SITES[theme]):
+        patch=Patch(shape,bed,site,Random(64+index))
+        BUILDERS[theme](patch)
+        drips.extend(patch.drips)
+    floor=min(z for x,y,z in shape.vertices)
+    shape.vertices=[(x,y,z-floor) for x,y,z in shape.vertices]
+    model=shape.object(theme+'-ground-detail')
+    finish_surface(model,reach=.38)
+    if drips:
+        uv=model.data.uv_layers.active.data
+        for face in model.data.polygons:
+            if model.data.materials[face.material_index].name!='Drip basin surface':
+                continue
+            cx,cy=min(drips,key=lambda c:(c[0]-face.center.x)**2+(c[1]-face.center.y)**2)
+            for idx in face.loop_indices:
+                v=model.data.vertices[model.data.loops[idx].vertex_index].co
+                uv[idx].uv=(.5+(v.x-cx)*.25,.5+(v.y-cy)*.25)
+    if theme in ('heliostat','abyss'):
+        # Store height above local ground in UV.x so animated tips can move
+        # while roots on either hillside stay fixed.
+        uv=model.data.uv_layers.active.data
+        for loop in model.data.loops:
+            x,y,z=model.data.vertices[loop.vertex_index].co
+            ground=bed.ray_cast((x,y,100),(0,0,-1))[0].z-40
+            uv[loop.index].uv.x=max(0,z+floor-ground)
+    print(f'{theme} placement {floor:.4f}')
+    export_model(model,7000,folder)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(model.name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    for world in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else SITES:
+        build(world)

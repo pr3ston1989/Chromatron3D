@@ -1,4 +1,15 @@
 export const stationGalleryUrl=new URL('../assets/models/scenery/station-service-gallery.glb',import.meta.url).href;
+const equipmentUrls={
+ observatory:new URL('../assets/models/scenery/observatory-solar-table.glb',import.meta.url).href,
+ shipyard:new URL('../assets/models/scenery/shipyard-pallet-cradle.glb',import.meta.url).href
+};
+
+export async function loadStationGallery(loader,world){
+ const [gallery,bay]=await Promise.all([stationGalleryUrl,equipmentUrls[world]].map(url=>loader.loadAsync(url)));
+ bay.scene.position.set(-1.0,0,1.78);
+ gallery.scene.add(bay.scene);
+ return gallery.scene;
+}
 
 // The Blender gallery runs along local X, with a deck 0.68 m above its base.
 export function placeStationGallery(THREE,parent,model,from,to){
@@ -14,7 +25,11 @@ export function placeStationGallery(THREE,parent,model,from,to){
  });
  parent.add(model);
  const carriage=model.getObjectByName('Gallery_carriage');
+ const tracking=model.getObjectByName('Tracking_wings'),sled=model.getObjectByName('Freight_sled');
+ const railCentre=sled?.position.z;
  return seconds=>{
   if(carriage)carriage.position.x=-8*Math.cos(seconds*Math.PI/12);
+  if(tracking)tracking.rotation.x=.25+.42*Math.sin(seconds*.22);
+  if(sled)sled.position.z=railCentre+.73*Math.sin(seconds*.46);
  };
 }

@@ -26,6 +26,20 @@ const crustCells=`
 `;
 
 const finishes={
+ 'Drip basin surface':`
+  float radius=length(basinUV-.5)*4.;
+  float crest=fract(radius*.85-landmarkTime*.53);
+  float circle=smoothstep(.70,.84,crest)*(1.-smoothstep(.85,.98,crest));
+  diffuseColor.rgb+=vec3(.075,.118,.100)*circle*exp(-radius*.71);
+ `,
+ 'Cooling lava seams':`
+  float heat=sin(.91*landmarkPoint.x+.42*landmarkPoint.z-landmarkTime*.57);
+  diffuseColor.rgb*=.85+.22*heat;
+ `,
+ 'Wind-scoured ice lip':`
+  float drift=sin(.82*landmarkPoint.x+.36*landmarkPoint.z-landmarkTime*.71);
+  diffuseColor.rgb+=vec3(.031,.035,.038)*smoothstep(.38,1.,drift);
+ `,
  'Runnel water':`
   float slope=landmarkPoint.y*3.1+landmarkTime*1.6;
   float ripple=sin(slope+.36*sin(landmarkPoint.x*3.2-landmarkPoint.z));
@@ -215,7 +229,10 @@ export function applyLandmarkFinish(THREE,material,time){
  const finish=finishes[material.name];
  const coral=material.name.startsWith('Gorgonian ');
  const tree=material.name.startsWith('Ginkgo ')||material.name==='Twisted olive bark';
- if(!finish&&!coral&&!tree)return false;
+ const kelp=material.name.startsWith('Kelp ')&&material.name.endsWith(' blade');
+ const saffron=material.name==='Saffron foliage'||material.name==='Crocus petals';
+ const leaves=material.name==='Fallen copper leaves';
+ if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves)return false;
  const channel=material.name==='Forge channel lava';
  const spillway=material.name==='Spillway molten glass';
  const slag=material.name==='Slag seam embers';
@@ -223,6 +240,17 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(kelp||saffron||leaves){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float phase=position.x*.59+position.z*.35;
+     float flex=${leaves?'1.':'smoothstep(.035,1.,uv.x)'};
+     float sway=sin(landmarkTime*${kelp?'.86':'.72'}+phase)-sin(phase);
+     transformed.x+=flex*sway*${kelp?'.31':leaves?'.18':'.088'};
+     transformed.z+=flex*sway*${kelp?'.11':'.05'};
+    `);
+   return;
+  }
   if(tree){
    // Bend the branches and fans together. The roots stay fixed and the
    // phase follows the court's position on the hillside.
@@ -246,13 +274,15 @@ export function applyLandmarkFinish(THREE,material,time){
     `);
    return;
   }
-  const flowVarying=channel?'varying vec2 landmarkFlow;\n':'';
+  const basin=material.name==='Drip basin surface';
+  const flowVarying=channel?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
-   '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel?'\n landmarkFlow=uv;':''));
+   '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
   shader.fragmentShader='varying vec3 landmarkPoint; uniform float landmarkTime;\n'+flowVarying+
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);
-  const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':null;
+  const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':
+   material.name==='Cooling lava seams'?'.64+.34*heat':null;
   if(emission)shader.fragmentShader=shader.fragmentShader.replace(
    '#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance*=${emission};`);
  };

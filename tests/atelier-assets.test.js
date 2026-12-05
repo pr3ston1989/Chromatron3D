@@ -7,7 +7,7 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
-import {placeStationGallery} from '../src/station-gallery.js';
+import {loadStationGallery,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -69,6 +69,54 @@ test('both ground spurs reach the deck and their outlet foundations penetrate th
   });
   assert.equal(atDeck.size,2,id+' meets perpendicular deck edges');
   assert.equal(atBank.size,2,id+' reaches the ground at both outer ends');
+ }
+});
+
+test('each landscape has two grounded, readable patches outside the playable tiles',async()=>{
+ const materials={heliostat:'Crocus petals',grotto:'Drip basin surface',frost:'Fractured glacial blue',
+  forge:'Cooling lava seams',abyss:'Kelp jade blade',sanctuary:'Meridian patina'};
+ for(const [id,finish] of Object.entries(materials)){
+  const {models}=CAMPAIGN_WORLDS.find(world=>world.id===id);
+  const [detail,ground]=await Promise.all(['-ground-detail','-terrain'].map(
+   suffix=>loadScenery(models.find(([name])=>name===id+suffix))));
+  const contacts=new Set(),finishes=new Set(),point=new Vector3(),ray=new Raycaster();
+  ray.ray.direction.set(0,-1,0);
+  let triangles=0;
+  detail.traverse(part=>{
+   if(!part.isMesh)return;
+   finishes.add(part.material.name);
+   triangles+=part.geometry.index.count/3;
+   const vertices=part.geometry.attributes.position;
+   for(let i=0;i<vertices.count;i++){
+    point.fromBufferAttribute(vertices,i).applyMatrix4(part.matrixWorld);
+    assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10&&point.y<-.6,id+' has no geometry over the grid');
+    const side=Math.abs(point.x)>Math.abs(point.z)?'landscape':'portrait';
+    if(contacts.has(side))continue;
+    ray.ray.origin.set(point.x,10,point.z);
+    const hit=ray.intersectObject(ground,true)[0];
+    if(hit&&point.y<hit.point.y-.03)contacts.add(side);
+   }
+  });
+  assert.equal(contacts.size,2,id+' meets both banks');
+  assert.ok(finishes.has(finish)&&triangles<=7000,id+' keeps its authored finish and mesh budget');
+ }
+});
+
+test('the observatory tracks on a bearing and the shipyard pallet stays between its rail stops',async()=>{
+ const loader={loadAsync:async url=>({scene:await loadScenery([new URL(url).pathname.split('/').pop().replace('.glb','')])})};
+ for(const world of ['observatory','shipyard']){
+  const gallery=await loadStationGallery(loader,world);
+  const update=placeStationGallery(THREE,new THREE.Group(),gallery,[0,-6,0],[24,-6,0]);
+  const solar=world==='observatory';
+  const part=gallery.getObjectByName(solar?'Tracking_wings':'Freight_sled');
+  const pose=()=>solar?part.rotation.x:part.position.z;
+  update(0);
+  const start=pose();
+  update(3);
+  assert.ok(Math.abs(start-pose())>.2);
+  if(!solar)assert.ok(pose()>=2.07&&pose()<=3.54);
+  update(0);
+  assert.equal(pose(),start);
  }
 });
 

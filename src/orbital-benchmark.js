@@ -1,7 +1,7 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {createDockPatrol,createRelayMotion} from './kepler-traffic.js';
-import {placeStationGallery,stationGalleryUrl} from './station-gallery.js';
+import {loadStationGallery,placeStationGallery} from './station-gallery.js';
 
 export const orbitalArt={
  id:'kepler',scene:'kepler',pl:'Stacja orbitalna',en:'Orbital Station',legacyId:'orbital',deck:'kepler',
@@ -98,7 +98,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   status='loading';
   const load=name=>loader.loadAsync(urls['../assets/models/benchmark/'+name+'.glb']).then(gltf=>gltf.scene);
   const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
-  Promise.all([...kit,loader.loadAsync(stationGalleryUrl).then(gltf=>gltf.scene)]).then(([deck,dock,relay,fragment,gantry,gallery])=>{
+  Promise.all([...kit,loadStationGallery(loader,'observatory')]).then(([deck,dock,relay,fragment,gantry,gallery])=>{
    deck.traverse(mesh=>{
     if(mesh.material?.name!=='Satin deck')return;
     mesh.material.onBeforeCompile=shader=>{
@@ -162,6 +162,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    station.userData.clearSight=true;
    relayMotion=createRelayMotion(station);
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
+   gallery.getObjectByName('Tracking_wings').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);
    // The benchmark caches its shadow map. Moving hardware already carries
    // baked cavity shading and must not leave a stationary shadow in its berth.

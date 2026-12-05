@@ -67,3 +67,15 @@ Wizualnym punktem odniesienia jest [koncepcja Stoczni](concepts/04-stocznia-orbi
 
 [Arkusz ośmiu światów z ujęć 1672 × 941](../assets/previews/overhaul/worlds/desktop.png) ·
 [Arkusz ośmiu światów z ujęć 390 × 844](../assets/previews/overhaul/worlds/mobile.png).
+
+## Podłoże w widoku z góry
+
+Ogród ma pasy kwitnącego szafranu, Grota kaskadę wapiennych mis, a Laboratorium
+połamane płyty lodu. W Kuźni żar przebija przez szczeliny w skorupie. W Głębinach
+ryby mijają kępy wodorostów, a w Sanktuarium liście przesuwają się po popękanej
+mozaice. W Obserwatorium panele słoneczne obracają się na wspólnej osi. W Stoczni
+wózek ładunkowy kursuje po krótkich szynach przy galerii.
+
+Źródła Blendera i modele GLB znajdują się w `assets/models/scenery/`.
+Sześć fragmentów terenu przygotowuje `tools/blender/assets/biome-ground-gardens.py`,
+a oba moduły stacyjne `tools/blender/assets/orbital-gallery-bays.py`.
