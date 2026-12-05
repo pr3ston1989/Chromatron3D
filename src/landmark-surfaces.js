@@ -26,6 +26,12 @@ const crustCells=`
 `;
 
 const finishes={
+ 'Irrigation current':`
+  float phase=landmarkFlow.y*4.8-landmarkTime*2.15+.45*sin(landmarkFlow.x*5.2+landmarkFlow.y);
+  float ripple=smoothstep(.35,.91,sin(phase));
+  float middle=smoothstep(0.,.20,landmarkFlow.x)*(1.-smoothstep(.80,1.,landmarkFlow.x));
+  diffuseColor.rgb=diffuseColor.rgb*(.82+.19*middle)+vec3(.11,.18,.15)*ripple*(.25+.75*middle);
+ `,
  'Drip basin surface':`
   float radius=length(basinUV-.5)*4.;
   float crest=fract(radius*.85-landmarkTime*.53);
@@ -234,9 +240,10 @@ export function applyLandmarkFinish(THREE,material,time){
  const leaves=material.name==='Fallen copper leaves';
  if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves)return false;
  const channel=material.name==='Forge channel lava';
+ const current=material.name==='Irrigation current';
  const spillway=material.name==='Spillway molten glass';
  const slag=material.name==='Slag seam embers';
- if(material.name==='Garden running water'||spillway)material.side=THREE.DoubleSide;
+ if(material.name==='Garden running water'||spillway||current)material.side=THREE.DoubleSide;
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
@@ -275,9 +282,9 @@ export function applyLandmarkFinish(THREE,material,time){
    return;
   }
   const basin=material.name==='Drip basin surface';
-  const flowVarying=channel?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
+  const flowVarying=channel||current?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
-   '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
+   '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel||current?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
   shader.fragmentShader='varying vec3 landmarkPoint; uniform float landmarkTime;\n'+flowVarying+
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);

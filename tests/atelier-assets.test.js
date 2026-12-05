@@ -102,6 +102,37 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('four garden channels descend from the header tanks above the planted terrain',async()=>{
+ const garden=CAMPAIGN_WORLDS.find(world=>world.id==='heliostat');
+ const [system,ground]=await Promise.all(['heliostat-irrigation','heliostat-terrain'].map(
+  name=>loadScenery(garden.models.find(([id])=>id===name))));
+ const starts=new Set(),ends=new Set(),point=new Vector3(),ray=new Raycaster();
+ ray.ray.direction.set(0,-1,0);
+ system.traverse(mesh=>{
+  if(mesh.material?.name!=='Irrigation current')return;
+  const {position,uv}=mesh.geometry.attributes;
+  const indices=mesh.geometry.index.array;
+  for(let i=0;i<indices.length;i+=3){
+   const triangle=Array.from(indices.slice(i,i+3)).sort((a,b)=>uv.getY(a)-uv.getY(b));
+   const [first,,last]=triangle;
+   assert.ok(position.getY(last)<=position.getY(first)+.001,'flow coordinate increases downhill');
+   for(const v of triangle){
+    if(uv.getX(v)>.001)continue;
+    point.fromBufferAttribute(position,v).applyMatrix4(mesh.matrixWorld);
+    ray.ray.origin.set(point.x,10,point.z);
+    const terrain=ray.intersectObject(ground,true)[0];
+    assert.ok(terrain && terrain.point.y < point.y,'surface remains above the ground');
+    assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10,'channel is outside the grid');
+    const key=[point.x,point.z].map(coord=>coord.toFixed(2)).join(',');
+    if(Math.abs(uv.getY(v))<.001)starts.add(key);
+    if(uv.getY(v)>7)ends.add(point.x< -10?'west':'north');
+   }
+  }
+ });
+ assert.equal(starts.size,4,'each tank has two distinct outlets');
+ assert.equal(ends.size,2,'irrigation reaches the far end of both gardens');
+});
+
 test('the observatory tracks on a bearing and the shipyard pallet stays between its rail stops',async()=>{
  const loader={loadAsync:async url=>({scene:await loadScenery([new URL(url).pathname.split('/').pop().replace('.glb','')])})};
  for(const world of ['observatory','shipyard']){

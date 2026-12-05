@@ -5,6 +5,7 @@ from random import Random
 import sys
 
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
@@ -30,6 +31,7 @@ class Patch:
         self.mesh,self.bed,self.rng=mesh,bed,rng
         self.x,self.z,self.angle,self.scale=site
         self.drips=[]
+        self.flow_uv={}
 
     def xy(self,u,v):
         a,s=self.angle,self.scale
@@ -105,6 +107,107 @@ def rimstone(p):
         waterline=[(*p.xy(u+du*.858,v+dv*.858),level+.025) for du,dv in contour]
         p.mesh.loft([[(x,y,h-.05) for x,y,h in waterline],waterline],water)
         p.drips.append(p.xy(u+.17,v-.12))
+
+
+def irrigation(p, uphill):
+    """Split a header tank into two gravity-fed stone channels beside the crocuses."""
+    stone=paint_once('Irrigation limestone',(.35,.25,.157),.05,.80)
+    cap=paint_once('Pale coping',(.51,.39,.25),.06,.68)
+    bronze=paint_once('Garden valve bronze',(.23,.135,.064),.51,.44)
+    wet=paint_once('Irrigation current',(.024,.177,.146),.20,.30)
+    u0=uphill*5.15
+    tank_top=max(p.floor(u0+du,dv) for du in (-1.6,0,1.6) for dv in (-1.4,0,1.4))+.28
+    def at(u,v,z):
+        return (*p.xy(u,v),z)
+    def water_strip(rows):
+        first=len(p.mesh.vertices)
+        distance=0
+        previous=None
+        for row in rows:
+            midpoint=tuple(sum(pair)/2 for pair in zip(*row))
+            if previous:
+                distance+=sum((a-b)**2 for a,b in zip(midpoint,previous))**.5
+            for side,point in enumerate(row):
+                # Use Blender's mesh precision for the lookup after finishing.
+                p.flow_uv[tuple(Vector(point).xy)]=(side,1-distance)
+            previous=midpoint
+        p.mesh.vertices.extend(pt for row in rows for pt in row)
+        for i in range(len(rows)-1):
+            a=first+2*i
+            p.mesh.face((a,a+1,a+3,a+2),wet)
+
+    # Tapered channel beds have a slight continuous fall. Work uphill from
+    # the last outlet so that small humps in the sampled terrain never dam it.
+    branches=[]
+    for side in (-1,1):
+        path=[]
+        for i in range(19):
+            t=i/18
+            reach=7.65 if side==uphill else 6.62
+            u=uphill*(3.42-reach*t)
+            bend=max(0,(t-.67)/.33)
+            v=side*(.56+1.55*sin(min(1,t*3.1)*pi/2)-1.48*bend*bend)+.35*sin(t*pi)
+            path.append((u,v))
+        heights=[max(p.floor(u,v+d) for d in (-.43,0,.43))+.14*p.scale for u,v in path]
+        for i in reversed(range(len(heights)-1)):
+            heights[i]=max(heights[i],heights[i+1]+.025*p.scale)
+        tank_top=max(tank_top,heights[0]+.18*p.scale)
+        branches.append((side,path,heights))
+    for side,path,heights in branches:
+        rows=[[at(u0-uphill*r,side*.56+k*.23,tank_top+dh) for k in (uphill,-uphill)]
+              for r,dh in [(1.26,.012),(1.54,.006)]]
+        walls={}
+        for i,((u,v),h) in enumerate(zip(path,heights)):
+            width=(.26-.15*i/18)*p.scale
+            before,after=path[max(0,i-1)],path[min(18,i+1)]
+            dx,dy=after[0]-before[0],after[1]-before[1]
+            length=(dx*dx+dy*dy)**.5
+            nx,ny=-dy/length,dx/length
+            def offset(k,z):
+                return at(u+k*nx/p.scale,v+k*ny/p.scale,z)
+            rows.append([offset(-width,h),offset(width,h)])
+            for sign in (-1,1):
+                outer=sign*(width+.17*p.scale)
+                inner=sign*width
+                ring=[offset(outer,p.floor(u,v)-.35*p.scale),offset(outer,h+.09*p.scale),
+                      offset(sign*(width+.13*p.scale),h+.16*p.scale),offset(inner,h+.13*p.scale),
+                      offset(inner,h-.08*p.scale)]
+                if i:
+                    old=walls[sign]
+                    p.mesh.loft([old,ring],stone,[cap if i%4==0 else stone])
+                walls[sign]=ring
+        water_strip(rows)
+
+    # Wedge-shaped blocks form an open cistern. Two gaps opposite the
+    # intake let the two channels draw from the same horizontal waterline.
+    sides=24
+    for i in range(sides):
+        a,b=tau*i/sides+.012,tau*(i+1)/sides-.012
+        rings=[]
+        for scale,lip in ((1.06,None),(1.04,-.09),(1.0,.13),(.83,.16),(.79,-.12)):
+            ring=[]
+            for angle in (a,b):
+                u=u0+uphill*1.65*scale*cos(angle)
+                v=1.36*scale*sin(angle)
+                outlet=i in (10,13)
+                z=p.floor(u,v)-.36 if lip is None else tank_top+(lip-(.42 if outlet else 0))*p.scale
+                ring.append(at(u,v,z))
+            rings.append(ring)
+        p.mesh.loft([[row[j] for row in rings] for j in (0,1)],stone,[cap if i%4==0 else stone])
+    outline=[at(u0+uphill*1.54*cos(i*tau/sides),1.25*sin(i*tau/sides),tank_top) for i in range(sides)]
+    basin=paint_once('Garden running water',(.022,.176,.133),.21,.24)
+    p.mesh.loft([[(x,y,h-.05) for x,y,h in outline],outline],basin)
+    # An elbow and a spoked handwheel stand above the buried intake.
+    def pipe(points,radius,mat,sides=8):
+        p.mesh.cable([(*at(u,v,h),radius*p.scale) for u,v,h in points],mat,sides)
+    pipe([(u0,2.38,p.floor(u0,2.38)-.14),(u0,2.38,tank_top+.48),
+          (u0,2.08,tank_top+.71),(u0,1.04,tank_top+.71),
+          (u0,.83,tank_top+.49),(u0,.83,tank_top+.06)],.19,bronze)
+    pipe([(u0,2.08,tank_top+.56),(u0,2.08,tank_top+1.05)],.075,bronze)
+    wheel=[(u0+.42*cos(i*tau/12),2.08+.42*sin(i*tau/12),tank_top+1.05) for i in range(13)]
+    pipe(wheel,.055,bronze,6)
+    for j in (0,4,8):
+        pipe([(u0,2.08,tank_top+1.05),wheel[j]],.043,bronze,6)
 
 
 def ice_fault(p):
@@ -206,7 +309,7 @@ def paint_once(name,color,metal=0,rough=.8,emission=0):
 BUILDERS=dict(heliostat=orchard,grotto=rimstone,frost=ice_fault,forge=lava,abyss=kelp,sanctuary=mosaic)
 
 
-def build(theme):
+def build(theme, *, irrigated=False):
     reset_scene()
     folder=MODELS/'scenery'
     with bpy.data.libraries.load(str(folder/(theme+'-terrain.blend'))) as (_,target):
@@ -216,14 +319,26 @@ def build(theme):
     bpy.data.meshes.remove(terrain)
     shape=Sculpture()
     drips=[]
+    flow_uv={}
     for index,site in enumerate(SITES[theme]):
         patch=Patch(shape,bed,site,Random(64+index))
-        BUILDERS[theme](patch)
+        if irrigated:
+            irrigation(patch,1 if index==0 else -1)
+        else:
+            BUILDERS[theme](patch)
         drips.extend(patch.drips)
+        flow_uv.update(patch.flow_uv)
     floor=min(z for x,y,z in shape.vertices)
     shape.vertices=[(x,y,z-floor) for x,y,z in shape.vertices]
-    model=shape.object(theme+'-ground-detail')
+    model=shape.object(theme+('-irrigation' if irrigated else '-ground-detail'))
     finish_surface(model,reach=.38)
+    if flow_uv:
+        uv=model.data.uv_layers.active.data
+        for face in model.data.polygons:
+            if model.data.materials[face.material_index].name=='Irrigation current':
+                for idx in face.loop_indices:
+                    vertex=model.data.vertices[model.data.loops[idx].vertex_index].co
+                    uv[idx].uv=flow_uv[tuple(vertex.xy)]
     if drips:
         uv=model.data.uv_layers.active.data
         for face in model.data.polygons:
@@ -233,7 +348,7 @@ def build(theme):
             for idx in face.loop_indices:
                 v=model.data.vertices[model.data.loops[idx].vertex_index].co
                 uv[idx].uv=(.5+(v.x-cx)*.25,.5+(v.y-cy)*.25)
-    if theme in ('heliostat','abyss'):
+    if not irrigated and theme in ('heliostat','abyss'):
         # Store height above local ground in UV.x so animated tips can move
         # while roots on either hillside stay fixed.
         uv=model.data.uv_layers.active.data
@@ -248,5 +363,8 @@ def build(theme):
 
 
 if __name__=='__main__':
-    for world in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else SITES:
-        build(world)
+    for world in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [*SITES,'heliostat-irrigation']:
+        if world=='heliostat-irrigation':
+            build('heliostat',irrigated=True)
+        else:
+            build(world)

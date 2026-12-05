@@ -16,6 +16,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['heliostat-ground-detail',[0,-15.6351,0],1,0],
+    ['heliostat-irrigation',[0,-15.7709,0],1,0],
     ['heliostat-approaches',[0,-13.7858,0],1,0,'outlet'],
     ['heliostat-outcrops',[0,-18.4915,0],1,0],
     ['heliostat-optical-collector',[-10.5,-9.1,-13.4],1.25,-.26,'left'],

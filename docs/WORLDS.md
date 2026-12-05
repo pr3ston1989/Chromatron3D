@@ -76,6 +76,11 @@ ryby mijają kępy wodorostów, a w Sanktuarium liście przesuwają się po pop�
 mozaice. W Obserwatorium panele słoneczne obracają się na wspólnej osi. W Stoczni
 wózek ładunkowy kursuje po krótkich szynach przy galerii.
 
+Przy zachodnich i północnych grządkach Ogrodu widać kamienne zbiorniki z zaworem
+z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafranu.
+Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
+odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
+
 Na północnej krawędzi pokładu Obserwatorium czasza anteny powoli przeczesuje
 horyzont. W Stoczni w tym samym pasie kadru pracuje bęben przewodu serwisowego.
 Wąskie uchwyty mocują oba urządzenia do poszycia. Ruch zatrzymuje się po
