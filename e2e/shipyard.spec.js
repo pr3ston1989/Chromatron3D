@@ -7,6 +7,7 @@ for(const [name,level,channel] of [
  ['forge spillway',5,'finishTime'],
  ['grotto lake',3,'poolTime'],
  ['polar radiometer',4,'radiometerAngle'],
+ ['polar core sampler',4,'corerAngle'],
  ['polar shelf drift',4,'finishTime'],
  ['abyss reef current',6,'finishTime'],
  ['abyss intake impeller',6,'outletAngle'],

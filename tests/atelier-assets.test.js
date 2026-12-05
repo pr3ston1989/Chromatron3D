@@ -133,6 +133,39 @@ test('four garden channels descend from the header tanks above the planted terra
  assert.equal(ends.size,2,'irrigation reaches the far end of both gardens');
 });
 
+test('polar survey tracks follow the glacier from the sample sledge to the corer',async()=>{
+ const lab=CAMPAIGN_WORLDS.find(world=>world.id==='frost');
+ const [station,glacier]=await Promise.all(['frost-core-survey','frost-terrain'].map(
+  name=>loadScenery(lab.models.find(([id])=>id===name))));
+ const spindle=station.getObjectByName('Coring_spindle');
+ const bore=spindle.getWorldPosition(new Vector3());
+ const point=new Vector3(),ray=new Raycaster();
+ ray.ray.direction.set(0,-1,0);
+ const gap=point=>{
+  ray.ray.origin.set(point.x,10,point.z);
+  return point.y-ray.intersectObject(glacier,true)[0].point.y;
+ };
+ const reaches=new Set();
+ let tris=0;
+ station.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  tris+=mesh.geometry.index.count/3;
+  const positions=mesh.geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+   assert.ok(point.y<-.6 && Math.max(Math.abs(point.x),Math.abs(point.z))>10,
+    'survey equipment stays outside the play area');
+   if(mesh.material.name!=='Compacted runner bed')continue;
+   assert.ok(Math.abs(gap(point)-.055)<.012,'runner marks follow the local snow height');
+   if(point.z < -14 && point.x < 5)reaches.add('sledge');
+   if(Math.hypot(point.x-bore.x,point.z-bore.z)<2.1)reaches.add('corer');
+  }
+ });
+ assert.equal(reaches.size,2);
+ assert.ok(tris<=6500);
+ assert.ok(Math.abs(gap(bore))<.01,'spindle turns at the borehole');
+});
+
 test('the observatory tracks on a bearing and the shipyard pallet stays between its rail stops',async()=>{
  const loader={loadAsync:async url=>({scene:await loadScenery([new URL(url).pathname.split('/').pop().replace('.glb','')])})};
  for(const world of ['observatory','shipyard']){

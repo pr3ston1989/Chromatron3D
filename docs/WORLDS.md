@@ -81,6 +81,11 @@ z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafra
 Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
 odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
 
+Na lodowcu Laboratorium polarnego pary śladów płóz prowadzą od sań z rdzeniami
+lodu na północy do wiertnicy nad wschodnią szczeliną. Świder obraca się wewnątrz
+nieruchomego trójnogu. Ograniczony ruch zatrzymuje obrót.
+Model przygotowuje `tools/blender/assets/frost-core-survey.py`.
+
 Na północnej krawędzi pokładu Obserwatorium czasza anteny powoli przeczesuje
 horyzont. W Stoczni w tym samym pasie kadru pracuje bęben przewodu serwisowego.
 Wąskie uchwyty mocują oba urządzenia do poszycia. Ruch zatrzymuje się po
