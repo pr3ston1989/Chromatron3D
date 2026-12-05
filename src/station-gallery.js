@@ -1,8 +1,28 @@
 export const stationGalleryUrl=new URL('../assets/models/scenery/station-service-gallery.glb',import.meta.url).href;
+export const dishUrl=new URL('../assets/models/scenery/observatory-feed-dish.glb',import.meta.url).href;
+export const reelUrl=new URL('../assets/models/scenery/shipyard-umbilical-reel.glb',import.meta.url).href;
 const equipmentUrls={
  observatory:new URL('../assets/models/scenery/observatory-solar-table.glb',import.meta.url).href,
  shipyard:new URL('../assets/models/scenery/shipyard-pallet-cradle.glb',import.meta.url).href
 };
+
+// The mounting heels penetrate the hull. The moving head projects beyond its
+// north sill, inside the narrow strip visible above the board on a portrait map.
+export function mountEdgeMachine(parent,model,world){
+ const observatory=world==='observatory';
+ model.position.set(observatory?3.5:3.35,-3.15,-9.48);
+ model.rotation.y=Math.PI;
+ parent.add(model);
+ const head=model.getObjectByName(observatory?'Dish_azimuth':'Reel_drum');
+ head.rotation.order='YXZ';
+ model.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
+ head.traverse(part=>{if(part.isMesh)part.castShadow=false});
+ if(observatory){
+  head.rotation.x=.58;
+  return seconds=>{head.rotation.y=.3+.84*Math.sin(seconds*.22)};
+ }
+ return seconds=>{head.rotation.x=2.6*Math.sin(seconds*.35)};
+}
 
 export async function loadStationGallery(loader,world){
  const [gallery,bay]=await Promise.all([stationGalleryUrl,equipmentUrls[world]].map(url=>loader.loadAsync(url)));

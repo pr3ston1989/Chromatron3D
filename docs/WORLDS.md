@@ -76,6 +76,12 @@ ryby mijają kępy wodorostów, a w Sanktuarium liście przesuwają się po pop�
 mozaice. W Obserwatorium panele słoneczne obracają się na wspólnej osi. W Stoczni
 wózek ładunkowy kursuje po krótkich szynach przy galerii.
 
+Na północnej krawędzi pokładu Obserwatorium czasza anteny powoli przeczesuje
+horyzont. W Stoczni w tym samym pasie kadru pracuje bęben przewodu serwisowego.
+Wąskie uchwyty mocują oba urządzenia do poszycia. Ruch zatrzymuje się po
+włączeniu ograniczonych animacji. Modele przygotowuje
+`tools/blender/assets/station-edge-machinery.py`.
+
 Źródła Blendera i modele GLB znajdują się w `assets/models/scenery/`.
 Sześć fragmentów terenu przygotowuje `tools/blender/assets/biome-ground-gardens.py`,
 a oba moduły stacyjne `tools/blender/assets/orbital-gallery-bays.py`.

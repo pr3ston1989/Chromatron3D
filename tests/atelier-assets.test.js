@@ -7,7 +7,7 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
-import {loadStationGallery,placeStationGallery} from '../src/station-gallery.js';
+import {loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -117,6 +117,35 @@ test('the observatory tracks on a bearing and the shipyard pallet stays between 
   if(!solar)assert.ok(pose()>=2.07&&pose()<=3.54);
   update(0);
   assert.equal(pose(),start);
+ }
+});
+
+test('orbital edge instruments are bolted to the hull and move clear of the north rim',async()=>{
+ for(const [world,id,part,deckId,deckY,boltY] of [
+  ['observatory','observatory-feed-dish','Dish_azimuth','../benchmark/station/station-deck',-3.53,-2.62],
+  ['shipyard','shipyard-umbilical-reel','Reel_drum','../overhaul-platform-shipyard',-3.768,-1.2]
+ ]){
+  const [machine,deck]=await Promise.all([loadScenery([id]),loadScenery([deckId,[0,deckY,0]])]);
+  const update=mountEdgeMachine(new THREE.Group(),machine,world);
+  const head=machine.getObjectByName(part);
+  update(0);
+  const parked=head.quaternion.clone();
+  for(const time of [2,6,12]){
+   update(time);
+   machine.updateMatrixWorld(true);
+   assert.ok(parked.angleTo(head.quaternion)>.05);
+   const bounds=new Box3().setFromObject(head,true);
+   assert.ok(bounds.max.z < -9.75 && bounds.min.x > -9.75 && bounds.max.x < 9.75,
+    world+' working envelope is beyond the north rim and inside the board width');
+  }
+  update(0);
+  assert.ok(parked.angleTo(head.quaternion)<1e-6);
+  for(const offset of [-1.35,1.35]){
+   const ray=new Raycaster(new Vector3(machine.position.x+offset,boltY,-20),new Vector3(0,0,1));
+   const hull=ray.intersectObject(deck,true)[0],bracket=ray.intersectObject(machine,true)[0];
+   assert.ok(hull && bracket && bracket.point.z < hull.point.z && hull.point.z < machine.position.z+.78,
+    world+' bracket crosses the outer hull at both fasteners');
+  }
  }
 });
 

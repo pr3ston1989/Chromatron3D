@@ -1,7 +1,7 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {createDockPatrol,createRelayMotion} from './kepler-traffic.js';
-import {loadStationGallery,placeStationGallery} from './station-gallery.js';
+import {dishUrl,loadStationGallery,mountEdgeMachine,placeStationGallery} from './station-gallery.js';
 
 export const orbitalArt={
  id:'kepler',scene:'kepler',pl:'Stacja orbitalna',en:'Orbital Station',legacyId:'orbital',deck:'kepler',
@@ -89,7 +89,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  root.visible=false;world.add(root);
  const sky=createOrbitalSky(THREE);
  sky.visible=false;scene.add(sky);
- let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,elapsed=0;
+ let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
   if(!enabled)elapsed=0;
@@ -98,7 +98,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   status='loading';
   const load=name=>loader.loadAsync(urls['../assets/models/benchmark/'+name+'.glb']).then(gltf=>gltf.scene);
   const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
-  Promise.all([...kit,loadStationGallery(loader,'observatory')]).then(([deck,dock,relay,fragment,gantry,gallery])=>{
+  Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl)]).then(([deck,dock,relay,fragment,gantry,gallery,dish])=>{
    deck.traverse(mesh=>{
     if(mesh.material?.name!=='Satin deck')return;
     mesh.material.onBeforeCompile=shader=>{
@@ -161,6 +161,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    });
    station.userData.clearSight=true;
    relayMotion=createRelayMotion(station);
+   dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Tracking_wings').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);
@@ -177,6 +178,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   patrol(elapsed);
   relayMotion(elapsed);
   galleryMotion(elapsed);
+  dishMotion(elapsed);
   if(carriage)carriage.rotation.z=Math.PI*(.61+.31*Math.sin(elapsed*.19));
   for(const prop of root.children)if(prop.userData.clearSight)
    prop.visible=prop.position.x*camera.x+prop.position.z*camera.z<30;

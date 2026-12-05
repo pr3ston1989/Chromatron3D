@@ -5,7 +5,7 @@ import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
-import {loadStationGallery,placeStationGallery} from './station-gallery.js';
+import {loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
@@ -31,9 +31,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
  function startLoading(){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
-  const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl].map(load);
+  const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl,reelUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard')])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,gallery])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,gallery])=>{
    platform.position.y=-3.768;
    platform.traverse(node=>{
     if(!node.isMesh)return;
@@ -54,6 +54,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    place(dock,30.1,-10.8,-17.6,1.10,-.30);
    for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
    const galleryMotion=placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
+   const reelMotion=mountEdgeMachine(root,reel,'shipyard');
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Freight_sled').traverse(node=>{if(node.isMesh)node.castShadow=false});
    terminal.traverse(mesh=>{
@@ -94,7 +95,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
    });
    root.add(courier.root);
-   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion};
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -112,6 +113,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   const t=still?0:seconds;
   trafficTime.value=t;
   nodes.galleryMotion(t);
+  nodes.reelMotion(t);
   const {scout,tug,courier,gantry,gantryOrigin}=nodes;
   gantry.position.x=gantryOrigin+2.245*(1-Math.cos(t*.29));
   courier.update(seconds,still);
