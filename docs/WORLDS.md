@@ -81,6 +81,12 @@ z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafra
 Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
 odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
 
+W Kuźni widmowej północna dmuchawa tłoczy powietrze do pieca, a zachodni
+rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają
+bazaltu po obu stronach instalacji. Wirnik pod osłoną zatrzymuje się po
+włączeniu ograniczonych animacji. Model przygotowuje
+`tools/blender/assets/forge-draught-plant.py`.
+
 Na lodowcu Laboratorium polarnego pary śladów płóz prowadzą od sań z rdzeniami
 lodu na północy do wiertnicy nad wschodnią szczeliną. Świder obraca się wewnątrz
 nieruchomego trójnogu. Ograniczony ruch zatrzymuje obrót.

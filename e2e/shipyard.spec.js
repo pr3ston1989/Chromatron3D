@@ -5,6 +5,7 @@ import {captureFrame,luminance,projectCells} from './frame.js';
 for(const [name,level,channel] of [
  ['garden waterwheel',2,'waterwheelAngle'],
  ['forge spillway',5,'finishTime'],
+ ['forge blast fan',5,'blastFanAngle'],
  ['grotto lake',3,'poolTime'],
  ['polar radiometer',4,'radiometerAngle'],
  ['polar core sampler',4,'corerAngle'],

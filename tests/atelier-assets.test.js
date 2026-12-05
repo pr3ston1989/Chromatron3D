@@ -133,6 +133,42 @@ test('four garden channels descend from the header tanks above the planted terra
  assert.equal(ends.size,2,'irrigation reaches the far end of both gardens');
 });
 
+test('forge draught plant stands on both banks and connects to both furnace stacks',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
+ const [plant,terrain,furnace]=await Promise.all(['forge-draught-plant','forge-terrain','forge-furnace-bank'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ assert.ok(plant.getObjectByName('Blast_impeller'));
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0)),point=new Vector3();
+ const anchored=new Set(),ends=[[-6.19,-12.50],[-15.05,-16.30]],connected=new Set();
+ let triangles=0;
+ plant.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  triangles+=mesh.geometry.index.count/3;
+  const vertices=mesh.geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+   point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);
+   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10&&point.y<-.6,'plant stays outside the playable area');
+   if(mesh.material.name==='Firebrick plinth'){
+    const bank=point.x< -18?'west':point.x> -4?'north':null;
+    if(bank&&!anchored.has(bank)){
+     down.ray.origin.set(point.x,10,point.z);
+     const hit=down.intersectObject(terrain,true)[0];
+     if(hit&&point.y<hit.point.y-.05)anchored.add(bank);
+    }
+   }
+   if(mesh.material.name==='Blackened furnace iron')ends.forEach(([x,z],end)=>{
+    if(connected.has(end)||Math.hypot(point.x-x,point.z-z)>.55||Math.abs(point.y+4.65)>.51)return;
+    down.ray.origin.set(point.x,10,point.z);
+    const hit=down.intersectObject(furnace,true)[0];
+    if(hit&&hit.point.y>point.y)connected.add(end);
+   });
+  }
+ });
+ assert.equal(anchored.size,2,'blower and cyclone feet penetrate basalt');
+ assert.equal(connected.size,2,'both duct tips overlap the furnace barrels');
+ assert.ok(triangles<=7000);
+});
+
 test('polar survey tracks follow the glacier from the sample sledge to the corer',async()=>{
  const lab=CAMPAIGN_WORLDS.find(world=>world.id==='frost');
  const [station,glacier]=await Promise.all(['frost-core-survey','frost-terrain'].map(

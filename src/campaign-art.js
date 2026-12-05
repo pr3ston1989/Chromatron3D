@@ -12,7 +12,7 @@ const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,impo
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
 const urlFor=(base,id)=>base['../assets/models/'+id+'.glb'];
 const atmosphereKinds={sunset:1,cavern:2,aurora:3,embers:4,current:5,twilight:6};
-const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle'};
+const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle',blastFan:'Blast_impeller'};
 
 function sequence(seed){
  let state=seed;
@@ -244,7 +244,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    root.add(mesh);
    const pivotName=pivotNames[role];
    const pivot=pivotName?mesh.getObjectByName(pivotName):null;
-   if(role==='outlet'||role==='corer')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
+   if(role==='outlet'||role==='corer'||role==='blastFan')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
    return {mesh,id,anchor,yaw,role,pivot};
   });
 
@@ -354,6 +354,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    if(role==='waterwheel'&&pivot)pivot.rotation.z=-t*.34;
    if(role==='radiometer'&&pivot)pivot.rotation.x=Math.sin(t*.32)*.31;
    if(role==='corer')pivot.rotation.y=t*1.72;
+   if(role==='blastFan')pivot.rotation.y=t*.83;
    if(role==='outlet')pivot.rotation.y=active.definition.id==='sanctuary'?Math.sin(t*.21)*.72:t*.68;
    if(role==='survey'){
     // Patrol the space between the dock and vent field, with a fixed pose at t = 0.
@@ -375,6 +376,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    visibleTraffic:active?.traffic?.root.visible?active.traffic.root.name:null,
    outletAngle:active?.props.find(prop=>prop.role==='outlet')?.pivot.rotation.y??null,
     corerAngle:active?.props.find(prop=>prop.role==='corer')?.pivot.rotation.y??null,
+   blastFanAngle:active?.props.find(prop=>prop.role==='blastFan')?.pivot.rotation.y??null,
    waterwheelAngle:active?.props.find(prop=>prop.role==='waterwheel')?.pivot?.rotation.z??null,
    radiometerAngle:active?.props.find(prop=>prop.role==='radiometer')?.pivot?.rotation.x??null})};
 }

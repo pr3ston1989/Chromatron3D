@@ -97,6 +97,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['forge-ground-detail',[0,-14.4134,0],1,0],
+    ['forge-draught-plant',[0,-15.3511,0],1,0,'blastFan'],
     ['forge-approaches',[0,-16.6051,0],1,0,'outlet'],
     ['forge-outcrops',[0,-19.4674,0],1,0],
     ['forge-lava-runs',[0,-23,0],1,0],
