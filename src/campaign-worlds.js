@@ -71,6 +71,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-cirque',[0,-22.6441,0],1,0],
     ['frost-ground-detail',[0,-20.0098,0],1,0],
     ['frost-core-survey',[0,-16.2183,0],1,0,'corer'],
     ['frost-approaches',[0,-15.0904,0],1,0,'outlet'],

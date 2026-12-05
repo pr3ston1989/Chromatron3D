@@ -102,6 +102,49 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('the polar archive meets the station catwalk and the crevasse stays open beneath its bridge',async()=>{
+ const {models}=campaignWorld('demo',3);
+ const [cirque,lab,bridge,terrain]=await Promise.all(
+  ['frost-cirque','frost-optical-lab','frost-core-bridge','frost-terrain'].map(
+   id=>loadScenery(models.find(([name])=>name===id))));
+ const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function height(scene,x,z,finish){
+  ray.ray.origin.set(x,40,z);
+  return ray.intersectObject(scene,true).find(hit=>!finish||hit.object.material.name===finish)?.point.y;
+ }
+ const treads=[12.15,10.5,7.88].map(y=>height(cirque,-16.95,-y,'Archive stair tread'));
+ treads.push(height(cirque,-16.24,-7.26,'Archive stair tread'));
+ for(const y of [8.14,10.1,12.52])treads.push(height(cirque,-15.53,-y,'Archive stair tread'));
+ assert.ok(treads.every((h,i)=>Number.isFinite(h)&&(!i||h>=treads[i-1])),'both flights climb to the station');
+ assert.ok(Math.abs(treads.at(-1)-height(lab,-15.53,-12.52,'Polar grated catwalk'))<.06,'last tread meets the separate catwalk');
+ const openBed=height(terrain,28.75,6.9);
+ assert.ok(height(bridge,28.75,6.9,'Dark polar grating')>openBed+5);
+ assert.equal(height(cirque,28.75,6.9),undefined,'no new face caps the fissure below the sampling bridge');
+ for(const [x,z] of [[-17,-31],[40,8]])assert.ok(height(cirque,x,z)>height(terrain,x,z)+7,'both ridges stand above the glacier');
+ let triangles=0,pinnedCloth=false,buriedFoundation=false;
+ cirque.traverse(part=>{
+  if(!part.isMesh)return;
+  triangles+=part.geometry.index.count/3;
+  if(part.material.name==='Blue moraine gravel'){
+   const vertices=part.geometry.attributes.position,point=new Vector3();
+   for(let i=0;i<vertices.count&&!buriedFoundation;i++){
+    point.fromBufferAttribute(vertices,i).applyMatrix4(part.matrixWorld);
+    if(Math.abs(point.x+22.2)<4.4&&Math.abs(point.z+12.5)<2.4){
+     buriedFoundation=point.y<height(terrain,point.x,point.z)-.20;
+    }
+   }
+  }
+  if(part.material.name==='Polar survey pennant'){
+   const uv=part.geometry.attributes.uv;
+   const weights=Array.from({length:uv.count},(_,i)=>uv.getX(i));
+   pinnedCloth=Math.min(...weights)<.001&&Math.max(...weights)>.999;
+  }
+ });
+ assert.ok(buriedFoundation,'the plinth underneath the core archive enters the underlying slope');
+ assert.ok(pinnedCloth,'cloth is pinned at the pole and free at the tip');
+ assert.ok(triangles<=12500);
+});
+
 test('garden pines take root on the three banks outside the playing field',async()=>{
  const {models}=campaignWorld('demo',1);
  const [hills,terrain]=await Promise.all(['heliostat-pine-banks','heliostat-terrain'].map(

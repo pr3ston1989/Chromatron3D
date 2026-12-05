@@ -127,6 +127,14 @@ lodu na północy do wiertnicy nad wschodnią szczeliną. Świder obraca się we
 nieruchomego trójnogu. Ograniczony ruch zatrzymuje obrót.
 Model przygotowuje `tools/blender/assets/frost-core-survey.py`.
 
+Dwie skalne granie wyznaczają kocioł lodowcowy wokół stacji. Śnieg zalega
+w żlebach, a z bardziej stromych zboczy wystają żebra gnejsu. Pomost pomiarowy
+przecina otwartą szczelinę. Z galerii laboratorium można prześledzić drogę
+po stalowych schodach do sklepionego magazynu rdzeni. Chorągiewki przy drodze
+i szczelinie poruszają się na wietrze. Model z plikiem źródłowym Blendera
+to `assets/models/scenery/frost-cirque.glb` i `assets/models/scenery/frost-cirque.blend`.
+[Panorama laboratorium z gry](../assets/previews/overhaul/worlds/frost.jpg).
+
 Na północnej krawędzi pokładu Obserwatorium czasza anteny powoli przeczesuje
 horyzont. W Stoczni w tym samym pasie kadru pracuje bęben przewodu serwisowego.
 Wąskie uchwyty mocują oba urządzenia do poszycia. Ruch zatrzymuje się po

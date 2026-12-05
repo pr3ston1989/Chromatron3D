@@ -224,7 +224,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    mesh.rotation.y=yaw;
    if(Array.isArray(scale))mesh.scale.fromArray(scale);
    else mesh.scale.setScalar(scale);
-   if(role==='horizon'||(Math.hypot(anchor[0],anchor[2])>29&&/(ridge|terrace)/.test(id))){
+   if(role==='horizon'){
     const horizon=new Map();
     mesh.traverse(node=>{
      if(!node.isMesh)return;

@@ -34,6 +34,31 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
 });
 
+test('polar bridge keeps its authored PBR finishes at its campaign placement',async({page})=>{
+ await page.addInitScript(()=>{
+  // Inspect the assembled Three scene through its DevTools observation hook.
+  const scenes=[];
+  window.__THREE_DEVTOOLS__=new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+   if(detail.isScene)scenes.push(detail);
+  });
+  window.polarBridgeFinishes=()=>{
+   const names=[];
+   for(const scene of scenes){
+    scene.getObjectByName('Polar Laboratory')?.getObjectByName('frost-core-bridge')?.traverseVisible(part=>{
+     if(part.material?.isMeshStandardMaterial)names.push(part.material.name);
+    });
+   }
+   return names;
+  };
+ });
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(()=>{window.__debug.switchCampaign('demo');window.__debug.loadLevel(4)});
+ await expect.poll(()=>page.evaluate(()=>window.polarBridgeFinishes())).toEqual(
+  expect.arrayContaining(['Dark polar grating','Frosted sampling core']));
+});
+
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
  test.setTimeout(120000);

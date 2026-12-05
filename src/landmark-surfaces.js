@@ -37,6 +37,22 @@ const orangeryGlass=`
   diffuseColor.rgb+=vec3(.054,.080,.072)*streak*skyBand;
 `;
 const finishes={
+ 'Cirque old glacier ice':iceBands,
+ 'Polar striated gneiss':`
+  vec3 p=landmarkPoint;
+  vec3 n=normalize(vNormal);
+  vec3 surface=normalize((vec4(n,0.)*viewMatrix).xyz);
+  float drift=.5*sin(.41*p.x+.33*p.z+1.4*sin(.26*p.y))+.26*sin(1.12*p.z-.81*p.x)+.14*sin(2.7*p.x+.87*p.y);
+  vec3 facet=normalize(cross(dFdx(p),dFdy(p)));
+  float accumulation=mix(abs(surface.y),abs(facet.y),.31)+.11*surface.z+.23*drift;
+  float cover=smoothstep(.66,.88,accumulation);
+  float layer=p.y*.56+p.x*.18-p.z*.14+.41*sin(.37*p.z+.19*p.x);
+  float grain=sin(3.2*p.x+1.27*p.z+1.8*drift)*sin(2.4*p.y-.93*p.z);
+  float marking=smoothstep(.56,.91,sin(6.28*layer+.89*drift))*(.5+.45*drift);
+  vec3 rock=vec3(.126,.162,.188)*(.92+.20*drift+.085*grain+.21*marking);
+  vec3 firn=mix(vec3(.27,.40,.49),vec3(.51,.63,.69),smoothstep(.65,.97,accumulation));
+  float ledge=smoothstep(.32,.66,drift)*smoothstep(.78,.97,abs(surface.y));
+  diffuseColor.rgb*=mix(rock,firn,cover*(1.-.52*ledge))/vec3(.19,.24,.28);`,
  'Hillside exposed limestone':`
   vec3 rock=landmarkPoint;
   float bed=rock.y*2.7+.23*rock.x+.15*rock.z+.46*sin(.68*rock.x+.19*rock.z);
@@ -301,7 +317,9 @@ export function applyLandmarkFinish(THREE,material,time){
  const kelp=material.name.startsWith('Kelp ')&&material.name.endsWith(' blade');
  const saffron=material.name==='Saffron foliage'||material.name==='Crocus petals';
  const leaves=material.name==='Fallen copper leaves';
- if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves)return false;
+ const pennant=material.name==='Polar survey pennant';
+ if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant)return false;
+ if(pennant)material.side=THREE.DoubleSide;
  const channel=material.name==='Forge channel lava';
  const current=material.name==='Irrigation current'||material.name==='Calcite cascade';
  if(material.name==='Calcite cascade'){
@@ -315,6 +333,16 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(pennant){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float phase=position.x*.74+uv.x*4.3;
+     float wind=sin(landmarkTime*3.4-phase)+.37*sin(landmarkTime*5.-phase*.70);
+     float rest=sin(-phase)+.37*sin(-phase*.70);
+     transformed.z+=.19*uv.x*uv.x*(wind-rest);
+     transformed.y+=.045*uv.x*(wind-rest);`);
+   return;
+  }
   if(kelp||saffron||leaves){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>
