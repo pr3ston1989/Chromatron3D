@@ -18,7 +18,7 @@ from blender_sculpt import paint
 # the portrait board. X and Z match the campaign terrain coordinates.
 SITES = {
     'heliostat': [(-20.4,8.8,-.42,1.22),(1.2,-17.5,1.15,.98)],
-    'grotto': [(17.7,-5,.92,1.0),(-2.7,17.4,.15,.87)],
+    'grotto': [(18.2,-4.8,.92+pi,1.0),(-2.7,17.4,.15,.87)],
     'frost': [(19.3,6.1,-.34,1.08),(2.6,18.3,-.48,.93)],
     'forge': [(-19.1,1.4,-.78,1.06),(-4.2,17.6,.37,.87)],
     'abyss': [(19,1.8,.24,1.08),(3.8,-18.3,-.69,.89)],
@@ -30,7 +30,7 @@ class Patch:
     def __init__(self, mesh, bed, site, rng):
         self.mesh,self.bed,self.rng=mesh,bed,rng
         self.x,self.z,self.angle,self.scale=site
-        self.drips=[]
+        self.basin_samples={}
         self.flow_uv={}
 
     def xy(self,u,v):
@@ -84,6 +84,7 @@ def rimstone(p):
     rock=paint_once('Ochre cave travertine',(.195,.139,.111))
     rim=paint_once('Calcite rim',(.37,.32,.249))
     water=paint_once('Drip basin surface',(.039,.145,.155),.28,.29)
+    landing=None
     centers=[(-2.55,.53,1.89,1.36),(.44,-.87,1.76,1.10),(2.94,-1.27,1.18,.74),
              (1.84,.99,.94,.61),(-1.15,2.25,.78,.49)]
     for u,v,rx,ry in centers:
@@ -104,9 +105,85 @@ def rimstone(p):
                 ring.append((*p.xy(a,b),h))
             wall.append(ring)
         p.mesh.loft(wall,rock,[rock,rock,rim,rock,rim,rim])
-        waterline=[(*p.xy(u+du*.858,v+dv*.858),level+.025) for du,dv in contour]
-        p.mesh.loft([[(x,y,h-.05) for x,y,h in waterline],waterline],water)
-        p.drips.append(p.xy(u+.17,v-.12))
+        depth=level+.025
+        if landing is None:
+            landing=(u-.56,v,depth)
+            center=p.xy(*landing[:2])
+        else:
+            center=p.xy(u+.17,v-.12)
+        # Colour the shelf beneath shallow water and deepen the pool centre.
+        # The surface stays level, including where the cascade hits it.
+        start=len(p.mesh.vertices)
+        for i,r in enumerate((.858,.68,.22)):
+            for j,(du,dv) in enumerate(contour):
+                xy=p.xy(u+du*r,v+dv*r)
+                p.mesh.vertices.append((*xy,depth))
+                p.basin_samples[tuple(Vector(xy))]=(center,
+                    ((1.,1.,.89),(.53,.78,.85),(.25,.48,.69))[i])
+                if i:
+                    k=start+i*22+j
+                    n=start+i*22+(j+1)%22
+                    p.mesh.face((k-22,n-22,n,k),water)
+        p.mesh.face(tuple(range(start+44,start+66)),water)
+    flowstone(p,*landing)
+
+
+def flowstone(p,landing_u,landing_v,waterline):
+    """A ribbed calcite curtain feeds the largest pool on each bank."""
+    rock=paint_once('Wet flowstone',(.163,.132,.170),.10,.55)
+    calcite=paint_once('Honed calcite flutes',(.41,.34,.286),.11,.48)
+    ivory=paint_once('Translucent calcite edge',(.52,.46,.39),.07,.42)
+    film=paint_once('Calcite cascade',(.095,.259,.266),.16,.22)
+    # Each cross section runs from bedrock over the crown and down the face.
+    # The sinuous toes merge into the bank at different lengths.
+    def section(v):
+        arch=max(0,1-(v/3.2)**2)
+        flute=.5+.5*cos(v*5.7+.51*sin(v*1.6))
+        head=landing_u-3.54+.66*cos(v*1.3)+.28*flute
+        toe=landing_u-1.10+.68*flute-.87*abs(v)
+        back=head-.66-1.56*arch
+        crest=max(waterline+.38,p.floor(head,v+landing_v)+.24)+arch*(2.37+.60*flute)*p.scale
+        foot=p.floor(toe,v+landing_v)-.20
+        return [(back,p.floor(back,v+landing_v)-.23),(back+.42,crest-.89*arch-.23),
+                (head-.36,crest),(head,crest+.08*flute),(head+.26,crest-.31),
+                (head*.55+toe*.45,foot+(crest-foot)*.35),(toe,foot+.26),(toe+.12,foot)]
+    for j in range(35):
+        v=-3.12+6.24*j/34
+        row=[(*p.xy(u,landing_v+v),h) for u,h in section(v)]
+        a=len(p.mesh.vertices)
+        p.mesh.vertices.extend(row)
+        if j==0:
+            p.mesh.face(tuple(range(a+7,a-1,-1)),rock)
+        else:
+            # Share the open faces between flutes; close only the two ends.
+            for k in range(8):
+                n=(k+1)%8
+                finish=ivory if k in (2,3) and j%5==1 else calcite if k in (2,3,4,5) else rock
+                p.mesh.face((a-8+k,a-8+n,a+n,a+k),finish)
+            if j==34:
+                p.mesh.face(tuple(range(a,a+8)),rock)
+    # The sheet runs along the crown, clears the lip and lands at the
+    # origin of the receiving pool's expanding rings.
+    v=landing_v
+    cross=section(0)
+    head,crest=cross[3]
+    profile=[(head-.66,crest+.12,.19,.09),(head-.26,crest+.10,.31,.06),
+             (head+.08,crest+.08,.49,0),(head+.34,crest-.13,.47,-.10),
+             (head+.61,crest-.44,.40,-.18),(head+.95,crest-.83,.37,-.20),
+             (landing_u-.54,waterline+.79,.31,-.12),(landing_u-.23,waterline+.33,.34,-.03),
+             (landing_u,waterline+.012,.45,0)]
+    start=len(p.mesh.vertices)
+    for i,(u,h,w,bend) in enumerate(profile):
+        for side in (-1,0,1):
+            # The centre tongue carries further into the landing pool.
+            setback=(.34 if i==len(profile)-1 else .12)*abs(side)+.055*sin(i+side)
+            xy=p.xy(u-setback if side else u,v+bend+w*side)
+            p.mesh.vertices.append((*xy,h+(.043 if side==0 else 0)))
+            p.flow_uv[tuple(Vector(xy))]=((side+1)/2,1-i/(len(profile)-1))
+        if i:
+            k=start+3*i
+            for n in (k,k+1):
+                p.mesh.face((n-3,n,n+1,n-2),film)
 
 
 def irrigation(p, uphill):
@@ -318,7 +395,7 @@ def build(theme, *, irrigated=False):
     bed=BVHTree.FromPolygons([v.co.copy() for v in terrain.vertices],[tuple(f.vertices) for f in terrain.polygons])
     bpy.data.meshes.remove(terrain)
     shape=Sculpture()
-    drips=[]
+    basin_samples={}
     flow_uv={}
     for index,site in enumerate(SITES[theme]):
         patch=Patch(shape,bed,site,Random(64+index))
@@ -326,7 +403,7 @@ def build(theme, *, irrigated=False):
             irrigation(patch,1 if index==0 else -1)
         else:
             BUILDERS[theme](patch)
-        drips.extend(patch.drips)
+        basin_samples.update(patch.basin_samples)
         flow_uv.update(patch.flow_uv)
     floor=min(z for x,y,z in shape.vertices)
     shape.vertices=[(x,y,z-floor) for x,y,z in shape.vertices]
@@ -335,19 +412,22 @@ def build(theme, *, irrigated=False):
     if flow_uv:
         uv=model.data.uv_layers.active.data
         for face in model.data.polygons:
-            if model.data.materials[face.material_index].name=='Irrigation current':
+            if model.data.materials[face.material_index].name in ('Irrigation current','Calcite cascade'):
                 for idx in face.loop_indices:
                     vertex=model.data.vertices[model.data.loops[idx].vertex_index].co
                     uv[idx].uv=flow_uv[tuple(vertex.xy)]
-    if drips:
+    if basin_samples:
         uv=model.data.uv_layers.active.data
+        cavity=model.data.color_attributes.active_color.data
         for face in model.data.polygons:
             if model.data.materials[face.material_index].name!='Drip basin surface':
                 continue
-            cx,cy=min(drips,key=lambda c:(c[0]-face.center.x)**2+(c[1]-face.center.y)**2)
             for idx in face.loop_indices:
                 v=model.data.vertices[model.data.loops[idx].vertex_index].co
+                (cx,cy),tint=basin_samples[tuple(v.xy)]
                 uv[idx].uv=(.5+(v.x-cx)*.25,.5+(v.y-cy)*.25)
+                ao=cavity[idx].color[0]
+                cavity[idx].color=(*[ao*t for t in tint],1)
     if not irrigated and theme in ('heliostat','abyss'):
         # Store height above local ground in UV.x so animated tips can move
         # while roots on either hillside stay fixed.

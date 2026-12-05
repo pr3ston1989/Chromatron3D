@@ -26,6 +26,24 @@ const crustCells=`
 `;
 
 const finishes={
+ 'Calcite cascade':`
+  float down=landmarkFlow.y;
+  float phase=down*16.-landmarkTime*2.7;
+  float crossflow=landmarkFlow.x+.065*sin(down*8.)+.038*sin(phase);
+  float strands=.5+.5*cos(crossflow*18.+.86*sin(phase+crossflow*6.));
+  float glint=smoothstep(.12,.94,sin(phase+crossflow*5.));
+  float spray=smoothstep(.78,1.,down)*(.34+.37*glint);
+  float core=1.-abs(2.*landmarkFlow.x-1.);
+  float edge=smoothstep(.015,.39,core+.095*sin(phase*1.6+crossflow*4.));
+  float ends=smoothstep(.0,.11,down)*(1.-smoothstep(.88,1.,down));
+  diffuseColor.a*=edge*ends*(.42+.44*strands);
+  diffuseColor.rgb+=vec3(.24,.32,.32)*(strands*glint+spray);
+ `,
+ 'Honed calcite flutes':`
+  float fold=landmarkPoint.y*9.+.8*sin(landmarkPoint.x*1.9)+.55*sin(landmarkPoint.z*2.1);
+  float band=smoothstep(.32,.89,sin(fold))*(.5+.5*sin(fold*.27));
+  diffuseColor.rgb*=vec3(.88,.90,.93)+vec3(.17,.13,.09)*band;
+ `,
  'Irrigation current':`
   float phase=landmarkFlow.y*4.8-landmarkTime*2.15+.45*sin(landmarkFlow.x*5.2+landmarkFlow.y);
   float ripple=smoothstep(.35,.91,sin(phase));
@@ -240,7 +258,12 @@ export function applyLandmarkFinish(THREE,material,time){
  const leaves=material.name==='Fallen copper leaves';
  if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves)return false;
  const channel=material.name==='Forge channel lava';
- const current=material.name==='Irrigation current';
+ const current=material.name==='Irrigation current'||material.name==='Calcite cascade';
+ if(material.name==='Calcite cascade'){
+  material.transparent=true;
+  material.depthWrite=false;
+  material.forceSinglePass=true;
+ }
  const spillway=material.name==='Spillway molten glass';
  const slag=material.name==='Slag seam embers';
  if(material.name==='Garden running water'||spillway||current)material.side=THREE.DoubleSide;

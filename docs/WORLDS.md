@@ -81,6 +81,11 @@ z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafra
 Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
 odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
 
+We wschodniej i południowej części Kryształowej groty woda spływa po
+pofałdowanych naciekach kalcytowych do mis trawertynowych. Fale rozchodzą się
+od miejsca uderzenia wody. Jaśniejsze obrzeża pokazują płyciznę, a ciemniejszy
+turkus wyznacza dno. Ruch korzysta ze wspólnego zegara scenerii.
+
 W Kuźni widmowej północna dmuchawa tłoczy powietrze do pieca, a zachodni
 rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają
 bazaltu po obu stronach instalacji. Wirnik pod osłoną zatrzymuje się po

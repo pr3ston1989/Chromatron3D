@@ -38,7 +38,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
-    ['grotto-ground-detail',[0,-14.3060,0],1,0],
+    ['grotto-ground-detail',[0,-16.1700,0],1,0],
     ['grotto-approaches',[0,-15.24,0],1,0,'outlet'],
     ['grotto-outcrops',[0,-18.3762,0],1,0],
     ['grotto-buttress',[-17.9,-24.65,-17.9],1.34,-.16,'cliff'],

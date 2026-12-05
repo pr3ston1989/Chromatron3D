@@ -102,6 +102,35 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('both calcite cascades fall into a level basin at the centre of its ripples',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='grotto');
+ const detail=await loadScenery(models.find(([id])=>id==='grotto-ground-detail'));
+ const meshes={};
+ detail.traverse(mesh=>{if(mesh.isMesh)meshes[mesh.material.name]=mesh});
+ const sheet=meshes['Calcite cascade'],pool=meshes['Drip basin surface'];
+ const {position,uv}=sheet.geometry.attributes;
+ const point=new Vector3(),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ const banks=new Map();
+ for(let i=0;i<position.count;i++){
+  if(Math.abs(uv.getX(i)-.5)>.001)continue;
+  point.fromBufferAttribute(position,i).applyMatrix4(sheet.matrixWorld);
+  const bank=point.x>10?'east':'south';
+  if(!banks.has(bank))banks.set(bank,new Map());
+  banks.get(bank).set(uv.getY(i),point.clone());
+ }
+ assert.equal(banks.size,2);
+ for(const rows of banks.values()){
+  const ordered=[...rows].sort(([a],[b])=>a-b).map(([,p])=>p);
+  assert.ok(ordered.length>=5);
+  for(let i=1;i<ordered.length;i++)assert.ok(ordered[i].y<ordered[i-1].y,'water flows downhill');
+  const landing=ordered.at(-1);
+  ray.ray.origin.copy(landing);
+  const [hit]=ray.intersectObject(pool);
+  assert.ok(hit&&hit.distance<.10,'the foot of the sheet meets the pool surface');
+  assert.ok(Math.hypot(hit.uv.x-.5,hit.uv.y-.5)<.01,'ripples originate at the impact');
+ }
+});
+
 test('four garden channels descend from the header tanks above the planted terrain',async()=>{
  const garden=CAMPAIGN_WORLDS.find(world=>world.id==='heliostat');
  const [system,ground]=await Promise.all(['heliostat-irrigation','heliostat-terrain'].map(
