@@ -102,6 +102,42 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('all six reef clams have a visible siphon and valves set into the seabed',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='abyss');
+ const [reef,seabed]=await Promise.all(['abyss-ground-detail','abyss-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const vertices=material=>{
+  const points=[];
+  reef.traverse(mesh=>{
+   if(mesh.material?.name!==material)return;
+   const positions=mesh.geometry.attributes.position;
+   for(let i=0;i<positions.count;i++)points.push(new Vector3().fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld));
+  });
+  return points;
+ };
+ // The dark siphon of each clam is a distinct, small cluster on the mantle.
+ const mouths=[];
+ for(const point of vertices('Clam siphon interior')){
+  let box=mouths.find(b=>b.distanceToPoint(point)<.80);
+  if(!box){box=new Box3();mouths.push(box)}
+  box.expandByPoint(point);
+ }
+ assert.equal(mouths.length,6);
+ const hinges=vertices('Shell growth bands');
+ for(const box of mouths){
+  const center=box.getCenter(new Vector3()),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+  ray.ray.origin.set(center.x,5,center.z);
+  const [surface]=ray.intersectObject(reef,true);
+  assert.equal(surface?.object.material.name,'Clam siphon interior','the mouth remains open above the mantle');
+  assert.ok(hinges.some(point=>{
+   if(Math.hypot(point.x-center.x,point.z-center.z)>1.25)return false;
+   ray.ray.origin.set(point.x,5,point.z);
+   const [ground]=ray.intersectObject(seabed,true);
+   return ground&&point.y<ground.point.y-.05;
+  }),'the shell is bedded in the sand');
+ }
+});
+
 test('both calcite cascades fall into a level basin at the centre of its ripples',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='grotto');
  const detail=await loadScenery(models.find(([id])=>id==='grotto-ground-detail'));

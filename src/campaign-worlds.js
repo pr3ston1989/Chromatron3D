@@ -119,7 +119,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x83aeab,size:.056,length:.12,opacity:.32,rate:.23}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
-    ['abyss-ground-detail',[0,-14.9603,0],1,0],
+    ['abyss-ground-detail',[0,-15.6894,0],1,0],
     ['abyss-approaches',[0,-15.0789,0],1,0,'outlet'],
     ['abyss-outcrops',[0,-18.3460,0],1,0],
     ['abyss-observatory',[-9.7,-7.85,-13.4],1.27,-.36,'left'],

@@ -81,6 +81,11 @@ z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafra
 Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
 odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
 
+Na dnie Optyki głębinowej dwie kolonie małży rosną przy wodorostach.
+Wschodnią widać obok planszy na laptopie, północną nad planszą w pionowym
+kadrze telefonu. Prąd kołysze liśćmi, a miękki płaszcz małży porusza się
+wewnątrz nieruchomych muszli. Ograniczony ruch zatrzymuje obie animacje.
+
 We wschodniej i południowej części Kryształowej groty woda spływa po
 pofałdowanych naciekach kalcytowych do mis trawertynowych. Fale rozchodzą się
 od miejsca uderzenia wody. Jaśniejsze obrzeża pokazują płyciznę, a ciemniejszy

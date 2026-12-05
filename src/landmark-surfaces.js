@@ -26,6 +26,14 @@ const crustCells=`
 `;
 
 const finishes={
+ 'Abyss clam mantle':`
+  vec2 skin=landmarkPoint.xz;
+  float vein=sin(dot(skin,vec2(4.7,2.9))+1.8*sin(skin.y*3.1-skin.x*.9));
+  float markings=smoothstep(.43,.88,vein);
+  float glint=.78+.22*sin(landmarkTime*.79+dot(skin,vec2(.73,.38)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.041,.122,.27),markings*.83);
+  diffuseColor.rgb+=vec3(.045,.15,.13)*glint*(1.-smoothstep(.10,.42,abs(vein)));
+ `,
  'Calcite cascade':`
   float down=landmarkFlow.y;
   float phase=down*16.-landmarkTime*2.7;
@@ -308,6 +316,12 @@ export function applyLandmarkFinish(THREE,material,time){
   const flowVarying=channel||current?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel||current?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
+  if(material.name==='Abyss clam mantle'){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    'landmarkPoint=position;',`landmarkPoint=position;
+     float phase=position.x*.45+position.z*.28;
+     transformed.y+=.115*uv.x*(sin(landmarkTime*1.16+phase)-sin(phase));`);
+  }
   shader.fragmentShader='varying vec3 landmarkPoint; uniform float landmarkTime;\n'+flowVarying+
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);

@@ -16,10 +16,11 @@ const surfaces={
   diffuseColor.rgb*=1.-.21*split*(1.-snow*.7);`],
  forge:['slate',`float rind=smoothstep(.42,.69,field);
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.67,.76),diffuseColor.rgb*vec3(1.35,.93,.69),rind);`],
- abyss:['limestone',`float bed=.96*p.y+.45*p.x+field*3.1+.77*sin(.43*p.x);
-  float sand=smoothstep(.38,.66,field);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.170,.154),sand*.65);
-  diffuseColor.rgb*=1.+.17*cos(bed*3.7)*sand;`],
+ abyss:['limestone',`float bed=p.y*.97+p.x*.47+.81*sin(p.x*.31)+.55*sin(p.y*.38);
+  float sand=smoothstep(.22,.62,field+.08*sin(.42*p.x-.21*p.y));
+  float ridge=.5+.5*cos(bed*2.7+.66*sin(bed*.53));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.111,.167,.164),.29+.48*sand);
+  diffuseColor.rgb*=.90+.19*ridge*ridge*sand;`],
  sanctuary:['slate',`float turf=smoothstep(.38,.64,field+.061*cos(.39*p.y+.26*p.x));
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.12,.99,1.04),vec3(.072,.103,.071),turf*.72);`]
 };
@@ -28,7 +29,7 @@ export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
  // Powder snow and fine silt carry broad wind/current marks. Suppress the
  // tiny high-contrast grains that suit cut rock at the same camera height.
- const grain=world==='frost'?.27:world==='abyss'?.55:1;
+ const grain=world==='frost'?.27:world==='abyss'?.24:1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}

@@ -21,7 +21,7 @@ SITES = {
     'grotto': [(18.2,-4.8,.92+pi,1.0),(-2.7,17.4,.15,.87)],
     'frost': [(19.3,6.1,-.34,1.08),(2.6,18.3,-.48,.93)],
     'forge': [(-19.1,1.4,-.78,1.06),(-4.2,17.6,.37,.87)],
-    'abyss': [(19,1.8,.24,1.08),(3.8,-18.3,-.69,.89)],
+    'abyss': [(19,.38,.24,1.08),(3.8,-18.3,-.69,.89)],
     'sanctuary': [(-19.3,3.8,.33,1.12),(2.9,-17.8,-.81,.92)]
 }
 
@@ -32,6 +32,7 @@ class Patch:
         self.x,self.z,self.angle,self.scale=site
         self.basin_samples={}
         self.flow_uv={}
+        self.mantle_flex={}
 
     def xy(self,u,v):
         a,s=self.angle,self.scale
@@ -339,15 +340,74 @@ def kelp(p):
     olive=paint_once('Kelp olive blade',(.103,.203,.096))
     jade=paint_once('Kelp jade blade',(.046,.167,.120))
     rock=paint_once('Kelp holdfast',(.119,.124,.088))
-    for i in range(13):
-        u=-3.75+i*.57+p.rng.uniform(-.31,.31)
-        v=1.16*sin(i*.57)+p.rng.uniform(-.71,.71)
-        rings=[[p.pt(u+rx*cos(j*tau/7),v+rx*.72*sin(j*tau/7),h) for j in range(7)]
-               for rx,h in ((.42,-.12),(.39,.22),(.18,.37))]
+    for i in range(6):
+        u=-4.3+i*1.42+p.rng.uniform(-.30,.30)
+        v=1.20+.90*sin(i*.82)+p.rng.uniform(-.44,.44)
+        rings=[[p.pt(u+r*cos(j*tau/7),v+r*.72*sin(j*tau/7),h) for j in range(7)]
+               for r,h in ((.49,-.18),(.45,.14),(.21,.32))]
         p.mesh.loft(rings,rock)
-        for j in range(5):
-            p.blade(u,v,1.18*j+.57*i,p.rng.uniform(.87,1.58),p.rng.uniform(.18,.31),
-                    p.rng.uniform(1.34,2.62),jade if j%2 else olive,olive)
+        for j in range(3):
+            length=p.rng.uniform(1.66,2.73)
+            height=p.rng.uniform(1.56,2.28)
+            root=p.floor(u,v)
+            spine=[]
+            for k,width in enumerate((.04,.16,.34,.29,.16,.026)):
+                t=k/5
+                a=.7+j*1.81+i*.29+t*(.74+.32*sin(i+j))
+                x,y=p.xy(u+t*length*cos(a)+.77*t*t,v+t*length*sin(a))
+                h=root+p.scale*(.16+height*(1.60*t-.81*t*t)+.18*sin(t*tau+j)*t)
+                spine.append((x,y,h,width*p.scale,.095*p.scale))
+            p.mesh.blade(spine,jade if j%2==0 else olive,olive)
+    clam(p,-2.75,-1.96,1.21,.38)
+    clam(p,1.75,-1.64,.92,-.55)
+    clam(p,4.1,-.75,.56,.71)
+
+
+def clam(p,u,v,size,angle):
+    """Two ribbed valves around a scalloped mantle and recessed siphon."""
+    shell=paint_once('Fluted shell limestone',(.36,.265,.182),.06,.58)
+    pearl=paint_once('Shell nacre lip',(.58,.50,.367),.19,.40)
+    hinge=paint_once('Shell growth bands',(.204,.143,.112),.09,.65)
+    mantle=paint_once('Abyss clam mantle',(.031,.172,.181),.15,.42)
+    throat=paint_once('Clam siphon interior',(.014,.053,.064),.06,.59)
+    def coords(x,y):
+        return (u+size*(x*cos(angle)-y*sin(angle)),v+size*(x*sin(angle)+y*cos(angle)))
+    bed=max(p.floor(*coords(x,y)) for x,y in [(-1.35,0),(1.35,0),(0,-.8),(0,.8)])
+    def at(x,y,h):
+        return (*p.xy(*coords(x,y)),bed+h*size*p.scale)
+    steps=24 if size>1 else 16 if size>.7 else 12
+    lobes=5 if size>1 else 4 if size>.7 else 3
+    for side in (-1,1):
+        start=len(p.mesh.vertices)
+        for j in range(steps+1):
+            t=j/steps
+            x=(t-.5)*3.37
+            taper=.12+.88*sin(pi*t)**.66
+            flute=(.5-.5*cos(t*tau*lobes+.42*sin(t*tau)))**1.25
+            width=taper*(.93+.26*flute)*(1+.12*side*sin(t*tau+.4))
+            lip=.55+taper*(.32+.41*flute)
+            foot=coords(x,side*.37*width)
+            bottom=(p.floor(*foot)-bed-.22)/(size*p.scale)
+            # The mantle folds back over a pearl lip. Broad ribs fan out
+            # toward the lip and converge under the shell at the hinge.
+            rows=[(.37,bottom),(.88,.19+.10*flute),(1.045,lip-.085),
+                  (.90,lip+.064),(.59,lip+.005),(.22,.61+.20*taper+.09*flute),(0.,.62+.14*taper)]
+            for w,h in rows:
+                vertex=at(x*(.83+.17*min(1,w)),side*w*width,h)
+                p.mesh.vertices.append(vertex)
+                if w<=.90:
+                    p.mantle_flex[tuple(Vector(vertex).xy)]=sin(pi*t)*max(0,1-abs(w-.53)/.30)
+            n=len(rows)
+            if j:
+                for k,finish in enumerate((hinge,hinge if flute<.12 else shell,pearl,mantle,mantle,mantle)):
+                    a=start+(j-1)*n+k
+                    p.mesh.face((a,a+1,a+n+1,a+n) if side==1 else (a+n,a+n+1,a+1,a),finish)
+            if j in (0,steps):
+                p.mesh.face(tuple(range(start+j*n,start+(j+1)*n)),hinge)
+    rings=[]
+    for r,h in ((1.,.67),(.95,.94),(.70,1.00),(.58,.91),(.44,.84)):
+        rings.append([at(.52+r*.30*cos(j*tau/14),r*.20*sin(j*tau/14),h) for j in range(14)])
+    p.mesh.loft(rings,mantle,[mantle,pearl,throat,throat])
 
 
 def mosaic(p):
@@ -397,6 +457,7 @@ def build(theme, *, irrigated=False):
     shape=Sculpture()
     basin_samples={}
     flow_uv={}
+    mantle_flex={}
     for index,site in enumerate(SITES[theme]):
         patch=Patch(shape,bed,site,Random(64+index))
         if irrigated:
@@ -405,6 +466,7 @@ def build(theme, *, irrigated=False):
             BUILDERS[theme](patch)
         basin_samples.update(patch.basin_samples)
         flow_uv.update(patch.flow_uv)
+        mantle_flex.update(patch.mantle_flex)
     floor=min(z for x,y,z in shape.vertices)
     shape.vertices=[(x,y,z-floor) for x,y,z in shape.vertices]
     model=shape.object(theme+('-irrigation' if irrigated else '-ground-detail'))
@@ -432,10 +494,15 @@ def build(theme, *, irrigated=False):
         # Store height above local ground in UV.x so animated tips can move
         # while roots on either hillside stay fixed.
         uv=model.data.uv_layers.active.data
-        for loop in model.data.loops:
-            x,y,z=model.data.vertices[loop.vertex_index].co
-            ground=bed.ray_cast((x,y,100),(0,0,-1))[0].z-40
-            uv[loop.index].uv.x=max(0,z+floor-ground)
+        for face in model.data.polygons:
+            membrane=model.data.materials[face.material_index].name=='Abyss clam mantle'
+            for idx in face.loop_indices:
+                point=model.data.vertices[model.data.loops[idx].vertex_index].co
+                if membrane:
+                    uv[idx].uv.x=mantle_flex.get(tuple(point.xy),0)
+                else:
+                    ground=bed.ray_cast((point.x,point.y,100),(0,0,-1))[0].z-40
+                    uv[idx].uv.x=max(0,point.z+floor-ground)
     print(f'{theme} placement {floor:.4f}')
     export_model(model,7000,folder)
     bpy.context.preferences.filepaths.save_version=0
