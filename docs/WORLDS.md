@@ -81,6 +81,12 @@ z brązu. Z każdego zbiornika woda spływa dwoma korytami między rzędy szafra
 Po włączeniu ograniczonego ruchu nurt zatrzymuje się. Model nawadniania można
 odtworzyć skryptem `biome-ground-gardens.py` z argumentem `-- heliostat-irrigation`.
 
+W Sanktuarium soczewek kamienne ścieżki dochodzą do dwóch dziedzińców
+z mechanicznymi modelami planet. Obręcze i planety obracają się wokół osi
+nad nieruchomą tarczą z podziałką. Zachodni dziedziniec widać na szerokim
+ekranie, a północny w pionowym widoku telefonu. Ograniczony ruch zatrzymuje
+mechanizm. Model przygotowuje `tools/blender/assets/sanctuary-orrery.py`.
+
 Na dnie Optyki głębinowej dwie kolonie małży rosną przy wodorostach.
 Wschodnią widać obok planszy na laptopie, północną nad planszą w pionowym
 kadrze telefonu. Prąd kołysze liśćmi, a miękki płaszcz małży porusza się

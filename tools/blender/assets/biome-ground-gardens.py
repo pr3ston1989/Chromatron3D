@@ -430,6 +430,41 @@ def mosaic(p):
     for a in (.28,1.85,3.42,4.99):
         p.mesh.blade([(*p.pt(r*cos(a),r*sin(a),.12),w,.058)
                       for r,w in ((.16,.06),(.61,.20),(1.23,.035))],patina,stone)
+    # Follow the slope from the outer mosaic to the adjoining meridian court.
+    # The joints alternate across the path so they never form a central seam.
+    west=p.x<0
+    heading=.78 if west else -2.57
+    track=paint_once('Court screenings',(.129,.113,.113),.04,.93)
+    bed=[]
+    for row in range(7 if west else 8):
+        gap=p.rng.uniform(.25,.68)
+        distance=3.64+row*.74
+        bend=.075*(row**1.5)*(1 if west else -1)
+        # A feathered bed of crushed porphyry shows through the open joints.
+        for offset in (-.36,.36):
+            along=distance+offset
+            section=[]
+            for edge,h in [(-1.22,-.13),(-1.05,.028),(0,.045),(1.04,.03),(1.24,-.16)]:
+                drift=bend+edge*(1+.07*sin(row*1.72+edge))
+                section.append(p.pt(along*cos(heading)-drift*sin(heading),
+                                    along*sin(heading)+drift*cos(heading),h))
+            bed.append(section)
+        for left,right in [(-.98,gap-.46),(gap-.37,1.03)]:
+            if row in (1,5) and right>1:
+                continue
+            slab=[]
+            corners=[(-.25,left),(.23,left+.025),(.34,left+.14),(.32,right-.10),
+                     (.20,right),(-.28,right-.024),(-.34,right-.13),(-.35,left+.13)]
+            for shrink,h in [(1,-.28),(1,.09),(.90,.15)]:
+                points=[]
+                for d,w in corners:
+                    drift=bend+(left+right)*.5+(w-(left+right)*.5)*shrink
+                    along=distance+d*shrink
+                    points.append(p.pt(along*cos(heading)-drift*sin(heading),
+                                       along*sin(heading)+drift*cos(heading),h))
+                slab.append(points)
+            p.mesh.loft(slab,stone,[stone,light if row%3==0 else stone])
+    p.mesh.loft(bed,track)
     ochre=paint_once('Fallen copper leaves',(.30,.154,.055))
     for j in range(13):
         a=p.rng.uniform(-1.6,2.1)

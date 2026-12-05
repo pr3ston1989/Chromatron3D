@@ -141,6 +141,8 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['sanctuary-ground-detail',[0,-15.3533,0],1,0],
+    ['sanctuary-orrery',[-19.3,-15.4490,3.8],1.12,-.32,'orrery'],
+    ['sanctuary-orrery',[2.9,-14.3334,-17.8],.92,1.08,'orrery'],
     ['sanctuary-approaches',[0,-14.9602,0],1,0,'outlet'],
     ['sanctuary-verges',[0,-17.540,0],1,0],
     ['sanctuary-meridian',[-10.4,-8.5,-15.4],[1.00,1.19,1.10],-.43,'left'],

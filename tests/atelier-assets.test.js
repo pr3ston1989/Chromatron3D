@@ -102,6 +102,37 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('both sanctuary instruments stand in the hillside with their orbits above the dial',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='sanctuary');
+ const ground=await loadScenery(models.find(([id])=>id==='sanctuary-terrain'));
+ const sites=models.filter(([, , , ,role])=>role==='orrery');
+ assert.equal(sites.length,2);
+ for(const entry of sites){
+  const instrument=await loadScenery(entry);
+  const spindle=instrument.getObjectByName('Orrery_spindle');
+  assert.ok(spindle);
+  const carriage=spindle.getObjectByName('Lunar_carriage');
+  assert.ok(carriage);
+  const plinth=new Box3(),dial=new Box3(),planets=new Box3();
+  instrument.traverse(mesh=>{
+   if(mesh.material?.name==='Dial porphyry')plinth.expandByObject(mesh);
+   if(mesh.material?.name==='Midnight chapter dial')dial.expandByObject(mesh);
+  });
+  carriage.traverse(mesh=>{
+   if(mesh.material?.name==='Porcelain moon')planets.expandByObject(mesh);
+  });
+  assert.ok(!dial.isEmpty()&&!planets.isEmpty()&&planets.min.y>dial.max.y);
+  const scale=entry[2];
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   const x=instrument.position.x+1.25*scale*Math.cos(a);
+   const z=instrument.position.z+1.25*scale*Math.sin(a);
+   const [hit]=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0)).intersectObject(ground,true);
+   assert.ok(hit&&hit.point.y>plinth.min.y&&hit.point.y<dial.max.y,'stone reaches below grade and dial clears the slope');
+  }
+ }
+});
+
 test('all six reef clams have a visible siphon and valves set into the seabed',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='abyss');
  const [reef,seabed]=await Promise.all(['abyss-ground-detail','abyss-terrain'].map(

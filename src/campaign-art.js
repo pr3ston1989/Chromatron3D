@@ -12,7 +12,7 @@ const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,impo
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
 const urlFor=(base,id)=>base['../assets/models/'+id+'.glb'];
 const atmosphereKinds={sunset:1,cavern:2,aurora:3,embers:4,current:5,twilight:6};
-const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle',blastFan:'Blast_impeller'};
+const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle',blastFan:'Blast_impeller',orrery:'Orrery_spindle'};
 
 function sequence(seed){
  let state=seed;
@@ -244,8 +244,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    root.add(mesh);
    const pivotName=pivotNames[role];
    const pivot=pivotName?mesh.getObjectByName(pivotName):null;
-   if(role==='outlet'||role==='corer'||role==='blastFan')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
-   return {mesh,id,anchor,yaw,role,pivot};
+   const moon=role==='orrery'?pivot.getObjectByName('Lunar_carriage'):null;
+   if(role==='outlet'||role==='corer'||role==='blastFan'||role==='orrery')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
+   return {mesh,id,anchor,yaw,role,pivot,moon};
   });
 
   record.plantingSurfaces=plantings?record.props.filter(prop=>prop.id==='garden-terrace').map(prop=>prop.mesh):[];
@@ -348,13 +349,17 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   sky.material.uniforms.time.value=t;
   if(active.pool)active.pool.material.uniforms.seconds.value=t;
   active.dust.rotation.y=t*(active.definition.id==='abyss'?.028:.009);
-  for(const {mesh,yaw,role,anchor,pivot} of active.props){
+  for(const {mesh,yaw,role,anchor,pivot,moon} of active.props){
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;
    if(role==='waterwheel'&&pivot)pivot.rotation.z=-t*.34;
    if(role==='radiometer'&&pivot)pivot.rotation.x=Math.sin(t*.32)*.31;
    if(role==='corer')pivot.rotation.y=t*1.72;
    if(role==='blastFan')pivot.rotation.y=t*.83;
+   if(role==='orrery'){
+    pivot.rotation.y=t*.24;
+    moon.rotation.y=t*.37;
+   }
    if(role==='outlet')pivot.rotation.y=active.definition.id==='sanctuary'?Math.sin(t*.21)*.72:t*.68;
    if(role==='survey'){
     // Patrol the space between the dock and vent field, with a fixed pose at t = 0.
@@ -377,6 +382,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    outletAngle:active?.props.find(prop=>prop.role==='outlet')?.pivot.rotation.y??null,
     corerAngle:active?.props.find(prop=>prop.role==='corer')?.pivot.rotation.y??null,
    blastFanAngle:active?.props.find(prop=>prop.role==='blastFan')?.pivot.rotation.y??null,
+   orreryAngle:active?.props.find(prop=>prop.role==='orrery')?.pivot.rotation.y??null,
    waterwheelAngle:active?.props.find(prop=>prop.role==='waterwheel')?.pivot?.rotation.z??null,
    radiometerAngle:active?.props.find(prop=>prop.role==='radiometer')?.pivot?.rotation.x??null})};
 }
