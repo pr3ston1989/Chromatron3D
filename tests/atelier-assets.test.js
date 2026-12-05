@@ -102,6 +102,33 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('garden pines take root on the three banks outside the playing field',async()=>{
+ const {models}=campaignWorld('demo',1);
+ const [hills,terrain]=await Promise.all(['heliostat-pine-banks','heliostat-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const beds=[terrain],timber=[],point=new Vector3();
+ let triangles=0;
+ hills.traverse(part=>{
+  if(!part.isMesh)return;
+  const {geometry,material}=part;
+  triangles+=geometry.index.count/3;
+  if(material.name.startsWith('Hillside '))beds.push(part);
+  for(let i=0;i<geometry.attributes.position.count;i++){
+   point.fromBufferAttribute(geometry.attributes.position,i).applyMatrix4(part.matrixWorld);
+   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>19,'growth stays on the outer slopes');
+   if(material.name==='Stone pine russet bark')timber.push(point.clone());
+  }
+ });
+ assert.ok(triangles<=22500,'banks, herbs and pines fit their combined budget');
+ const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ for(const [x,z] of [[-23.3,-18.4],[-3.5,-39.8],[26.4,25.6]]){
+  ray.ray.origin.set(x,40,z);
+  const height=ray.intersectObjects(beds,true)[0].point.y;
+  const trunk=timber.filter(p=>Math.hypot(p.x-x,p.z-z)<.85);
+  assert.ok(trunk.some(p=>p.y<height-.05)&&trunk.some(p=>p.y>height+.6),'trunk crosses the visible soil');
+ }
+});
+
 test('garden terraces support the winter house and the aqueduct feeds the existing millrace',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='heliostat');
  const [garden,mill,ground]=await Promise.all(['heliostat-orangery','heliostat-waterworks','heliostat-terrain'].map(

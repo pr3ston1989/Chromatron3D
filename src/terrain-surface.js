@@ -3,9 +3,12 @@ import {loadSurfaceSample} from './panel-surface.js';
 // Each landscape reads one shared Blender height/roughness/slope sample.
 // The large pattern follows the local geology, the fine cut breaks up its edges.
 const surfaces={
- heliostat:['limestone',`float growth=smoothstep(.30,.74,field+.13*sin(.24*p.x+.17*p.y));
-  vec3 meadow=mix(vec3(.167,.146,.069),vec3(.099,.156,.070),growth);
-  diffuseColor.rgb=mix(diffuseColor.rgb,meadow,.42+.14*growth);`],
+ heliostat:['limestone',`float contour=.105*p.x+.076*p.y+.72*sin(.102*p.y)+1.85*(field-.5);
+  float turf=smoothstep(-.70,.57,sin(contour)+.41*sin(2.16*contour+.093*p.x));
+  float chalk=smoothstep(.47,.88,.64*field+.24*cos(.29*p.x-.15*p.y)+.22*(1.-turf));
+  vec3 meadow=mix(vec3(.235,.169,.078),vec3(.084,.145,.066),turf);
+  meadow=mix(meadow,vec3(.282,.247,.155),chalk*.67);
+  diffuseColor.rgb=mix(diffuseColor.rgb,meadow,.70);`],
  grotto:['slate',`float bed=landmarkPoint.y*.55+.17*p.x-.21*p.y+field*1.6;
   float vein=1.-smoothstep(.028,.095+fwidth(bed),abs(fract(bed)-.5));
   diffuseColor.rgb+=vec3(.047,.036,.068)*vein*(.32+.68*field);`],

@@ -37,6 +37,20 @@ const orangeryGlass=`
   diffuseColor.rgb+=vec3(.054,.080,.072)*streak*skyBand;
 `;
 const finishes={
+ 'Hillside exposed limestone':`
+  vec3 rock=landmarkPoint;
+  float bed=rock.y*2.7+.23*rock.x+.15*rock.z+.46*sin(.68*rock.x+.19*rock.z);
+  float seam=abs(fract(bed)-.5);
+  float line=(1.-smoothstep(.025,.105+fwidth(bed),seam))/(1.+3.*fwidth(bed));
+  float weathering=.5+.5*sin(.91*rock.x+.72*rock.z+2.7*sin(.29*rock.z-.18*rock.y));
+  diffuseColor.rgb*=.89+.14*weathering-.18*line;
+  diffuseColor.rgb+=vec3(.029,.023,.014)*smoothstep(.68,.94,weathering);`,
+ 'Stone pine needle pads':`
+  vec3 p=landmarkPoint;
+  float sprays=sin(p.x*3.1+p.z*2.7+1.6*sin(p.y*3.8-p.x*1.1));
+  float glint=smoothstep(.22,.96,sprays)*(.5+.5*cos(p.z*4.8+.95*p.y));
+  diffuseColor.rgb*=.90+.13*sprays;
+  diffuseColor.rgb+=vec3(.026,.034,.010)*glint;`,
  'Terrace honey limestone':`
   // Bed joints follow gravity. The derivative of elevation suppresses
   // the pattern on the horizontal top faces and distant subpixel courses.
@@ -339,6 +353,14 @@ export function applyLandmarkFinish(THREE,material,time){
   const flowVarying=channel||current?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel||current?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
+  if(material.name==='Stone pine needle pads'){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    'landmarkPoint=position;',`landmarkPoint=position;
+     float phase=.48*position.x+.32*position.z;
+     float breeze=sin(landmarkTime*.83+phase)-sin(phase);
+     transformed.x+=.086*breeze;
+     transformed.y+=.030*breeze;`);
+  }
   if(material.name==='Abyss clam mantle'){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     'landmarkPoint=position;',`landmarkPoint=position;

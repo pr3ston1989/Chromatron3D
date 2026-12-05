@@ -169,8 +169,8 @@ def orchard():
 def olive_crown(sculpture, center, radii, turn, shade, leaf, sun, rng):
     cx,cy,cz = center
     rx,ry,rz = radii
-    contour = [rng.uniform(.80,1.17) for _ in range(8)]
-    ridges = [rng.uniform(-.15,.18) for _ in contour]
+    contour = [rng.uniform(.90,1.22) if k%2 else rng.uniform(.72,.96) for k in range(12)]
+    ridges = [rng.uniform(-.26,.24) for _ in contour]
     rings = []
     for level,spread,shift in [(-.75,.51,-.06),(-.27,1.,0.),(.34,.89,.09),(.86,.39,.18)]:
         ring = []
@@ -292,11 +292,20 @@ def garden_spring():
                    (tip[0]+side_x*h*.46,tip[1]+side_y*h*.46,tip[2]+h*.045,.023,.018)],leaf_sun,leaf)
     for i in range(14):
         x,y = rng.uniform(-5.5,4.4), rng.uniform(-2.14,-1.85)
-        z = 2.54 if x<-1.7 else 2.03 if x<1.64 else 1.45
+        point=terrace.ray_cast((x,y,8),(0,0,-1))[0]
+        if point is None:
+            continue
+        z=point.z
         for j in range(3):
             a = i*.68+j*tau/3
-            m.s.blade([(x,y,z,.032,.02),(x+.12*cos(a),y+.12*sin(a),z+.27,.068,.043),
-                       (x+.33*cos(a),y+.33*sin(a),z+.35,.014,.013)],leaf,leaf_dark)
+            # At this scale a folded lance keeps the raised midrib visible.
+            mx,my=x+.12*cos(a),y+.12*sin(a)
+            base=len(m.s.vertices)
+            m.s.vertices.extend([(x,y,z-.025),(mx-.068*sin(a),my+.068*cos(a),z+.24),
+                                 (mx,my,z+.29),(mx+.068*sin(a),my-.068*cos(a),z+.24),
+                                 (x+.33*cos(a),y+.33*sin(a),z+.35)])
+            for face in [(0,2,1),(0,3,2),(1,2,4),(2,3,4)]:
+                m.s.face(tuple(base+k for k in face),leaf)
         if i%3==0:
             m.s.lathe([(x,y,z+.25,.025,.025),(x,y,z+.37,.081,.072),(x+.018,y,z+.40,.045,.034)],
                       leaf,5,bands=[blossom,blossom])
@@ -2006,7 +2015,15 @@ if __name__ == "__main__":
             print(f"{name}: {triangles} triangles")
             export(name,[model,cart],folder)
         else:
-            export_model(model,LANDMARK_BUDGETS.get(name,4900),folder)
+            olives=name in ("heliostat-orchard","heliostat-garden-spring")
+            if olives:
+                # Soften the olive sprays while retaining crisp stonework and
+                # separate sunward, midtone and shaded leaf materials.
+                for face in model.data.polygons:
+                    finish=model.data.materials[face.material_index].name
+                    if finish.startswith(("Olive canopy","Silver olive tips","Olive crown","Olive mid canopy")):
+                        face.use_smooth=True
+            export_model(model,LANDMARK_BUDGETS.get(name,4900),folder,preserve_shading=olives)
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+".blend")),compress=True)
         if "--preview" in args:
             render("scenery/"+name,model=model)

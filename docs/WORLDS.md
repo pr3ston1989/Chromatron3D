@@ -79,6 +79,14 @@ do dwóch ziemnych półek obsadzonych rozłożystymi oliwkami. Podłużne skrzy
 i ośmioboczna latarnia pozwalają rozpoznać oranżerię również po obrocie kamery.
 Model powstaje w `tools/blender/assets/heliostat-orangery.py`.
 
+Za oranżerią i na zakrętach alejki rosną pinie z szeroką, spłaszczoną koroną.
+Trzy wapienne skarpy oddzielają tarasy uprawne od dzikiego stoku. Pasma szałwii
+i lawendy podążają za ich podstawą. Profil skarp dopasowuje się do modelu terenu,
+a podstawa każdego pnia sięga powierzchni zbocza. Igliwie porusza się na wietrze
+i zatrzymuje się po włączeniu ograniczonego ruchu. Źródło Blendera to
+`tools/blender/assets/heliostat-pine-banks.py`.
+[Panorama ogrodu z gry](../assets/previews/overhaul/worlds/heliostat.jpg).
+
 ## Podłoże w widoku z góry
 
 Ogród ma pasy kwitnącego szafranu, Grota kaskadę wapiennych mis, a Laboratorium
