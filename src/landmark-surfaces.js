@@ -25,7 +25,30 @@ const crustCells=`
  }
 `;
 
+// Slightly bowed vintage panes reflect broad sky and ground bands. Keep
+// the greenhouse opaque so glazing stays inexpensive even on a phone.
+const orangeryGlass=`
+  vec3 eye=normalize(vViewPosition);
+  vec2 pane=landmarkPoint.xz;
+  float bow=.06*sin(pane.x*5.1)+.035*sin(pane.y*4.8);
+  float skyBand=smoothstep(.15,.83,eye.y+.29*eye.x+.70+bow+.14*sin(pane.x*.59+pane.y*.46));
+  float streak=1.-smoothstep(.018,.18,abs(sin(pane.x*.65+pane.y*.89+eye.x*2.+bow)-.27));
+  diffuseColor.rgb=mix(diffuseColor.rgb*.76,vec3(.195,.31,.277),skyBand*.62);
+  diffuseColor.rgb+=vec3(.054,.080,.072)*streak*skyBand;
+`;
 const finishes={
+ 'Terrace honey limestone':`
+  // Bed joints follow gravity. The derivative of elevation suppresses
+  // the pattern on the horizontal top faces and distant subpixel courses.
+  float course=landmarkPoint.y*1.72;
+  float slope=smoothstep(.002,.021,fwidth(course));
+  float joint=1.-smoothstep(.012,.065+fwidth(course),abs(fract(course)-.5));
+  float along=(landmarkPoint.x+.71*landmarkPoint.z)*.91+.5*mod(floor(course+.5),2.);
+  float head=1.-smoothstep(.014,.081+fwidth(along),abs(fract(along)-.5));
+  diffuseColor.rgb*=1.-slope*(.13*joint+.09*head)/(1.+5.*fwidth(course));
+ `,
+ 'Orangery bottle glass':orangeryGlass,
+ 'Orangery clerestory glass':orangeryGlass,
  'Abyss clam mantle':`
   vec2 skin=landmarkPoint.xz;
   float vein=sin(dot(skin,vec2(4.7,2.9))+1.8*sin(skin.y*3.1-skin.x*.9));

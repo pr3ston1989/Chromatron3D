@@ -68,6 +68,17 @@ Wizualnym punktem odniesienia jest [koncepcja Stoczni](concepts/04-stocznia-orbi
 [Arkusz ośmiu światów z ujęć 1672 × 941](../assets/previews/overhaul/worlds/desktop.png) ·
 [Arkusz ośmiu światów z ujęć 390 × 844](../assets/previews/overhaul/worlds/mobile.png).
 
+## Zabudowa Ogrodu heliostatów
+
+W głównym ujęciu izometrycznym oranżeria zamyka północny stok za kolektorem,
+a arkady doprowadzają wodę z przeciwległego zbocza do koła młyńskiego.
+Przy kolektorze rozchodzą się dwie aleje. Zachodnia schodzi do starszego sadu,
+północna prowadzi na trzy tarasy z cytrusami. Jedna oś schodów łączy tarasy
+z drzwiami przeszklonego pawilonu. Na pierwszym planie zachodnia aleja dochodzi
+do dwóch ziemnych półek obsadzonych rozłożystymi oliwkami. Podłużne skrzydła, uchylone świetliki
+i ośmioboczna latarnia pozwalają rozpoznać oranżerię również po obrocie kamery.
+Model powstaje w `tools/blender/assets/heliostat-orangery.py`.
+
 ## Podłoże w widoku z góry
 
 Ogród ma pasy kwitnącego szafranu, Grota kaskadę wapiennych mis, a Laboratorium

@@ -113,20 +113,56 @@ def aqueduct():
 
 def orchard():
     m = Landmark("Irrigated orchard", "limestone", "copper", "jade", "olive", masonry=True)
-    leaf = make_material("Layered evergreen crowns","olive",.04,.77,shade=1)
-    twig = make_material("Twisted bark","bronze",0,.84,shade=-1)
-    for i,(x,y,z,rx,ry) in enumerate([(-2,.6,0,5.7,3.4),(2.2,1.5,1.6,4.3,2.7),(4.9,2.4,3.1,2.95,2.14)]):
-        m.rock((x,y,z),(rx,ry),2.46,72+i,cap=leaf)
-        m.slab((x,y+.3),rx*.79,ry*.73,z+1.59,.39,.78,m.stone)
-    for i,(x,y,z,h) in enumerate([(-5,.5,1.85,3.2),(-1,1.7,3.3,3.55),(2.4,1.4,3.5,2.8),
-                                   (4,2.7,5.,3.7),(6.2,2.45,4.75,2.8)]):
-        m.pipe([(x,y,z),(x+.21,y+.07,z+h*.40),(x+.33,y-.04,z+h*.73)],.21,twig)
-        for j in range(3):
-            r=(.86-.18*j)*h*.48
-            m.s.lathe([(x+.31,y,z+h*(.34+.17*j),r*.53,r*.50),
-                       (x+.27,y,z+h*(.42+.18*j),r,r*.86),
-                       (x+.42,y,z+h*(.73+.16*j),.12,.12)],m.stone,9,
-                      ribs=3,relief=.13,bands=[m.stone,leaf],phase=i*.8+j*.48)
+    soil=paint("Terraced olive soil",(.191,.148,.080),.03,.86)
+    grass=paint("Olive grove floor",(.135,.165,.066),.025,.90)
+    stone=paint("Terrace honey limestone",(.295,.212,.133),.035,.85)
+    coping=paint("Weathered travertine coping",(.445,.342,.218),.035,.76)
+    bark=paint("Gnarled olive timber",(.139,.102,.069),.05,.82)
+    shade=paint("Olive canopy shadow",(.054,.103,.059),.04,.78)
+    leaf=paint("Olive canopy sage",(.112,.185,.092),.03,.80)
+    sun=paint("Silver olive tips",(.219,.276,.145),.03,.77)
+    rng=Random(76)
+    with bpy.data.libraries.load(str(MODELS/'scenery/heliostat-terrain.blend')) as (_,target):
+        target.meshes=['heliostat-terrain']
+    terrain=target.meshes[0]
+    bed=BVHTree.FromPolygons([v.co.copy() for v in terrain.vertices],[tuple(f.vertices) for f in terrain.polygons])
+    bpy.data.meshes.remove(terrain)
+    def ground(x,y):
+        wx=-16.4+1.04*cos(.38)*x+1.10*sin(.38)*y
+        wy=-3.1-1.04*sin(.38)*x+1.10*cos(.38)*y
+        return (bed.ray_cast((wx,wy,100),(0,0,-1))[0].z-40+10.6)/1.02
+    for front,z in [(-3.1,.56),(.44,1.13)]:
+        rows=[]
+        for i in range(12):
+            x=-7.55+1.24*i
+            bend=.44*sin(.47*x)+.07*x
+            y=front+bend+.59*max(0,abs(x+.72)-5.20)
+            back=front+bend+3.68
+            rows.append([(x,y-.25,ground(x,y-.25)-.25),(x,y-.17,z-.13),
+                         (x,y-.22,z-.09),(x,y+.03,z),(x,y+.61,z),(x,back,z),
+                         (x,back+.98,ground(x,back+.98)-.25)])
+        start=len(m.s.vertices)
+        for i,row in enumerate(rows):
+            a=start+7*i
+            m.s.vertices.extend(row)
+            if i:
+                for j,mat in enumerate([stone,stone,coping,coping,grass,soil]):
+                    m.s.face((a-7+j,a+j,a+j+1,a-6+j),mat)
+            if i in (0,len(rows)-1):
+                m.s.face(tuple(range(a,a+7)),stone)
+    for i,(x,y,z,h) in enumerate([(-5.5,-1.30,.56,2.66),(-1.3,-1.42,.56,3.04),(3.50,-.75,.56,2.18),
+                                    (-5.25,2.37,1.13,2.39),(-.17,2.62,1.13,3.24),(4.54,2.69,1.13,2.67)]):
+        turn=i*.98
+        knee=(x+.42*cos(turn),y+.34*sin(turn),z+h*.34)
+        m.s.cable([(x,y,z-.17,.32),(*knee,.25),(x+.21,y-.13,z+h*.63,.16)],bark,8)
+        for j in range(4):
+            a=turn+j*tau/3+.22
+            r=h*(.34 if j<3 else .07)
+            cx,cy=x+r*cos(a),y+r*sin(a)
+            cz=z+h*(.76+.06*sin(a) if j<3 else 1.05)
+            m.s.cable([(*knee,.15),(.55*cx+.45*x,.55*cy+.45*y,z+.55*h,.12),(cx,cy,cz,.07)],bark,7)
+            olive_crown(m.s,(cx,cy,cz),(h*.42,h*.34,h*.23),a,shade,leaf,sun,rng)
+    print(f'heliostat-orchard anchor {-10.6+1.02*min(p[2] for p in m.s.vertices):.4f}')
     return m
 
 

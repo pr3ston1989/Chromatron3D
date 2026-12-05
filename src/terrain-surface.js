@@ -3,8 +3,9 @@ import {loadSurfaceSample} from './panel-surface.js';
 // Each landscape reads one shared Blender height/roughness/slope sample.
 // The large pattern follows the local geology, the fine cut breaks up its edges.
 const surfaces={
- heliostat:['limestone',`float growth=smoothstep(.35,.64,field);
-  diffuseColor.rgb*=mix(vec3(1.05,.86,.66),vec3(.69,1.08,.72),growth);`],
+ heliostat:['limestone',`float growth=smoothstep(.30,.74,field+.13*sin(.24*p.x+.17*p.y));
+  vec3 meadow=mix(vec3(.167,.146,.069),vec3(.099,.156,.070),growth);
+  diffuseColor.rgb=mix(diffuseColor.rgb,meadow,.42+.14*growth);`],
  grotto:['slate',`float bed=landmarkPoint.y*.55+.17*p.x-.21*p.y+field*1.6;
   float vein=1.-smoothstep(.028,.095+fwidth(bed),abs(fract(bed)-.5));
   diffuseColor.rgb+=vec3(.047,.036,.068)*vein*(.32+.68*field);`],
@@ -29,7 +30,7 @@ export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
  // Powder snow and fine silt carry broad wind/current marks. Suppress the
  // tiny high-contrast grains that suit cut rock at the same camera height.
- const grain=world==='frost'?.27:world==='abyss'?.24:1;
+ const grain=world==='frost'?.27:world==='abyss'?.24:world==='heliostat'?.46:1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}

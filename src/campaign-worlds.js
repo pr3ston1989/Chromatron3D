@@ -9,19 +9,20 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   0x101a32,0x395272,0x192e4f,0xe4eeff,0x82d7ff,'kepler',{scene:'kepler'}),
  world('heliostat','Ogród heliostatów','Heliostat Garden','verdant',
   0x212a30,0xa37856,0x515d60,0xffdfb3,0xd3b471,'garden',{
-   portraitOrbit:{yawOffset:-1.40,pitchOffset:.24},
+   portraitOrbit:{yawOffset:.32,pitchOffset:.20},
    face:.48,groove:.65,dust:0xc5ac82,air:'sunset',masonry:true,surface:'limestone',footing:{body:0x766044,bevel:0x9a8059,substructure:0x554940},
    traffic:{model:'ambient-survey-glider',period:30,duration:10,offset:2.6,
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-orangery',[0,-19.4353,0],1,0],
     ['heliostat-ground-detail',[0,-15.6351,0],1,0],
     ['heliostat-irrigation',[0,-15.7709,0],1,0],
     ['heliostat-approaches',[0,-13.7858,0],1,0,'outlet'],
     ['heliostat-outcrops',[0,-18.4915,0],1,0],
     ['heliostat-optical-collector',[-10.5,-9.1,-13.4],1.25,-.26,'left'],
     ['heliostat-waterworks',[22.55,-8.98,6.65],1.17,-.51,'waterwheel'],
-    ['heliostat-orchard',[-16.4,-10.6,3.1],[1.04,1.02,1.10],-.38],
+    ['heliostat-orchard',[-16.4,-14.9532,3.1],[1.04,1.02,1.10],-.38],
     ['heliostat-garden-spring',[9.7,-9.65,15.8],1.27,-.68],
     ['heliostat-ravine',[21.5,-14.7,-16.0],1.34,-.43]
    ]

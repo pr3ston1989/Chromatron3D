@@ -102,6 +102,37 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('garden terraces support the winter house and the aqueduct feeds the existing millrace',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='heliostat');
+ const [garden,mill,ground]=await Promise.all(['heliostat-orangery','heliostat-waterworks','heliostat-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function sample(scene,x,z,finish){
+  down.ray.origin.set(x,10,z);
+  return down.intersectObject(scene,true).find(hit=>!finish||hit.object.material.name===finish)?.point.y;
+ }
+ const [lower,middle,upper]=[-23.6,-26.6,-30.35].map(z=>sample(garden,0,z,'Orchard herb carpet'));
+ assert.ok(lower<middle&&middle<upper,'three walkable elevations climb towards the orangery');
+ const plinth=sample(garden,0,-30.35,'Weathered travertine coping');
+ assert.ok(plinth>upper&&plinth-upper<.75,'house plinth meets the upper planting terrace');
+ const channel=[[28.7,-11.88],[34.6,-4.24],[36.16,2.2],[32.18,12.02],[28.82,10.15]];
+ const heights=channel.map(([x,z])=>sample(garden,x,z,'Garden running water'));
+ assert.ok(heights.every((h,i)=>Number.isFinite(h)&&(!i||h<heights[i-1])),'water descends continuously to the mill');
+ const outlet=channel.at(-1),millrace=sample(mill,...outlet,'Garden running water');
+ assert.ok(Math.abs(heights.at(-1)-millrace)<.08,'the two separately authored water surfaces meet');
+ const buried=new Set(),point=new Vector3();
+ garden.traverse(mesh=>{
+  if(mesh.material?.name!=='Terrace honey limestone')return;
+  const positions=mesh.geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+   const site=point.x>27?'mill':point.z< -20?'terraces':null;
+   if(site&&!buried.has(site)&&point.y<sample(ground,point.x,point.z)-.10)buried.add(site);
+  }
+ });
+ assert.equal(buried.size,2,'arcade and retaining walls are founded in the terrain');
+});
+
 test('both sanctuary instruments stand in the hillside with their orbits above the dial',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='sanctuary');
  const ground=await loadScenery(models.find(([id])=>id==='sanctuary-terrain'));
