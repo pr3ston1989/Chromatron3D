@@ -416,6 +416,46 @@ test('forge skips run on both modeled cables from basalt footings to the rail lo
  assert.ok(Math.hypot(point.x-railStop.x,point.z-railStop.z)<1.2&&point.y>railStop.y+2);
 });
 
+test('abyssal banks meet the floor and leave open water beneath two eroded spans',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='abyss');
+ const [scarp,terrain]=await Promise.all(['abyss-current-scarp','abyss-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ const atFloor=(x,z)=>{
+  down.ray.origin.set(x,5,z);
+  return down.intersectObject(terrain,true)[0].point.y;
+ };
+ let triangles=0,pinned=false,flexible=false;
+ const uprights=new Set(),point=new Vector3();
+ scarp.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  triangles+=mesh.geometry.index.count/3;
+  const {position,uv}=mesh.geometry.attributes;
+  for(let i=0;i<position.count;i++){
+   point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10&&point.y<-.6,'scenery outside tiles');
+   if(mesh.material.name.startsWith('Sea pen ')){
+    if(mesh.material.name==='Sea pen rachis'&&uv.getX(i)<.02)pinned=true;
+    if(mesh.material.name==='Sea pen feeding fringe'&&uv.getX(i)>1.3)flexible=true;
+   }
+   if(mesh.material.name!=='Scoured undercut')continue;
+   const bank=point.z>9?'south':point.x < -18&&point.z> -12?'west':point.x>8?'east':'north';
+   if(!uprights.has(bank)&&point.y<atFloor(point.x,point.z)-.1)uprights.add(bank);
+  }
+ });
+ assert.equal(uprights.size,4);
+ assert.ok(pinned&&flexible,'anchored stems and flexible tips survive GLB export');
+ assert.ok(triangles<=25500);
+ const upward=new Raycaster(new Vector3(),new Vector3(0,1,0));
+ for(const [x,z] of [[-18,-25],[18,-20]]){
+  upward.ray.origin.set(x,atFloor(x,z)+.1,z);
+  const underside=upward.intersectObject(scarp,true)[0];
+  assert.ok(underside&&underside.distance>1,'open swim-through at '+x+','+z);
+  down.ray.origin.set(x,5,z);
+  assert.ok(down.intersectObject(scarp,true)[0].point.y>underside.point.y+.45,'solid rock roof');
+ }
+});
+
 test('polar survey tracks follow the glacier from the sample sledge to the corer',async()=>{
  const lab=CAMPAIGN_WORLDS.find(world=>world.id==='frost');
  const [station,glacier]=await Promise.all(['frost-core-survey','frost-terrain'].map(

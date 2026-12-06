@@ -36,7 +36,21 @@ const orangeryGlass=`
   diffuseColor.rgb=mix(diffuseColor.rgb*.76,vec3(.195,.31,.277),skyBand*.62);
   diffuseColor.rgb+=vec3(.054,.080,.072)*streak*skyBand;
 `;
+const bathyalRock=`
+  vec3 p=landmarkPoint;
+  float bedding=.92*p.y+.16*p.x+.13*p.z+.19*sin(.85*p.z+.4*p.x);
+  float cut=abs(fract(bedding)-.5);
+  float seam=1.-smoothstep(.025,.11+fwidth(bedding),cut);
+  float weather=smoothstep(-.4,.74,sin(.51*p.x-.36*p.z)+.48*cos(.88*p.y+.28*p.z));
+  float patina=smoothstep(.22,.85,.58*sin(.54*p.x-.21*p.z+.46*p.y)+.38*cos(.61*p.y+.71*p.z));
+  diffuseColor.rgb*=mix(vec3(.84,.92,1.),vec3(1.13,.97,.72),patina)*(.87+.16*weather-.19*weather*seam);
+`;
+
 const finishes={
+ 'Bathyal marl':bathyalRock,
+ 'Carbonate bedding':bathyalRock,
+ 'Settled foraminiferal ooze':bathyalRock,
+ 'Scoured undercut':bathyalRock,
  'Cirque old glacier ice':iceBands,
  'Polar striated gneiss':`
   vec3 p=landmarkPoint;
@@ -318,7 +332,8 @@ export function applyLandmarkFinish(THREE,material,time){
  const saffron=material.name==='Saffron foliage'||material.name==='Crocus petals';
  const leaves=material.name==='Fallen copper leaves';
  const pennant=material.name==='Polar survey pennant';
- if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant)return false;
+ const seaPen=material.name.startsWith('Sea pen ');
+ if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen)return false;
  if(pennant)material.side=THREE.DoubleSide;
  const channel=material.name==='Forge channel lava';
  const current=material.name==='Irrigation current'||material.name==='Calcite cascade';
@@ -333,6 +348,15 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(seaPen){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float phase=.38*position.x+.23*position.z;
+     float flex=uv.x*uv.x;
+     transformed.x+=.103*flex*(sin(landmarkTime*.81-phase)+sin(phase));
+     transformed.z+=.042*flex*(cos(landmarkTime*.61-phase)-cos(phase));`);
+   return;
+  }
   if(pennant){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>
