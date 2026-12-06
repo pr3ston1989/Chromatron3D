@@ -31,6 +31,11 @@ export async function loadStationGallery(loader,world){
  return gallery.scene;
 }
 
+export function dryDockRailEnds(THREE,dock){
+ const landing=dock.localToWorld(new THREE.Vector3(-6.90,.35,2.18));
+ return [[9.25,landing.y,landing.z],landing.toArray()];
+}
+
 // The Blender gallery runs along local X, with a deck 0.68 m above its base.
 export function placeStationGallery(THREE,parent,model,from,to){
  const start=new THREE.Vector3(...from),end=new THREE.Vector3(...to);

@@ -124,6 +124,26 @@ We wschodniej i południowej części Kryształowej groty woda spływa po
 pofałdowanych naciekach kalcytowych do mis trawertynowych. Fale rozchodzą się
 od miejsca uderzenia wody. Jaśniejsze obrzeża pokazują płyciznę, a ciemniejszy
 turkus wyznacza dno. Ruch korzysta ze wspólnego zegara scenerii.
+Po zachodniej stronie pomost pompowni łączy przeciwległe brzegi jeziora.
+Przewód ssawny kończy się pod lustrem wody, powyżej dna.
+
+Trzy odsłonięcia geod mają bazaltową skorupę, pasma agatu i kryształy rosnące
+do środka szczeliny. Za nimi biegną żebra naciekowe z wymytymi prześwitami.
+Krople spadają spod półek na powierzchnię minerału. Model źródłowy i eksport
+to `assets/models/scenery/grotto-geode-banks.blend` i plik GLB o tej samej nazwie.
+[Panorama Groty z gry](../assets/previews/overhaul/worlds/grotto.jpg).
+
+W sześciu biomach naziemnych każde z dwóch przyłączy biegnie od wylotu
+w ścianie cokołu do konkretnego urządzenia w terenie. Przebieg w rzucie
+wyznacza oś urządzenia prostopadła do ściany. Wysokości podpór i spadek kanału
+wynikają z pomiaru lokalnego terenu. W Ogrodzie, Grocie i Sanktuarium
+wyloty mają kamienne obramowania. Laboratorium, Kuźnia i Optyka głębinowa
+używają metalowych gniazd. Modele `*-approaches.blend` i `*-approaches.glb`
+w `assets/models/scenery/` przygotowuje `tools/blender/assets/platform-approaches.py`.
+
+W Stoczni wschodni tor przeładunkowy prowadzi na chodnik suchego doku.
+Osobne ramiona obsługują północny terminal i południowe nabrzeże z suwnicą.
+[Układ ośmiu map z góry](../assets/previews/overhaul/worlds/shorelines-overhead.jpg).
 
 W Kuźni widmowej północna dmuchawa tłoczy powietrze do pieca, a zachodni
 rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają

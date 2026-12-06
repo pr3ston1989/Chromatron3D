@@ -14,15 +14,15 @@ from tools.style import clipped_rectangle
 from blender_sculpt import paint
 
 
-# Two different exits from the deck meet the local landscape. Coordinates
-# are X/Z in the game. The second branch has a smaller passive outlet.
+# Two destinations in game X/Z. Their plazas stay in place. Each service
+# route enters the nearest face of the foundation along its outward normal.
 SITES = {
-    'heliostat': ('limestone','bronze','jade', ((9.4,-3),(20,-1)), ((-3,9.4),(-5,17.4))),
-    'grotto': ('plum','amethyst','steel', ((-9.4,1.3),(-20,5.1)), ((4,-9.4),(6,-19))),
-    'frost': ('steel','ceramic','bronze', ((9.4,1),(20,-2.5)), ((-3.1,-9.4),(-4,-18.5))),
-    'forge': ('graphite','copper','bronze', ((9.4,3.8),(19,7)), ((2,-9.4),(4.5,-18.3))),
-    'abyss': ('navy','steel','jade', ((-9.4,1),(-20,-2.6)), ((1,9.4),(-2,19))),
-    'sanctuary': ('plum','lilac','bronze', ((9.4,-1.7),(19.8,-5.2)), ((-.7,9.4),(-3.7,17.8)))
+    'heliostat': ('limestone','bronze','jade', (20,-1),(-5,17.4)),
+    'grotto': ('plum','amethyst','steel', (-20,5.1),(6,-19)),
+    'frost': ('steel','ceramic','bronze', (20,-2.5),(-4,-18.5)),
+    'forge': ('graphite','copper','bronze', (19,7),(4.5,-18.3)),
+    'abyss': ('navy','steel','jade', (-20,-2.6),(-2,19)),
+    'sanctuary': ('plum','lilac','bronze', (19.8,-5.2),(-3.7,17.8))
 }
 
 
@@ -42,6 +42,7 @@ def build(theme):
     edge = make_material(theme+' wearing edge',edge_key,.24 if masonry else .54,.48)
     trim = make_material(theme+' fittings',trim_key,.49,.42)
     joint = make_material(theme+' deep joints','graphite',.27,.77,shade=-1)
+    sill = make_material(theme+' intake sill',edge_key,.24 if masonry else .51,.57,shade=-1)
     soil_key={'heliostat':'olive','grotto':'plum','frost':'ceramic','forge':'graphite',
               'abyss':'jade','sanctuary':'limestone'}[theme]
     deposit=make_material(theme+' bank deposits',soil_key,.05,.86,shade=-1)
@@ -55,7 +56,8 @@ def build(theme):
     def ground(x,y):
         return bed.ray_cast((x,y,100),(0,0,-1))[0].z-40
 
-    for branch,((x0,z0),(x1,z1)) in enumerate(routes):
+    for branch,(x1,z1) in enumerate(routes):
+        x0,z0=(9.4*(1 if x1>0 else -1),z1) if abs(x1)>abs(z1) else (x1,9.4*(1 if z1>0 else -1))
         length = hypot(x1-x0,z1-z0)
         dx,dy = (x1-x0)/length,-(z1-z0)/length
         width = .91 if not branch else .62
@@ -68,13 +70,55 @@ def build(theme):
 
         def slab(d,v,a,b,low,top,mat):
             footprint = clipped_rectangle(a,b,min(.22,a*.48,b*.48))
+            bevel=min(.09,(top-low)*.24)
             rings = [[section(d+u*s,v+w*s,h) for u,w in footprint]
-                     for s,h in ((.93,low),(1,low+.09),(1,top-.10),(.91,top))]
+                     for s,h in ((.93,low),(1,low+bevel),(1,top-bevel),(.91,top))]
             base.loft(rings,joint,[shell,mat,mat])
 
         end = ground(*xy(length,0))+.92
+        # Set the grade from the surveyed banks. Carry the inner end through
+        # a ground-level portal rather than dropping from the playing deck.
+        inlet=max(end+.10*length,ground(*xy(0,0))+.85)
+        for i in range(12):
+            t=i/12
+            shoulder=max(ground(*xy(length*t,v)) for v in (-width,0,width))
+            inlet=max(inlet,(shoulder+.32-end*t)/(1-t))
         def deck(d):
-            return -1.65+(end+1.65)*min(1,max(0,d/length))
+            return inlet+(end-inlet)*min(1,max(0,d/length))
+
+        # Recessed mouth, two engaged piers and a cornice lock each branch
+        # to a bay of the platform. The pipe and channel sockets are low
+        # enough to service from the ground.
+        half=width+.34
+        mouth=inlet+(.99 if masonry else .78)
+        for side in (-1,1):
+            v=side*(half+.18)
+            toe=ground(*xy(.38,v))-.37
+            slab(.34,v,.82,.39,toe,inlet+.36,shell)
+            slab(.16,v,.55,.31,inlet+.26,-2.16,shell)
+            slab(.12,v,.65,.38,-2.27,-1.98,edge)
+        slab(-.09,0,.54,half+.65,-2.03,-1.46,sill)
+        slab(.34,0,.77,half+.53,inlet-.45,inlet-.09,sill)
+        def faceplate(d,outline,mat):
+            base.loft([[section(s,v,h) for v,h in outline] for s in (d-.20,d)],mat)
+        if masonry:
+            spring=inlet+.57
+            r=width+.14
+            outline=[(-r,inlet-.15),(r,inlet-.15)]+[(r*cos(i*pi/12),spring+r*sin(i*pi/12)) for i in range(13)]
+            faceplate(.51,outline,joint)
+            for i in range(9):
+                a,b=(i+.018)*pi/9,(i+.982)*pi/9
+                faceplate(.77,[(rad*cos(theta),spring+rad*sin(theta))
+                               for rad,theta in ((r,a),(r+.25,a),(r+.25,b),(r,b))],edge if i==4 else shell)
+            mouth=spring+r+.26
+        else:
+            faceplate(.53,[(-half,inlet-.14),(half,inlet-.14),(half,mouth),(-half,mouth)],joint)
+            for v in (-.36*width,.42*width) if pipework else (-width,width):
+                radius=(.39 if v<0 else .27)*width if pipework else .15
+                base.cable([(*section(d,v,deck(d)),radius*s) for d,s in ((.42,1.22),(.61,1.32),(.73,1.05))],trim,12)
+        slab(.07,0,.59,half+.12,mouth,-2.03,shell)
+        for h in (mouth+.20,-2.47):
+            slab(.14,0,.60,half+.18,h,h+.17,edge)
 
         # Deep, flared foundations at intermediate spans and at the outlet.
         # Each corner is surveyed separately so no bottom edge hangs in air.
@@ -91,7 +135,7 @@ def build(theme):
 
         if pipework:
             for v,r in ((-.36*width,.32*width),(.42*width,.20*width)):
-                route = [(0,v,-1.65),(.95,v,-1.65),(length*.27,v,deck(length*.27)),
+                route = [(0,v,inlet),(.95,v,deck(.95)),(length*.27,v,deck(length*.27)),
                          (length*.82,v,deck(length*.82)),(length,v,end)]
                 base.cable([(*section(d,w,h),r) for d,w,h in route],shell,12)
                 for t in (.23,.38,.55,.72,.88):
@@ -129,6 +173,18 @@ def build(theme):
                             ((-width+.26,-.10),(width-.26,-.10),(width-.26,.005),(-width+.26,.005))]
                            for d in (lo,hi)]
                     base.loft(rings,liquid)
+            # Retaining cheeks take the weight of the walk or trough all
+            # the way down to the bank, with a buried foot on both sides.
+            for side in (-1,1):
+                rows=[]
+                for j in range(17):
+                    d=length*j/16
+                    v=side*(width-.20)
+                    lo=min(ground(*xy(d,v))-.23,deck(d)-.84)
+                    hi=deck(d)-.23
+                    rows.append([section(d,v+w,h) for w,h in
+                                 ((-.23,lo),(.23,lo),(.16,hi),(-.16,hi))])
+                base.loft(rows,shell)
 
         hub = section(length,0,end+.10)
         hx,hy,hz = hub
@@ -211,8 +267,8 @@ def build(theme):
         finish_surface(part,reach=.45)
         part.data.calc_loop_triangles()
         triangles+=len(part.data.loop_triangles)
-    if triangles>5500:
-        raise ValueError(f'{theme}: {triangles} exceeds 5500 triangles')
+    if triangles>7500:
+        raise ValueError(f'{theme}: {triangles} exceeds 7500 triangles')
     print(f'{theme} placement {floor:.4f}, {triangles} triangles')
     export(stand.name,[stand,wheel],folder)
     bpy.context.preferences.filepaths.save_version=0

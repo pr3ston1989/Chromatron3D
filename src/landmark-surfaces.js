@@ -291,6 +291,10 @@ const finishes={
   diffuseColor.rgb*=.82+.21*waves;
   diffuseColor.rgb+=vec3(.022,.091,.128)*foam;
  `,
+ 'Luminous cave pearls':`
+  float shimmer=.5+.5*sin(landmarkTime*.68+landmarkPoint.x*.61+landmarkPoint.z*.25);
+  diffuseColor.rgb*=.72+.35*shimmer;
+ `,
  'Terrain · grotto':`
   vec2 shale=landmarkPoint.xz;
   float layers=sin(shale.x*.62-shale.y*.33+.87*sin(shale.y*.42));
@@ -334,7 +338,8 @@ export function applyLandmarkFinish(THREE,material,time){
  const pennant=material.name==='Polar survey pennant';
  const seaPen=material.name.startsWith('Sea pen ');
  const awning=material.name==='Observatory woven linen'||material.name==='Observatory linen border';
- if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen&&!awning)return false;
+ const drop=material.name==='Geode falling drops';
+ if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen&&!awning&&!drop)return false;
  if(awning)material.side=THREE.DoubleSide;
  if(pennant)material.side=THREE.DoubleSide;
  const channel=material.name==='Forge channel lava';
@@ -350,6 +355,14 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(drop){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float cycle=fract(landmarkTime*.72+uv.y);
+     float fall=clamp((cycle-.36)/.64,0.,1.);
+     transformed.y-=uv.x*fall*fall;`);
+   return;
+  }
   if(awning){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>

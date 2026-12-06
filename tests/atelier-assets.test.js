@@ -8,7 +8,7 @@ import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
-import {loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
+import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -78,6 +78,7 @@ test('both ground spurs reach the deck and their outlet foundations penetrate th
   const rotor=approaches.getObjectByName('Outlet_rotor');
   assert.ok(rotor,id+' has a separately mounted rotor');
   const atDeck=new Set(),atBank=new Set(),point=new Vector3(),ray=new Raycaster();
+  const cornices={x:[],z:[]},landings={x:[],z:[]};
   ray.ray.direction.set(0,-1,0);
   approaches.traverse(part=>{
    if(!part.isMesh)return;
@@ -86,6 +87,9 @@ test('both ground spurs reach the deck and their outlet foundations penetrate th
     point.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
     const side=Math.abs(point.x)>Math.abs(point.z)?'x':'z';
     const reach=Math.max(Math.abs(point.x),Math.abs(point.z));
+    const across=side==='x'?point.z:point.x;
+    if(part.material.name===id+' intake sill'&&Math.abs(point.y+1.46)<.005)cornices[side].push(across);
+    if(part.material.name===id+' dressed casing'&&reach>16)landings[side].push(across);
     if(reach<9.75&&point.y>-2.25)atDeck.add(side);
     if(reach<16||part.material.name!==id+' dressed casing'||atBank.has(side))continue;
     ray.ray.origin.set(point.x,10,point.z);
@@ -95,6 +99,11 @@ test('both ground spurs reach the deck and their outlet foundations penetrate th
   });
   assert.equal(atDeck.size,2,id+' meets perpendicular deck edges');
   assert.equal(atBank.size,2,id+' reaches the ground at both outer ends');
+  for(const axis of ['x','z']){
+   assert.ok(cornices[axis].length&&landings[axis].length,id+' has a framed portal and an outlet on '+axis);
+   const midpoint=coords=>(Math.min(...coords)+Math.max(...coords))/2;
+   assert.ok(Math.abs(midpoint(cornices[axis])-midpoint(landings[axis]))<.18,id+' outlet faces the portal on '+axis);
+  }
  }
 });
 
@@ -257,6 +266,52 @@ test('both sanctuary instruments stand in the hillside with their orbits above t
    const [hit]=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0)).intersectObject(ground,true);
    assert.ok(hit&&hit.point.y>plinth.min.y&&hit.point.y<dial.max.y,'stone reaches below grade and dial clears the slope');
   }
+ }
+});
+
+test('geode drops finish against the mineral lining and all three basalt rims enter the ground',async()=>{
+ const {models}=campaignWorld('demo',2);
+ const [bank,ground,ridges]=await Promise.all(['grotto-geode-banks','grotto-terrain','grotto-outcrops']
+  .map(id=>loadScenery(models.find(([name])=>name===id))));
+ const lining=[],falls=new Map(),footings=new Set();
+ const sites=[[-28.2,5.3],[5.8,-27],[18.5,17.2]];
+ const point=new Vector3(),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ for(const [x,z] of [[-20,5.1],[6,-19]])for(const offset of [-1,0,1]){
+  ray.ray.origin.set(x+offset,10,z);
+  assert.equal(ray.intersectObject(ridges,true).length,0,'slate ridges stay clear of both water outlets');
+ }
+ let triangles=0;
+ bank.traverse(part=>{
+  if(!part.isMesh)return;
+  const {position,uv}=part.geometry.attributes;
+  triangles+=part.geometry.index.count/3;
+  if(!['Geode falling drops','Luminous cave pearls','Cave silk'].includes(part.material.name))lining.push(part);
+  if(part.material.name==='Geode falling drops'){
+   for(let i=0;i<position.count;i++){
+    const phase=uv.getY(i);
+    if(!falls.has(phase))falls.set(phase,{box:new Box3(),travel:uv.getX(i)});
+    falls.get(phase).box.expandByPoint(point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld));
+   }
+  }
+  if(part.material.name==='Vesicular host basalt')for(let i=0;i<position.count;i+=5){
+   point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
+   assert.ok(Math.hypot(point.x+20,point.z-5.1)>1.55&&Math.hypot(point.x-6,point.z+19)>1.55,
+    'host rock leaves working space around both water outlets');
+   const site=sites.findIndex(([x,z])=>Math.hypot(point.x-x,point.z-z)<9);
+   if(site<0||footings.has(site))continue;
+   ray.ray.origin.copy(point).y=20;
+   if(ray.intersectObject(ground,true)[0]?.point.y>point.y+.15)footings.add(site);
+  }
+ });
+ assert.equal(footings.size,3);
+ assert.ok(triangles<=34000&&new Box3().setFromObject(bank).max.y<-.6);
+ assert.ok(falls.size>=6);
+ for(const {box,travel} of falls.values()){
+  box.getCenter(ray.ray.origin);
+  ray.ray.origin.y=box.min.y-.005;
+  const hit=ray.intersectObjects([...lining,ground],true)[0];
+  assert.ok(hit&&Math.abs(box.min.y-travel-hit.point.y)<.12,
+   `bead at ${ray.ray.origin.toArray()} travels ${travel} to ${hit?.object.material.name} at ${hit?.point.y}`);
  }
 });
 
@@ -601,7 +656,12 @@ test('orbital edge instruments are bolted to the hull and move clear of the nort
 });
 
 test('service galleries meet both docks and their carriers shuttle on the tread',async()=>{
- for(const [from,to] of [[[12.2,-4.85,7.1],[25,-5.80,-5]],[[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]]]){
+ const dock=await loadScenery(['shipyard-graving-dock',[33.2,-4.08,-2.4],1.10]);
+ const rail=dryDockRailEnds(THREE,dock),landing=new Vector3(...rail[1]);
+ assert.deepEqual(rail[0].slice(1),rail[1].slice(1),'dry dock rail runs level and normal to the hull');
+ const ray=new Raycaster(landing.clone().add(new Vector3(0,2,0)),new Vector3(0,-1,0));
+ assert.ok(ray.intersectObject(dock,true).some(hit=>Math.abs(hit.point.y-landing.y)<.8),'rail meets the dock walkway');
+ for(const [from,to] of [[[12.2,-4.85,7.1],[25,-5.80,-5]],rail]){
   const parent=new THREE.Group(),model=await loadScenery(['station-service-gallery']);
   const update=placeStationGallery(THREE,parent,model,from,to);
   const cart=model.getObjectByName('Gallery_carriage');
@@ -810,6 +870,13 @@ test('the grotto spring and intake meet the lake beneath the puzzle',async()=>{
   const pier=intake.localToWorld(new Vector3(x,0,0));
   assert.ok(floorAt(pier.x,pier.z)>=pier.y,'intake pier reaches solid ground');
  }
+ for(const x of [-4.6,4.6]){
+  const end=intake.localToWorld(new Vector3(x,5.96,0));
+  assert.ok(Math.abs(end.y-floorAt(end.x,end.z))<.8,'pump walkway meets each shore');
+ }
+ const mouth=intake.localToWorld(new Vector3(-1.05,3.48,2.12));
+ assert.ok(mouth.y<GROTTO_POOL_Y&&mouth.y>floorAt(mouth.x,mouth.z),'pump inlet is immersed above the lake bed');
+ assert.ok(new Box3().setFromObject(intake,true).max.x < -12,'the shoreline walkway clears the platform foundation');
  for(const model of [spring,intake])assert.ok(new Box3().setFromObject(model).max.y<-.6,'the scenery stays below the board');
 });
 

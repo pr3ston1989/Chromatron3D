@@ -5,7 +5,7 @@ import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
-import {loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
+import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
@@ -49,11 +49,12 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     object.position.set(x,y,z);object.scale.setScalar(scale);object.rotation.y=yaw;
     root.add(object);
    };
-   place(terminal,-11.7,-8.69,-13.5,1.22,-.45);
-   place(berth,8.92,-8.68,13.1,1.04,.47);
-   place(dock,30.1,-10.8,-17.6,1.10,-.30);
+   place(terminal,-5.8,-6.8,-19.5,1.22,0);
+   place(berth,5.6,-6.7,19.5,1.04,0);
+   place(dock,33.2,-4.08,-2.4,1.10,0);
    for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
-   const galleryMotion=placeStationGallery(THREE,root,gallery,[8.6,-1.66,-1.7],[26.5,-10.65,-17.6]);
+   // The working rail lands on the near walkway of the dry dock.
+   const galleryMotion=placeStationGallery(THREE,root,gallery,...dryDockRailEnds(THREE,dock));
    const reelMotion=mountEdgeMachine(root,reel,'shipyard');
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Freight_sled').traverse(node=>{if(node.isMesh)node.castShadow=false});
@@ -63,15 +64,17 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    });
    const gantry=berth.getObjectByName('Cargo_Gantry');
    const gantryOrigin=gantry.position.x;
-   for(const [inner,outer] of [
-    [[-5.8,-5.1,-6.8],[-11.7,-8.9,-13.5]],
-    [[4.7,-5.1,7.1],berth.localToWorld(new THREE.Vector3(0,-.80,-4.04)).toArray()]
+   for(const [rimZ,end] of [
+    [-9.2,terminal.localToWorld(new THREE.Vector3(0,.82,2.22))],
+    [9.2,berth.localToWorld(new THREE.Vector3(-.27,.82,-4.04))]
    ]){
-    const arm=serviceArm.clone(true),end=new THREE.Vector3(...outer),start=new THREE.Vector3(...inner);
+    const arm=serviceArm.clone(true),start=new THREE.Vector3(end.x,-3.22,rimZ);
     const direction=end.clone().sub(start);
     arm.position.copy(start).lerp(end,.5);
     arm.scale.x=(direction.length()+.6)/10.66;
-    arm.quaternion.setFromUnitVectors(new THREE.Vector3(direction.x>0?1:-1,0,0),direction.normalize());
+    arm.rotation.order='YXZ';
+    arm.rotation.y=-Math.atan2(direction.z,direction.x);
+    arm.rotation.z=Math.atan2(direction.y,Math.hypot(direction.x,direction.z));
     root.add(arm);
    }
    root.add(platform,scout,tug);
@@ -117,9 +120,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   const {scout,tug,courier,gantry,gantryOrigin}=nodes;
   gantry.position.x=gantryOrigin+2.245*(1-Math.cos(t*.29));
   courier.update(seconds,still);
-  scout.position.set(30+drift*2.4+Math.sin(t*.13)*3,-4.3+Math.sin(t*.24)*.30,-23.9+Math.cos(t*.13)*2.3);
+  scout.position.set(33.2+drift*2.4+Math.sin(t*.13)*3,1.6+Math.sin(t*.24)*.30,-8.7+Math.cos(t*.13)*2.3);
   const leg=t*.20;
-  tug.position.set(14.3+drift+Math.sin(leg)*1.2,-4.67+Math.sin(t*.42)*.28,10.2+Math.sin(leg)*2.3);
+  tug.position.set(12.5+drift+Math.sin(leg)*1.2,-2.69+Math.sin(t*.42)*.28,17.1+Math.sin(leg)*2.3);
   tug.rotation.set(.07*Math.sin(t*.63),-.67+.31*Math.sin(leg),.06*Math.sin(t*.48));
  }
  return {setLevel,update,isVisible:()=>root.visible,getStatus:()=>status,

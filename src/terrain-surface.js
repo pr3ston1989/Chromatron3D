@@ -9,9 +9,15 @@ const surfaces={
   vec3 meadow=mix(vec3(.235,.169,.078),vec3(.084,.145,.066),turf);
   meadow=mix(meadow,vec3(.282,.247,.155),chalk*.67);
   diffuseColor.rgb=mix(diffuseColor.rgb,meadow,.70);`],
- grotto:['slate',`float bed=landmarkPoint.y*.55+.17*p.x-.21*p.y+field*1.6;
-  float vein=1.-smoothstep(.028,.095+fwidth(bed),abs(fract(bed)-.5));
-  diffuseColor.rgb+=vec3(.047,.036,.068)*vein*(.32+.68*field);`],
+ grotto:['slate',`float strike=.072*p.x-.115*p.y+.17*landmarkPoint.y+.58*sin(.14*p.x);
+  float shelf=smoothstep(-.46,.86,sin(strike)+.83*(field-.5));
+  float apron=min(length((p-vec2(-28.2,5.3))/vec2(8.7,5.9)),
+              min(length((p-vec2(5.8,-27.))/vec2(8.,5.4)),length((p-vec2(18.5,17.2))/vec2(6.7,4.7))));
+  float rubble=1.-smoothstep(.71,1.51,apron+.54*(field-.5));
+  vec3 rock=mix(vec3(.060,.068,.103),vec3(.125,.124,.159),shelf);
+  rock=mix(rock,vec3(.193,.157,.194),rubble*.70);
+  float vein=1.-smoothstep(.03,.15+fwidth(strike),abs(sin(strike*3.4+.68*field)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,rock,.70)+vec3(.031,.024,.035)*vein*shelf;`],
  frost:['frost',`float snowDrift=.27*p.x+.12*p.y+.73*sin(.17*p.y)+.41*(field-.5);
   float snow=smoothstep(-.65,.85,sin(snowDrift));
   float ribbon=abs(fract(snowDrift*.47)-.5);
@@ -58,7 +64,7 @@ export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
  // Powder snow and fine silt carry broad wind/current marks. Suppress the
  // tiny high-contrast grains that suit cut rock at the same camera height.
- const grain=({frost:.27,abyss:.24,heliostat:.46,forge:.32,sanctuary:.49})[world]??1;
+ const grain=({frost:.27,abyss:.24,heliostat:.46,forge:.32,sanctuary:.49,grotto:.44})[world]??1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}
