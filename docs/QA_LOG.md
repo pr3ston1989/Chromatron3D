@@ -1,5 +1,14 @@
 # QA
 
+## 6 grudnia 2026 · galerie Sanktuarium
+
+- W Chromium sprawdzono 225 pól Sanktuarium na ekranach od 320 × 568 do
+  1920 × 1080, także w trybach mapy i obrotu na telefonie. Zapisano ujęcia
+  z gry i nagranie działających planetariów i płócien.
+- Test geometrii sprawdza osadzenie trzech rzędów każdej galerii w zboczu,
+  wzrost wysokości siedzisk i nieruchome punkty mocowania zadaszeń.
+  Model ma 28 984 trójkąty. [Panorama](../assets/previews/overhaul/worlds/sanctuary.jpg).
+
 ## 5 grudnia 2026 · Połączenia platformy z terenem
 
 Porównano osiem biomów z góry na laptopie 1366 × 768, w pionowej emulacji

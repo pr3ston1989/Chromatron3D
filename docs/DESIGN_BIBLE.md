@@ -76,6 +76,13 @@ i jest powielana instancyjnie. Poniższe limity dotyczą wcześniejszej bibliote
 
 Jeden metr na jednostkę, origin w środku podstawy na Z=0 w Blenderze, glTF Y-up dla Three.js (`X,Y,Z` → `X,Z,−Y`). Przyrządy utrzymują środek pola jako punkt obrotu w poziomie. Nazwy techniczne ASCII z małymi literami, rzeczowniki łączone myślnikiem. Podglądy mają kadr detaliczny 3/4 oraz widok w skali gry.
 
+## Dziedzińce Sanktuarium
+
+W Sanktuarium soczewek jasny wapień wyznacza miejsca obserwacji, a patynowy
+len i brąz łączą wachlarze zadaszeń z mechanizmami planetariów. Ziemia jaśnieje
+tam, gdzie wokół tarcz ścierają się drobiny skały. Oba dziedzińce, ścieżki
+i sześć obsadzonych cyprysami skarp mają wspólny budżet 31 tys. trójkątów.
+
 ## Interfejs gry
 
 Tytuł i miejsce są nad sceną po lewej, a cyfra planszy i postęp rezonatorów po prawej. Jedna fazowana belka reaguje na liczbę przyrządów. Zawiera podpowiedzi, historię ruchów, zasobnik i kamerę. Panel obrotu otwiera się nad belką po wybraniu elementu. Na wąskich ekranach portret służy do odkładania przyrządu na planszę, a przesunięcie etykiety przewija poziomy zasobnik.

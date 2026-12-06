@@ -1606,16 +1606,18 @@ function updateCamera(){
  const kepler=isKepler();
  const phoneFrame=phoneBoard.matches&&!cameraTop?phoneOrbitFrame:null;
  const portraitOrbit=phoneFrame&&phonePortrait.matches?activeEnvironment?.portraitOrbit:null;
+ const landscapeOrbit=mobile?null:activeEnvironment?.landscapeOrbit;
  // Taper the elevation offset towards both limits so touch orbit keeps its range.
  const orbitPitch=portraitOrbit
   ?pitch+portraitOrbit.pitchOffset*Math.max(0,Math.min((pitch-.35)/.51,(1.49-pitch)/.63))
   :pitch;
  const framing=pilot?Math.min(1,Math.max(0,(1.49-orbitPitch)/.63)):0;
  const viewPitch=Math.max(.27,orbitPitch-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
- const viewYaw=yaw+(portraitOrbit?.yawOffset??0)+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
+ const galleryYaw=(landscapeOrbit?.yawOffset??0)*(1-overheadBlend);
+ const viewYaw=yaw+(portraitOrbit?.yawOffset??0)+galleryYaw+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
  const orbitDistance=phoneFrame?fitPhoneOrbit(phoneFrame,{yaw:viewYaw,pitch:viewPitch,halfBoard:GRID*T/2,
   objectHeight:1.10,fov:camera.fov,viewportHeight:innerHeight})*orbitZoom.current/defaultZoom:
-  orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1);
+  orbitZoom.current*portraitScale*focusScale*(pilot&&!mobile?.94-.19*closeup:1)*(kepler&&!mobile?.94:1)*(landscapeOrbit?.distanceScale??1);
  const overheadDistance=overheadFrame?overheadFrame.distance*overheadZoom.current/defaultZoom:orbitDistance;
  const cameraDistance=THREE.MathUtils.lerp(orbitDistance,overheadDistance,overheadBlend);
  const mapSpan=phoneBoard.matches&&cameraTop&&overheadFrame?phoneMapSpan():null;

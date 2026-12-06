@@ -106,6 +106,15 @@ nad nieruchomą tarczą z podziałką. Zachodni dziedziniec widać na szerokim
 ekranie, a północny w pionowym widoku telefonu. Ograniczony ruch zatrzymuje
 mechanizm. Model przygotowuje `tools/blender/assets/sanctuary-orrery.py`.
 
+Wokół obu planetariów trzy półkoliste rzędy kamiennych siedzisk wznoszą się
+od tarczy ku zboczu. Środkowe schody dzielą rzędy na dwie części. Płócienne
+zadaszenia uginają się na wietrze między nieruchomymi podporami z brązu.
+Na zboczach widać przekroje różowego wapienia, rumosz i grupy cyprysów.
+Ścieżki z łamanych płyt łączą dziedzińce z dojściami do urządzeń optycznych.
+Model i skrypt mają nazwę `sanctuary-observation-courts` w katalogach
+`assets/models/scenery/` i `tools/blender/assets/`.
+[Panorama Sanktuarium z gry](../assets/previews/overhaul/worlds/sanctuary.jpg).
+
 Na dnie Optyki głębinowej dwie kolonie małży rosną przy wodorostach.
 Wschodnią widać obok planszy na laptopie, północną nad planszą w pionowym
 kadrze telefonu. Prąd kołysze liśćmi, a miękki płaszcz małży porusza się

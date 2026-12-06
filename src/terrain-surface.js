@@ -41,15 +41,24 @@ const surfaces={
   substrate=mix(substrate,vec3(.194,.234,.207),drift*(.49+.30*sand));
   diffuseColor.rgb=mix(diffuseColor.rgb,substrate,.71);
   diffuseColor.rgb*=.96+.12*ripple*ripple*(.25+.75*drift);`],
- sanctuary:['slate',`float turf=smoothstep(.38,.64,field+.061*cos(.39*p.y+.26*p.x));
-  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.12,.99,1.04),vec3(.072,.103,.071),turf*.72);`]
+ sanctuary:['limestone',`float terrace=.115*p.x-.074*p.y+.68*sin(.12*p.y)+.94*(field-.5);
+  float cover=smoothstep(-.45,.81,sin(terrace)+.34*cos(.23*p.x+.17*p.y));
+  float westCourt=length((p-vec2(-19.3,3.8))/vec2(9.8,8.3));
+  float northCourt=length((p-vec2(2.9,-17.8))/vec2(7.5,8.6));
+  float worn=1.-smoothstep(.72,1.36,min(westCourt,northCourt)+.33*(field-.5));
+  vec3 hillside=mix(vec3(.175,.131,.118),vec3(.091,.126,.091),cover);
+  vec3 fines=mix(vec3(.180,.139,.118),vec3(.296,.239,.181),field);
+  float fluting=.18*p.x-.21*p.y+.19*landmarkPoint.y+.38*sin(.31*p.x)+.85*(field-.5);
+  float ledge=smoothstep(.72,.97,cos(fluting*2.7));
+  hillside+=vec3(.034,.025,.014)*ledge*(1.-cover*.77);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(hillside,fines,worn),.78);`]
 };
 
 export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
  // Powder snow and fine silt carry broad wind/current marks. Suppress the
  // tiny high-contrast grains that suit cut rock at the same camera height.
- const grain=({frost:.27,abyss:.24,heliostat:.46,forge:.32})[world]??1;
+ const grain=({frost:.27,abyss:.24,heliostat:.46,forge:.32,sanctuary:.49})[world]??1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}

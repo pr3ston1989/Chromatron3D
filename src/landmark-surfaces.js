@@ -333,7 +333,9 @@ export function applyLandmarkFinish(THREE,material,time){
  const leaves=material.name==='Fallen copper leaves';
  const pennant=material.name==='Polar survey pennant';
  const seaPen=material.name.startsWith('Sea pen ');
- if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen)return false;
+ const awning=material.name==='Observatory woven linen'||material.name==='Observatory linen border';
+ if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen&&!awning)return false;
+ if(awning)material.side=THREE.DoubleSide;
  if(pennant)material.side=THREE.DoubleSide;
  const channel=material.name==='Forge channel lava';
  const current=material.name==='Irrigation current'||material.name==='Calcite cascade';
@@ -348,6 +350,16 @@ export function applyLandmarkFinish(THREE,material,time){
  material.customProgramCacheKey=()=>material.name;
  material.onBeforeCompile=shader=>{
   shader.uniforms.landmarkTime=time;
+  if(awning){
+   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float phase=position.x*.57+position.z*.41;
+     float breeze=sin(landmarkTime*1.52+phase)-sin(phase);
+     float gust=cos(landmarkTime*2.15-phase*.49)-cos(phase*.49);
+     transformed.y+=uv.x*(.18*breeze+.095*gust);
+     transformed.z+=uv.x*.082*breeze;`);
+   return;
+  }
   if(seaPen){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>

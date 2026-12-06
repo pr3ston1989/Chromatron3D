@@ -156,6 +156,10 @@ z góry. Miniatura w zasobniku i pod kursorem odpowiada kolorowi wybranego filtr
 
 ## Punkty odniesienia
 
+W Sanktuarium soczewek oba planetaria mają schodkowe dziedzińce. W widoku
+z góry kamienne ścieżki pokazują układ całego założenia. Domyślne ujęcie 3D
+na laptopie obejmuje także płócienne zadaszenia. [Zrzut z gry](../assets/previews/overhaul/worlds/sanctuary.jpg).
+
 - [Format poziomu](LEVEL_FORMAT.md), [kompatybilność](CLASSIC_COMPATIBILITY.md), [inwentaryzacja geometrii](../tools/primitive-inventory.md).
 - [Zasady stylu](DESIGN_BIBLE.md), [decyzje](DECISIONS.md), [wyniki testów i audyt](QA_LOG.md).
 - Lokalny graf Graphify obejmuje przypisanie w `src/campaign-worlds.js`, pamięć modeli w `src/campaign-art.js`, aktualizację zasobnika w `src/main.js` i przepływ wskazówek przez `src/hint-assistant.js`.

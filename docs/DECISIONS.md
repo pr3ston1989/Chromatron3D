@@ -162,3 +162,9 @@ nieba orbitalnego z własnym kadrem planety i dokami. W światach naziemnych
 wysokie sylwetki stoją za polem gry, a niski pierwszy plan mieści się poniżej
 powierzchni podłogi. Mapa cieni aktualizuje się po ustawieniu urządzeń.
 W trybie płynności pracują wypalone cienie wnęk i cienie kontaktowe.
+
+## 6 grudnia 2026 · kamera Sanktuarium
+
+W pierwotnym ujęciu zachodni dziedziniec wypadał poza dolną krawędzią ekranu.
+Na szerokim ekranie kamera zaczyna teraz po przeciwnej stronie galerii
+i obejmuje fragment obu dojść. Widoki pionowy i z góry mają własne kadry.

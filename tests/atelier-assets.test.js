@@ -260,6 +260,45 @@ test('both sanctuary instruments stand in the hillside with their orbits above t
  }
 });
 
+test('both observation galleries have rising rows on solid footings and pinned sail edges',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='sanctuary');
+ const [court,ground]=await Promise.all(['sanctuary-observation-courts','sanctuary-terrain']
+  .map(name=>loadScenery(models.find(([id])=>id===name))));
+ const stone=[],cloth=[];
+ let triangles=0;
+ court.traverse(part=>{
+  if(!part.isMesh)return;
+  triangles+=(part.geometry.index?.count??part.geometry.attributes.position.count)/3;
+  if(['Honed seat lip','Ochre limestone seats','Amphitheatre ashlar'].includes(part.material.name))stone.push(part);
+  if(part.material.name.startsWith('Observatory linen')||part.material.name==='Observatory woven linen')cloth.push(part);
+ });
+ assert.ok(triangles<=31000,'two courts and six planted outcrops share the landscape budget');
+ assert.ok(new Box3().setFromObject(court).max.y<-.6,'the highest finial stays below the playable deck');
+ assert.equal(cloth.length,2);
+ for(const part of cloth){
+  const weights=part.geometry.attributes.uv;
+  const flex=Array.from({length:weights.count},(_,i)=>weights.getX(i));
+  assert.ok(Math.min(...flex)<.001&&Math.max(...flex)>.20,'the wind leaves fixed tie points');
+ }
+ for(const [, [cx,,cz],scale] of models.filter(([, , , ,role])=>role==='orrery')){
+  const aim=cx<0?Math.PI:-Math.PI/2;
+  for(const a of [aim+.33,aim-.33]){
+   let previous=-Infinity;
+   for(let row=0;row<3;row++){
+    const r=(4.8+1.10*row)*scale,x=cx+r*Math.cos(a),z=cz+r*Math.sin(a);
+    const ray=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0));
+    const top=ray.intersectObjects(stone)[0]?.point.y;
+    const grade=ray.intersectObject(ground,true)[0]?.point.y;
+    ray.set(new Vector3(x,-55,z),new Vector3(0,1,0));
+    const base=ray.intersectObjects(stone)[0]?.point.y;
+    assert.ok(base<grade&&grade<top,'each row straddles the terrain surface');
+    assert.ok(top>previous+.30*scale,'the seating rises away from the dial');
+    previous=top;
+   }
+  }
+ }
+});
+
 test('all six reef clams have a visible siphon and valves set into the seabed',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='abyss');
  const [reef,seabed]=await Promise.all(['abyss-ground-detail','abyss-terrain'].map(

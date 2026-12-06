@@ -142,6 +142,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
  world('sanctuary','Sanktuarium soczewek','Lens Sanctuary','polar',
   0x101528,0x4d6988,0x333e58,0xf5ded0,0xc1b7eb,'grotto',{
    portraitOrbit:{yawOffset:1.36,pitchOffset:.32},
+   landscapeOrbit:{yawOffset:1.45,distanceScale:1.075},
    traffic:{model:'ambient-meridian-aerostat',swayRate:.22,period:41,duration:27,offset:6,
     from:[8,-5.7,-24],to:[27,-5.2,-11],scale:1.04},
    face:.53,groove:.60,dust:0xb6afd7,deckTint:0xe1d4eb,air:'twilight',masonry:true,footing:{body:0x424359,bevel:0x6a677b},
@@ -149,6 +150,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-observation-courts',[0,-18.6919,0],1,0],
     ['sanctuary-ground-detail',[0,-15.3533,0],1,0],
     ['sanctuary-orrery',[-19.3,-15.4490,3.8],1.12,-.32,'orrery'],
     ['sanctuary-orrery',[2.9,-14.3334,-17.8],.92,1.08,'orrery'],
