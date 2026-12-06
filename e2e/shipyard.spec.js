@@ -41,6 +41,36 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
 });
 
+test('abyss gas streams share the reef clock and park with reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const scenes=[];
+  window.__THREE_DEVTOOLS__=new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+   if(detail.isScene)scenes.push(detail);
+  });
+  window.readBubbleStreams=()=>{
+   const streams=[];
+   for(const scene of scenes)scene.getObjectByName('Abyssal Optics')?.traverseVisible(part=>{
+    if(part.name==='Rising gas bubbles')streams.push({
+     count:part.geometry.instanceCount,time:part.material.uniforms.seconds.value
+    });
+   });
+   return streams.sort((a,b)=>a.count-b.count);
+  };
+ });
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(()=>{window.__debug.switchCampaign('demo');window.__debug.loadLevel(6)});
+ const streams=()=>page.evaluate(()=>window.readBubbleStreams());
+ const parked=[{count:15,time:0},{count:30,time:0}];
+ await expect.poll(streams).toEqual(parked);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await expect.poll(async()=>(await streams()).every(({time})=>time>.1)).toBe(true);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect.poll(streams).toEqual(parked);
+});
+
 test('polar bridge keeps its authored PBR finishes at its campaign placement',async({page})=>{
  await page.addInitScript(()=>{
   // Inspect the assembled Three scene through its DevTools observation hook.

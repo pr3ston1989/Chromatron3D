@@ -137,6 +137,12 @@ Na dnie widać jaśniejszy pas osadu. Na jego obrzeżach kołyszą się kolonie
 piór morskich. Ich podstawy pozostają zakotwiczone w dnie. Skały i kolonie
 mają wspólny model `assets/models/scenery/abyss-current-scarp.blend`, tworzony
 przez `tools/blender/assets/abyss-current-scarp.py`.
+Na osadzie, skałach i kadłubach przesuwają się refleksy fal. W oddali
+woda stopniowo pochłania ciepłe barwy. Z dwóch kominów i włazu stacji
+unoszą się pęcherzyki gazu. Po obu stronach rafy pulsują po dwie meduzy.
+Ich wspólny model z przezroczystym dzwonem i czterema widocznymi kanałami
+znajduje się w `assets/models/scenery/abyss-moon-jelly.blend`.
+Ograniczenie ruchu zatrzymuje refleksy, pęcherzyki i meduzy.
 [Panorama Optyki głębinowej z gry](../assets/previews/overhaul/worlds/abyss.jpg).
 
 Na lodowcu Laboratorium polarnego pary śladów płóz prowadzą od sań z rdzeniami

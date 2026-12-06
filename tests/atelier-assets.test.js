@@ -45,6 +45,31 @@ test('modeled landscape detail touches the terrain on every side of the six grou
  }
 });
 
+test('four moon jellies have translucent bells and room to drift between the reef and the board',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='abyss');
+ const reef=await loadScenery(models.find(([id])=>id==='abyss-terrain'));
+ const jellies=models.filter(([, , , ,role])=>role==='jelly');
+ assert.equal(jellies.length,4);
+ for(const placement of jellies){
+  const jelly=await loadScenery(placement);
+  const bounds=new Box3().setFromObject(jelly);
+  const driftMargin=2.2*placement[2];
+  assert.ok(bounds.max.x+driftMargin< -9||bounds.min.x-driftMargin>9);
+  const centre=bounds.getCenter(new Vector3());
+  const ground=new Raycaster(centre,new Vector3(0,-1,0)).intersectObject(reef,true)[0];
+  assert.ok(ground&&ground.point.y<bounds.min.y-1);
+  let triangles=0,bell=false,canals=false;
+  jelly.traverse(node=>{
+   if(!node.isMesh)return;
+   triangles+=(node.geometry.index?.count??node.geometry.attributes.position.count)/3;
+   if(node.material.name==='Jelly mesoglea')bell=node.material.transparent;
+   if(node.material.name==='Jelly rose canals')canals=!node.material.transparent;
+  });
+  assert.ok(bell&&canals);
+  assert.ok(triangles<3000);
+ }
+});
+
 test('both ground spurs reach the deck and their outlet foundations penetrate the landscape',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS.filter(world=>world.models?.some(([name])=>name.endsWith('-terrain')))){
   const [approaches,ground]=await Promise.all(['-approaches','-terrain'].map(

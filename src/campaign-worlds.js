@@ -124,6 +124,10 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['abyss-current-scarp',[0,-20.5224,0],1,0],
+    ['abyss-moon-jelly',[-17.8,-5.7,-4.8],1.18,-.34,'jelly'],
+    ['abyss-moon-jelly',[-20.2,-6.5,-1.2],.70,1.12,'jelly'],
+    ['abyss-moon-jelly',[19.0,-6.5,3.8],1.02,2.1,'jelly'],
+    ['abyss-moon-jelly',[21.4,-7.2,6.1],.62,.83,'jelly'],
     ['abyss-ground-detail',[0,-15.6894,0],1,0],
     ['abyss-approaches',[0,-15.0789,0],1,0,'outlet'],
     ['abyss-outcrops',[0,-18.3460,0],1,0],

@@ -431,7 +431,7 @@ export function applyLandmarkFinish(THREE,material,time){
 }
 
 // Origins correspond to the two high chimneys in the Blender reef, in Y-up.
-const ventMouths=[[-1.67,5.00,-.71],[2.14,4.52,-1.52]];
+export const ventMouths=[[-1.67,5.00,-.71],[2.14,4.52,-1.52]];
 
 export function createVentPlumes(THREE,time){
  const origins=[],phases=[];

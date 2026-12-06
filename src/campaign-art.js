@@ -4,7 +4,8 @@ import {applyPanelSurface} from './panel-surface.js';
 import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
 import {applyOpticFinish} from './optic-textures.js';
-import {applyLandmarkFinish,createSurveyLights,createVentPlumes} from './landmark-surfaces.js';
+import {applyLandmarkFinish,createSurveyLights,createVentPlumes,ventMouths} from './landmark-surfaces.js';
+import {applyJellyPulse,applySeawater,createBubbleStream} from './seawater.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
@@ -216,6 +217,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
        }
       }
       if(role==='ground')finishTerrain(THREE,finish,definition.id);
+      if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
+      else if(definition.id==='abyss')applySeawater(finish,record.scenicTime);
       materials.set(node.material,finish);
      }
      node.material=materials.get(node.material);
@@ -236,11 +239,17 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
      node.material=horizon.get(node.material);
     });
    }
-   mesh.traverse(node=>{if(node.isMesh){node.receiveShadow=true;node.castShadow=role!=='horizon'&&role!=='ground'&&!terrain}});
+   mesh.traverse(node=>{
+    if(!node.isMesh)return;
+    node.receiveShadow=true;
+    node.castShadow=role!=='horizon'&&role!=='ground'&&role!=='jelly'&&!terrain;
+   });
    if(role==='corer')mesh.traverse(node=>{
     if(node.material?.transparent)node.castShadow=false;
    });
    if(role==='vent')mesh.add(createVentPlumes(THREE,record.scenicTime));
+   if(id==='abyss-vent-reef')mesh.add(createBubbleStream(THREE,record.scenicTime,ventMouths,5.6));
+   if(id==='abyss-observatory')mesh.add(createBubbleStream(THREE,record.scenicTime,[[-2.27,4.43,-.14]],4.7));
    if(role==='survey')mesh.add(createSurveyLights(THREE));
    root.add(mesh);
    const pivotName=pivotNames[role];
