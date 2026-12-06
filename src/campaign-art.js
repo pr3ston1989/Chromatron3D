@@ -1,4 +1,5 @@
 import {CAMPAIGN_FOOTING_Y,scenerySeed} from './campaign-worlds.js';
+import {mountOreRopeway} from './forge-ropeway.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
@@ -246,7 +247,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    const pivot=pivotName?mesh.getObjectByName(pivotName):null;
    const moon=role==='orrery'?pivot.getObjectByName('Lunar_carriage'):null;
    if(role==='outlet'||role==='corer'||role==='blastFan'||role==='orrery')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
-   return {mesh,id,anchor,yaw,role,pivot,moon};
+   const ropeway=role==='ropeway'?mountOreRopeway(mesh):null;
+   return {mesh,id,anchor,yaw,role,pivot,moon,ropeway};
   });
 
   record.plantingSurfaces=plantings?record.props.filter(prop=>prop.id==='garden-terrace').map(prop=>prop.mesh):[];
@@ -349,7 +351,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   sky.material.uniforms.time.value=t;
   if(active.pool)active.pool.material.uniforms.seconds.value=t;
   active.dust.rotation.y=t*(active.definition.id==='abyss'?.028:.009);
-  for(const {mesh,yaw,role,anchor,pivot,moon} of active.props){
+  for(const {mesh,yaw,role,anchor,pivot,moon,ropeway} of active.props){
+   if(ropeway)ropeway.update(t);
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;
    if(role==='waterwheel'&&pivot)pivot.rotation.z=-t*.34;
@@ -382,6 +385,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    outletAngle:active?.props.find(prop=>prop.role==='outlet')?.pivot.rotation.y??null,
     corerAngle:active?.props.find(prop=>prop.role==='corer')?.pivot.rotation.y??null,
    blastFanAngle:active?.props.find(prop=>prop.role==='blastFan')?.pivot.rotation.y??null,
+   ropewayTravel:active?.props.find(prop=>prop.ropeway)?.ropeway.travel??null,
    orreryAngle:active?.props.find(prop=>prop.role==='orrery')?.pivot.rotation.y??null,
    waterwheelAngle:active?.props.find(prop=>prop.role==='waterwheel')?.pivot?.rotation.z??null,
    radiometerAngle:active?.props.find(prop=>prop.role==='radiometer')?.pivot?.rotation.x??null})};

@@ -6,6 +6,7 @@ for(const [name,level,channel] of [
  ['garden waterwheel',2,'waterwheelAngle'],
  ['forge spillway',5,'finishTime'],
  ['forge blast fan',5,'blastFanAngle'],
+ ['forge ore carriers',5,'ropewayTravel'],
  ['grotto lake',3,'poolTime'],
  ['polar radiometer',4,'radiometerAngle'],
  ['polar core sampler',4,'corerAngle'],
@@ -18,13 +19,19 @@ for(const [name,level,channel] of [
 ])test(`${name} moves and parks with reduced motion`,async({page})=>{
  await page.setViewportSize({width:1280,height:720});
  await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
  await page.goto('/?debug=1');
- await selectQuality(page,'performance');
+ await page.waitForFunction(()=>Boolean(window.__debug));
  await page.evaluate(level=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
   window.__debug.switchCampaign('demo');
   window.__debug.loadLevel(level);
  },level);
- await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready',null,{timeout:45000});
+ await page.evaluate(()=>{
+  window.__debug.renderStill();
+  window.__debug.freezeAnimations(false);
+ });
  const motion=()=>page.evaluate(channel=>window.__debug.getAmbientMotion()[channel],channel);
  const magnitude=async()=>Math.abs((await motion())??NaN);
  await expect.poll(magnitude).toBe(0);

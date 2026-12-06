@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
+import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
 
@@ -364,6 +365,55 @@ test('forge draught plant stands on both banks and connects to both furnace stac
  assert.equal(anchored.size,2,'blower and cyclone feet penetrate basalt');
  assert.equal(connected.size,2,'both duct tips overlap the furnace barrels');
  assert.ok(triangles<=7000);
+});
+
+test('forge skips run on both modeled cables from basalt footings to the rail loading point',async()=>{
+ const world=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
+ const [rig,terrain]=await Promise.all(['forge-ore-ropeway','forge-terrain'].map(
+  id=>loadScenery(world.models.find(([name])=>name===id))));
+ const a=rig.getObjectByName('Loaded_skip'),b=rig.getObjectByName('Return_skip');
+ const drive=mountOreRopeway(rig);
+ const railStop=new Vector3(...world.traffic.from);
+ const saddle=rig.getObjectByName('Midspan_saddle').getWorldPosition(new Vector3());
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0)),point=new Vector3();
+ const anchors=new Set(),wires=[];
+ let triangles=0;
+ rig.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  triangles+=mesh.geometry.index.count/3;
+  if(mesh.material.name==='Weathered zinc')wires.push(mesh);
+  if(mesh.material.name!=='Cut basalt footing')return;
+  const vertices=mesh.geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+   point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);
+   const station=point.x<0?'quarry':'rail';
+   if(anchors.has(station))continue;
+   down.ray.origin.set(point.x,10,point.z);
+   const hit=down.intersectObject(terrain,true)[0];
+   if(hit&&point.y<hit.point.y-.05)anchors.add(station);
+  }
+ });
+ assert.equal(anchors.size,2);
+ assert.ok(triangles<=6500);
+ for(const seconds of [0,4.2,6.5,9.1,13,16.3,19.5,26]){
+  drive.update(seconds);
+  rig.updateMatrixWorld(true);
+  assert.ok(Math.abs(rig.getObjectByName('Drive_sheave').rotation.y-drive.travel/1.08)<.001);
+  assert.equal(rig.getObjectByName('Tension_sheave').rotation.y,rig.getObjectByName('Drive_sheave').rotation.y);
+  for(const skip of [a,b]){
+   skip.getWorldPosition(point);
+   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10);
+   if(seconds===6.5||seconds===19.5)assert.ok(Math.abs(point.y-saddle.y)<.001);
+   down.ray.origin.copy(point).y+=.48;
+   const hits=down.intersectObjects(wires,false);
+   // At the terminals this vertical ray also intersects the sheave above the wire.
+   assert.ok(hits.some(hit=>Math.abs(hit.point.y-point.y)<.13),'cable at '+seconds+'s for '+skip.name);
+  }
+  assert.equal(rig.getObjectByName('Outbound_ore').visible,Math.floor(seconds/13)%2===0);
+  assert.notEqual(rig.getObjectByName('Outbound_ore').visible,rig.getObjectByName('Inbound_ore').visible);
+ }
+ b.getWorldPosition(point);
+ assert.ok(Math.hypot(point.x-railStop.x,point.z-railStop.z)<1.2&&point.y>railStop.y+2);
 });
 
 test('polar survey tracks follow the glacier from the sample sledge to the corer',async()=>{

@@ -21,8 +21,17 @@ const surfaces={
   float wind=.5+.5*cos(.94*p.x+1.33*p.y+.91*sin(.32*p.x)+.44*sin(.49*p.y));
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.88,.96,1.04),bed,.28+.37*snow);
   diffuseColor.rgb*=(1.-.13*split*(1.-snow*.7))*(.96+.071*wind*wind*firn);`],
- forge:['slate',`float rind=smoothstep(.42,.69,field);
-  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.67,.76),diffuseColor.rgb*vec3(1.35,.93,.69),rind);`],
+ forge:['slate',`vec2 quarry=(p-vec2(-17.,-25.))/vec2(16.,10.);
+  float spoil=1.-smoothstep(.24,1.15,length(quarry)+.48*(field-.5));
+  vec2 spur=p-vec2(24.5,-6.5);
+  vec2 track=vec2(dot(spur,vec2(.858,.515)),dot(spur,vec2(-.515,.858)));
+  float ballast=1.-smoothstep(.66,1.16,length(track/vec2(9.,3.8))+.27*(field-.5));
+  float cooling=.10*p.x-.065*p.y+.11*landmarkPoint.y+.74*sin(.12*p.y)+.65*(field-.5);
+  float ash=smoothstep(-.68,.74,cos(cooling));
+  vec3 bank=mix(vec3(.066,.065,.077),vec3(.139,.102,.088),ash);
+  bank=mix(bank,vec3(.205,.139,.108),spoil*.80);
+  bank=mix(bank,vec3(.094,.106,.114),ballast*.93);
+  diffuseColor.rgb=mix(diffuseColor.rgb,bank,.77);`],
  abyss:['limestone',`float bed=p.y*.97+p.x*.47+.81*sin(p.x*.31)+.55*sin(p.y*.38);
   float sand=smoothstep(.22,.62,field+.08*sin(.42*p.x-.21*p.y));
   float ridge=.5+.5*cos(bed*2.7+.66*sin(bed*.53));
@@ -36,7 +45,7 @@ export function finishTerrain(THREE,material,world){
  const [kind,pigment]=surfaces[world];
  // Powder snow and fine silt carry broad wind/current marks. Suppress the
  // tiny high-contrast grains that suit cut rock at the same camera height.
- const grain=world==='frost'?.27:world==='abyss'?.24:world==='heliostat'?.46:1;
+ const grain=({frost:.27,abyss:.24,heliostat:.46,forge:.32})[world]??1;
  const sample={value:null},ready={value:0};
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(texture){sample.value=texture;ready.value=1}

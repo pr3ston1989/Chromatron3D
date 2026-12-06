@@ -11,7 +11,7 @@ na przypisanej części lokalnej kampanii.
 | 3 | Kryształowa grota | Chłodny łupek, liliowy pokład i turkusowe refleksy w jeziorze. | Przejście pod sklepieniem, podłużna żyła i osobny wachlarz ametystu, kaskada, pomost na filarach i przeloty ciem. |
 | 4 | Stocznia orbitalna | Chłodne światło planety, granatowy stop i bursztynowe sygnały. | Dok z ruchomą suwnicą, osobny terminal serwisowy, holownik z chwytakami i przeloty w tle. |
 | 5 | Laboratorium polarne | Oszroniony stop, ciemniejszy lodowiec i ciepłe światła stanowisk. | Stacja na palach, radiometr na łożyskach, pomost nad szczeliną, spękana półka lodowa ze śniegiem niesionym przez wiatr i przelot szybowca. |
-| 6 | Kuźnia widmowa | Ciemny bazalt, stal, oksydowana miedź i pękająca skorupa lawy. | Piec, formy odlewnicze, osadnik żużla z odciągiem pyłu, dwa kanały lawy i wagon na estakadzie. |
+| 6 | Kuźnia widmowa | Ciemny bazalt, stal, oksydowana miedź i pękająca skorupa lawy. | Kolejka linowa łączy wyrobisko z torem nad piecem. Niżej leżą formy odlewnicze, osadnik żużla z odciągiem pyłu i dwa kanały lawy. |
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa, dok, ławica, kominy hydrotermalne, trzy ażurowe wachlarze koralowców i półka gąbek. |
 | 8 | Sanktuarium soczewek | Przygaszony łupek, patynowany brąz i chłodna mgła. | Kamienne podejście pod łukiem południkowym, kolimator na niższym tarasie, zerwany most i pryzmat na ruchomej osi. |
 
@@ -121,6 +121,15 @@ rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają
 bazaltu po obu stronach instalacji. Wirnik pod osłoną zatrzymuje się po
 włączeniu ograniczonych animacji. Model przygotowuje
 `tools/blender/assets/forge-draught-plant.py`.
+
+Za piecem widać tarasowe wyrobisko z żyłą hematytu. Rdzawy rumosz przy odkrywce
+przechodzi w ciemny bazalt, a szary tłuczeń wyznacza przebieg toru. Dwie koleby mijają się na
+linach między wyrobiskiem a lejem nad zachodnim końcem toru. W czasie postoju
+jedna odbiera rudę, a druga ją zrzuca. Przebieg lin i punkty podparcia pochodzą
+z modelu `assets/models/scenery/forge-ore-ropeway.blend`. Jego źródłem jest
+`tools/blender/assets/forge-ore-ropeway.py`. Przy ograniczonym ruchu koleby
+stoją na przeciwnych końcach linii.
+[Panorama Kuźni z gry](../assets/previews/overhaul/worlds/forge.jpg).
 
 Na lodowcu Laboratorium polarnego pary śladów płóz prowadzą od sań z rdzeniami
 lodu na północy do wiertnicy nad wschodnią szczeliną. Świder obraca się wewnątrz
