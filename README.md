@@ -1,6 +1,10 @@
 # CHROMATRON / REBORN
 
-A browser-based 3D reimagining of Sean Barrett’s *Chromatron*, built with **Three.js + Vite**. Arrange mirrors, splitters and filters to guide coloured laser beams into matching receivers.
+An open-source 3D browser remake of Sean Barrett’s *Chromatron*, built with **Three.js + Vite**. Arrange mirrors, splitters and filters to guide coloured laser beams into matching receivers.
+
+## License
+
+The remake’s own source code is available under the [MIT License](LICENSE). Game assets such as 3D models, artwork and audio are outside the scope of this code license. Third-party components retain their respective licenses. The original *Chromatron* games and their level data remain the property of their respective rights holders.
 
 ## The original Chromatron
 
