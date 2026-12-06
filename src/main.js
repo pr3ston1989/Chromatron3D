@@ -2777,6 +2777,12 @@ if(debugEnabled){
    if(debugFrozen)hideLevelIntro();
   },
   renderStill(){if(manualFrames)renderFrame(performance.now())},
+  renderPreviewAt(seconds){
+   if(!Number.isFinite(seconds)||seconds<0)throw new RangeError('Expected non-negative preview time');
+   manualFrames=true;
+   debugFrozen=false;
+   renderFrame(seconds*1000);
+  },
   applyMove({index,x,y,rot,inTray=false}={}){
    const part=pieces[index];
    if(!Number.isInteger(index)||!part||!movable.has(part.type))return false;

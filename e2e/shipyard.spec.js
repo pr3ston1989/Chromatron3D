@@ -61,14 +61,22 @@ test('abyss gas streams share the reef clock and park with reduced motion',async
  });
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
- await page.evaluate(()=>{window.__debug.switchCampaign('demo');window.__debug.loadLevel(6)});
+ await page.evaluate(()=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.__debug.switchCampaign('demo');
+  window.__debug.loadLevel(6);
+ });
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ await page.evaluate(()=>window.__debug.renderStill());
  const streams=()=>page.evaluate(()=>window.readBubbleStreams());
  const parked=[{count:15,time:0},{count:30,time:0}];
  await expect.poll(streams).toEqual(parked);
  await page.emulateMedia({reducedMotion:'no-preference'});
- await expect.poll(async()=>(await streams()).every(({time})=>time>.1)).toBe(true);
+ await page.evaluate(()=>window.__debug.renderPreviewAt(2.5));
+ expect(await streams()).toEqual(parked.map(stream=>({...stream,time:2.5})));
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect.poll(streams).toEqual(parked);
+ await page.evaluate(()=>window.__debug.renderPreviewAt(3));
+ expect(await streams()).toEqual(parked);
 });
 
 test('polar bridge keeps its authored PBR finishes at its campaign placement',async({page})=>{
