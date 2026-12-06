@@ -1,6 +1,12 @@
 # CHROMATRON / REBORN
 
-A cinematic, browser-based 3D laser-puzzle prototype built with **Three.js + Vite**.
+A browser-based 3D reimagining of Sean Barrett’s *Chromatron*, built with **Three.js + Vite**. Arrange mirrors, splitters and filters to guide coloured laser beams into matching receivers.
+
+## The original Chromatron
+
+Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
+
+This independent remake includes eight tutorials. To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
 ## Windows 10 / 11 — one-click start
 
@@ -66,8 +72,6 @@ Run **Uruchom-gre-Windows.bat** with your four Windows EXEs in `original/`.
 Chromatron I opens on first launch. The level map contains all four original
 50-stage campaigns and eight optional tutorials. Selecting a campaign saves
 your choice for the next visit. Retail data stays on the local computer.
-
-The Chromatron series (4 × 50 original levels) was created by Sean Barrett / Silver Spaceship Software. Official games: https://www.silverspaceship.com/chromatron/
 
 The engine accepts validated JSON via `window.chromatron.loadLevels(levels)` for development. See [roadmap](docs/ROADMAP.md).
 
