@@ -107,6 +107,51 @@ test('both ground spurs reach the deck and their outlet foundations penetrate th
  }
 });
 
+test('service links meet their distributor and working landmark outside the puzzle',async()=>{
+ const sites=[
+  ['heliostat','waterworks',[20,-7.42,-.13],[19.02,-7.98,3.75],'Garden running water',[20,1.35]],
+  ['frost','core-survey',[20,-12.74,-1.47],[19.50,-13.53,2.21],'Polar insulated hose',[20.58,1.25]],
+  ['forge','spillway',[19.9,-11.90,7],[29.78,-16.70,9.12],'Runout iron',[24.50,8.16]],
+  ['abyss','observatory',[-20,-12.78,-3.57],[-15.35,-4.27,-15.52],'Pressure line jacket',[-19.55,-9.41]],
+  ['sanctuary','calibration',[20.86,-12.69,-5.2],[35.39,-13.40,4.21],'Worn processional paving',[28.04,1.20]]
+ ];
+ const directions=[new Vector3(1,0,0),new Vector3(-1,0,0),new Vector3(0,1,0),
+  new Vector3(0,-1,0),new Vector3(0,0,1),new Vector3(0,0,-1)];
+ for(const [id,landmark,start,end,finish,mid] of sites){
+  const {models}=CAMPAIGN_WORLDS.find(world=>world.id===id);
+  const [link,source,destination,ground]=await Promise.all(['service-link','approaches',landmark,'terrain']
+   .map(suffix=>loadScenery(models.find(([name])=>name===id+'-'+suffix))));
+  const ends=[{point:new Vector3(...start),model:source},{point:new Vector3(...end),model:destination}];
+  const ray=new Raycaster(),p=new Vector3();
+  ray.far=.22;
+  let triangles=0;
+  link.traverse(part=>{
+   if(!part.isMesh)return;
+   const pos=part.geometry.attributes.position;
+   triangles+=part.geometry.index.count/3;
+   for(let i=0;i<pos.count;i++){
+    p.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld);
+    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>10&&p.y<-.6,id+' clears the playing surface');
+    for(const end of ends){
+     if(end.contact||p.distanceToSquared(end.point)>1)continue;
+     end.contact=directions.some(dir=>{
+      ray.set(p,dir);
+      return ray.intersectObject(end.model,true).length>0;
+     });
+    }
+   }
+  });
+  assert.ok(triangles<=5000,id+' keeps a single active service link within budget');
+  assert.ok(ends[0].contact,id+' begins on the distributor');
+  assert.ok(ends[1].contact,id+' reaches '+landmark);
+  ray.far=Infinity;
+  ray.set(new Vector3(mid[0],10,mid[1]),directions[3]);
+  const surface=ray.intersectObject(link,true).find(hit=>hit.object.material.name===finish);
+  const bed=ray.intersectObject(ground,true)[0];
+  assert.ok(surface&&bed&&surface.point.y>bed.point.y,id+' working surface is exposed above its terrain');
+ }
+});
+
 test('each landscape has two grounded, readable patches outside the playable tiles',async()=>{
  const materials={heliostat:'Crocus petals',grotto:'Drip basin surface',frost:'Fractured glacial blue',
   forge:'Cooling lava seams',abyss:'Kelp jade blade',sanctuary:'Meridian patina'};

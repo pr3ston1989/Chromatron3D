@@ -158,7 +158,7 @@ def build():
     # Broken limestone ribs and their cypress stands frame the open central
     # saddle. Coordinates here follow Blender's XY plane, Y towards north.
     for cx,cy,angle,length,width,height in [
-            (-18.7,21.2,.24,16,5.7,2.4),(23,3.8,1.08,18,4.6,2.9),
+            (-18.7,21.2,.24,16,5.7,2.4),(27,13.3,.46,18,4.6,2.9),
             (-21.7,-16.3,-.48,14,4.8,2.3),(13.7,-21.5,.25,17,5.6,2.6),
             (12.6,29.3,-.13,18,5.8,3.4),(-32,1.0,1.23,18,4.0,2.9)]:
         phase=rng.uniform(0,tau)

@@ -104,6 +104,15 @@ test('polar bridge keeps its authored PBR finishes at its campaign placement',as
   expect.arrayContaining(['Dark polar grating','Frosted sampling core']));
 });
 
+// World-space fittings where each service route leaves the distributor and enters its landmark.
+const serviceFittings={
+ 2:[[20,-7.42,-.13],[19.02,-7.98,3.75]],
+ 4:[[20,-12.74,-1.47],[19.50,-13.53,2.21]],
+ 5:[[19.9,-11.90,7],[29.78,-16.70,9.12]],
+ 6:[[-20,-12.78,-3.57],[-15.35,-4.27,-15.52]],
+ 7:[[20.86,-12.69,-5.2],[35.39,-13.40,4.21]]
+};
+
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
  test.setTimeout(120000);
@@ -127,6 +136,16 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
     window.__debug.renderStill();resolve();
    }))));
    expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion()),`Demo ${level} · ${width} × ${height}`).toEqual([]);
+   if(width>=1093&&serviceFittings[level]){
+    const fittings=await page.evaluate(points=>points.map(([x,y,z])=>
+     window.chromatron.projectCell(7+x/1.3,7+z/1.3,y)),serviceFittings[level]);
+    for(const point of fittings){
+     expect(point.x).toBeGreaterThan(12);
+     expect(point.x).toBeLessThan(width-12);
+     expect(point.y).toBeGreaterThan(50);
+     expect(point.y).toBeLessThan(height-60);
+    }
+   }
   }
  }
  expect(shaderErrors).toEqual([]);

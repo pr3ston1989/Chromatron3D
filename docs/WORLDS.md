@@ -196,3 +196,21 @@ włączeniu ograniczonych animacji. Modele przygotowuje
 Źródła Blendera i modele GLB znajdują się w `assets/models/scenery/`.
 Sześć fragmentów terenu przygotowuje `tools/blender/assets/biome-ground-gardens.py`,
 a oba moduły stacyjne `tools/blender/assets/orbital-gallery-bays.py`.
+
+### Połączenia widoczne od wejścia na poziom
+
+| Biom | Dokąd prowadzi instalacja przy planszy |
+|---|---|
+| Ogród heliostatów | Kamienny kanał kończy się śluzą nad basenem koła wodnego. |
+| Laboratorium polarne | Dwa izolowane przewody na podporach łączą rozdzielacz ze sterownikiem wiertnicy. |
+| Kuźnia widmowa | Ogniotrwałe koryto opada od rozdzielacza do rozlewni. Prześwity między osłonami odsłaniają rozżarzony metal. |
+| Optyka głębinowa | Obciążony przewód biegnie po dnie od pompy, po czym skręca do pionu i wchodzi w kołnierz zachodniej grodzi obserwatorium. |
+| Sanktuarium soczewek | Od przyrządu pomiarowego kamienne stopnie prowadzą do tarasu kalibracyjnego. Pary mosiężnych celowników wyznaczają podejście. |
+
+Każda z tych scen ma własny początkowy kadr 3D na komputerze. Przy zbliżeniu
+kamera płynnie wraca do środka zagadki. Telefon korzysta z osobnego kadrowania.
+[Galeria pięciu zrzutów z gry i powiększeń instalacji](../assets/previews/overhaul/worlds/connections/galeria.jpg).
+
+Modele robocze i eksporty mają nazwy `assets/models/scenery/<biom>-service-link.blend`
+oraz `assets/models/scenery/<biom>-service-link.glb`. Skrypt
+`tools/blender/assets/landmark-connections.py` dopasowuje je do powierzchni terenu i przyłączy.

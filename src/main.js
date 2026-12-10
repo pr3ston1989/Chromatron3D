@@ -99,8 +99,8 @@ const compactBoard=window.matchMedia(`(max-width:680px), (max-width:960px) and (
 const phonePortrait=window.matchMedia(touchPortrait),phoneLandscape=window.matchMedia(touchLandscape);
 const phoneBoard=window.matchMedia(`${touchPortrait}, ${touchLandscape}`);
 const closePhoneGoal=mountPhoneControls(phoneBoard);
-const defaultZoom=44;
-let yaw=-.80,pitch=.86,zoomLastFrame=0;
+const defaultZoom=44,defaultYaw=-.80;
+let yaw=defaultYaw,pitch=.86,zoomLastFrame=0;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
 const overheadZoom={current:defaultZoom,target:defaultZoom};
 let boardFocus=false;
@@ -1612,7 +1612,10 @@ function updateCamera(){
   ?pitch+portraitOrbit.pitchOffset*Math.max(0,Math.min((pitch-.35)/.51,(1.49-pitch)/.63))
   :pitch;
  const framing=pilot?Math.min(1,Math.max(0,(1.49-orbitPitch)/.63)):0;
- const viewPitch=Math.max(.27,orbitPitch-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
+ const framingWeight=landscapeOrbit?.focus
+  ?(1-overheadBlend)*Math.max(0,Math.cos(yaw-defaultYaw))*THREE.MathUtils.clamp((orbitZoom.current-22)/(defaultZoom-22),0,1):0;
+ const lift=(landscapeOrbit?.pitchOffset??0)*framingWeight*Math.max(0,Math.min((pitch-.35)/.51,(1.49-pitch)/.63));
+ const viewPitch=Math.max(.27,orbitPitch+lift-(mobile?.22:activeEnvironment?.id==='shipyard'?.32:.25)*framing-.08*closeup*framing);
  const galleryYaw=(landscapeOrbit?.yawOffset??0)*(1-overheadBlend);
  const viewYaw=yaw+(portraitOrbit?.yawOffset??0)+galleryYaw+.23*framing*(1-closeup)+(kepler?.24*(1-overheadBlend):0);
  const orbitDistance=phoneFrame?fitPhoneOrbit(phoneFrame,{yaw:viewYaw,pitch:viewPitch,halfBoard:GRID*T/2,
@@ -1627,9 +1630,16 @@ function updateCamera(){
  phonePan.z=THREE.MathUtils.clamp(phonePan.z,-panLimitZ,panLimitZ);
  cameraTarget.x=phonePan.x;cameraTarget.z=phonePan.z;
  cameraTarget.y=(pilot&&!phoneFrame?(mobile?1.15:-.65):0)*(1-overheadBlend);
+ if(framingWeight){
+  const [x,y,z]=landscapeOrbit.focus;
+  cameraTarget.x+=x*framingWeight;
+  cameraTarget.y+=y*framingWeight;
+  cameraTarget.z+=z*framingWeight;
+ }
  camera.up.set(0,overheadBlend===1?0:1,overheadBlend===1?-1:0);
  camera.position.set(Math.sin(viewYaw)*Math.cos(viewPitch)*cameraDistance,Math.sin(viewPitch)*cameraDistance,Math.cos(viewYaw)*Math.cos(viewPitch)*cameraDistance);
- camera.position.x+=phonePan.x;camera.position.z+=phonePan.z;
+ camera.position.x+=cameraTarget.x;camera.position.z+=cameraTarget.z;
+ if(framingWeight)camera.position.y+=landscapeOrbit.focus[1]*framingWeight;
  camera.lookAt(cameraTarget);
  camera.updateMatrixWorld();
  const portraitOffset=pilot&&viewportWidth<innerHeight?Math.min(88,Math.max(0,(innerHeight-600)*.35)):0;

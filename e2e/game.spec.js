@@ -258,7 +258,12 @@ test('different board mirrors remain distinct; dragging one does not move the ot
  // A late scenery mesh used to move both mirrors by several cells on screen.
  let garden;
  await page.route('**/heliostat-optical-collector.glb',route=>{garden=route});
- await page.evaluate(()=>{window.__debug.switchCampaign('demo');window.__debug.loadLevel(2)});
+ await page.evaluate(()=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.__debug.switchCampaign('demo');
+  window.__debug.loadLevel(2);
+  window.__debug.renderStill();
+ });
  await expect.poll(()=>Boolean(garden)).toBe(true);
  const point=async(x,y,height=0)=>page.evaluate(({x,y,height})=>window.chromatron.projectCell(x,y,height),{x,y,height});
  const state=()=>page.evaluate(()=>window.chromatron.getState());
@@ -269,7 +274,7 @@ test('different board mirrors remain distinct; dragging one does not move the ot
  await garden.continue();
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
  await page.waitForLoadState('networkidle');
- await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await page.evaluate(()=>window.__debug.renderStill());
  expect(await point(5,11)).toEqual(m1);
  expect(await point(9,11)).toEqual(m2);
  const previousRebuilds=await page.evaluate(()=>window.chromatron.getVisualStats().componentRebuilds);
