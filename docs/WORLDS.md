@@ -214,3 +214,10 @@ kamera płynnie wraca do środka zagadki. Telefon korzysta z osobnego kadrowania
 Modele robocze i eksporty mają nazwy `assets/models/scenery/<biom>-service-link.blend`
 oraz `assets/models/scenery/<biom>-service-link.glb`. Skrypt
 `tools/blender/assets/landmark-connections.py` dopasowuje je do powierzchni terenu i przyłączy.
+
+W Ogrodzie heliostatów oś koła wodnego wchodzi przez brązową tuleję do murowanej
+maszynowni. Przewód powrotny uchodzi nad basenem. Od drzwi można prześledzić
+schody i ścieżkę wokół wody aż do śluzy. Koło ma osobną oś obrotu, a budynek
+i dojście stanowią część tego samego zasobu `assets/models/scenery/heliostat-waterworks.glb`.
+[Kadr z gry](../assets/previews/overhaul/worlds/garden-pump-house.jpg) ·
+[Porównanie brzegu przed i po przebudowie](../assets/previews/overhaul/worlds/garden-pump-house-comparison.jpg).

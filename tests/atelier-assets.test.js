@@ -996,14 +996,26 @@ test('the garden waterwheel joins an open headrace and a grounded stone basin',a
  const rotor=works.getObjectByName('Sluice_Wheel');
  assert.equal(rotor?.parent.name,'heliostat-waterworks');
  assert.ok(readFileSync(new URL('../assets/models/scenery/heliostat-waterworks.blend',import.meta.url)).length>0);
- let triangles=0;
+ const house=works.getObjectByName('Mill_Pump_House');
+ assert.equal(house?.parent,rotor.parent,'pump room stays fixed to the bank when the wheel turns');
+ let triangles=0,houseTriangles=0;
  works.traverse(node=>{
   if(!node.isMesh)return;
   assert.ok(node.geometry.attributes.color,'the assembled model keeps baked shading');
   triangles+=node.geometry.index.count/3;
  });
- assert.ok(triangles>=2300&&triangles<=3600,'the combined model fits its polygon budget');
+ house.traverse(node=>{if(node.isMesh)houseTriangles+=node.geometry.index.count/3});
+ assert.ok(triangles-houseTriangles<=3600&&triangles<=6800,'race, rotor and pump house fit the landmark budget');
  const model=rotor.parent,down=new Vector3(0,-1,0);
+ const bearingOrigin=model.localToWorld(new Vector3(-.79,2.99,1.34));
+ const bearingDirection=new Vector3(0,0,1).transformDirection(model.matrixWorld);
+ const gland=new Raycaster(bearingOrigin,bearingDirection,0,.5).intersectObject(house,true)[0];
+ assert.equal(gland?.object.material.name,'Waterworks patinated bronze','rotating axle enters the stationary gland');
+ for(const [x,z] of [[-6.60,3.92],[-7.68,1.85],[-7.62,-.39],[-6.14,-3.31]]){
+  const ray=new Raycaster(model.localToWorld(new Vector3(x,9,z)),down);
+  const tread=ray.intersectObject(house,true)[0],bed=ray.intersectObject(ground,true)[0];
+  assert.ok(tread&&bed&&tread.point.y>=bed.point.y&&tread.point.y-bed.point.y<.24,'bank walk follows the soil around the basin');
+ }
  for(const x of [-5.9,5.9])for(const z of [-1.9,1.9]){
   const foot=model.localToWorld(new Vector3(x,0,z));
   const hit=new Raycaster(foot.clone().setY(20),down).intersectObject(ground,true)[0];
