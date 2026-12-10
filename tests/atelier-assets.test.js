@@ -649,8 +649,24 @@ test('polar survey tracks follow the glacier from the sample sledge to the corer
   }
  });
  assert.equal(reaches.size,2);
- assert.ok(tris<=6500);
+ assert.ok(tris<=8000,'the sampled terrain tracks, drill and recovery bench fit the site budget');
  assert.ok(Math.abs(gap(bore))<.01,'spindle turns at the borehole');
+ // Follow the steps from their uphill landing down to the snow beside the bore.
+ const stairX=bore.x-2.91+1.23, stairZ=bore.z-2.22;
+ let previous=Infinity;
+ for(let n=0;n<8;n++){
+  const x=stairX+2.18*n/7;
+  ray.ray.origin.set(x,10,stairZ);
+  const tread=ray.intersectObject(station,true)[0];
+  assert.ok(tread&&tread.point.y<previous-.04,'each downhill tread is exposed');
+  previous=tread.point.y;
+  if(n===7)assert.ok(Math.abs(gap(tread.point))<.16,'the final step meets the glacier');
+ }
+ for(const offset of [-.21,.21]){
+  ray.ray.origin.set(bore.x-3.48+offset,10,bore.z+.63);
+  assert.equal(ray.intersectObject(station,true)[0]?.object.material.name,'Stratified core ice',
+   'both loaded sample channels are open to inspection');
+ }
 });
 
 test('the observatory tracks on a bearing and the shipyard pallet stays between its rail stops',async()=>{

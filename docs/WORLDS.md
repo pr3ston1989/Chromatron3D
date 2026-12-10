@@ -221,3 +221,12 @@ schody i ścieżkę wokół wody aż do śluzy. Koło ma osobną oś obrotu, a b
 i dojście stanowią część tego samego zasobu `assets/models/scenery/heliostat-waterworks.glb`.
 [Kadr z gry](../assets/previews/overhaul/worlds/garden-pump-house.jpg) ·
 [Porównanie brzegu przed i po przebudowie](../assets/previews/overhaul/worlds/garden-pump-house-comparison.jpg).
+
+W Laboratorium polarnym nad otworem wiertniczym stoi wysięgnik. Lina biegnie
+od bębna przez dwa krążki do głowicy. Obok jest wypoziomowany podest na czterech
+stopach, ze schodami schodzącymi na lód. Na stole, za osłoną od wiatru, leżą
+dwa rzędy próbek do oglądania pod lampą. Podest, wyciąg i świder są w modelu
+`assets/models/scenery/frost-core-survey.glb` oraz w jego źródle Blendera
+`assets/models/scenery/frost-core-survey.blend`.
+[Widok z planszą](../assets/previews/overhaul/worlds/frost-core-recovery.jpg) ·
+[Zbliżenie wiertnicy i stołu z gry](../assets/previews/overhaul/worlds/frost-core-recovery-detail.jpg).
