@@ -260,14 +260,8 @@ const finishes={
  `,
  'Terrain · abyss':`
   vec2 seaFloor=landmarkPoint.xz;
-  float current=sin(seaFloor.x*.68+seaFloor.y*.27-landmarkTime*.43);
   float reefShade=sin(seaFloor.x*.14-seaFloor.y*.21);
-  float facetCaustic=sin(seaFloor.y*1.31+.65*current+landmarkTime*.34);
-  float glimmer=smoothstep(.32,.91,facetCaustic*.61+current*.39);
   diffuseColor.rgb*=.87+.23*reefShade;
-  diffuseColor.rgb+=vec3(.026,.110,.119)*glimmer*.34;
-  float falloff=smoothstep(29.,93.,length(vViewPosition));
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.035,.060),falloff*.83);
  `,
  'Terrain · sanctuary':`
   vec2 slate=landmarkPoint.xz;

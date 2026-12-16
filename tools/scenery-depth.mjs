@@ -34,6 +34,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
  }
 
  for(const [id,anchor,s=1,yaw=0,role] of meshes){
+  if(['manta','survey','grass','jelly'].includes(role))continue;
   const file=readFileSync(new URL('../assets/models/'+id+'.glb',import.meta.url));
   const {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
   scene.position.fromArray(anchor);
@@ -46,7 +47,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
    scene.getObjectByName(pivot)?.removeFromParent();
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
-   if(!node.isMesh||node.material.name==='Geode falling drops')return;
+   if(!node.isMesh||node.material.name==='Geode falling drops'||node.material.name.startsWith('Laminaria '))return;
    const {attributes:{position},index}=node.geometry;
    const points=[new Vector3(),new Vector3(),new Vector3()];
    for(let i=0;i<(index?.count??position.count);i+=3){

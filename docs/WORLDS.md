@@ -245,8 +245,25 @@ woda stopniowo pochłania ciepłe barwy. Z dwóch kominów i włazu stacji
 unoszą się pęcherzyki gazu. Po obu stronach rafy pulsują po dwie meduzy.
 Ich wspólny model z przezroczystym dzwonem i czterema widocznymi kanałami
 znajduje się w `assets/models/scenery/abyss-moon-jelly.blend`.
-Ograniczenie ruchu zatrzymuje refleksy, pęcherzyki i meduzy.
-[Panorama Optyki głębinowej z gry](../assets/previews/overhaul/worlds/abyss.jpg).
+
+Za obserwatorium i dokiem sondy dno opada między dwiema grupami podciętych
+ścian rafy. Model `assets/models/scenery/abyss-dropoff.blend` (27 302 trójkąty
+w GLB) obejmuje też kolonie koralowców i las listownic. Pierwsza współrzędna
+UV listownic wyznacza siłę ugięcia od korzenia po czubek, druga przesuwa
+fazę ruchu poszczególnych roślin. Ograniczenie ruchu zatrzymuje również
+refleksy, smugi światła, pęcherzyki i meduzy.
+
+Model odtwarza skrypt Blendera `tools/blender/assets/abyss-dropoff.py`.
+Po zmianie rzeźby dna lub położenia stałych konstrukcji uruchom
+`node tools/bake-abyss-light.mjs`. Kanały RGBA pliku `assets/materials/abyss-light.png`
+przechowują kolejno wysokość przeszkód w kierunku słońca, osłonięcie dna,
+zmarszczki piasku i powtarzalny wzór światła załamanego przez fale.
+`src/seawater.js` odczytuje tę mapę poza powierzchnią gry. W oddali woda
+pochłania ciepłe barwy, a dno przechodzi w ten sam gradient co tło.
+
+[Rafa i obserwatorium](../assets/previews/overhaul/worlds/abyss-golden.jpg) ·
+[Widok od strony doku](../assets/previews/overhaul/worlds/abyss-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/abyss-golden-map.jpg)
 
 Na lodowcu Laboratorium polarnego pary śladów płóz prowadzą od sań z rdzeniami
 lodu na północy do wiertnicy nad wschodnią szczeliną. Świder obraca się wewnątrz

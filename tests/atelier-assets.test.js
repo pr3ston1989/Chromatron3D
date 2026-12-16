@@ -49,6 +49,72 @@ test('modeled landscape detail touches the terrain on every side of the six grou
  }
 });
 
+test('the abyss drop-off frames four sides, with rooted kelp and clear swimming lanes',async()=>{
+ const {models,traffic}=campaignWorld('demo',5);
+ const [rim,bed]=await Promise.all(['abyss-dropoff','abyss-terrain'].map(id=>loadScenery(models.find(([name])=>name===id))));
+ assert.ok(new Box3().setFromObject(rim).max.y<-.6);
+ const point=new Vector3(),weights=new Set();
+ let triangles=0;
+ rim.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const {color,position,uv}=mesh.geometry.attributes;
+  assert.equal(color.count,position.count);
+  triangles+=mesh.geometry.index.count/3;
+  for(let i=0;i<position.count;i++){
+   point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>10.9,'outside the deck');
+   if(mesh.material.name==='Laminaria stipe')weights.add(uv.getX(i));
+  }
+ });
+ assert.ok(triangles>0&&triangles<=28000);
+ assert.ok(weights.has(0)&&weights.has(1)&&weights.size>4,'fixed roots, flexible tips');
+ const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function top(mesh,x,z){
+  ray.ray.origin.set(x,5,z);
+  return ray.intersectObject(mesh,true)[0]?.point.y??-Infinity;
+ }
+ for(const [x,z] of [[-45,-8],[-22,-43],[44,14],[-19,34]]){
+  const floor=top(bed,x,z);
+  assert.ok(Number.isFinite(floor)&&top(rim,x,z)>floor+4,'reef relief at '+[x,z]);
+  // The foot of each wall must penetrate the local slope.
+  ray.ray.origin.set(x,-40,z);
+  ray.ray.direction.y=1;
+  assert.ok(ray.intersectObject(rim,true)[0]?.point.y<floor,'grounded at '+[x,z]);
+  ray.ray.direction.y=-1;
+ }
+ for(const [x,z] of [[-18,-25],[18,-20]])assert.equal(top(rim,x,z),-Infinity);
+ const [x,y,z]=models.find(([id])=>id==='abyss-survey-rov')[1];
+ assert.ok(top(rim,x,z)<y-1);
+ const start=new Vector3(...traffic.from),end=new Vector3(...traffic.to);
+ const [,anchor]=models.find(([id])=>id==='abyss-manta'),manta=new THREE.Group();
+ for(let i=0;i<=36;i++){
+  point.lerpVectors(start,end,i/36);
+  assert.ok(top(rim,point.x,point.z)<point.y-1,'school at '+i);
+  swimManta(manta,anchor,i);
+  const {x,y,z}=manta.position;
+  assert.ok(top(rim,x,z)<y-1,'manta at '+i);
+ }
+});
+
+test('abyss survey separates deck shadow and exposed sand from moving caustics',()=>{
+ const {width,height,data}=PNG.sync.read(readFileSync(new URL('../assets/materials/abyss-light.png',import.meta.url)));
+ assert.deepEqual([width,height],[1024,1024]);
+ const at=v=>Math.floor((v/96+.5)*width);
+ const pixel=(x,z)=>data.subarray(4*(at(x)+width*at(z)));
+ const [deck,shelter]=pixel(0,0);
+ assert.ok(Math.abs(deck/8-27)<.2&&shelter>200);
+ for(const [x,z] of [[-25,-10],[-15,0]]){
+  const [height,cover]=pixel(x,z);
+  assert.ok(height<deck-40&&cover<60);
+ }
+ const sand=new Set(),rays=new Set();
+ for(let i=0;i<data.length;i+=4*43){
+  sand.add(data[i+2]);
+  rays.add(data[i+3]);
+ }
+ assert.ok(sand.size>32&&rays.size>32);
+});
+
 test('reef colonies reach rock and the manta clears them throughout its circuit',async()=>{
  const {models}=campaignWorld('demo',5);
  const bed=await Promise.all(['abyss-terrain','abyss-current-scarp'].map(id=>loadScenery(models.find(([name])=>name===id))));

@@ -6,7 +6,7 @@ import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyLandmarkFinish,createSurveyLights,createVentPlumes,ventMouths} from './landmark-surfaces.js';
-import {applyJellyPulse,applyReefMotion,applySeawater,createBubbleStream,swimManta} from './seawater.js';
+import {applyJellyPulse,applyReefMotion,createSeawater,createBubbleStream,deepWater,swimManta} from './seawater.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
@@ -44,6 +44,7 @@ function gradientSky(THREE){
     gl_Position.z=gl_Position.w;
    }`,
   fragmentShader:`
+   ${deepWater}
    varying vec3 direction;
    uniform vec3 dark, glow;
    uniform float kind,time;
@@ -117,6 +118,7 @@ function gradientSky(THREE){
      color=mix(dark,glow,.11+.30*surface*clouds);
      color+=vec3(.024,.112,.142)*water*(.63+.64*shafts+.18*filaments);
      color+=vec3(.009,.053,.075)*water*wavefront;
+     color=mix(deepWaterColor(ray),color,smoothstep(-.23,.02,ray.y));
     }else if(kind==6.){
      color+=vec3(.06,.052,.12)*horizon*clouds;
     }
@@ -165,6 +167,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
   const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
+  const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow):null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
    record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
@@ -175,8 +178,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const materials=new Map();
   record.platform.traverse(node=>{
    if(!node.isMesh)return;
-   node.receiveShadow=true;
    const material=node.material;
+   const playFace=['Uniform playing surface','Machined upper bevel','Inlay seam'].includes(material.name);
+   node.receiveShadow=!ocean||playFace;
    node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
    if(!materials.has(material)){
     const paint=material.clone();
@@ -188,7 +192,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
     if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id);
     garden?.(paint,'deck');
     cavern?.(paint,'deck');
-    if(!['Uniform playing surface','Machined upper bevel','Inlay seam'].includes(material.name))forge?.(paint);
+    if(!playFace){
+     forge?.(paint);
+     ocean?.(paint);
+    }
     materials.set(material,paint);
    }
    node.material=materials.get(material);
@@ -208,10 +215,11 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       cavern?.(node.material,'arcade');
       glacier?.(node.material);
       forge?.(node.material);
+      ocean?.(node.material);
      }
     }
-    node.receiveShadow=!forge;
-    node.castShadow=!forge;
+    node.receiveShadow=!forge&&!ocean;
+    node.castShadow=!forge&&!ocean;
    });
    root.add(supports);
   }
@@ -239,9 +247,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       glacier?.(finish);
       forge?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
-      else if(definition.id==='abyss'){
+      else if(ocean){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
-       applySeawater(finish,record.scenicTime,role==='ground'?rayShadow:null);
+       ocean(finish);
       }
       materials.set(node.material,finish);
      }
@@ -266,10 +274,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    }
    mesh.traverse(node=>{
     if(!node.isMesh)return;
-    // Both landscapes receive the deck and cliff silhouettes from their
-    // survey sheets. A second shadow pass would darken them twice.
-    node.receiveShadow=!glacier&&!forge;
-    node.castShadow=!glacier&&!forge&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
+    // Landscapes with baked light already include the static silhouettes.
+    node.receiveShadow=!glacier&&!forge&&!ocean;
+    node.castShadow=node.receiveShadow&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{
     if(node.material?.transparent)node.castShadow=false;

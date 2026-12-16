@@ -1,78 +1,176 @@
-/** Water light on scenery only. Optics and the playable grid keep their own lighting. */
-export function applySeawater(material,time,rayShadow=null){
- const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.customProgramCacheKey=()=>key+(rayShadow?'|seabed':'|seawater');
- material.onBeforeCompile=function(shader,renderer){
-  previous.call(this,shader,renderer);
-  shader.uniforms.seaTime=time;
-  if(rayShadow){
-   shader.uniforms.mantaCentre=rayShadow;
-   shader.fragmentShader='uniform vec3 mantaCentre;\n'+shader.fragmentShader;
-  }
-  shader.vertexShader='varying vec3 seabedPoint;\n'+shader.vertexShader.replace(
-   '#include <project_vertex>','#include <project_vertex>\n seabedPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
-  shader.fragmentShader=`
-   varying vec3 seabedPoint;
-   uniform float seaTime;
-   // Concentrate two crossing swell trains into irregular ribbons of light.
-   float caustic(vec2 p,float t){
-    vec2 q=p+.61*vec2(sin(.77*p.y+.48*t)+.46*cos(.83*p.x+p.y-.39*t),
-                       cos(.74*p.x-.47*t)+.36*sin(.64*p.y-p.x+.34*t));
-    float fold=sin(q.x+.86*sin(q.y*.91+.53*t))+.58*cos(q.y*1.14-.42*t)
-              +.32*sin(q.y-q.x*.79+t*.37);
-    float d=abs(fold);
-    return 1.-smoothstep(.014,.103+min(.12,fwidth(fold)),d);
-   }
-   // Integrate light through a finite section of water on the viewing ray.
-   // An elliptical cross-section gives soft edges even when seen from above.
-   float lightColumn(vec2 bottom,vec2 ray,vec2 centre,vec2 radii,float path){
-    vec2 p=(bottom-centre)/radii, d=ray/radii;
-    float span=max(.0001,dot(d,d));
-    float u=clamp(-dot(p,d)/span,0.,1.);
-    vec2 closest=p+d*u;
-    float width=inversesqrt(span+.001);
-    float coverage=min(1.,min(u+.54*width,1.-u+.54*width)+.54*width);
-    return exp(-1.6*dot(closest,closest))*min(1.,path*.066)*coverage;
-   }
-  `+shader.fragmentShader;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-   {
-   vec3 seabed=seabedPoint;
-   vec2 slope=vec2(-.53,.28);
-   vec2 projected=seabed.xz-slope*seabed.y;
-   float t=seaTime*.41;
-   vec2 waves=projected*1.17;
-   float crest=caustic(waves,t);
-   float second=caustic(mat2(.86,.5,-.5,.86)*waves*1.41+4.8,t*.79);
-   float shallow=smoothstep(-29.,-6.,seabed.y);
-   float sunlight=.24+.76*smoothstep(-.68,.93,sin(projected.x*.17)+.72*cos(projected.y*.23));
-   float sparkle=sunlight*shallow*(.78*crest+.19*second+.72*crest*second);
-   vec3 rayToEye=cameraPosition-seabed;
-   float viewDistance=length(rayToEye);
-   vec3 wetRay=rayToEye*clamp((12.-seabed.y)/max(rayToEye.y,.001),0.,1.);
-   vec2 projectedRay=wetRay.xz-slope*wetRay.y;
-   float path=length(wetRay);
-   float shafts=lightColumn(projected,projectedRay,vec2(-20.,-13.),vec2(2.2,9.),path)
-         +.53*lightColumn(projected,projectedRay,vec2(-14.,-16.),vec2(1.15,7.),path)
-         +.76*lightColumn(projected,projectedRay,vec2(15.,14.),vec2(2.3,9.),path);
-   // Light breaks through the surface above the western reef. Narrower
-   // shafts drift inside the broad patch of sun as the swell rolls over it.
-   float sway=.64*sin(t*.31);
-   shafts+=lightColumn(projected,projectedRay,vec2(-27.+sway,-7.),vec2(1.45,8.),path)
-          +.49*lightColumn(projected,projectedRay,vec2(-30.+sway,-6.),vec2(.58,7.),path);
-   float depth=smoothstep(32.,82.,viewDistance);
-   vec3 immersed=outgoingLight*vec3(.73,.92,1.02);
-   immersed+=vec3(.116,.38,.37)*sparkle;
-   ${rayShadow?`
-    // Broad penumbra on the sand, independent of the static shadow map.
-    vec2 offset=seabed.xz-mantaCentre.xz-.25*slope*(seabed.y-mantaCentre.y);
-    immersed*=1.-.48*exp(-.30*dot(offset,offset));
-   `:''}
-   outgoingLight=mix(immersed,vec3(.003,.051,.113),.075+.61*depth);
-   outgoingLight+=vec3(.043,.212,.233)*shafts*(.84+.16*sin(.68*t));
-   }
-   #include <opaque_fragment>
-  `);
+// Use the same distant water on the terrain skirt and the sky sphere.
+export const deepWater=`
+ vec3 deepWaterColor(vec3 ray){
+  float sunward=.5+.5*dot(ray.xz,vec2(-.864,-.504));
+  float light=smoothstep(-.73,.02,ray.y)*(.63+.37*sunward);
+  return mix(vec3(.002,.021,.081),vec3(.008,.139,.225),light);
+ }
+`;
+
+// The same oblique projection is used for the sun, the moving caustic
+// pattern and the light map in tools/bake-abyss-light.mjs.
+const waterColumn=deepWater+`
+ uniform sampler2D reefSheet;
+ uniform float reefReady;
+ uniform float seaTime;
+ uniform vec3 mantaCentre;
+ const vec2 slopeToSun=vec2(-.48,-.28);
+ float transmitted(vec3 p,vec3 n){
+  vec3 q=p+.18*n;
+  vec2 offset=(q.xz-slopeToSun*(q.y+8.))/96.;
+  vec2 uv=offset+.5;
+  vec2 d=vec2(1.35,-1.35)/1024.;
+  vec4 h=vec4(texture2D(reefSheet,uv+d.xx).r,texture2D(reefSheet,uv+d.xy).r,
+              texture2D(reefSheet,uv+d.yx).r,texture2D(reefSheet,uv+d.yy).r);
+  float occlusion=dot(smoothstep(.04,.77,h*31.875-27.-q.y),vec4(.25));
+  return 1.-occlusion*reefReady*(1.-smoothstep(.41,.49,max(abs(offset.x),abs(offset.y))));
+ }
+ // Integrate an elliptical shaft between a surface and the top of the
+ // lit water. Clamp both ends so the camera can also look straight down.
+ float column(vec2 base,vec2 span,vec2 axis,vec2 radii){
+  vec2 a=(base-axis)/radii,b=span/radii;
+  float length2=dot(b,b)+.0001;
+  float along=clamp(-dot(a,b)/length2,0.,1.);
+  vec2 nearAxis=a+along*b;
+  float width=inversesqrt(length2);
+  return exp(-1.7*dot(nearAxis,nearAxis))*min(1.,.32+min(along,1.-along)+width);
+ }
+`;
+
+const finishes={
+ sand:`
+  vec4 bed=texture2D(reefSheet,.5+pos.xz/96.);
+  float inSurvey=reefReady*(1.-smoothstep(41.,48.,range));
+  float lee=bed.g*inSurvey;
+  float siltWave=(bed.b-.5)*inSurvey;
+  float dune=smoothstep(.53,.96,n.y)*(1.-lee);
+  float tide=smoothstep(.19,.75,.33*field+.24*sin(.31*pos.x-.17*pos.z)+.38);
+  vec3 sand=vec3(.30,.39,.33)*(.56+.44*tide+.31*siltWave);
+  outgoingLight=mix(outgoingLight,sand*(.13+.73*key),.58*dune);
+  outgoingLight*=1.-.70*lee;
+  outgoingLight+=vec3(.054,.14,.12)*sparkle*dune;
+  vec2 offset=pos.xz-mantaCentre.xz-.25*slopeToSun*(pos.y-mantaCentre.y);
+  outgoingLight*=1.-.63*exp(-.30*dot(offset,offset));
+ `,
+ stone:`
+  float layer=sin(.55*pos.z+.31*pos.x+2.9*pos.y+sin(.86*pos.x-.38*pos.y));
+  float porous=sin(5.*pos.y+pos.x+layer)*cos(3.*pos.z-1.6*pos.x);
+  float algae=smoothstep(.39,.92,n.y+.29*layer+.18*porous);
+  outgoingLight*=mix(vec3(.47,.65,.92),vec3(.58,.98,.79),algae)*(.79+.16*porous+.15*layer);
+  outgoingLight+=vec3(.011,.038,.061)*fresnel;
+ `,
+ flora:`
+  outgoingLight*=vec3(1.06,1.14,.93);
+  outgoingLight+=vec3(.026,.119,.078)*(.68*fresnel+.55*key);
+ `,
+ coral:`
+  outgoingLight*=vec3(1.52,1.06,.92);
+  outgoingLight+=vec3(.16,.047,.034)*(.42+fresnel);
+ `,
+ glass:`
+  // Centres and clear radii of the three pressure windows in model space.
+  vec3 port=landmarkPoint.x < -1.3 ? vec3(-2.22,2.82,.408)
+           :landmarkPoint.x > 1.3 ? vec3(2.06,2.72,.392):vec3(-.10,2.79,.848);
+  vec2 pane=(landmarkPoint.xy-port.xy)/port.z;
+  float radius2=dot(pane,pane);
+  float warm=(1.-smoothstep(.23,1.,radius2))*(1.-smoothstep(-.5,.39,pane.y));
+  float arc=pane.y+.48*radius2-.19*pane.x+.18*eye.x;
+  float glint=exp(-15.*abs(arc-.71))+.36*exp(-9.*abs(arc-.48));
+  outgoingLight=mix(vec3(.003,.032,.066),vec3(.9,.353,.054),warm)
+                +vec3(.28,.65,.76)*(glint+.18*fresnel+.13*max(0.,pane.y));
+ `,
+ steel:`
+  float shine=pow(max(0.,dot(reflect(-eye,n),sun)),15.);
+  outgoingLight+=vec3(.071,.204,.257)*(fresnel*.42+shine*direct);
+ `,
+ manta:`
+  outgoingLight+=vec3(.031,.153,.197)*fresnel;
+ `
+};
+
+function surface(name){
+ if(name==='Terrain · abyss')return 'sand';
+ if(name==='Bathyal coated glass')return 'glass';
+ if(name.startsWith('Manta '))return 'manta';
+ if(/Laminaria|Eelgrass|Kelp/.test(name))return 'flora';
+ if(/Gorgonian|Foliose|Reef (vermilion|apricot|new|violet)|anemone|Sea fan|Sea pen|Vase sponge/.test(name))return 'coral';
+ if(/Reef wall|marl|ooze|undercut|bedding|crust|mineral|basalt|limestone|silt|sulfide|exposed beds|bank deposits|weathered joints|crest/.test(name))return 'stone';
+ return 'steel';
+}
+
+export function createSeawater(THREE,time,rayShadow){
+ const sheet={value:null},ready={value:0};
+ new THREE.TextureLoader().load(new URL('../assets/materials/abyss-light.png',import.meta.url).href,texture=>{
+  texture.generateMipmaps=false;
+  texture.minFilter=THREE.LinearFilter;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.flipY=false;
+  sheet.value=texture;
+  ready.value=1;
+ });
+ return function light(material){
+  const kind=surface(material.name);
+  const canopy=material.name.startsWith('Laminaria ');
+  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+'|ocean-'+kind+(canopy?'-kelp':'');
+  material.fog=false;
+  material.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   Object.assign(shader.uniforms,{seaTime:time,reefSheet:sheet,reefReady:ready,mantaCentre:rayShadow});
+   if(canopy)shader.vertexShader='uniform float seaTime;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+     float phase=uv.y*6.283-2.9*uv.x;
+     float sway=sin(phase+.66*seaTime)-sin(phase);
+     transformed.x+=.62*uv.x*uv.x*sway;
+     transformed.z+=.24*uv.x*(cos(.58*seaTime+phase)-cos(phase));`);
+   shader.fragmentShader=waterColumn+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    {
+     vec3 pos=cameraPosition-vViewPosition*mat3(viewMatrix);
+     vec3 n=normal*mat3(viewMatrix);
+     vec3 sun=normalize(vec3(slopeToSun.x,1.,slopeToSun.y));
+     vec3 eye=normalize(cameraPosition-pos);
+     float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+     float t=seaTime*.41;
+     float direct=transmitted(pos,n);
+     float range=length(pos.xz);
+     float depth=smoothstep(3.,21.,-pos.y);
+     float farBank=smoothstep(20.,57.,range);
+     vec2 q=pos.xz-slopeToSun*(pos.y+8.);
+     vec2 flow=vec2(sin(.84*q.y+.53*t),cos(.61*q.x-.47*t));
+     vec2 uv=(q+.27*flow)/31.;
+     float a=texture2D(reefSheet,uv+vec2(.007,-.014)*t).a;
+     float b=texture2D(reefSheet,mat2(.81,.59,-.59,.81)*uv*1.36+vec2(-.011,.008)*t).a;
+     float pool=.54+.46*sin(.24*q.x+.46*cos(q.y*.34))*.77+.18*sin(.49*q.y-.38*t);
+     float key=direct*smoothstep(-.13,.91,dot(n,sun))*(.33+.94*pool)*(1.-.75*farBank);
+     float sparkle=key*reefReady*(.61*a+.32*b+.96*a*b)*(1.-farBank);
+     outgoingLight=mix(outgoingLight,totalEmissiveRadiance,.09);
+     outgoingLight*=mix(vec3(.22,.38,.55),vec3(.89,1.02,1.04),key);
+     outgoingLight+=vec3(.046,.22,.21)*sparkle;
+     ${finishes[kind]}
+     // Dissolve distant silhouettes into open blue water while keeping the
+     // nearby observation station legible at any camera zoom.
+     float path=length(vViewPosition);
+     float haze=smoothstep(23.,71.,path)*(.09+.79*farBank+.11*depth);
+     vec3 water=mix(vec3(.003,.128,.201),vec3(.002,.021,.081),depth);
+     outgoingLight=mix(outgoingLight*vec3(1.-.43*depth,1.,1.),water,haze);
+     vec3 wet=eye*min(path,(8.-pos.y)/max(.01,eye.y));
+     vec2 span=wet.xz-slopeToSun*wet.y;
+     float sway=.64*sin(t*.31);
+     float shaft=column(q,span,vec2(-22.+sway,-13.),vec2(3.8,5.9))
+              +.52*column(q,span,vec2(-17.+sway,-14.),vec2(1.18,4.2))
+              +.83*column(q,span,vec2(-30.,-6.),vec2(2.2,5.3))
+              +.69*column(q,span,vec2(14.,8.),vec2(2.9,6.1))
+              +.46*column(q,span,vec2(22.,-12.),vec2(2.1,7.3));
+     float rays=column(q,span,vec2(-20.+sway,-10.),vec2(.8,1.15))
+               +.55*column(q,span,vec2(-22.3+sway,-10.),vec2(.4,.68))
+               +.48*column(q,span,vec2(-13.+sway,-18.),vec2(.91,1.42))
+               +.68*column(q,span,vec2(16.+sway,-8.),vec2(.82,1.35));
+     outgoingLight+=(vec3(.026,.145,.195)*shaft+vec3(.066,.24,.31)*rays)
+                    *(.84+.16*sin(.68*t));
+     outgoingLight=mix(outgoingLight,deepWaterColor(-eye),smoothstep(45.,96.,range));
+    }
+    #include <opaque_fragment>`);
+  };
  };
 }
 
