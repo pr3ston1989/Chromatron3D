@@ -1,6 +1,7 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
-import {createDockPatrol,createRelayMotion} from './kepler-traffic.js';
+import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-traffic.js';
+import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
 import {dishUrl,loadStationGallery,mountEdgeMachine,placeStationGallery} from './station-gallery.js';
 
 export const orbitalArt={
@@ -8,8 +9,9 @@ export const orbitalArt={
  key:0xe4eeff,fog:0x192e4f,accent:0x82d7ff,edge:0x82d7ff,glow:.18
 };
 
-export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-.89]}={}){
+export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-.89],dawn=false}={}){
  const material=new THREE.ShaderMaterial({
+  defines:dawn?{KEPLER_DAWN:1}:{},
   side:THREE.BackSide,depthWrite:false,
   uniforms:{planet:{value:new THREE.Vector3(...planet).normalize()},
    sun:{value:new THREE.Vector3(...sun).normalize()}},
@@ -51,6 +53,27 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
     float facing=dot(ray,center),limb=.883;
     float haze=exp(-abs(facing-limb)*115.);
     vec3 light=normalize(vec3(.77,.29,-.50));
+    #ifdef KEPLER_DAWN
+    // A broad dust lane behind the near belt. Both it and the moon are
+    // fixed on the celestial sphere, independent of orbit distance and pan.
+    float ridge=ray.y+.36+.14*ray.z-.08*ray.x;
+    float veil=exp(-21.*ridge*ridge);
+    float dust=noise3(ray*9.+17.);
+    sky+=vec3(.026,.056,.145)*veil*(.12+dust*dust);
+    sky+=vec3(.062,.042,.087)*veil*pow(dust,4.);
+    vec3 moon=normalize(vec3(.238,-.306,-.925));
+    vec3 offset=(ray-moon)/.030;
+    float radius=length(offset);
+    float aa=max(fwidth(radius),.001);
+    if(radius<1.+aa){
+     vec3 n=normalize(offset-moon*sqrt(max(0.,1.-radius*radius)));
+     float mare=.4+.6*smoothstep(.22,.80,noise3(n*5.)+.16*noise3(n*17.));
+     float lit=max(dot(n,normalize(vec3(.73,-.51,-.39))),0.);
+     vec3 rock=vec3(.018,.035,.075)*(.42+mare)+vec3(.64,.66,.72)*lit*mare;
+     rock+=vec3(.13,.21,.37)*pow(min(radius,1.),12.)*(.25+lit);
+     sky=mix(sky,rock,1.-smoothstep(1.-aa,1.+aa,radius));
+    }
+    #endif
     if(facing>limb){
      float distanceToFace=facing-sqrt(max(0.,facing*facing-limb*limb));
      vec3 normal=normalize(ray*distanceToFace-center);
@@ -68,9 +91,29 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      ground+=vec3(.15,.17,.19)*oceanGlint;
      sky=mix(ground,vec3(.25,.36,.49),clouds*(.56+.19*cirrus))*(.12+.68*day);
      sky+=vec3(.032,.080,.14)*pow(1.-max(0.,dot(normal,-ray)),3.)*(.15+.85*day);
+     #ifdef KEPLER_DAWN
+     // Raking light catches the tops of clouds. City lights follow the
+     // coast on the night side and are masked by the cloud layer.
+     float twilight=smoothstep(-.4,.33,dot(normal,light));
+     float shelf=1.-smoothstep(.0,.11,abs(continent-.56));
+     float ports=smoothstep(.52,.81,noise3(normal*118.))*shelf*coast;
+     float towns=smoothstep(.54,.87,noise3(normal*684.));
+     sky*=vec3(.64,.76,1.04);
+     sky+=vec3(.92,.47,.16)*ports*(.054+towns)*(1.-clouds)*(1.-twilight);
+     sky+=vec3(.13,.20,.31)*clouds*(.22+cirrus)*day;
+     sky+=vec3(.042,.122,.25)*exp(-abs(facing-limb)*17.)*(.44+.56*day);
+     #endif
     }
     sky+=haze*vec3(.045,.17,.43)+exp(-abs(facing-limb)*660.)*vec3(.07,.22,.48);
     float dawn=max(0.,1.-dot(ray,sun));
+    #ifdef KEPLER_DAWN
+    vec3 tangent=normalize(cross(planet,sun));
+    float height=dot(ray-sun,cross(sun,tangent));
+    float along=dot(ray,tangent);
+    sky+=vec3(.95,.50,.23)*exp(-abs(height)*270.-abs(along)*20.);
+    sky+=vec3(3.1,1.94,.97)*exp(-dawn*23000.);
+    sky+=vec3(.043,.089,.19)*exp(-abs(facing-limb)*36.);
+    #endif
     sky+=vec3(.26,.13,.071)*exp(-dawn*360.)+vec3(1.4,.84,.52)*exp(-dawn*11500.);
     gl_FragColor=vec4(sky,1.);
     #include <tonemapping_fragment>
@@ -78,7 +121,8 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
    }`
  });
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,28,16),material);
- sky.frustumCulled=false;sky.renderOrder=-100;
+ // Let the opaque deck reject hidden sky fragments before evaluating clouds.
+ sky.frustumCulled=false;sky.renderOrder=dawn?100:-100;
  return sky;
 }
 
@@ -87,7 +131,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  const root=new THREE.Group();
  root.name=orbitalArt.en;
  root.visible=false;world.add(root);
- const sky=createOrbitalSky(THREE);
+ const sky=createOrbitalSky(THREE,{dawn:true});
  sky.visible=false;scene.add(sky);
  let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
@@ -101,18 +145,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl)]).then(([deck,dock,relay,fragment,gantry,gallery,dish])=>{
    deck.traverse(mesh=>{
     if(mesh.material?.name!=='Satin deck')return;
-    mesh.material.onBeforeCompile=shader=>{
-     shader.vertexShader='varying vec2 deckXZ;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
-      '#include <worldpos_vertex>\n deckXZ=(modelMatrix*vec4(transformed,1.)).xz;');
-     shader.fragmentShader='varying vec2 deckXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 seam=abs(fract(deckXZ/1.30)-.5)*1.30/max(fwidth(deckXZ),vec2(.0001));
-      float d=min(seam.x,seam.y);
-      diffuseColor.rgb*=mix(.38,1.,smoothstep(.12,1.06,d));
-      diffuseColor.rgb+=vec3(.016,.023,.031)*(1.-smoothstep(.36,1.18,abs(d-1.38)));`);
-    };
-    mesh.material.color.setHex(0x9baac0);
-    mesh.material.roughness=.51;
+    finishSatinDeck(mesh.material);
     applyPanelSurface(THREE,mesh.material,'kepler',0);
    });
    deck.position.y=-3.53;root.add(deck);
@@ -138,12 +171,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
     if(!mesh.isMesh)return;
     const belt=new THREE.InstancedMesh(mesh.geometry,mesh.material,count);
     for(let i=0;i<count;i++){
-     const a=i*2.39996;
-     dummy.position.set(12+.85*i+3*Math.sin(a),-7+.18*i+1.16*Math.cos(a),-34+.61*i+Math.sin(a*.72)*3);
-     dummy.rotation.set(a*.9,a*.37,a*1.12);
-     const size=.14+.47*(.5+.5*Math.cos(a*.67))**3;
-     dummy.scale.set(size*(1.+.30*Math.cos(a)),size*(.88+.2*Math.sin(a*1.9)),size);
-     dummy.updateMatrix();belt.setMatrixAt(i,matrix.multiplyMatrices(dummy.matrix,mesh.matrixWorld));
+     placeBeltFragment(dummy,i,count);
+     belt.setMatrixAt(i,matrix.multiplyMatrices(dummy.matrix,mesh.matrixWorld));
     }
     beltGroup.add(belt);
    });
@@ -162,6 +191,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    station.userData.clearSight=true;
    relayMotion=createRelayMotion(station);
    dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
+   finishObservatory({deck,dock,gate,station,beltGroup,dish:dish.scene});
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Tracking_wings').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);
@@ -169,6 +199,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    // baked cavity shading and must not leave a stationary shadow in its berth.
    for(const name of ['Survey_tender','Tracking_reflector'])
     dock.getObjectByName(name).traverse(node=>{node.castShadow=false});
+   carriage.traverse(node=>{node.castShadow=false});
    status='ready';sync();onReady();
   }).catch(error=>{status='error';console.error('Orbital station',error);sync();onReady()});
  }

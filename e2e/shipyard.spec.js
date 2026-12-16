@@ -281,18 +281,19 @@ test(`${world} scenery stays clear when orbiting the board at a low angle`,async
  expect(failedShaders).toEqual([]);
 });
 
-test('compact overhead framing retains all 14 inner grid lines on each axis',async({page})=>{
+for(const [level,world] of [[1,'observatory'],[8,'shipyard']])
+test(`${world} compact overhead framing retains all 14 inner grid lines on each axis`,async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:640,height:360});
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
- await page.evaluate(()=>{
+ await page.evaluate(level=>{
   const quality=document.querySelector('#graphics-quality');
   quality.value='balanced';quality.dispatchEvent(new Event('change'));
-  window.__debug.switchCampaign('demo');window.__debug.loadLevel(8);
+  window.__debug.switchCampaign('demo');window.__debug.loadLevel(level);
   window.__debug.freezeAnimations(true,{onDemand:true});
- });
+ },level);
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
  await page.locator('#camera-preset').click();
  await page.evaluate(()=>window.__debug.renderStill());

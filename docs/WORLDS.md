@@ -208,6 +208,20 @@ Wąskie uchwyty mocują oba urządzenia do poszycia. Ruch zatrzymuje się po
 włączeniu ograniczonych animacji. Modele przygotowuje
 `tools/blender/assets/station-edge-machinery.py`.
 
+Obserwatorium i Węzeł Keplera współdzielą [materiały i światło poranka](../src/kepler-lighting.js).
+Krawędzie poszycia odbijają błękit planety, a bursztynowe lampy rozświetlają
+wnęki platformy i bramy. Cień kontaktowy na lądowisku śledzi pozycję promu
+i zanika podczas startu. Księżyc, chmury i światła miast należą do nieba
+Obserwatorium w [orbital-benchmark.js](../src/orbital-benchmark.js).
+W [kepler-traffic.js](../src/kepler-traffic.js) ten sam model odłamka
+powtarza się 37 razy w zakrzywionym pasie na różnych odległościach od stacji.
+Efekty korzystają z istniejących materiałów i nie wymagają dodatkowych map tekstur.
+
+[Obserwatorium](../assets/previews/overhaul/worlds/prism-dawn.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/prism-dawn-map.jpg) ·
+[Węzeł Keplera](../assets/previews/overhaul/worlds/prism-dawn-kepler-1600.jpg) ·
+[Kadr 1093 × 614](../assets/previews/overhaul/worlds/prism-dawn-kepler-1093.jpg)
+
 Źródła Blendera i modele GLB znajdują się w `assets/models/scenery/`.
 Sześć fragmentów terenu przygotowuje `tools/blender/assets/biome-ground-gardens.py`,
 a oba moduły stacyjne `tools/blender/assets/orbital-gallery-bays.py`.

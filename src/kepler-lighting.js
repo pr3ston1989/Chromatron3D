@@ -1,0 +1,141 @@
+// All distances are in metres in the station frame. These additions share
+// Three's lit pass, shadow map, normal maps and final tone mapping.
+export function finishSatinDeck(material){
+ material.color.setHex(0x93a4c1);
+ material.roughness=.54;
+ material.onBeforeCompile=shader=>{
+  // applyPanelSurface supplies panelXZ and the brushed alloy sample.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 joint=abs(fract(panelXZ/1.30)-.5)*1.30;
+   vec2 pixels=joint/max(fwidth(panelXZ),vec2(.0001));
+   float line=min(pixels.x,pixels.y);
+   float edge=max(abs(panelXZ.x),abs(panelXZ.y));
+   float occlusion=smoothstep(8.64,9.78,edge);
+   float falloff=smoothstep(3.,13.3,length(panelXZ));
+   diffuseColor.rgb*=1.-.16*occlusion-.17*falloff;
+   diffuseColor.rgb*=mix(.28,1.,smoothstep(.10,1.08,line));
+   diffuseColor.rgb+=vec3(.039,.052,.072)*(1.-smoothstep(.15,.83,abs(line-1.30)));
+   // A broad reflection from the planet across the satin surface. Keep
+   // the centre neutral for red, green and blue beam comparisons.
+   float offset=panelXZ.y+.29*panelXZ.x+6.6;
+   float glancing=exp(-.060*offset*offset);
+   float dawn=exp(-.047*dot(panelXZ+vec2(4.,8.),panelXZ+vec2(4.,8.)));
+   diffuseColor.rgb+=vec3(.015,.037,.081)*glancing+vec3(.166,.076,.034)*dawn;
+  `);
+ };
+}
+
+const surfaces=`
+ vec3 n=normal*mat3(viewMatrix);
+ vec3 toEye=normalize(vViewPosition)*mat3(viewMatrix);
+ vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+ vec3 reflection=reflect(-toEye,n);
+ float edge=1.-clamp(dot(n,toEye),0.,1.);
+ float skyLight=smoothstep(-.4,.91,dot(n,vec3(-.18,.54,-.82)));
+ float rim=pow(edge,3.);
+ float planet=dot(reflection,vec3(-.089,-.654,-.751));
+ float horizon=1.-smoothstep(.01,.08+.18*roughnessFactor,abs(planet-.883));
+ vec3 bounce=vec3(.098,.30,.62)*(horizon+.28*smoothstep(.72,.93,planet));
+ vec3 sunrise=vec3(.56,.245,.096)*pow(max(0.,dot(reflection,normalize(vec3(.27,-.36,-.89)))),12.);
+ outgoingLight*=mix(vec3(.64,.74,.92),vec3(1.05,1.02,1.0),skyLight);
+ outgoingLight+=(bounce+sunrise)*(.13+.64*rim)*metalnessFactor;
+ outgoingLight+=vec3(.074,.16,.32)*rim*(.28+skyLight);
+ // A soft warm key catches the bevels facing the sun, leaving the
+ // underside in blue reflected light.
+ float incidence=max(0.,dot(n,normalize(vec3(.27,-.36,-.89))));
+ outgoingLight+=vec3(.32,.147,.059)*incidence*incidence*(.16+rim);
+`;
+
+const accents={
+ hull:`
+  // Light leaking from five 1.06 m navigation windows on each fascia.
+  float u=min(abs(p.x),abs(p.z));
+  float dx=max(0.,abs(mod(u+1.80,3.60)-1.80)-.47);
+  vec2 opening=vec2(dx,p.y+.456);
+  float glow=exp(-dot(opening,opening)*16.)*smoothstep(9.42,10.06,max(abs(p.x),abs(p.z)));
+  outgoingLight+=vec3(.55,.17,.035)*glow;
+ `,
+ pier:`
+  // The tender pivot is in the dock's local frame, 6.80 below the grid.
+  // Contact follows departure and vanishes before the patrol begins.
+  float lift=clamp((tender.y-3.95)/1.12,0.,1.);
+  vec2 delta=p.xz-tender.xz-vec2(.24,.16);
+  vec2 local=mat2(.982,-.191,.191,.982)*delta;
+  float hull=length(local/vec2(1.24,2.81));
+  float wings=length((local+vec2(0.,1.16))/vec2(2.15,1.32));
+  float contact=1.-smoothstep(.32,1.10,min(hull,wings));
+  outgoingLight*=1.-.78*contact*(1.-lift)*(1.-smoothstep(.04,.18,abs(p.y+3.79)));
+ `,
+ glass:`
+  outgoingLight+=vec3(.05,.29,.45)*(.12+rim)*skyLight;
+  outgoingLight+=vec3(.12,.34,.64)*exp(-abs(reflection.y-.32)*16.);
+ `,
+ gate:`
+  // The cut-out guide lamps are inset at radius 3.52 in the Blender arch.
+  vec2 arc=gatePoint.xy-vec2(0.,2.06);
+  float band=abs(length(arc)-3.52);
+  float side=abs(arc.x);
+  float lamps=1.-smoothstep(1.19,1.52,side)+smoothstep(2.85,3.14,side);
+  float spill=lamps*smoothstep(.72,1.27,arc.y)*smoothstep(.42,.64,gatePoint.z);
+  outgoingLight+=vec3(.49,.164,.035)*spill*exp(-band*8.);
+ `,
+ relay:`
+  float air=smoothstep(14.,32.,length(p.xz));
+  outgoingLight=mix(outgoingLight,vec3(.048,.107,.232),.31*air);
+ `,
+ wafer:`
+  // Foreshortened silicon should keep its indigo tint at specular angles.
+  float coating=smoothstep(-.85,.88,reflection.x);
+  vec3 indigo=mix(vec3(.031,.057,.16),vec3(.098,.17,.32),coating);
+  outgoingLight=indigo*(.46+.47*skyLight)+min(outgoingLight,vec3(.9))*.26+bounce*.24;
+ `,
+ belt:`
+  float distanceFade=smoothstep(58.,91.,length(vViewPosition));
+  float sunward=max(0.,dot(n,normalize(vec3(-.90,.38,.03))));
+  outgoingLight=outgoingLight*.61+vec3(.31,.22,.18)*pow(sunward,4.);
+  outgoingLight=mix(outgoingLight,vec3(.025,.056,.123),.035+.49*distanceFade);
+ `
+};
+
+function lightSurface(material,role,tender){
+ material.customProgramCacheKey=()=> 'kepler-'+role;
+ material.onBeforeCompile=shader=>{
+  if(role==='pier'){
+   shader.uniforms.tender={value:tender};
+   shader.fragmentShader='uniform vec3 tender;\n'+shader.fragmentShader;
+  }
+  if(role==='gate'){
+   shader.vertexShader='varying vec3 gatePoint;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>','#include <begin_vertex>\n gatePoint=position;');
+   shader.fragmentShader='varying vec3 gatePoint;\n'+shader.fragmentShader;
+  }
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   surfaces+(accents[role]??'')+'\n#include <opaque_fragment>');
+ };
+}
+
+export function finishObservatory({deck,dock,gate,station,beltGroup,dish}){
+ const tender=dock.getObjectByName('Survey_tender').position;
+ const seen=new Set();
+ for(const [assembly,group] of [[deck,'hull'],[dock,'pier'],[gate,'gate'],[station,'relay'],
+  [beltGroup,'belt'],[dish,'metal']]){
+  assembly.traverse(node=>{
+   const m=node.material;
+   if(!node.isMesh||seen.has(m)||m.name==='Satin deck')return;
+   seen.add(m);
+   if(/navigation glass|guide lamps|Amber guides/.test(m.name)){
+    m.emissiveIntensity*=1.24;
+    return;
+   }
+   if(/silicon|photovoltaic/.test(m.name)){
+    m.roughness=.39;
+    m.metalness=.42;
+    if(m.isMeshPhysicalMaterial)m.clearcoat=.20;
+    lightSurface(m,'wafer');
+   }else if(/canopy|glazing|sapphire/.test(m.name)){
+    lightSurface(m,'glass');
+   }else lightSurface(m,group,tender);
+  });
+ }
+}

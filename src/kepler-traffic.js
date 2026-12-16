@@ -1,3 +1,16 @@
+// The belt curves behind the relay. Vary orbital radius, not just apparent
+// size, so the closest rocks move against the far band during camera orbits.
+export function placeBeltFragment(dummy,i,count){
+ const a=i*2.39996,u=i/(count-1);
+ const radius=1.09+.23*Math.sin(1.81*a);
+ dummy.position.set(10+40*u+1.25*Math.sin(a),-7+7*u-13*u**3+1.62*Math.cos(a),
+  -34+20*u+Math.sin(a*.72)*2.1).multiplyScalar(radius);
+ dummy.rotation.set(a*.9,a*.37,a*1.12);
+ const size=(.20+.73*(.5+.5*Math.cos(a*.67))**3)/radius;
+ dummy.scale.set(size*(1+.30*Math.cos(a)),size*(.88+.2*Math.sin(a*1.9)),size);
+ dummy.updateMatrix();
+}
+
 // The tender and antenna have their pivots at the fuselage and elevation
 // bearing in the Blender file. The rest of the dock remains a static batch.
 export function createDockPatrol(THREE,dock,belt){

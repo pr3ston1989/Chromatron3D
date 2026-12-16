@@ -3,8 +3,26 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createDockPatrol,createRelayMotion} from '../src/kepler-traffic.js';
+import {createDockPatrol,createRelayMotion,placeBeltFragment} from '../src/kepler-traffic.js';
+import {finishObservatory} from '../src/kepler-lighting.js';
 import {createSkyMeteor} from '../src/sky-meteor.js';
+
+test('the Kepler belt has separated depth layers outside the patrol and play surface',async()=>{
+ const bytes=await readFile(new URL('../assets/models/benchmark/station/belt-fragment.glb',import.meta.url));
+ const {scene:rock}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
+ const boxes=[],distances=[];
+ for(let i=0;i<37;i++){
+  placeBeltFragment(rock,i,37);
+  rock.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(rock,true);
+  assert.ok(bounds.max.y<-.45,'can drift vertically without crossing the board');
+  assert.ok(bounds.distanceToPoint(new THREE.Vector3())>26,'clear of outbound tender');
+  assert.ok(!boxes.some(box=>box.intersectsBox(bounds)),'fragments do not overlap');
+  boxes.push(bounds);
+  distances.push(rock.position.length());
+ }
+ assert.ok(Math.max(...distances)-Math.min(...distances)>30);
+});
 
 test('the Blender tender leaves its real berth, clears the board and lands on the same apron',async()=>{
  const bytes=await readFile(new URL('../assets/models/benchmark/kepler-service-dock.glb',import.meta.url));
@@ -12,6 +30,13 @@ test('the Blender tender leaves its real berth, clears the board and lands on th
  dock.position.y=-6.8;
  const belt=new THREE.Group(),update=createDockPatrol(THREE,dock,belt);
  const tender=dock.getObjectByName('Survey_tender'),berth=tender.position.clone();
+ const empty=new THREE.Group();
+ finishObservatory({deck:empty,dock,gate:empty,station:empty,beltGroup:belt,dish:empty});
+ const apron=dock.getObjectByName('kepler-service-dock').children
+  .find(node=>node.material?.name==='Dock | Blue grey alloy');
+ const shader={uniforms:{},fragmentShader:'#include <opaque_fragment>'};
+ apron.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.tender.value,tender.position,'apron shadow follows the actual Blender pivot');
  const dish=dock.getObjectByName('Tracking_reflector'), bearing=dish.position.clone();
  let furthest=0;
  const bounds=new THREE.Box3();
@@ -25,6 +50,7 @@ test('the Blender tender leaves its real berth, clears the board and lands on th
   assert.ok(dish.position.equals(bearing));
  }
  assert.ok(furthest>30);
+ assert.ok(shader.uniforms.tender.value.distanceTo(berth)<1e-6);
  assert.ok(tender.position.distanceTo(berth)<1e-6);
  update(6);
  assert.ok(dish.quaternion.angleTo(new THREE.Quaternion())>.25);
