@@ -150,7 +150,24 @@ Trzy odsłonięcia geod mają bazaltową skorupę, pasma agatu i kryształy rosn
 do środka szczeliny. Za nimi biegną żebra naciekowe z wymytymi prześwitami.
 Krople spadają spod półek na powierzchnię minerału. Model źródłowy i eksport
 to `assets/models/scenery/grotto-geode-banks.blend` i plik GLB o tej samej nazwie.
-[Panorama Groty z gry](../assets/previews/overhaul/worlds/grotto.jpg).
+
+Za sklepieniem widać drugą, chłodniej oświetloną komorę. Dwa pasma bazaltu
+otaczają dolinę, a niebieski kwarc wyrasta przy brzegach. Model
+`grotto-colonnade` ma 16 272 trójkąty i pięć materiałów. Jego podstawy
+dopasowuje do terenu skrypt `tools/blender/assets/grotto-colonnade.py`.
+W modelach `grotto-crystal-seam` i `grotto-crystal-fan` współrzędne UV
+opisują szerokość każdej ścianki i wysokość od nasady do szczytu.
+Dzięki temu pasma koloru biegną zgodnie z nachyleniem każdego ametystu.
+
+Po zmianie modeli lub ich ustawienia uruchom `node tools/bake-grotto-light.mjs`.
+Skrypt zapisuje w `assets/materials/grotto-light.png` głębokość w kierunku
+światła (R), zasięg poświaty ametystu i kwarcu (G i B) oraz dostęp światła
+do dna (A). Gra korzysta z jednej wspólnej mapy 1024 × 1024 we wszystkich
+trybach jakości. Ograniczony ruch zatrzymuje refleksy na wodzie i pulsowanie kryształów.
+
+[Ametysty i sklepienie](../assets/previews/overhaul/worlds/grotto-golden.jpg) ·
+[Drugi brzeg](../assets/previews/overhaul/worlds/grotto-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/grotto-golden-map.jpg)
 
 W sześciu biomach naziemnych każde z dwóch przyłączy biegnie od wylotu
 w ścianie cokołu do konkretnego urządzenia w terenie. Przebieg w rzucie

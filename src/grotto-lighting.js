@@ -1,0 +1,149 @@
+// The static rock casts shadows even in Performance mode. The same texture
+// carries the two pools of bounced light and the floor's access to skylight.
+const chamber=`
+ uniform sampler2D cavernSheet;
+ uniform float cavernReady;
+ uniform float cavernTime;
+ float skylight(vec3 p,vec3 n){
+  vec3 q=p+n*.17;
+  vec2 uv=.5+(q.xz+vec2(15.,9.)/11.*(q.y+8.))/96.;
+  vec2 d=vec2(.8,-.8)/1024.;
+  vec4 heights=vec4(texture2D(cavernSheet,uv+d.xx).r,texture2D(cavernSheet,uv+d.xy).r,
+                    texture2D(cavernSheet,uv+d.yx).r,texture2D(cavernSheet,uv+d.yy).r);
+  vec4 shade=smoothstep(.04,.58,heights*31.875-27.-q.y);
+  float inside=1.-smoothstep(.41,.49,max(abs(uv.x-.5),abs(uv.y-.5)));
+  return 1.-cavernReady*inside*dot(shade,vec4(.25));
+ }
+`;
+
+const finishes={
+ deck:`
+  float edge=smoothstep(4.,14.,length(p.xz));
+  outgoingLight*=mix(vec3(.96,.93,1.10),vec3(.69,.64,.97),edge);
+ `,
+ ground:`
+  float seam=sin(.46*p.x-.81*p.z+.56*p.y+1.4*field);
+  float mica=1.-smoothstep(.015,.09+fwidth(seam),abs(seam));
+  outgoingLight*=mix(.43,1.05,field)*mix(1.,light.a,cavernReady);
+  outgoingLight+=bounced*mica*.105+light.b*vec3(.002,.026,.032)*cavernReady;
+ `,
+ arcade:`
+  outgoingLight*=vec3(.78,.78,.85);
+ `,
+ basalt:`
+  float drift=sin(.84*p.x+.47*p.z+.43*p.y);
+  float strata=sin(2.15*p.y+.4*p.x-.23*p.z+1.6*drift+.21*sin(4.5*p.y+p.x));
+  float lip=smoothstep(.81,.99,strata)*smoothstep(-.45,.65,drift);
+  outgoingLight*=.84+.12*lip;
+  outgoingLight+=lip*(.09*bounced+vec3(.003,.002,.006)*direct);
+ `,
+ wet:`
+  float flow=sin(p.z*3.4+.84*cavernTime+sin(p.x*3.8));
+  float ripple=sin(p.x*6.8+p.z*8.1-1.6*cavernTime+1.2*flow);
+  outgoingLight+=vec3(.008,.102,.136)*(.48+.19*flow+.33*ripple)
+                 +vec3(.11,.38,.42)*smoothstep(.75,1.,ripple)*smoothstep(.47,1.,flow);
+ `,
+ alloy:`
+  outgoingLight+=vec3(.032,.066,.094)*rim+.16*bounced;
+ `,
+ quartz:`
+  float flash=pow(max(0.,dot(ray,normalize(vec3(.32,.84,-.43)))),13.);
+  float facet=.5+.5*sin(dot(n,vec3(3.2,2.1,5.4)));
+  outgoingLight=outgoingLight*.89+vec3(.105,.022,.28)*(.28+facet)+vec3(.29,.22,.46)*rim
+                +vec3(.38,.47,.74)*flash;
+ `,
+ ice:`
+  float flash=pow(max(0.,dot(ray,normalize(vec3(.22,.91,.35)))),14.);
+  outgoingLight+=vec3(.016,.14,.23)*(.55+.4*n.x)+vec3(.17,.48,.66)*(rim*.67+flash);
+ `,
+ amethyst:`
+  // Follow each slanted prism in its own coordinates. Taper the width at
+  // the six triangular faces of the termination, including the edge glint.
+  float h=clamp(1.-facetUV.y,0.,1.);
+  float u=abs(facetUV.x-.5)*2.;
+  float side=min(1.,(1.-h)/.19);
+  float edge=side-u;
+  float width=max(.012,fwidth(edge));
+  float glint=(1.-smoothstep(.0,width*1.12,edge))*smoothstep(.04,.36,h);
+  float facet=smoothstep(-.6,.8,dot(n,normalize(vec3(-.69,.55,.44))));
+  float band=h+.045*facet+.025*sin(2.4*p.x+1.8*p.z);
+  float core=pow(max(0.,1.-u),1.6)*smoothstep(.13,.56,h);
+  float reflection=1.-smoothstep(.012,.19,abs(ray.y-.36*ray.x+.41*ray.z-.08));
+  float inclusion=1.-smoothstep(.004,.024+fwidth(band),abs(band-.67));
+  float breath=.94+.06*sin(.76*cavernTime+.84*p.x-.3*p.z);
+  vec3 body=mix(vec3(.022,.002,.081),vec3(.32,.032,.72),smoothstep(.05,.75,band));
+  body=mix(body,vec3(.39,.28,.96),smoothstep(.72,1.04,band));
+  outgoingLight=outgoingLight*.41+body*(.14+.92*facet)*breath
+    +vec3(.095,.023,.20)*(core+.34*inclusion)
+    +vec3(.41,.33,.68)*(reflection*.76+rim*.32+glint*(.16+.48*facet))*smoothstep(.06,.68,h);
+ `
+};
+
+function finishFor(name,id){
+ if(id==='arcade')return 'arcade';
+ if(name==='Terrain · grotto')return 'ground';
+ if(id.startsWith('grotto-crystal-')&&/^(Smoky amethyst|Amethyst growth|Amethyst fracture)/.test(name))return 'amethyst';
+ if(/Amethyst growth|Zoned iris|Clear lilac|Smoky quartz/.test(name))return 'quartz';
+ if(/Glacial quartz|Water clear/.test(name))return 'ice';
+ if(/water|cascade|Drip basin/.test(name))return 'wet';
+ if(/steel|alloy|brass|gallery|fittings|lamps|objective|pearls|drops|silk/i.test(name))return 'alloy';
+ return 'basalt';
+}
+
+export function createGrottoLighting(THREE,time){
+ const sheet={value:null},ready={value:0};
+ new THREE.TextureLoader().load(new URL('../assets/materials/grotto-light.png',import.meta.url).href,texture=>{
+  texture.generateMipmaps=false;
+  texture.minFilter=THREE.LinearFilter;
+  texture.flipY=false;
+  sheet.value=texture;
+  ready.value=1;
+ });
+ return function light(material,id){
+  const kind=id==='deck'?'deck':finishFor(material.name,id);
+  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+'-cavern-'+kind;
+  if(kind!=='deck')material.fog=false;
+  material.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   Object.assign(shader.uniforms,{cavernSheet:sheet,cavernReady:ready,cavernTime:time});
+   if(kind==='amethyst'){
+    shader.vertexShader='varying vec2 facetUV;\n'+shader.vertexShader.replace(
+     '#include <uv_vertex>','#include <uv_vertex>\nfacetUV=uv;');
+    shader.fragmentShader='varying vec2 facetUV;\n'+shader.fragmentShader;
+   }
+   shader.fragmentShader=chamber+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    {
+     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+     ${kind==='deck'?finishes.deck:`
+     vec3 n=normal*mat3(viewMatrix);
+     vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
+     vec3 ray=reflect(-eye,n);
+     float rim=pow(1.-clamp(dot(eye,n),0.,1.),3.);
+     float direct=skylight(p,n);
+     float radial=length(p.xz);
+     vec4 light=texture2D(cavernSheet,.5+p.xz/96.);
+     vec3 bounced=(light.g*vec3(.069,.010,.16)+light.b*vec3(.002,.062,.105))
+                  *cavernReady*(1.-smoothstep(41.,48.,radial));
+     float face=smoothstep(-.4,.63,dot(n,normalize(vec3(-15.,11.,-9.))));
+     outgoingLight*=mix(vec3(.12,.13,.29),vec3(.63,.76,1.08),direct*(.20+.80*face));
+     outgoingLight+=vec3(.003,.004,.010)+bounced*(.39+.38*max(n.y,0.)+.36*rim);
+     ${finishes[kind]}
+     float back=smoothstep(18.,68.,radial);
+     float valley=smoothstep(2.,18.,-p.y);
+     float depth=smoothstep(26.,98.,length(vViewPosition));
+     float haze=clamp((back*.84+depth*.26)*(.61+.39*valley),0.,.97);
+     float shaft=.5+.5*sin(.064*p.x-.035*p.z+.28*sin(.32*p.x+.22*p.z));
+     vec3 air=mix(vec3(.018,.009,.054),vec3(.018,.086,.165),shaft)
+              *(.56+.54*valley)*(1.-.61*smoothstep(64.,95.,radial));
+     // The side passage opens onto a second, daylit chamber behind the arch.
+     vec2 channel=(p.xz-vec2(38.,-15.6))*mat2(.842,.54,.54,-.842);
+     float opening=1.-smoothstep(.0,1.,length((channel-vec2(0.,13.))/vec2(16.,21.)));
+     air+=vec3(.015,.178,.231)*opening*valley;
+     outgoingLight=mix(outgoingLight,air,haze);
+     `}
+    }
+    #include <opaque_fragment>`);
+  };
+ };
+}

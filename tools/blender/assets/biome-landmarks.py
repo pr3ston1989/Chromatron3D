@@ -1212,37 +1212,44 @@ def amethyst_point(sculpture, base, height, radius, lean, phase, smoky, violet, 
     side = spine.cross(Vector((0,1,0))).normalized()
     other = spine.cross(side)
     rings = []
-    for level,width in [(0,.68),(.23,1.0),(.47,1.04),(.53,.985),(.76,.91)]:
+    levels = [(0,.68),(.22,.97),(.52,1.0),(.72,.97),(.81,.79)]
+    for level,width in levels:
         center = origin+axis*level
         ring = []
         for i in range(6):
             a = phase+i*tau/6
             uneven = 1+.095*sin(i*2.17+phase*3.)
             edge = radius*width*uneven*(cos(a)*side+sin(a)*other)
-            if level==.76:
-                edge += spine*(.065*height*cos(i*2*tau/3+phase))
+            if level>=.72:
+                # Break the shoulder into alternating rhombohedral planes.
+                edge += spine*(.050*height*cos(i*pi+phase*.4))
             ring.append(tuple(center+edge))
         rings.append(ring)
     start = len(sculpture.vertices)
     sculpture.vertices.extend(point for ring in rings for point in ring)
+    sculpture.facet_uv[len(sculpture.faces)]=[(.5,0)]*6
     sculpture.face(tuple(reversed(range(start,start+6))),smoky)
     bright_face = int(phase*4)%6
     for band in range(len(rings)-1):
         a,b = start+band*6,start+(band+1)*6
         for i in range(6):
             j = (i+1)%6
-            finish = highlight if i==bright_face or (band==2 and (i-bright_face)%6<3) else (
+            finish = highlight if i==bright_face or (band==3 and (i-bright_face)%2==0) else (
                 smoky if band==0 or (i-bright_face)%6==3 else violet)
+            low,high=levels[band][0],levels[band+1][0]
+            sculpture.facet_uv[len(sculpture.faces)]=[(0,low),(1,low),(1,high),(0,high)]
             sculpture.face((a+i,a+j,b+j,b+i),finish)
     apex = len(sculpture.vertices)
     sculpture.vertices.append(tuple(origin+axis+radius*(.22*side-.12*other)))
     last = start+(len(rings)-1)*6
     for i in range(6):
+        sculpture.facet_uv[len(sculpture.faces)]=[(0,levels[-1][0]),(1,levels[-1][0]),(.5,1)]
         sculpture.face((last+i,last+(i+1)%6,apex),highlight if (i-bright_face)%6 in (0,1,5) else violet)
 
 
 def crystal_seam(fan=False):
     m = Landmark("Amethyst seam", "plum", "amethyst", "lilac", "obsidian", masonry=True)
+    m.s.facet_uv = {}
     smoky = paint("Smoky amethyst roots", (.092,.054,.141), .22,.40,.024)
     violet = paint("Amethyst growth faces", (.157,.057,.286), .34,.22,.072)
     facets = paint("Amethyst fracture highlights", (.281,.173,.435), .25,.17,.13)
@@ -2001,6 +2008,11 @@ if __name__ == "__main__":
         sculpture.vertices = [(x,y,z-floor) for x,y,z in sculpture.vertices]
         model = sculpture.object(name)
         finish_surface(model,reach=.72)
+        # Per-face width and continuous root-to-tip height. The runtime
+        # uses these coordinates for internal colour and fine edge glints.
+        for face, coords in getattr(sculpture, 'facet_uv', {}).items():
+            for loop, uv in zip(model.data.polygons[face].loop_indices, coords, strict=True):
+                model.data.uv_layers.active.data[loop].uv = uv
         if name=="station-service-gallery":
             cart=gallery_carriage()
             cart.parent=model

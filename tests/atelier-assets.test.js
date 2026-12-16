@@ -1723,6 +1723,45 @@ test('the garden meshes from Blender fit their scenery budgets and stand on a Y-
  }
 });
 
+test('grotto galleries stand on the cavern floor and the two colours of indirect light follow the seams',async()=>{
+ const {models}=campaignWorld('demo',2);
+ const [columns,terrain]=await Promise.all(['grotto-colonnade','grotto-terrain']
+  .map(name=>loadScenery(models.find(([id])=>id===name))));
+ let triangles=0,passes=0;
+ columns.traverse(node=>{
+  if(!node.isMesh)return;
+  passes++;
+  triangles+=node.geometry.index.count/3;
+ });
+ assert.ok(triangles>0&&triangles<=16500&&passes<=5);
+ assert.ok(new Box3().setFromObject(columns).max.y<-.6,'the gallery stays below the playable plane');
+ for(const [x,z] of [[-31,-34],[22,-47],[48,14],[-25,38]]){
+  const ray=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0));
+  const floor=ray.intersectObject(terrain,true)[0].point.y;
+  const cap=ray.intersectObject(columns,true)[0].point.y;
+  assert.ok(cap>floor+3,'the basalt rises above the bank');
+  const up=new Raycaster(new Vector3(x,-40,z),new Vector3(0,1,0));
+  assert.ok(up.intersectObject(columns,true)[0].point.y<floor,'the base penetrates the bank');
+ }
+ const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/grotto-light.png',import.meta.url)));
+ assert.deepEqual([sheet.width,sheet.height],[1024,1024]);
+ const at=(x,z)=>{
+  const px=v=>Math.round(511.5+v*1024/96);
+  const i=4*(px(x)+1024*px(z));
+  return sheet.data.subarray(i,i+4);
+ };
+ for(const [, [x,,z]] of models.filter(([id])=>id.startsWith('grotto-crystal-'))){
+  const [,violet,cyan]=at(x,z);
+  assert.ok(violet>cyan+100,'violet at the amethyst seam');
+ }
+ for(const x of [-11.8,12.3]){
+  const [,violet,cyan]=at(x,x<0?3:2);
+  assert.ok(cyan>violet+100,'blue at the waterline quartz');
+ }
+ const [depth,violet,cyan,sky]=at(0,0);
+ assert.ok(depth>180&&sky<110&&violet+cyan<15,'the deck shelters the floor beneath it');
+});
+
 test('grotto cliffs and distinct amethyst formations preserve their materials and triangle budgets',async()=>{
  const loader=new GLTFLoader();
  const models=campaignWorld('demo',2).models.filter(([id])=>/(buttress|shelf|seam|fan|escarpment|terrain)$/.test(id));
@@ -1764,6 +1803,18 @@ test('grotto cliffs and distinct amethyst formations preserve their materials an
   if(crystals){
    assert.ok(finishes.has('Smoky amethyst roots')&&finishes.has('Amethyst growth faces'),id+' retains its growth layers');
    assert.ok(finishes.get('Amethyst fracture highlights')?.emissive.getHex()>0,id+' has softly lit tips');
+   const heights=new Set();
+   scene.traverse(node=>{
+    if(!node.isMesh||!/^(Smoky amethyst|Amethyst growth|Amethyst fracture)/.test(node.material.name))return;
+    const {position,uv}=node.geometry.attributes;
+    assert.equal(uv.count,position.count);
+    for(let i=0;i<uv.count;i++){
+     const h=Math.round(100*(1-uv.getY(i)));
+     heights.add(h);
+     if(h===100)assert.equal(uv.getX(i),.5,'edge highlights converge on the apex');
+    }
+   });
+   assert.ok(heights.has(0)&&heights.has(100)&&heights.size>=6,'continuous facet coordinates from root to tip');
    assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
    scene.position.fromArray(anchor);scene.scale.setScalar(scale);scene.rotation.y=yaw;scene.updateMatrixWorld(true);
    assert.ok(new Box3().setFromObject(scene).max.y<-.6,id+' stays below the active tiles');

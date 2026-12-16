@@ -75,9 +75,13 @@ export function createGrottoPool(THREE){
     float shallows=smoothstep(.32,.95,shelf);
     vec3 water=mix(vec3(.010,.030,.063),vec3(.019,.104,.134),.15+.67*shallows);
     water+=vec3(.059,.106,.172)*opening*fresnel;
-    float filaments=current(p,t*2.6);
+    vec2 ripple=p+.24*vec2(chop,current(p.yx,t));
+    float filaments=current(ripple,t*2.6);
     float caustic=1.-smoothstep(.025,.18+fwidth(filaments),abs(filaments-.24));
-    water+=vec3(.019,.054,.072)*caustic*shallows*opening;
+    float glint=smoothstep(.57,1.31,current(ripple.yx*.91,-t*1.6));
+    float purple=1.-smoothstep(1.,9.,min(length(ripple-vec2(-14.,-15.)),length(ripple-vec2(28.,1.))));
+    water+=vec3(.074,.006,.136)*purple*(.45+.49*glint);
+    water+=vec3(.13,.41,.53)*caustic*(.07+.93*glint)*shallows*(.32+.68*opening);
     float rings=drip(p-vec2(30.38,10.62),fract(seconds*.48+.37))
                +drip(p-vec2(-15.9,-6.9),fract(seconds*.31+.76));
     water+=vec3(.028,.072,.099)*rings;

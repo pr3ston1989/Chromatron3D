@@ -32,7 +32,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('grotto','Kryształowa grota','Crystal Grotto','nebula',
-  0x0f1428,0x4e6582,0x313a54,0xffefe2,0xbb9ee1,'grotto',{
+  0x0f1428,0x4e6582,0x171632,0xedeaff,0xbb9ee1,'grotto',{
    portraitOrbit:{yawOffset:.82,pitchOffset:.35},
    landscapeOrbit:{yawOffset:.28,distanceScale:1.28},
    face:.54,groove:.61,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
@@ -45,14 +45,15 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
     ['grotto-geode-banks',[0,-20.3750,0],1,0],
+    ['grotto-colonnade',[0,-20.36406,0],1,0],
     ['grotto-ground-detail',[0,-16.1700,0],1,0],
     ['grotto-approaches',[0,-15.1917,0],1,0,'outlet'],
     ['grotto-outcrops',[0,-18.3762,0],1,0],
-    ['grotto-buttress',[-17.9,-24.65,-17.9],1.34,-.16,'cliff'],
-    ['grotto-survey',[12.8,-8.62,10.5],1.47,-.54,'cliff'],
+    ['grotto-buttress',[-17.9,-24.65,-17.9],1.34,-.16],
+    ['grotto-survey',[12.8,-8.62,10.5],1.47,-.54],
     ['grotto-pump-causeway',[-19,-21.35,-9.1],1.28,0],
     ['grotto-calcite-spring',[30.85,-20.22,6.16],1.19,-.29],
-    ['grotto-crystal-seam',[-13.8,-8.7,-15.7],1.17,-.41,'cliff'],
+    ['grotto-crystal-seam',[-13.8,-8.7,-15.7],1.17,-.41],
     ['grotto-crystal-fan',[27.5,-15.055,-1.5],1.13,-.48],
     ['grotto-vault',[38,-19.85,-15.6],1.08,-.57],
     ['grotto-fault-shelf',[-22.8,-25.7,20.3],1.32,.47],
