@@ -70,8 +70,9 @@ Wizualnym punktem odniesienia jest [koncepcja Stoczni](concepts/04-stocznia-orbi
 
 ## Zabudowa Ogrodu heliostatów
 
-W głównym ujęciu izometrycznym oranżeria zamyka północny stok za kolektorem,
-a arkady doprowadzają wodę z przeciwległego zbocza do koła młyńskiego.
+W głównym ujęciu widać kanał od arkad planszy do koła młyńskiego po lewej
+i zwierciadło heliostatu po prawej. Po obrocie kamery widać oranżerię na
+północnym stoku i akwedukt doprowadzający wodę z przeciwległego zbocza.
 Przy kolektorze rozchodzą się dwie aleje. Zachodnia schodzi do starszego sadu,
 północna prowadzi na trzy tarasy z cytrusami. Jedna oś schodów łączy tarasy
 z drzwiami przeszklonego pawilonu. Na pierwszym planie zachodnia aleja dochodzi
@@ -85,7 +86,25 @@ i lawendy podążają za ich podstawą. Profil skarp dopasowuje się do modelu t
 a podstawa każdego pnia sięga powierzchni zbocza. Igliwie porusza się na wietrze
 i zatrzymuje się po włączeniu ograniczonego ruchu. Źródło Blendera to
 `tools/blender/assets/heliostat-pine-banks.py`.
-[Panorama ogrodu z gry](../assets/previews/overhaul/worlds/heliostat.jpg).
+
+Pięć dalszych tarasów, szpalery cyprysów, żywopłoty przy kanałach i podstawy
+pod skrajnymi misami oraz heliostatem tworzą jeden model o 11 638 trójkątach.
+Skrypt `tools/blender/assets/heliostat-belvedere.py` mierzy wysokość zbocza
+na siatce terenu. Zapisuje źródło Blendera i model gry w
+`assets/models/scenery/heliostat-belvedere.{blend,glb}`.
+
+Po zmianie modeli lub ich położenia uruchom `node tools/bake-garden-light.mjs`
+z katalogu projektu. Mapa `assets/materials/garden-light.png` mieści na
+1024 × 1024 pikselach głębokość w kierunku słońca, wysokość powierzchni
+i stopień osłonięcia gruntu. Ruchome wirniki są pomijane. Kierunek światła
+w skrypcie i w `src/garden-lighting.js` odpowiada pozycji słońca (9, 12, −8)
+w `src/main.js`. Refleksy na wodzie korzystają ze wspólnego zegara scenerii.
+Mgła zależy od głębokości doliny, odległości od kamery i kierunku spojrzenia.
+Na samej siatce pozostaje tylko łagodna zmiana temperatury barwowej.
+
+[Widok od strony młyna](../assets/previews/overhaul/worlds/garden-golden.jpg) ·
+[Akwedukt i źródło](../assets/previews/overhaul/worlds/garden-golden-arcade.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/garden-golden-map.jpg)
 
 ## Podłoże w widoku z góry
 

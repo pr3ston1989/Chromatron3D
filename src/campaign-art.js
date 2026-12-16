@@ -10,6 +10,7 @@ import {applyJellyPulse,applyReefMotion,applySeawater,createBubbleStream,swimMan
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
+import {createGardenLighting} from './garden-lighting.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -156,6 +157,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   record.scenicTime={value:0};
+  const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
@@ -178,6 +180,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
     }
     if(material.name==='Inlay seam')paint.color.multiplyScalar(definition.groove);
     if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id);
+    garden?.(paint,'deck');
     materials.set(material,paint);
    }
    node.material=materials.get(material);
@@ -193,6 +196,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
      const color=colors[suffix];
      if(color!==undefined){
       node.material=node.material.clone();node.material.color.setHex(color);
+      garden?.(node.material);
      }
     }
     node.receiveShadow=true;
@@ -219,6 +223,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
        }
       }
       if(role==='ground')finishTerrain(THREE,finish,definition.id);
+      garden?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
       else if(definition.id==='abyss'){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);

@@ -1,0 +1,140 @@
+// One linear data sheet for the whole garden. See tools/bake-garden-light.mjs.
+// The red channel is depth along the sun, green is height above the valley
+// floor datum and blue is terrain shelter. Decode before tone mapping.
+const sunlight=`
+ uniform sampler2D gardenLight;
+ uniform float gardenReady;
+ uniform float gardenTime;
+
+ float gardenSun(vec3 point,vec3 n){
+  vec3 receiver=point+.13*n;
+  vec2 uv=.5+(receiver.xz-vec2(.75,-.666667)*(receiver.y+8.))/96.;
+  vec2 d=vec2(.65,-.65)/1024.;
+  vec4 heights=vec4(texture2D(gardenLight,uv+d.xx).r,texture2D(gardenLight,uv+d.xy).r,
+                    texture2D(gardenLight,uv+d.yx).r,texture2D(gardenLight,uv+d.yy).r);
+  vec4 shadow=smoothstep(.04,.44,heights*31.875-27.-receiver.y);
+  float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+  return 1.-gardenReady*(1.-smoothstep(.42,.49,edge))*dot(shadow,vec4(.25));
+ }
+`;
+
+const finishes={
+ ground:`
+  // Shade under the orchard, crevices at the arcade feet and cultivated strips
+  // below the far terraces. Fade the narrow furrows before they alias.
+  float shelter=texture2D(gardenLight,.5+point.xz/96.).b*gardenReady;
+  float row=.16*point.z+.38*sin(.12*point.x)+.16*sin(.26*point.x)+.28*field;
+  float beds=.43*smoothstep(24.,38.,radius)*(1.-smoothstep(.1,.45,fwidth(row)));
+  float furrow=smoothstep(.18,.46,abs(fract(row)-.5));
+  float bank=smoothstep(.18,.72,field+.16*sin(.49*point.z));
+  outgoingLight*=mix(vec3(.48,.62,.44),vec3(.87,.86,.54),bank);
+  outgoingLight*=mix(vec3(1.),mix(vec3(.29,.50,.42),vec3(.79,.81,.55),furrow),beds);
+  outgoingLight*=1.-.83*shelter;
+ `,
+ leaves:`
+  float crown=.5+.5*sin(point.x*3.1+point.y*4.)*sin(point.z*3.3-.6*point.y);
+  float tips=pow(max(0.,dot(n,sun)),2.)*(.46+.54*crown);
+  outgoingLight*=vec3(.63,.82,.59)*(.78+.46*crown);
+  outgoingLight+=direct*tips*vec3(.094,.089,.009);
+ `,
+ water:`
+  vec2 flow=vec2(point.x+.32*point.z,point.z-.32*point.x);
+  float drift=sin(flow.x*2.7+flow.y*1.3-gardenTime*.75);
+  float waveA=sin(flow.x*3.1+gardenTime*1.1+sin(flow.y*4.4-gardenTime));
+  float waveB=cos(flow.y*14.7-gardenTime*1.7+1.6*waveA+drift);
+  float eddy=sin(flow.y*18.4-flow.x*2.6+gardenTime*2.+1.9*drift);
+  float sparkle=smoothstep(.55,.96,.46*waveB+.54*eddy)*smoothstep(-.4,.85,waveA);
+  float bank=texture2D(gardenLight,.5+point.xz/96.).g*31.875-27.;
+  float openSky=1.-gardenReady*smoothstep(.17,1.3,bank-point.y);
+  float sky=pow(1.-clamp(dot(n,eye),0.,1.),2.);
+  outgoingLight*=vec3(.29,.75,.93)*(.89+.11*drift);
+  outgoingLight+=openSky*(vec3(.013,.072,.10)*(.65+.16*waveB+.13*eddy+sky)
+                          +vec3(.51,.43,.32)*sparkle*(.12+.88*direct)*max(n.y,0.));
+ `,
+ mirror:`
+  // Alternate sky and orchard reflections across the tilted individual panes.
+  vec3 ray=reflect(-eye,n);
+  float sky=smoothstep(-.27,.19,ray.y);
+  float gleam=1.-smoothstep(.0,.15,abs(ray.y-.25*ray.x-.25));
+  outgoingLight*=vec3(.55,.81,.94);
+  outgoingLight+=mix(vec3(.006,.026,.009),vec3(.025,.134,.192),sky)
+                +vec3(.46,.51,.47)*gleam;
+ `,
+ metal:`
+  float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  float patina=.5+.5*sin(point.y*9.+point.x*4.)*cos(point.z*8.6+point.x*5.);
+  outgoingLight*=.83+.28*patina;
+  outgoingLight+=vec3(.054,.114,.122)*rim
+                +vec3(.24,.18,.085)*pow(max(0.,dot(reflect(-eye,n),sun)),18.)*direct;
+ `,
+ stone:`
+  // Stagger the joints on vertical ashlar faces. Only shade masonry,
+  // leaving carved coping, horizontal paths and timber uninterrupted.
+  float course=point.y*1.86;
+  float along=abs(n.x)>abs(n.z)?point.z:point.x;
+  vec2 block=vec2(along*.79+.5*mod(floor(course),2.),course);
+  vec2 width=max(fwidth(vec2(along*.79,course)),vec2(.001));
+  vec2 joint=1.-smoothstep(vec2(0.),width+.018,abs(fract(block+.5)-.5));
+  float variation=fract(dot(floor(block),vec2(.73,.41)))-.5;
+  float face=(1.-smoothstep(.15,.55,abs(n.y)))*(1.-smoothstep(.12,.34,max(width.x,width.y)));
+  outgoingLight*=1.+face*(.093*variation-.19*max(joint.x,joint.y));
+ `,
+ other:'',
+ deck:`
+  // Keep the readable face clear of projected scenery. Let the cut limestone
+  // shift from cooler shade at the front to sunlight at the opposite edge.
+  outgoingLight*=mix(vec3(.76,.80,.92),vec3(1.23,1.09,.92),
+                     smoothstep(-14.,14.,point.x*.8-point.z*.6));
+ `
+};
+
+function finishFor(name){
+ if(name==='Terrain · heliostat')return 'ground';
+ if(['Garden running water','Irrigation current','Runnel water'].includes(name))return 'water';
+ if(/canopy|needle pads|foliage|crown|sage leaves|olive tips|sunlit tips|reed leaves/i.test(name))return 'leaves';
+ if(name==='Heliostat coated glass'||name==='Heliostat shadowed panes')return 'mirror';
+ if(/glass|brass|copper|bronze|verdigris|bearing edges|weathered pans|fittings|axles|heliostat backing|Terrace heliostat body/i.test(name))return 'metal';
+ if(/limestone|dry stone|ashlar|body|substructure|casing|brick|exposed beds/i.test(name))return 'stone';
+ return 'other';
+}
+
+export function createGardenLighting(THREE,time){
+ const sheet={value:null},ready={value:0};
+ new THREE.TextureLoader().load(new URL('../assets/materials/garden-light.png',import.meta.url).href,texture=>{
+  texture.generateMipmaps=false;
+  texture.minFilter=THREE.LinearFilter;
+  texture.flipY=false;
+  sheet.value=texture;
+  ready.value=1;
+ });
+ return function light(material,kind=finishFor(material.name)){
+  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+'-garden-'+kind;
+  material.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   Object.assign(shader.uniforms,{gardenLight:sheet,gardenReady:ready,gardenTime:time});
+   shader.fragmentShader=sunlight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    {
+     vec3 point=cameraPosition-vViewPosition*mat3(viewMatrix);
+     vec3 n=normal*mat3(viewMatrix);
+     vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
+     vec3 sun=normalize(vec3(9.,12.,-8.));
+     float radius=length(point.xz);
+     ${kind==='deck'?finishes.deck:`
+     float direct=gardenSun(point,n);
+     float facing=smoothstep(-.26,.62,dot(n,sun));
+     float daylight=direct*(.20+.80*facing);
+     outgoingLight*=mix(vec3(.32,.44,.60),vec3(1.34,1.02,.73),daylight);
+     outgoingLight+=vec3(.009,.015,.022)*(1.-daylight);
+     ${finishes[kind]}
+     float distanceFog=smoothstep(37.,86.,length(vViewPosition));
+     float valley=smoothstep(15.,43.,radius);
+     float haze=valley*(.13+.82*distanceFog)*(.44+.56*smoothstep(5.,16.,-point.y));
+     vec3 air=mix(vec3(.040,.101,.136),vec3(.42,.27,.12),smoothstep(-.05,.82,dot(-eye,sun)));
+     outgoingLight=mix(outgoingLight,air,haze);
+     `}
+    }
+    #include <opaque_fragment>`);
+  };
+ };
+}

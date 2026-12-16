@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {PNG} from 'pngjs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
@@ -285,6 +286,54 @@ test('garden pines take root on the three banks outside the playing field',async
   const height=ray.intersectObjects(beds,true)[0].point.y;
   const trunk=timber.filter(p=>Math.hypot(p.x-x,p.z-z)<.85);
   assert.ok(trunk.some(p=>p.y<height-.05)&&trunk.some(p=>p.y>height+.6),'trunk crosses the visible soil');
+ }
+});
+
+test('garden windbreaks flank the valley below the optics and match the daylight bake',async()=>{
+ const {models}=campaignWorld('demo',1);
+ const [ledge,terrain]=await Promise.all(['heliostat-belvedere','heliostat-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/garden-light.png',import.meta.url)));
+ assert.deepEqual([sheet.width,sheet.height],[1024,1024]);
+ const banks=new Set(),point=new Vector3(),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ let triangles=0;
+ ledge.traverse(part=>{
+  if(!part.isMesh)return;
+  const {geometry,material}=part;
+  triangles+=geometry.index.count/3;
+  if(material.name!=='Belvedere dry stone')return;
+  for(let i=0;i<geometry.attributes.position.count;i++){
+   point.fromBufferAttribute(geometry.attributes.position,i).applyMatrix4(part.matrixWorld);
+   if(Math.abs(point.z)<22)continue;
+   const side=Math.sign(point.z);
+   if(banks.has(side))continue;
+   ray.ray.origin.set(point.x,10,point.z);
+   if(point.y<ray.intersectObject(terrain,true)[0].point.y-.1)banks.add(side);
+  }
+ });
+ assert.equal(banks.size,2);
+ assert.ok(triangles>0&&triangles<=12000);
+ assert.ok(new Box3().setFromObject(ledge).max.y<-.6);
+ // On the downhill side, each footing must cross grade and reach the base
+ // of the existing collector slab or spring basin.
+ const up=new Raycaster(new Vector3(),new Vector3(0,1,0));
+ for(const [x,z,base] of [[-14,-13,-9.1],[5,13,-9.65],[13.2,19,-9.65]]){
+  ray.ray.origin.set(x,10,z);
+  up.ray.origin.set(x,-40,z);
+  const soil=ray.intersectObject(terrain,true)[0].point.y;
+  const foot=up.intersectObject(ledge,true)[0]?.point.y;
+  const cap=ray.intersectObject(ledge,true)[0]?.point.y;
+  assert.ok(foot<soil&&soil<base&&cap>=base,`support at ${x},${z} crosses grade`);
+ }
+ // Compare independent vertical rays through the two outer terraces with
+ // the packed height. An upside-down texture or stale offset must fail.
+ for(const [x,z] of [[17,39],[15,-37]]){
+  const pixel=v=>Math.floor((v/96+.5)*sheet.width);
+  const centre=v=>((pixel(v)+.5)/sheet.width-.5)*96;
+  ray.ray.origin.set(centre(x),10,centre(z));
+  const surface=ray.intersectObject(ledge,true)[0].point.y;
+  const baked=sheet.data[4*(pixel(z)*sheet.width+pixel(x))+1]/8-27;
+  assert.ok(Math.abs(surface-baked)<.08,`surface ${surface}, bake ${baked}`);
  }
 });
 
