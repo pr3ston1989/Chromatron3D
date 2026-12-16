@@ -115,6 +115,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['forge-lava-runs',[0,-23,0],1,0],
     ['forge-furnace-bank',[-10.9,-8.8,-13.6],1.31,-.41],
     ['forge-casting-line',[9.8,-9.29,15.1],1.23,-.51],
+    ['forge-finishing-press',[9.8,-14.97841,15.1],1.23,-.51,'press'],
     ['forge-service-rail',[24.5,-13.8,-6.5],1.16,-.54],
     ['forge-slag-sump',[-15,-16.55,-6],[.94,1.32,.89],.15],
     ['forge-spillway',[31.8,-17.13,5.5],1,-.51]

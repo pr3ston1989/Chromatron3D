@@ -168,10 +168,24 @@ const finishes={
   diffuseColor.rgb+=vec3(.040,.081,.099)*catchlight;
  `,
  'Foundry flowing metal':`
-  float roll=sin(landmarkPoint.x*8.1+landmarkPoint.z*4.4-landmarkTime*1.72);
-  float crust=sin(landmarkPoint.z*12.9+roll*.93+landmarkTime*.84);
-  float heat=smoothstep(.07,.78,roll*.52+crust*.48);
-  diffuseColor.rgb=diffuseColor.rgb*(.66+.42*heat)+vec3(.24,.076,.008)*heat;
+  // The pouring stream lands off-centre in the second mould.
+  vec2 p=landmarkPoint.xz;
+  float radius=length(p+vec2(2.35,0.));
+  float drift=sin(3.2*p.y+.72*landmarkTime+sin(2.9*p.x));
+  float swirl=sin(5.4*p.x+drift*2.+1.4*landmarkTime+sin(4.1*p.y-drift));
+  float ripple=cos(21.*radius-landmarkTime*4.)*(1.-smoothstep(.05,.81,radius));
+  float heat=.51+.19*swirl+.12*drift+.18*ripple;
+  diffuseColor.rgb=mix(vec3(.39,.042,.006),vec3(1.,.51,.055),heat);
+ `,
+ 'Billet incandescence':`
+  // The outside crust darkens first. Local X follows the finishing line.
+  vec2 p=landmarkPoint.xz;
+  float centre=p.x<2.8?1.86:p.x<5.?3.80:7.30;
+  vec2 q=abs(p-vec2(centre,0.))/vec2(.53,.85);
+  float skin=sin(16.*p.x+sin(17.*p.y))*sin(13.*p.y+sin(23.*p.x));
+  float core=1.-smoothstep(.48,.99,max(q.x,q.y)+.11*skin);
+  float heat=(1.-centre*.075)*(.42+.61*core+.08*skin);
+  diffuseColor.rgb=mix(vec3(.19,.012,.007),vec3(1.,.31,.014),heat);
  `,
  'Slag seam embers':`
   vec2 slag=landmarkPoint.xz;
@@ -448,6 +462,8 @@ export function applyLandmarkFinish(THREE,material,time){
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);
   const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':
+   material.name==='Foundry flowing metal'?'.30+1.22*heat':
+   material.name==='Billet incandescence'?'.09+1.13*heat':
    material.name==='Cooling lava seams'?'.64+.34*heat':null;
   if(emission)shader.fragmentShader=shader.fragmentShader.replace(
    '#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance*=${emission};`);

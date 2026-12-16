@@ -6,6 +6,7 @@ for(const [name,level,channel] of [
  ['garden waterwheel',2,'waterwheelAngle'],
  ['forge spillway',5,'finishTime'],
  ['forge blast fan',5,'blastFanAngle'],
+ ['forge finishing press',5,'pressTravel'],
  ['forge ore carriers',5,'ropewayTravel'],
  ['grotto lake',3,'poolTime'],
  ['polar radiometer',4,'radiometerAngle'],

@@ -7,6 +7,7 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
+import {mountFinishingPress} from '../src/forge-press.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
 
@@ -531,6 +532,39 @@ test('forge draught plant stands on both banks and connects to both furnace stac
  assert.ok(triangles<=7000);
 });
 
+test('forge finishing press is grounded and stops on the billet after the casting pans',async()=>{
+ const {models}=campaignWorld('demo',4);
+ const [casting,press,terrain]=await Promise.all(['forge-casting-line','forge-finishing-press','forge-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ assert.ok(new Box3().setFromObject(press).max.y<-.6);
+ const billets=[],feet=[];
+ press.traverse(node=>{
+  if(node.material?.name==='Billet incandescence')billets.push(node);
+  if(node.material?.name==='Foundry basalt bedding')feet.push(node);
+ });
+ const above=(x,z=0)=>new Raycaster(casting.localToWorld(new Vector3(x,10,z)),new Vector3(0,-1,0));
+ for(const [x,z] of [[-3.1,1.8],[0,1.8],[3.1,1.8],[5.7,1.44],[8.52,1.44],[-2.2,2.84]]){
+  for(const side of (x===-2.2?[1]:[-1,1])){
+   const ray=above(x,z*side);
+   const ground=ray.intersectObject(terrain)[0].point.y;
+   const bottom=new Raycaster(ray.ray.origin.clone().setY(-30),new Vector3(0,1,0)).intersectObjects(feet)[0];
+   assert.ok(bottom&&bottom.point.y<ground,'foundation reaches rock at '+[x,z*side]);
+  }
+ }
+ for(const [x,y] of [[1.86,3.875],[3.80,3.995],[7.30,4.15]]){
+  const top=above(x).intersectObjects(billets)[0];
+  assert.ok(top&&Math.abs(casting.worldToLocal(top.point).y-y)<1e-4,'billet height at '+x);
+ }
+ const top=above(7.30).intersectObjects(billets)[0].point.y;
+ const motion=mountFinishingPress(press),ram=press.getObjectByName('Forging_ram');
+ for(const t of [0,.6,1.3,1.72,1.85,3.8,6]){
+  motion.update(t);
+  const gap=new Box3().setFromObject(ram).min.y-top;
+  assert.ok(t>=1.3&&t<=1.85?Math.abs(gap)<1e-4:gap>0,'die clearance at '+t);
+ }
+ assert.equal(motion.travel,0);
+});
+
 test('forge skips run on both modeled cables from basalt footings to the rail loading point',async()=>{
  const world=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
  const [rig,terrain]=await Promise.all(['forge-ore-ropeway','forge-terrain'].map(
@@ -768,6 +802,7 @@ test('the final forge, grotto and shipyard landmarks preserve their geometry and
   'shipyard-cargo-tug':[1400,'Tug ion thrusters'],
   'forge-furnace-bank':[3800,'Furnace refractory throat'],
   'forge-casting-line':[3000,'Foundry flowing metal'],
+  'forge-finishing-press':[5800,'Billet incandescence'],
   'forge-spillway':[2600,'Spillway molten glass'],
   'forge-slag-sump':[2310,'Slag seam embers'],
   'forge-lava-runs':[3700,'Forge channel lava'],

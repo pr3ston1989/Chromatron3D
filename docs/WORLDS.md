@@ -230,3 +230,17 @@ dwa rzędy próbek do oglądania pod lampą. Podest, wyciąg i świder są w mod
 `assets/models/scenery/frost-core-survey.blend`.
 [Widok z planszą](../assets/previews/overhaul/worlds/frost-core-recovery.jpg) ·
 [Zbliżenie wiertnicy i stołu z gry](../assets/previews/overhaul/worlds/frost-core-recovery-detail.jpg).
+
+W Kuźni widmowej od kadzi do prasy prowadzi rząd pięciu form. Pod strumieniem
+metalu powstają kręgi, a w ostatnich dwóch formach widać stygnące krawędzie
+sztab. Pięć rolek łączy linię z prasą. Od strony zbocza schody prowadzą
+na pomost serwisowy przy łożyskach. Podstawy dopasowano do powierzchni
+`forge-terrain.blend`. Po zmianie zbocza lub położenia linii odlewniczej
+trzeba ponownie uruchomić `tools/blender/assets/forge-finishing-press.py`
+i sprawdzić wysokość podstawy w `src/campaign-worlds.js`.
+
+Model `assets/models/scenery/forge-finishing-press.blend` i jego eksport
+GLB zawierają osobny tłok `Forging_ram`. Cykl trwa sześć sekund. Przy ograniczeniu
+ruchu tłok pozostaje uniesiony. Animacja nie wpływa na układ optyczny.
+[Widok z planszą](../assets/previews/overhaul/worlds/forge-press.jpg) ·
+[Zbliżenie linii z gry](../assets/previews/overhaul/worlds/forge-press-detail.jpg).
