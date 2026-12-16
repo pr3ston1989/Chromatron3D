@@ -9,12 +9,13 @@ export const orbitalArt={
  key:0xe4eeff,fog:0x192e4f,accent:0x82d7ff,edge:0x82d7ff,glow:.18
 };
 
-export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-.89],dawn=false}={}){
+export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-.89],moon=[.238,-.306,-.925],dawn=false}={}){
  const material=new THREE.ShaderMaterial({
   defines:dawn?{KEPLER_DAWN:1}:{},
   side:THREE.BackSide,depthWrite:false,
   uniforms:{planet:{value:new THREE.Vector3(...planet).normalize()},
-   sun:{value:new THREE.Vector3(...sun).normalize()}},
+   sun:{value:new THREE.Vector3(...sun).normalize()},
+   moonPosition:{value:new THREE.Vector3(...moon)}},
   vertexShader:`
    varying vec3 direction;
    void main(){
@@ -24,7 +25,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
    }`,
   fragmentShader:`
    varying vec3 direction;
-   uniform vec3 planet,sun;
+   uniform vec3 planet,sun,moonPosition;
    float hash(vec3 p){
     p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
     return fract((p.x+p.y)*p.z);
@@ -61,7 +62,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
     float dust=noise3(ray*9.+17.);
     sky+=vec3(.026,.056,.145)*veil*(.12+dust*dust);
     sky+=vec3(.062,.042,.087)*veil*pow(dust,4.);
-    vec3 moon=normalize(vec3(.238,-.306,-.925));
+    vec3 moon=normalize(moonPosition);
     vec3 offset=(ray-moon)/.030;
     float radius=length(offset);
     float aa=max(fwidth(radius),.001);

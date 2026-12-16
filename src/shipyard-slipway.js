@@ -57,3 +57,11 @@ export function positionYardTug(tug,t,drift){
 export function positionTankCradle(tank,t){
  tank.position.set(-4.18*Math.cos(t*Math.PI/12),1.22,0);
 }
+
+// The rail centreline is local X. The torch follows the seam between the
+// two armour plates, cooling at each reversal. No extra dynamic light pass.
+export function positionWelder(head,spot,t){
+ head.position.x=-.96*Math.cos(t*Math.PI/5);
+ spot.set(0,3.54,0);
+ head.localToWorld(spot);
+}

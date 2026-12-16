@@ -9,7 +9,7 @@ na przypisanej części lokalnej kampanii.
 | 1 | Obserwatorium pryzmatyczne | Szczotkowany stop i oświetlenie Węzła Keplera. | Wspólny dok, prom, antena, planeta i przekaźnik z poziomu wzorcowego. |
 | 2 | Ogród heliostatów | Ciepły wapień, patynowany brąz i chłodniejsze dalsze zbocza. | Heliostat, obracające się koło wodne, taras oliwny nad połączonymi misami i szybowiec pomiarowy nad doliną. |
 | 3 | Kryształowa grota | Chłodny łupek, liliowy pokład i turkusowe refleksy w jeziorze. | Przejście pod sklepieniem, podłużna żyła i osobny wachlarz ametystu, kaskada, pomost na filarach i przeloty ciem. |
-| 4 | Stocznia orbitalna | Chłodne światło planety, granatowy stop i bursztynowe sygnały. | Dok z ruchomą suwnicą, osobny terminal serwisowy, holownik z chwytakami i przeloty w tle. |
+| 4 | Stocznia orbitalna | Satynowy pokład, granatowa emalia, pomarańczowe obejmy i światło planety. | Pierścień serwisowy, montaż frachtowca w suchym doku, suwnica i terminal z baterią słoneczną. |
 | 5 | Laboratorium polarne | Oszroniony stop, ciemniejszy lodowiec i ciepłe światła stanowisk. | Stacja na palach, radiometr na łożyskach, pomost nad szczeliną, spękana półka lodowa ze śniegiem niesionym przez wiatr i przelot szybowca. |
 | 6 | Kuźnia widmowa | Ciemny bazalt, stal, oksydowana miedź i pękająca skorupa lawy. | Kolejka linowa łączy wyrobisko z torem nad piecem. Niżej leżą formy odlewnicze, osadnik żużla z odciągiem pyłu i dwa kanały lawy. |
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa na skraju skalnego progu, ławica nad rafą, wentylujące kominy i kolonie piór morskich w osadzie. |
@@ -193,8 +193,26 @@ Skrypt [shipyard-slipway.py](../tools/blender/assets/shipyard-slipway.py)
 zapisuje modele `shipyard-slipway`, `shipyard-fenders` i `shipyard-tank-cradle`
 w formatach BLEND i GLB w katalogu `assets/models/scenery/`. Montaż i ruch
 obsługują [shipyard.js](../src/shipyard.js) i [shipyard-slipway.js](../src/shipyard-slipway.js).
-[Stocznia w grze](../assets/previews/overhaul/worlds/shipyard-slipway.jpg) ·
-[Widok z góry](../assets/previews/overhaul/worlds/shipyard-slipway-map.jpg).
+
+Dolny pomost opiera się na czterech narożnych węzłach. Dodatkowe podpory
+łączą go z pochylnią wahadłowca i prowadnicą wschodniej galerii. W suchym
+doku głowica przesuwa się wzdłuż szwu frachtowca między środkowymi bramami.
+Poświata słabnie na końcach przejazdu. Ograniczenie ruchu zatrzymuje spawanie
+i sekwencję lamp na pierścieniu. Za ich światło oraz odbicia na płytach
+odpowiada [shipyard-lighting.js](../src/shipyard-lighting.js).
+
+Uruchom w Blenderze [shipyard-refit.py](../tools/blender/assets/shipyard-refit.py).
+W `assets/models/scenery/` powstają pliki BLEND i GLB dla dwóch zestawów.
+`shipyard-refit` zawiera pomost, ramę pokładu, fotowoltaikę, frachtowiec,
+głowicę i osprzęt terminalu (26 360 z 30 000 trójkątów). `shipyard-tooling`
+zawiera osłony lasera, jarzmo rozdzielacza i oprawę rezonatora (1600 z 3400).
+Cztery segmenty oprawy świecą po odebraniu właściwej barwy. Stocznia korzysta
+z wariantu optyki `drydock`. Laboratorium polarne zachowuje wcześniejszy
+wariant `shipyard` i wspólną siatkę bazową bez stoczniowych dodatków.
+
+[Stocznia w grze](../assets/previews/overhaul/worlds/yard-golden.jpg) ·
+[Od strony terminalu](../assets/previews/overhaul/worlds/yard-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/yard-golden-map.jpg).
 
 W Kuźni widmowej północna dmuchawa tłoczy powietrze do pieca, a zachodni
 rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają

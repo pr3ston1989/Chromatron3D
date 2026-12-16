@@ -149,6 +149,45 @@ test('sanctuary enamel and crystal reflections do not leak across worlds or chan
  }
 });
 
+test('shipyard tooling shares meshes without masking a laser aperture, crystal or splitter port',async()=>{
+ const names=['laser','target','splitter','tooling'];
+ const parts=new Map();
+ for(const name of names){
+  const file=name==='tooling'?'scenery/shipyard-tooling':'optical-bench/'+name;
+  const bytes=await readFile(new URL('../assets/models/'+file+'.glb',import.meta.url));
+  parts.set(name,await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),''));
+ }
+ let kits=0;
+ const loader={load:(url,ready)=>{
+  if(url.endsWith('shipyard-tooling.glb')){kits++;ready(parts.get('tooling'))}
+  else ready(parts.get(url));
+ }};
+ const catalog=createOpticModelLoader(THREE,{loader,modelUrls:{laser:'laser',target:'target',splitter:'splitter'}});
+ for(const type of names.slice(0,3)){
+  catalog.load(type);
+  const make=deck=>catalog.cloneOptic(type,new THREE.Color(COLORS[4]),{deck});
+  const polar=make('shipyard'),name='Yard_'+type;
+  assert.equal(polar.getObjectByName(name),undefined);
+  const yard=make('drydock'),fitting=yard.getObjectByName(name);
+  assert.ok(fitting);
+  assert.equal(fitting.children[0].geometry,make('drydock').getObjectByName(name).children[0].geometry);
+  fitting.traverse(node=>{
+   if(!node.isMesh)return;
+   assert.ok(node.userData.catalogMesh);
+   const pos=node.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++)assert.ok(1.05*Math.hypot(pos.getX(i),pos.getZ(i))<.645);
+  });
+  yard.updateMatrixWorld(true);
+  for(let i=0;i<8;i++){
+   if(type==='laser'&&i!==0||type==='splitter'&&i%4===0)continue;
+   const dir=new THREE.Vector3(DX[i],0,DY[i]).normalize();
+   const ray=new THREE.Raycaster(new THREE.Vector3(0,.78,0).add(dir),dir.negate(),0,1);
+   assert.equal(ray.intersectObject(fitting).length,0,type+' beam '+i);
+  }
+ }
+ assert.equal(kits,1);
+});
+
 test('the filter exposes both lens faces and a separate colour index from overhead',async()=>{
  const bytes=await readFile(new URL('../assets/models/optical-bench/filter.glb',import.meta.url));
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');

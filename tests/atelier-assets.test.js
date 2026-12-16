@@ -9,7 +9,7 @@ import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
-import {mountSlipway,positionTankCradle,positionYardTug} from '../src/shipyard-slipway.js';
+import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {swimManta} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
@@ -1169,6 +1169,56 @@ test('the final forge, grotto and shipyard landmarks preserve their geometry and
  }
 });
 
+test('shipyard ring carries all four deck shoes, the slipway and the dry dock rail',async()=>{
+ const [kit,hull,bay,rail,dock]=await Promise.all([
+  loadScenery(['shipyard-refit']),loadScenery(['../overhaul-platform-shipyard',[0,-3.768,0]]),
+  loadScenery(['shipyard-slipway']),loadStationGallery({
+   loadAsync:async url=>({scene:await loadScenery([url.split('/').pop().replace('.glb','')])})
+  },'shipyard'),loadScenery(['shipyard-graving-dock',[33.2,-4.08,-2.4],1.10])
+ ]);
+ const root=new THREE.Group(),ring=kit.getObjectByName('Transfer_ring');
+ ring.position.y=-5.86;
+ mountSlipway(bay);
+ root.add(ring,hull,bay);
+ placeStationGallery(THREE,root,rail,...dryDockRailEnds(THREE,dock));
+ root.updateMatrixWorld(true);
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function support(part,x,z){
+  down.ray.origin.set(x,5,z);
+  const top=down.intersectObject(ring)[0].point.y;
+  const bottom=down.intersectObject(part).at(-1).point.y;
+  assert.ok(top>=bottom&&top-bottom<.23,'bearing at '+[x,z]);
+ }
+ for(const side of [-1,1]){
+  for(const z of [-9.5,9.5])support(hull,side*9.5,z);
+  support(bay,-15,side*2.72);
+  support(rail,15,side*.85);
+ }
+ // The overhead orbit still has a tiny Z component. Coplanar internal
+ // end caps used to return a false hit at distance zero along diagonals.
+ for(const h of [32,56,86]){
+  const origin=new Vector3(0,h,h*Math.cos(Math.PI/2));
+  for(let i=-7;i<=7;i++)for(const sign of [-1,1]){
+   const offset=new Vector3(i*1.3,.11,i*1.3*sign).sub(origin);
+   const far=offset.length()-.04;
+   const sight=new Raycaster(origin,offset.normalize(),0,far);
+   assert.equal(sight.intersectObject(ring).length,0,'unobstructed map diagonal');
+  }
+ }
+ const ship=kit.getObjectByName('Freighter'),head=kit.getObjectByName('Welding_head');
+ dock.add(ship,head);
+ dock.updateMatrixWorld(true);
+ const tip=new Vector3();
+ for(let i=0;i<=20;i++){
+  positionWelder(head,tip,i*.5);
+  const bounds=new Box3().setFromObject(head,true);
+  assert.ok(bounds.min.x>33.2-1.10*1.53&&bounds.max.x<33.2+1.10*1.53,'portal clearance');
+  down.ray.origin.copy(tip);
+  const gap=down.intersectObject(ship)[0].distance;
+  assert.ok(gap>.09&&gap<.13,'torch follows the hull seam');
+ }
+});
+
 test('shipyard inspection rails meet the hull and the scan clears both shuttle fins',async()=>{
  const [bay,hull]=await Promise.all([loadScenery(['shipyard-slipway']),
   loadScenery(['../overhaul-platform-shipyard',[0,-3.768,0]])]);
@@ -1216,7 +1266,7 @@ test('freight tank rides on both terminal lips and tug stays in the approach lan
    assert.ok(box.min.x>10.55||box.min.z>10.55,'does not intersect the board');
   }
  }
- for(const [name,budget] of [['slipway',6900],['tank-cradle',1300],['fenders',4400]]){
+ for(const [name,budget] of [['slipway',6900],['tank-cradle',1300],['fenders',4400],['refit',30000],['tooling',3400]]){
   const asset=await loadScenery(['shipyard-'+name]);
   let triangles=0;
   asset.traverse(mesh=>{

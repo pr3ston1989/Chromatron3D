@@ -61,8 +61,9 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('shipyard','Stocznia orbitalna','Orbital Shipyard','orbital',
-  0x0d2039,0x203f62,0x233c57,0xdbebff,0x65c6ce,'shipyard',{
-   portraitOrbit:{yawOffset:-.68,pitchOffset:.10},face:.59,glow:.31
+  0x0d2039,0x203f62,0x233c57,0xffeee0,0x65c6ce,'drydock',{
+   portraitOrbit:{yawOffset:-.68,pitchOffset:.10},face:.59,glow:.23,
+   landscapeOrbit:{yawOffset:.084,pitchOffset:-.038,distanceScale:1.074,focus:[.7,.45,-.08]}
   }),
  world('frost','Laboratorium polarne','Polar Laboratory','polar',
   0x0b162c,0x365c78,0x385067,0xffedde,0x94e6ff,'shipyard',{

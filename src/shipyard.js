@@ -1,16 +1,18 @@
 import {scenerySeed} from './campaign-worlds.js';
 import {applyPanelSurface} from './panel-surface.js';
+import {lightShipyard} from './shipyard-lighting.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
-import {mountSlipway,positionTankCradle,positionYardTug} from './shipyard-slipway.js';
+import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from './shipyard-slipway.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
 const slipwayUrl=new URL('../assets/models/scenery/shipyard-slipway.glb',import.meta.url).href;
+const refitUrl=new URL('../assets/models/scenery/shipyard-refit.glb',import.meta.url).href;
 const fendersUrl=new URL('../assets/models/scenery/shipyard-fenders.glb',import.meta.url).href;
 const tankUrl=new URL('../assets/models/scenery/shipyard-tank-cradle.glb',import.meta.url).href;
 const tugUrl=new URL('../assets/models/scenery/shipyard-cargo-tug.glb',import.meta.url).href;
@@ -24,11 +26,12 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
  root.userData.scenicOnly=true;
  root.visible=false;
  world.add(root);
- const sky=createOrbitalSky(THREE,{planet:[.62,-.74,-.54],sun:[.76,-.21,-.55]});
+ const sky=createOrbitalSky(THREE,{planet:[.62,-.762,-.54],sun:[.76,-.245,-.55],moon:[.411,-.245,-.881],dawn:true});
  sky.visible=false;
  scene.add(sky);
  let wanted=false,status='idle',nodes,drift=0;
  const trafficTime={value:0};
+ const torch={value:new THREE.Vector3()};
  function sync(){
   root.visible=sky.visible=wanted&&status==='ready';
  }
@@ -36,19 +39,26 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
-   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl].map(load);
+   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard')])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,gallery])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,gallery])=>{
    platform.position.y=-3.768;
    platform.traverse(node=>{
     if(!node.isMesh)return;
     node.receiveShadow=true;
     const material=node.material;
     node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
-    if(material.name==='Uniform playing surface'||material.name==='Machined upper bevel')
-     material.color.multiplyScalar(.59);
-    if(material.name==='Inlay seam')material.color.multiplyScalar(.70);
-    if(material.name==='Uniform playing surface')applyPanelSurface(THREE,material,'shipyard',.037);
+    if(material.name==='Inlay seam')material.color.setHex(0x3c4b65);
+    if(material.name==='Embedded power indicator'){
+     material.emissiveIntensity=.08;
+     material.color.setHex(0x152139);
+    }
+    if(material.name==='Machined upper bevel')material.color.setHex(0xbdcde2);
+    if(material.name==='Uniform playing surface'){
+     material.color.setHex(0x858fa3);
+     applyPanelSurface(THREE,material,'shipyard',.037);
+     material.metalness=.29;
+    }
    });
    const place=(object,x,y,z,scale,yaw)=>{
     object.position.set(x,y,z);object.scale.setScalar(scale);object.rotation.y=yaw;
@@ -56,7 +66,18 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    };
    place(terminal,-5.8,-7.55,-19.5,1.22,0);
    place(berth,3.45,-4.95,18.45,1.04,0);
+   berth.add(refit.getObjectByName('Dispatch'));
    place(dock,33.2,-4.08,-2.4,1.10,0);
+   const radiator=refit.getObjectByName('Radiator');
+   place(refit.getObjectByName('Transfer_ring'),0,-5.86,0,1,0);
+   dock.add(refit.getObjectByName('Freighter'));
+   const welder=refit.getObjectByName('Welding_head');
+   dock.add(welder);
+   positionWelder(welder,torch.value,0);
+   platform.add(refit.getObjectByName('Apron_lights'));
+   // Extend the terminal's aft beam, clear of the moving hydrogen tank.
+   radiator.position.set(1.09,1.21,-5.17);
+   terminal.add(radiator);
    const inspect=mountSlipway(slipway);
    root.add(slipway);
    platform.add(fenders);
@@ -90,10 +111,11 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    root.add(platform,scout,tug);
    const finished=new Set();
    root.traverse(mesh=>{
-    if(!mesh.isMesh||finished.has(mesh.material)||!mesh.geometry.getAttribute('uv'))return;
+    if(!mesh.isMesh||finished.has(mesh.material))return;
     finished.add(mesh.material);
-    if(/ (bevel|body)$/.test(mesh.material.name))
+    if(mesh.geometry.getAttribute('uv')&&/ (bevel|body)$/.test(mesh.material.name))
      applyOpticFinish(THREE,mesh.material,'brushed');
+    lightShipyard(mesh.material,trafficTime,torch);
    });
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
@@ -107,7 +129,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
    });
    root.add(courier.root);
-   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank};
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -126,6 +148,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   trafficTime.value=t;
   nodes.galleryMotion(t);
   nodes.inspect(t);
+  positionWelder(nodes.welder,torch.value,t);
   positionTankCradle(nodes.tank,t);
   nodes.reelMotion(t);
   const {scout,tug,courier,gantry,gantryOrigin}=nodes;

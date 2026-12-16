@@ -43,7 +43,7 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
 });
 
-test('shipyard inspection arch and tank cradle travel and park together',async({page})=>{
+test('shipyard inspection arch, welder and tank cradle travel and park together',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{
   const scenes=[];
@@ -54,6 +54,7 @@ test('shipyard inspection arch and tank cradle travel and park together',async({
   window.dockPositions=()=>{
    const yard=scenes.map(scene=>scene.getObjectByName('Orbital Shipyard')).find(node=>node?.visible);
    return [yard.getObjectByName('Inspection_arch').position.z,
+    yard.getObjectByName('Welding_head').position.x,
     yard.getObjectByName('shipyard-tank-cradle').parent.position.x].map(v=>Math.round(v*100));
   };
  });
@@ -69,12 +70,12 @@ test('shipyard inspection arch and tank cradle travel and park together',async({
   window.__debug.renderPreviewAt(7);
   return window.dockPositions();
  });
- await expect.poll(preview).toEqual([-348,-418]);
+ await expect.poll(preview).toEqual([-348,-96,-418]);
  await page.emulateMedia({reducedMotion:'no-preference'});
- await expect.poll(preview).toEqual([348,108]);
+ await expect.poll(preview).toEqual([348,30,108]);
  expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion())).toEqual([]);
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect.poll(preview).toEqual([-348,-418]);
+ await expect.poll(preview).toEqual([-348,-96,-418]);
 });
 
 test('abyss gas streams and manta share the reef clock and park with reduced motion',async({page})=>{
@@ -381,6 +382,22 @@ test('top view labels adjacent optics without intercepting their cells',async({p
 });
 
 test('shipyard pilot frames the mobile grid and keeps the same playable splitter puzzle',async({page})=>{
+ await page.addInitScript(()=>{
+  const scenes=[];
+  window.__THREE_DEVTOOLS__=new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+   if(detail.isScene)scenes.push(detail);
+  });
+  window.litCollets=()=>{
+   const lights=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(node.name==='Yard_target')node.traverse(part=>{
+     if(part.material?.name==='Receiver lock')lights.push(part.material.emissiveIntensity>0);
+    });
+   });
+   return lights.sort();
+  };
+ });
  await page.setViewportSize({width:390,height:844});
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
@@ -393,6 +410,8 @@ test('shipyard pilot frames the mobile grid and keeps the same playable splitter
  });
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
  await expect(page.evaluate(()=>window.__debug.getLevelState().theme)).resolves.toBe('shipyard');
+ const collets=()=>page.evaluate(()=>window.litCollets());
+ await expect.poll(collets).toEqual([false,true]);
  const framed=()=>page.evaluate(()=>{
   const corners=[[0,0],[14,0],[14,14],[0,14]];
   return corners.every(([x,y])=>{
@@ -412,8 +431,10 @@ test('shipyard pilot frames the mobile grid and keeps the same playable splitter
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().selectedId)).toBe(clicked.id);
  await expect(page.evaluate(()=>window.__debug.applyMove({index:3,x:7,y:8,rot:1}))).resolves.toBe(true);
  await expect(page.evaluate(()=>window.__debug.isSolved())).resolves.toBe(true);
+ await expect.poll(collets).toEqual([true,true]);
  await page.evaluate(()=>window.__debug.undo());
  await expect(page.evaluate(()=>window.__debug.isSolved())).resolves.toBe(false);
+ await expect.poll(collets).toEqual([false,true]);
  await page.evaluate(()=>window.__debug.loadLevel(7));
  await expect(page.evaluate(()=>window.__debug.getLevelState().theme)).resolves.toBe('sanctuary');
  await page.evaluate(()=>window.__debug.loadLevel(8));

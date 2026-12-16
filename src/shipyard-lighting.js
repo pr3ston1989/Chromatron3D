@@ -1,0 +1,82 @@
+// Hull lighting in station space. All distances in metres, with Y=0 at the tiles.
+// Preserve the moving scan, material maps and Three's shadow sampling.
+export function lightShipyard(material,clock,torch){
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ const name=material.name;
+ const face=name==='Uniform playing surface';
+ const canopy=/canopy|windows|glazing/i.test(name);
+ const solar=name==='Photovoltaic wafers';
+ const finish=face?'tile':canopy?'glass':solar?'solar':'hull';
+ material.customProgramCacheKey=()=>key+'|yard-'+finish;
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.yardTime=clock;
+  shader.uniforms.torchPoint=torch;
+  shader.fragmentShader='uniform float yardTime; uniform vec3 torchPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   {
+    vec3 n=normal*mat3(viewMatrix);
+    vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
+    vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+    vec3 reflection=reflect(-eye,n);
+    float edge=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+    vec3 star=normalize(vec3(.74,.26,-.56));
+    float light=max(0.,dot(n,star));
+    float extent=max(abs(p.x),abs(p.z));
+    float limb=dot(reflection,normalize(vec3(.62,-.762,-.54)));
+    float horizon=exp(-19.*abs(limb-.883));
+    ${face?`
+    // Satin grain and a narrow milled bevel. Keep the centre desaturated.
+    vec2 dist=abs(fract(p.xz/1.30)-.5)*1.30;
+    vec2 rim=abs(dist-.054)/max(fwidth(p.xz),vec2(.0001));
+    float lip=(1.-smoothstep(.0,.92,min(rim.x,rim.y)))*step(extent,9.75);
+    float inset=smoothstep(8.65,9.84,extent);
+    float centre=1.-smoothstep(2.,14.,length(p.xz));
+    outgoingLight*=vec3(.72,.74,.80)*(.73+.32*centre-.17*inset);
+    outgoingLight+=vec3(.049,.067,.102)*lip;
+    vec2 flare=p.xz-vec2(7.5,-6.);
+    outgoingLight+=vec3(.093,.053,.025)*exp(-.043*dot(flare,flare));
+    outgoingLight+=vec3(.014,.038,.071)*exp(-.046*pow(abs(p.z+.51*p.x+6.),2.));
+    `:`
+    float facing=dot(n,normalize(vec3(.71,.81,-.52)));
+    float sun=smoothstep(-.31,.91,facing);
+    float height=smoothstep(-5.83,-.5,p.y);
+    float shadow=1.-smoothstep(9.92,12.42,extent);
+    float cavity=(1.-height)*shadow;
+    vec3 cold=vec3(.32,.44,.69);
+    vec3 tint=mix(cold,vec3(1.16,1.03,.96),sun)*(.59+.41*height-.27*cavity);
+    outgoingLight=outgoingLight*tint+totalEmissiveRadiance*(1.-tint)*.84;
+    outgoingLight+=vec3(.046,.146,.36)*(.06+edge)*(.28+sun);
+    outgoingLight+=vec3(.082,.216,.52)*horizon*metalnessFactor*(.18+edge);
+    outgoingLight+=vec3(.45,.168,.044)*light*light*(.10+edge);
+    // Warm work lights sit in the three wells of each fascia.
+    float u=min(abs(p.x),abs(p.z));
+    float strip=max(0.,abs(mod(u+3.0425,6.085)-3.0425)-.69);
+    vec3 d=vec3(strip,p.y+.60,extent-10.63);
+    outgoingLight+=vec3(.49,.118,.008)*exp(-9.*dot(d,d));
+    // A slowly advancing guidance sequence travels around the transfer ring.
+    float radial=length(p.xz);
+    if(abs(radial-16.62)<2. && p.y< -3.){
+     float angle=atan(p.z,p.x);
+     float sweep=pow(max(0.,cos(3.*angle-yardTime*1.12)),14.);
+     float belt=exp(-2.2*abs(radial-16.62)-3.*abs(p.y+4.49));
+     outgoingLight+=vec3(.15,.55,1.)*sweep*belt;
+    }
+    if(p.x>28.){
+     vec3 arc=p-torchPoint;
+     float power=abs(sin(yardTime*.62831853));
+     outgoingLight+=vec3(.09,.55,1.)*power*(.4+3.*exp(-3.*dot(arc,arc)))*exp(-.51*dot(arc,arc));
+    }
+    ${canopy?`
+    outgoingLight=outgoingLight*.46+vec3(.009,.058,.124)+vec3(.04,.28,.59)*edge;
+    outgoingLight+=vec3(.36,.72,.92)*exp(-16.*abs(reflection.y+.24*reflection.x-.38));
+    `:''}
+    ${solar?`
+    vec2 grid=abs(fract(p.xz*2.7)-.5);
+    float line=smoothstep(.435,.49,max(grid.x,grid.y));
+    outgoingLight=outgoingLight*.34+vec3(.047,.091,.26)*(.15+.22*line+.42*edge);
+    `:''}
+    `}
+   }
+   #include <opaque_fragment>`);
+ };
+}
