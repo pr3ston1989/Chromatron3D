@@ -54,12 +54,24 @@ const surfaces={
   float westCourt=length((p-vec2(-19.3,3.8))/vec2(9.8,8.3));
   float northCourt=length((p-vec2(2.9,-17.8))/vec2(7.5,8.6));
   float worn=1.-smoothstep(.72,1.36,min(westCourt,northCourt)+.33*(field-.5));
-  vec3 hillside=mix(vec3(.175,.131,.118),vec3(.091,.126,.091),cover);
+  // The cut bank around the clock gives way to thyme, with pale gravel
+  // walked into the turn between the stair and the prism terrace.
+  float clockBank=length(p-vec2(20.52,2.46));
+  float bend=length(vec2(p.x-27.62-.38*p.y,p.y-clamp(p.y,-2.8,6.1)));
+  float garden=1.-smoothstep(8.,16.,clockBank);
+  float edgeNoise=.87*(field-.5)+.19*sin(p.x*3.4+.68*sin(p.y*4.));
+  float lane=1.-smoothstep(.87,2.17,bend+edgeNoise);
+  float foot=1.-smoothstep(3.92,5.12,clockBank+edgeNoise);
+  worn=max(worn,max(foot,lane));
+  float herb=smoothstep(.15,.83,field+.23*sin(p.x*1.41)+.15*cos(1.71*p.y));
+  vec3 hillside=mix(vec3(.152,.091,.092),vec3(.068,.119,.067),cover);
+  hillside=mix(hillside,mix(vec3(.034,.079,.063),vec3(.134,.197,.077),herb),garden*.83);
   vec3 fines=mix(vec3(.180,.139,.118),vec3(.296,.239,.181),field);
   float fluting=.18*p.x-.21*p.y+.19*landmarkPoint.y+.38*sin(.31*p.x)+.85*(field-.5);
   float ledge=smoothstep(.72,.97,cos(fluting*2.7));
   hillside+=vec3(.034,.025,.014)*ledge*(1.-cover*.77);
-  diffuseColor.rgb=mix(diffuseColor.rgb,mix(hillside,fines,worn),.78);`]
+  float contact=1.-smoothstep(3.85,4.52,clockBank);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(hillside,fines,worn),.87)*(1.-.53*contact);`]
 };
 
 export function finishTerrain(THREE,material,world){

@@ -15,6 +15,7 @@ for(const [name,level,channel] of [
  ['abyss reef current',6,'finishTime'],
  ['abyss intake impeller',6,'outletAngle'],
  ['sanctuary prism',7,'calibrationAngle'],
+ ['sanctuary water clock',7,'clepsydraAngle'],
  ['sanctuary orrery',7,'orreryAngle'],
  ['shipyard gantry',8,'cargoGantryTravel']
 ])test(`${name} moves and parks with reduced motion`,async({page})=>{

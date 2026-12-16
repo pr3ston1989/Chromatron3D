@@ -329,6 +329,34 @@ const finishes={
   float reflected=.8+.2*sin(.95*stone.x+.43*stone.z-.34*landmarkTime);
   diffuseColor.rgb+=vec3(.012,.040,.058)*falloff*reflected;
  `,
+ 'Calibration copper patina':`
+  // The brass scale is engraved in the horizontal face of the swivel seat.
+  vec2 q=landmarkPoint.xz;
+  float radius=length(q);
+  float annulus=1.-smoothstep(.021,.087,abs(landmarkPoint.y-1.98));
+  float direction=atan(q.y,q.x+.00001);
+  float ticks=abs(fract(direction*7.63944+.5)-.5);
+  float tick=(1.-smoothstep(.045,.11+min(.19,fwidth(ticks)),ticks))*smoothstep(1.70,1.81,radius);
+  float grooves=min(abs(radius-1.63),abs(radius-2.09));
+  float engraving=max(tick,1.-smoothstep(.019,.046+fwidth(radius),grooves));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.396,.13),annulus*engraving*.88);
+ `,
+ 'Clepsydra pool':`
+  // Four diagonal spouts meet the pool 2.02 units from the spindle.
+  vec2 pool=landmarkPoint.xz;
+  float radius=length(pool);
+  float r=length(abs(pool)-vec2(1.42836));
+  float waves=cos(22.*r-4.1*landmarkTime+.24*sin(pool.y*11.+landmarkTime));
+  float crest=smoothstep(.53,1.,waves)*(1.-smoothstep(.17,1.19,r));
+  float sky=.5+.5*sin(pool.y*5.2+1.6*sin(pool.x*3.1+landmarkTime*.66)+.24*waves);
+  float rim=1.-smoothstep(2.26,2.56,radius);
+  diffuseColor.rgb=mix(vec3(.021,.116,.156),vec3(.041,.349,.387),rim*(.47+.53*sky));
+  diffuseColor.rgb+=vec3(.31,.56,.52)*(crest+.83*(1.-smoothstep(.04,.21,r)));
+ `,
+ 'Clepsydra streams':`
+  float glint=.5+.5*cos(17.*landmarkPoint.y+6.6*landmarkTime);
+  diffuseColor.rgb+=vec3(.27,.32,.29)*glint;
+ `,
  'Sanctuary active lens':`
   vec2 radial=vec2(landmarkPoint.x,landmarkPoint.y-4.09);
   float distanceFromAxis=length(radial);
@@ -345,7 +373,8 @@ const finishes={
 export function applyLandmarkFinish(THREE,material,time){
  const finish=finishes[material.name];
  const coral=material.name.startsWith('Gorgonian ');
- const tree=material.name.startsWith('Ginkgo ')||material.name==='Twisted olive bark';
+ const plum=material.name.startsWith('Plum ');
+ const tree=plum||material.name.startsWith('Ginkgo ')||material.name==='Twisted olive bark';
  const kelp=material.name.startsWith('Kelp ')&&material.name.endsWith(' blade');
  const saffron=material.name==='Saffron foliage'||material.name==='Crocus petals';
  const leaves=material.name==='Fallen copper leaves';
@@ -422,7 +451,7 @@ export function applyLandmarkFinish(THREE,material,time){
    // phase follows the court's position on the hillside.
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>
-     float height=clamp((position.y-3.52)/4.3,0.,1.);
+     float height=${plum?'smoothstep(1.54,5.68,position.y)':'clamp((position.y-3.52)/4.3,0.,1.)'};
      float phase=dot(modelMatrix[3].xz,vec2(.21,.14))+.22*position.x;
      float breeze=sin(landmarkTime*.82+phase)-sin(phase);
      transformed.x+=.105*height*height*breeze;

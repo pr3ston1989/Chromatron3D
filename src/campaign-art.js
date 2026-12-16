@@ -15,7 +15,7 @@ const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,impo
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
 const urlFor=(base,id)=>base['../assets/models/'+id+'.glb'];
 const atmosphereKinds={sunset:1,cavern:2,aurora:3,embers:4,current:5,twilight:6};
-const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle',blastFan:'Blast_impeller',orrery:'Orrery_spindle'};
+const pivotNames={calibration:'Calibration_Pivot',waterwheel:'Sluice_Wheel',radiometer:'Radiometer_Pivot',outlet:'Outlet_rotor',corer:'Coring_spindle',blastFan:'Blast_impeller',orrery:'Orrery_spindle',clepsydra:'Clepsydra_pointer'};
 
 function sequence(seed){
  let state=seed;
@@ -260,8 +260,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    root.add(mesh);
    const pivotName=pivotNames[role];
    const pivot=pivotName?mesh.getObjectByName(pivotName):null;
+   // The prism pitches about its local axle after the permanent yaw of its seat.
+   if(role==='calibration')pivot.rotation.reorder('YXZ');
    const moon=role==='orrery'?pivot.getObjectByName('Lunar_carriage'):null;
-   if(role==='outlet'||role==='corer'||role==='blastFan'||role==='orrery')pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
+   if(['outlet','corer','blastFan','orrery','clepsydra'].includes(role))pivot.traverse(node=>{if(node.isMesh)node.castShadow=false});
    const ropeway=role==='ropeway'?mountOreRopeway(mesh):null;
    const press=role==='press'?mountFinishingPress(mesh):null;
    return {mesh,id,anchor,yaw,role,pivot,moon,ropeway,press};
@@ -373,6 +375,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    if(ropeway)ropeway.update(t);
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;
+   if(role==='clepsydra')pivot.rotation.y=-t*Math.PI/30;
    if(role==='waterwheel'&&pivot)pivot.rotation.z=-t*.34;
    if(role==='radiometer'&&pivot)pivot.rotation.x=Math.sin(t*.32)*.31;
    if(role==='corer')pivot.rotation.y=t*1.72;
@@ -406,6 +409,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    pressTravel:active?.props.find(prop=>prop.press)?.press.travel??null,
    ropewayTravel:active?.props.find(prop=>prop.ropeway)?.ropeway.travel??null,
    orreryAngle:active?.props.find(prop=>prop.role==='orrery')?.pivot.rotation.y??null,
+   clepsydraAngle:active?.props.find(prop=>prop.role==='clepsydra')?.pivot.rotation.y??null,
    waterwheelAngle:active?.props.find(prop=>prop.role==='waterwheel')?.pivot?.rotation.z??null,
    radiometerAngle:active?.props.find(prop=>prop.role==='radiometer')?.pivot?.rotation.x??null})};
 }

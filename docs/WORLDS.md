@@ -259,3 +259,23 @@ warto sprawdzić w `tests/atelier-assets.test.js` osadzenie kolonii i prześwit
 nad nimi na całej trasie manty.
 [Kadr z ławicą](../assets/previews/overhaul/worlds/abyss-reef.jpg) ·
 [Widok z góry](../assets/previews/overhaul/worlds/abyss-reef-map.jpg).
+
+### Sanktuarium soczewek
+
+Od zakrętu drogi do pryzmatu dwanaście stopni prowadzi na taras zegara
+wodnego. Na obrzeżu misy jest dwanaście znaczników. Wskazówka wykonuje
+pełny obrót w minutę, a cztery strumienie wywołują fale na powierzchni
+wody. Po włączeniu ograniczenia ruchu wskazówka, fale i korony śliw zamierają.
+Zegar jest elementem otoczenia i nie odmierza czasu na rozwiązanie zagadki.
+
+Skrypt `tools/blender/assets/sanctuary-clepsydra.py` odtwarza zegar
+(`sanctuary-clepsydra`, 6080 trójkątów), śliwę (`sanctuary-plum`, 3366)
+i rabaty (`sanctuary-terraced-beds`, 6452). Wysokości fundamentów i obrzeży
+pochodzą z `sanctuary-terrain.blend`. Opcja `--beds-only` przebudowuje same
+rabaty. Modele BLEND i GLB są w `assets/models/scenery/`. Osobny skrypt
+`tools/blender/assets/sanctuary-calibration.py` ustawia oprawę pryzmatu
+(2272 trójkąty) w kierunku zegara. Gdy przesuwasz taras, sprawdź też
+kierunek oprawy i połączenie najniższego stopnia z drogą.
+
+[Widok z planszą](../assets/previews/overhaul/worlds/sanctuary-court.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/sanctuary-court-map.jpg).

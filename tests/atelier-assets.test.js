@@ -1149,6 +1149,67 @@ test('the olive grove roots enter their modeled terrace and the crowns clear the
  assert.ok(new Box3().setFromObject(scene).max.y<-.6,'the crowns stay below the playing surface');
 });
 
+test('sanctuary water clock, prism and gardens share a walkable hillside',async()=>{
+ const {models}=campaignWorld('demo',6);
+ const [clock,prism,walk,hill,beds]=await Promise.all(
+  ['clepsydra','calibration','service-link','terrain','terraced-beds'].map(
+   id=>loadScenery(models.find(([name])=>name==='sanctuary-'+id))));
+ const above=(x,z)=>new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0));
+ const pivot=prism.getObjectByName('Calibration_Pivot');
+ pivot.rotation.reorder('YXZ');
+ const axis=pivot.getWorldPosition(new Vector3());
+ const target=clock.position.clone().sub(axis).setY(0).normalize();
+ for(const tilt of [-.53,0,.53]){
+  pivot.rotation.x=tilt;
+  const bearing=pivot.getWorldDirection(new Vector3()).setY(0).normalize();
+  assert.ok(bearing.dot(target)>.999,'prism tilts on the bearing facing the dial');
+ }
+ const [cx,,cz]=clock.position.toArray();
+ const arm=clock.getObjectByName('Clepsydra_pointer');
+ assert.ok(arm);
+ const water=[],streams=[];
+ clock.traverse(node=>{
+  if(node.material?.name==='Clepsydra pool')water.push(node);
+  if(node.material?.name==='Clepsydra streams')streams.push(node);
+ });
+ for(const x of [-1,1])for(const z of [-1,1]){
+  const ray=above(cx+1.42836*x,cz+1.42836*z);
+  const pool=ray.intersectObjects(water)[0],jet=ray.intersectObjects(streams)[0];
+  assert.ok(pool&&jet&&Math.abs(jet.point.y-pool.point.y)<.22,'stream meets its ripple centre');
+ }
+ let previous=-12.01;
+ for(let i=0;i<12;i++){
+  const stair=above(cx+3.94+.30*i,cz).intersectObject(clock)[0];
+  assert.equal(stair.object.material.name,'Clepsydra sunlit edges');
+  const drop=previous-stair.point.y;
+  assert.ok(drop>0&&drop<.25,'step '+i);
+  previous=stair.point.y;
+ }
+ const landing=above(cx+7.40,cz).intersectObject(walk)[0];
+ assert.ok(landing&&Math.abs(landing.point.y-previous)<.22);
+ // Check both lanes of the existing flagstone path where the border splits.
+ for(let i=0;i<=16;i++){
+  const z=-7-i*.25;
+  const x=15+Math.min(0,z+8.8)*2/3.6;
+  for(const side of [-.58,0,.58]){
+   assert.equal(above(x+side,z).intersectObject(beds).length,0,'path to the orrery at '+[x+side,z]);
+  }
+ }
+ const plants=await Promise.all(models.filter(([id])=>id==='sanctuary-plum').map(loadScenery));
+ assert.equal(plants.length,3);
+ for(const tree of plants){
+  const {x,y,z}=tree.position;
+  const rock=above(x,z).intersectObject(hill)[0].point.y;
+  assert.ok(rock>y&&rock<y+1.54*tree.scale.y);
+ }
+ for(const [mesh,budget] of [[clock,6200],[beds,7500],...plants.map(tree=>[tree,4200])]){
+  let triangles=0;
+  mesh.traverse(child=>{if(child.isMesh)triangles+=child.geometry.index.count/3});
+  assert.ok(triangles>0&&triangles<=budget);
+  assert.ok(new Box3().setFromObject(mesh).max.y<-.6);
+ }
+});
+
 test('the sanctuary calibration pivot and meridian stairs stay above grounded footings',async()=>{
  const {models}=campaignWorld('demo',6),loader=new GLTFLoader();
  async function placed(id){
