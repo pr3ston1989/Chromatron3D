@@ -13,6 +13,7 @@ import {finishTerrain} from './terrain-surface.js';
 import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
 import {createFrostLighting} from './frost-lighting.js';
+import {createForgeLighting} from './forge-lighting.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -162,6 +163,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
   const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
+  const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
@@ -186,6 +188,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
     if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id);
     garden?.(paint,'deck');
     cavern?.(paint,'deck');
+    if(!['Uniform playing surface','Machined upper bevel','Inlay seam'].includes(material.name))forge?.(paint);
     materials.set(material,paint);
    }
    node.material=materials.get(material);
@@ -204,10 +207,11 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       garden?.(node.material);
       cavern?.(node.material,'arcade');
       glacier?.(node.material);
+      forge?.(node.material);
      }
     }
-    node.receiveShadow=true;
-    node.castShadow=true;
+    node.receiveShadow=!forge;
+    node.castShadow=!forge;
    });
    root.add(supports);
   }
@@ -216,7 +220,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   record.props=fixtures.map((source,i)=>{
    const [id,anchor,scale,yaw,role]=definition.models[i];
    const mesh=source.clone(true);
-   const terrain=/(basalt|reef|escarpment|icefall|buttress|terrain|lava-runs)$/.test(id);
+   const terrain=/(basalt|reef|escarpment|icefall|buttress|terrain|lava-runs|caldera)$/.test(id);
    if(role!=='horizon'){
     mesh.traverse(node=>{
      if(!node.isMesh)return;
@@ -233,6 +237,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       garden?.(finish);
       cavern?.(finish,id);
       glacier?.(finish);
+      forge?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
       else if(definition.id==='abyss'){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
@@ -261,15 +266,23 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    }
    mesh.traverse(node=>{
     if(!node.isMesh)return;
-    // The glacier already receives the deck and cliff silhouettes from its
-    // survey sheet. A second shadow pass would darken them twice.
-    node.receiveShadow=!glacier;
-    node.castShadow=!glacier&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
+    // Both landscapes receive the deck and cliff silhouettes from their
+    // survey sheets. A second shadow pass would darken them twice.
+    node.receiveShadow=!glacier&&!forge;
+    node.castShadow=!glacier&&!forge&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{
     if(node.material?.transparent)node.castShadow=false;
    });
    if(role==='vent')mesh.add(createVentPlumes(THREE,record.scenicTime));
+   if(id==='forge-tapping-furnace'){
+    for(const origin of [[-1.04,15.72,-7.94],[1.34,13.43,-7.08]]){
+     mesh.add(createScenicDrift(THREE,record.scenicTime,{
+      origin,spread:[.64,.27,.54],travel:[3.7,4.7,.32],count:21,
+      size:1.55,length:2.55,tint:0xa699ab,opacity:.115,rate:.28
+     }));
+    }
+   }
    // Local coordinates of the orange outlet on the polar lab roof.
    if(id==='frost-optical-lab')mesh.add(createScenicDrift(THREE,record.scenicTime,{
     origin:[3.46,8.39,-1.34],spread:[.12,.10,.10],travel:[1.58,.65,-.26],

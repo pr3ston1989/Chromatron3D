@@ -1604,6 +1604,51 @@ def forge_casting_line():
     return m
 
 
+def forge_tapping_furnace():
+    """Same local origin as the spillway. The tap runs downhill into its gate."""
+    m = Landmark("Tapping furnace", "navy", "steel", "amber", "obsidian")
+    oxide = paint("Kiln iron oxide", (.235,.085,.042), .47,.51)
+    hot = paint("Tapping race", (.94,.184,.011), .11,.41,1.4)
+    brick = paint("Kiln brick lining", (.128,.076,.073), .07,.84)
+    # Two lintels carry the race over the gap between the gate and the hearth.
+    m.slab((0,3.54),1.48,2.38,6.20,.62,.22,m.dark,cap=brick)
+    for sign in (-1,1):
+        x = sign*1.14
+        m.slab((x,3.54),.31,2.32,6.72,.72,.10,brick,cap=oxide)
+        m.pipe([(x,5.92,3.9),(x,3.31,6.35)],.24,m.body,6)
+        for y in (2.24,3.84,5.27):
+            m.slab((x,y),.39,.11,6.06,1.48,.08,m.body)
+    m.s.loft([[(x,y,h+dz) for x,dz in [(-.84,-.35),(.84,-.35),(.84,0),(-.84,0)]]
+              for y,h in [(1.13,6.93),(3.36,7.01),(5.85,7.17)]],hot)
+
+    m.slab((0,7.56),3.12,2.24,0,4.76,.68,m.stone,cap=brick)
+    m.slab((0,7.56),2.82,2.14,4.67,4.71,.56,m.body)
+    m.slab((0,7.56),3.09,2.36,9.30,.54,.66,m.dark)
+    m.slab((0,5.32),1.05,.18,6.94,1.19,.13,hot)
+    m.slab((0,5.14),1.39,.36,8.04,.35,.15,oxide)
+    for sign in (-1,1):
+        for x in (1.35,2.30):
+            m.slab((sign*x,5.32),.18,.27,4.29,5.23,.12,m.body,cap=oxide)
+        for h in (6.16,7.76,8.31):
+            m.pipe([(sign*1.56,5.36,h),(sign*2.08,5.36,h)],.068,m.signal)
+        m.pipe([(sign*2.66,6.11,4.14),(sign*3.13,6.11,5.10),(sign*3.13,6.11,8.52),
+                (sign*2.71,6.11,9.16)],.26,oxide,8)
+
+    # Recessed flue mouths, a pair of steel hoops and an exposed lower firebox.
+    for x,y,height,r in [(-1.04,7.94,15.72,1.21),(1.34,7.08,13.43,.88)]:
+        profile = [(9.62,1.13),(10.23,1.13),(10.49,.95),(10.78,.92),(10.9,.94),
+                   (height-.91,.69),(height-.80,.76),(height-.54,.76),
+                   (height-.41,.68),(height,.68),(height,.47),(height-.64,.47)]
+        m.s.lathe([(x,y,z,r*w,r*w) for z,w in profile],m.dark,14,
+                  bands=[m.body,oxide,m.dark,m.signal,m.body,m.edge,oxide,m.dark,m.body,m.edge,m.stone])
+        for i in range(8):
+            a = i*tau/8
+            m.pipe([(x+r*w*cos(a),y+r*w*sin(a),z) for w,z in ((.93,10.76),(.69,height-.88))],
+                   .083,m.edge,5)
+        m.s.lathe([(x,y,height-.58,r*.46,r*.46),(x,y,height-.51,r*.46,r*.46)],hot,12)
+    return m
+
+
 def forge_spillway():
     m = Landmark("Foundry spillway", "graphite", "steel", "amber", "obsidian")
     refractory = paint("Firebrick under the gate", (.141,.077,.056), .04,.85)
@@ -1987,6 +2032,7 @@ BUILDERS = {
     "station-service-gallery": station_service_gallery,
     "forge-furnace-bank": forge_furnace_bank, "forge-casting-line": forge_casting_line,
     "forge-spillway": forge_spillway,
+    "forge-tapping-furnace": forge_tapping_furnace,
     "grotto-pump-causeway": grotto_pump_causeway,
     "biome-deck-truss": alloy_support, "biome-deck-arcade": stone_support,
     "ambient-survey-glider": ambient_survey_glider, "ambient-cavern-moth": ambient_cavern_moth,
@@ -2001,6 +2047,7 @@ LANDMARK_BUDGETS = {
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
     "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600,
+    "forge-tapping-furnace": 3800,
     "forge-slag-sump": 2310, "grotto-pump-causeway": 2300,
     "grotto-crystal-seam": 1500, "grotto-crystal-fan": 1500, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,

@@ -41,7 +41,8 @@ export async function sceneDepth(worldId,[x,y,z],emit){
   else scene.scale.setScalar(s);
   scene.rotation.y=yaw;
   // Moving parts must not leave a frozen silhouette in the static shadow.
-  for(const pivot of ['Sluice_Wheel','Outlet_rotor','Coring_spindle','Radiometer_Pivot'])
+  for(const pivot of ['Sluice_Wheel','Outlet_rotor','Coring_spindle','Radiometer_Pivot',
+   'Blast_impeller','Forging_ram','Loaded_skip','Return_skip','Drive_sheave','Tension_sheave'])
    scene.getObjectByName(pivot)?.removeFromParent();
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
@@ -86,4 +87,22 @@ export async function sceneDepth(worldId,[x,y,z],emit){
   obscurance[i]=shelter;
  }
  return {solar,top,obscurance};
+}
+
+export function blur(input,radius){
+ // Sliding sum with a transpose so both passes have the same addressing.
+ const rowPass=(src,dest)=>{
+  for(let row=0;row<size;row++){
+   const base=row*size;
+   let sum=0;
+   for(let x=-radius;x<size;x++){
+    if(x+radius<size)sum+=src[base+x+radius];
+    if(x>radius)sum-=src[base+x-radius-1];
+    if(x>=0)dest[x*size+row]=sum/(2*radius+1);
+   }
+  }
+ };
+ const temp=new Float32Array(input.length),out=new Float32Array(input.length);
+ for(let i=0;i<3;i++){rowPass(i?out:input,temp);rowPass(temp,out)}
+ return out;
 }

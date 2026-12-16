@@ -661,6 +661,82 @@ test('four garden channels descend from the header tanks above the planted terra
  assert.equal(ends.size,2,'irrigation reaches the far end of both gardens');
 });
 
+test('the caldera frames the foundry without crossing either lava channel or the ore route',async()=>{
+ const {models,traffic}=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
+ const [rim,ground,carrier]=await Promise.all(['forge-caldera','forge-terrain','forge-ore-ropeway'].map(
+  name=>loadScenery(models.find(([id])=>name===id))));
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function top(mesh,x,z){
+  down.ray.origin.set(x,20,z);
+  return down.intersectObject(mesh,true)[0]?.point.y??-Infinity;
+ }
+ let tris=0;
+ rim.traverse(part=>{if(part.isMesh)tris+=part.geometry.index.count/3});
+ assert.ok(tris<=22000&&new Box3().setFromObject(rim).max.y<-.6);
+ for(const [x,z] of [[-26,1],[-16,17],[25,-23],[37,5],[18,43]]){
+  assert.ok(top(rim,x,z)>top(ground,x,z)+1,'exposed rim at '+[x,z]);
+ }
+ for(const [x,z] of [[15.6,-36],[12.8,-28],[10.4,-20],[30.6,8.7],[33.8,15],[35.1,20.7],[39.3,27.8]]){
+  for(const dx of [-1,0,1])assert.equal(top(rim,x+dx,z),-Infinity,'open channel at '+[x,z]);
+ }
+ const drive=mountOreRopeway(carrier);
+ for(let i=0;i<=24;i++){
+  drive.update(i*13/24);
+  carrier.updateMatrixWorld(true);
+  for(const skip of ['Loaded_skip','Return_skip']){
+   const box=new Box3().setFromObject(carrier.getObjectByName(skip));
+   const center=box.getCenter(new Vector3());
+   assert.ok(top(rim,center.x,center.z)<box.min.y-.25,'clearance below '+skip);
+  }
+  const truck=new Vector3(...traffic.from).lerp(new Vector3(...traffic.to),i/24);
+  assert.ok(top(rim,truck.x,truck.z)<truck.y-.5);
+ }
+});
+
+test('the tapping race feeds the gate from a grounded furnace',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
+ const [kiln,gate,ground,rim]=await Promise.all(
+  ['forge-tapping-furnace','forge-spillway','forge-terrain','forge-caldera'].map(
+   name=>loadScenery(models.find(([id])=>name===id))));
+ const hot=[],fall=[];
+ let tris=0;
+ kiln.traverse(part=>{
+  if(part.isMesh)tris+=part.geometry.index.count/3;
+  if(part.material?.name==='Tapping race')hot.push(part);
+ });
+ gate.traverse(part=>{if(part.material?.name==='Spillway molten glass')fall.push(part)});
+ assert.ok(tris<=3800&&new Box3().setFromObject(kiln).max.y<-.6);
+ function at(x,z){
+  return new Raycaster(kiln.localToWorld(new Vector3(x,25,z)),new Vector3(0,-1,0));
+ }
+ for(const x of [-2,2])for(const z of [-6.4,-8.7]){
+  const bed=at(x,z).intersectObject(ground,true)[0].point.y;
+  assert.ok(bed>kiln.position.y&&bed<kiln.position.y+4.76);
+ }
+ const lip=at(0,-1.25);
+ const outlet=lip.intersectObjects(hot)[0].point.y;
+ assert.ok(Math.abs(outlet-lip.intersectObjects(fall)[0].point.y)<.13,'liquid overlaps the gate');
+ for(const z of [-2,-3,-4,-5]){
+  const ray=at(0,z),pour=ray.intersectObjects(hot)[0].point.y;
+  assert.ok(pour>outlet);
+  assert.ok((ray.intersectObject(rim,true)[0]?.point.y??-Infinity)<pour);
+ }
+});
+
+test('the forge light map distinguishes the hot moulds from deeper flows and the sheltered ground',()=>{
+ const {width,height,data}=PNG.sync.read(readFileSync(new URL('../assets/materials/forge-light.png',import.meta.url)));
+ assert.deepEqual([width,height],[1024,1024]);
+ const at=(x,z)=>{
+  const i=4*(Math.floor(512+z*1024/96)*width+Math.floor(512+x*1024/96));
+  return data.subarray(i,i+4);
+ };
+ const deck=at(0,0),pan=at(9,15),lava=at(33.8,15);
+ assert.ok(deck[0]>200&&deck[1]>200&&deck[2]<10);
+ assert.ok(pan[2]>150&&lava[2]>150&&at(15.6,-36)[2]>150);
+ assert.ok(pan[3]-lava[3]>8*8,'heat comes from different elevations');
+ assert.ok(at(24.5,-6.5)[2]<15,'no heat on the loading siding');
+});
+
 test('forge draught plant stands on both banks and connects to both furnace stacks',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='forge');
  const [plant,terrain,furnace]=await Promise.all(['forge-draught-plant','forge-terrain','forge-furnace-bank'].map(

@@ -97,10 +97,11 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('forge','Kuźnia widmowa','Spectral Forge','nebula',
-  0x1b1620,0x713b30,0x542d32,0xffc99b,0xf3a85d,'deck',{
+  0x171526,0x884433,0x453440,0xffe6d3,0xf3a85d,'deck',{
    portraitOrbit:{yawOffset:-1.12,pitchOffset:.22},
-   landscapeOrbit:{yawOffset:.175,distanceScale:1.24,pitchOffset:.24,focus:[7,-2.5,2]},
-   face:.48,groove:.59,dust:0xd9a172,deckTint:0xd8c5b4,air:'embers',surface:'slate',footing:{body:0x453337,bevel:0x835f45},
+   landscapeOrbit:{yawOffset:.155,distanceScale:1.325,pitchOffset:.135,focus:[5.55,-1.32,1.15]},
+   face:.53,groove:.36,dust:0xe98b45,deckTint:0xc2ccdc,air:'embers',surface:'slate',
+   footing:{body:0x363749,bevel:0x956348,substructure:0x272735},
    traffic:{model:'ambient-forge-hauler',period:17,shuttle:true,offset:2.7,heading:-.54,
     from:[21.2,-10.5,-8.5],to:[27.8,-10.5,-4.5],scale:.68},
    currents:[{count:34,origin:[11.1,-4.7,14.5],spread:[4.6,.4,2.1],travel:[2.9,2.65,-.65],
@@ -109,10 +110,15 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0x92716a,size:.65,length:1.48,opacity:.23,rate:.28},
    {count:22,origin:[29.7,-15.8,9.2],spread:[1.58,.52,1.63],travel:[2.65,5.1,1.74],
     tint:0xd6956f,size:.88,length:1.72,opacity:.19,rate:.34},
+   {count:24,origin:[30.38,-16.31,7.77],spread:[1.58,.44,.74],travel:[.87,2.52,1.49],
+    tint:0xffbb60,size:.075,length:.21,opacity:.90,rate:.76},
+   {count:27,origin:[14.6,-14.8,-33],spread:[3.94,.83,8.06],travel:[4.1,5.72,1.47],
+    tint:0xca8374,size:2.7,length:4.7,opacity:.12,rate:.135},
    {count:19,origin:[-10.15,-7.35,-6.74],spread:[.73,.20,1.05],travel:[-.91,3.05,1.46],
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-caldera',[0,-19.31189,0],1,0],
     ['forge-ground-detail',[0,-14.4134,0],1,0],
     ['forge-draught-plant',[0,-15.3511,0],1,0,'blastFan'],
     ['forge-ore-ropeway',[0,-24,0],1,0,'ropeway'],
@@ -125,7 +131,8 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['forge-finishing-press',[9.8,-14.97841,15.1],1.23,-.51,'press'],
     ['forge-service-rail',[24.5,-13.8,-6.5],1.16,-.54],
     ['forge-slag-sump',[-15,-16.55,-6],[.94,1.32,.89],.15],
-    ['forge-spillway',[31.8,-17.13,5.5],1,-.51]
+    ['forge-spillway',[31.8,-17.13,5.5],1,-.51],
+    ['forge-tapping-furnace',[31.8,-17.13,5.5],1,-.51]
    ]
   }),
  world('abyss','Optyka głębinowa','Abyssal Optics','verdant',

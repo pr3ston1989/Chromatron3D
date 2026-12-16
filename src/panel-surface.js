@@ -99,9 +99,9 @@ export function applyPanelSurface(THREE,material,world,inset=.043){
  const kind=families[world]??'ceramic';
  const state=surfaces.get(material)??attach(material);
  state.inset.value=inset;
- state.relief.value=world==='frost'?.28:1;
+ state.relief.value=world==='frost'?.28:world==='forge'?.32:1;
  state.contrast.value=world==='frost'?.25:finishes[kind].contrast;
- material.metalness=finishes[kind].metal;
+ material.metalness=world==='forge'?.21:finishes[kind].metal;
  if(state.kind===kind)return;
  state.kind=kind;
  state.ready.value=0;

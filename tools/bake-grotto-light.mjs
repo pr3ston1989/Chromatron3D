@@ -3,7 +3,7 @@
 import {writeFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
 import {Vector3} from 'three';
-import {sceneDepth,size,scale,height} from './scenery-depth.mjs';
+import {sceneDepth,size,scale,height,blur} from './scenery-depth.mjs';
 
 const field=()=>new Float32Array(size*size);
 const violet=field(),aqua=field();
@@ -20,24 +20,6 @@ const {solar,obscurance}=await sceneDepth('grotto',[-15,11,-9],(name,a,b,c)=>{
  const target=gem?violet:aqua;
  target[z*size+x]+=area;
 });
-
-function blur(input,radius){
- // Sliding sum with a transpose so both passes have the same addressing.
- const rowPass=(src,dest)=>{
-  for(let row=0;row<size;row++){
-   const base=row*size;
-   let sum=0;
-   for(let x=-radius;x<size;x++){
-    if(x+radius<size)sum+=src[base+x+radius];
-    if(x>radius)sum-=src[base+x-radius-1];
-    if(x>=0)dest[x*size+row]=sum/(2*radius+1);
-   }
-  }
- };
- const temp=field(),out=field();
- for(let i=0;i<3;i++){rowPass(i?out:input,temp);rowPass(temp,out)}
- return out;
-}
 
 function radiance(input,strength){
  const near=blur(input,15),far=blur(input,46);

@@ -209,7 +209,30 @@ jedna odbiera rudę, a druga ją zrzuca. Przebieg lin i punkty podparcia pochodz
 z modelu `assets/models/scenery/forge-ore-ropeway.blend`. Jego źródłem jest
 `tools/blender/assets/forge-ore-ropeway.py`. Przy ograniczonym ruchu koleby
 stoją na przeciwnych końcach linii.
-[Panorama Kuźni z gry](../assets/previews/overhaul/worlds/forge.jpg).
+
+Za bramą przelewu stoi piec z dwoma kominami. Jego ogniotrwałe koryto opada
+od otworu spustowego do górnej krawędzi strugi. Przy wylocie widać iskry,
+a nad północnym kanałem unosi się dym. Ustawienie ograniczenia ruchu
+zatrzymuje te efekty razem z pulsowaniem światła. Niższe tarasy bazaltu
+otaczają stanowiska pracy, wyższy grzbiet kaldery zamyka dalszy plan.
+
+Modele źródłowe i eksporty GLB są w `assets/models/scenery/`.
+Skrypt `tools/blender/assets/forge-caldera.py` dopasowuje podnóża, kolumny
+i osypiska do `forge-terrain.blend`, omijając kanały lawy. Model
+`forge-caldera` ma 19 314 trójkątów. Piec `forge-tapping-furnace` ma
+2388 trójkątów. Powstaje w `tools/blender/assets/biome-landmarks.py`
+i korzysta z tego samego położenia oraz obrotu co `forge-spillway`.
+
+Po zmianie modeli lub ich ustawienia uruchom `node tools/bake-forge-light.mjs`.
+W pliku `assets/materials/forge-light.png` kanał R przechowuje głębokość
+w kierunku światła, G osłonięcie gruntu, B zasięg blasku rozgrzanego metalu
+i lawy, a A średnią wysokość źródeł ważoną ich energią. Dzięki temu światło
+wygasa również w pionie. Ruchome części maszyn nie zostawiają stałego cienia.
+Wszystkie tryby jakości korzystają z tej samej mapy w `src/forge-lighting.js`.
+
+[Piec i linia odlewnicza](../assets/previews/overhaul/worlds/forge-golden.jpg) ·
+[Widok od strony kolejki](../assets/previews/overhaul/worlds/forge-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/forge-golden-map.jpg)
 
 W Optyce głębinowej stacja i dok leżą w zagłębieniu otoczonym wapiennymi
 półkami. Prąd odsłonił warstwy skalne i prześwity pod dwoma progami.
