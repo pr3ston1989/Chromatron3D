@@ -14,7 +14,10 @@ export function createOpticContactShadows(THREE,parent,{
   const dx=(x+.5-resolution/2)/(resolution*.5);
   const dy=(y+.5-resolution/2)/(resolution*.5);
   const radial=Math.min(1,Math.hypot(dx,dy));
-  const falloff=Math.pow(Math.max(0,1-radial),1.75);
+  // The inner half of the patch is hidden by the foot. Give its edge a
+  // short contact umbra and let the penumbra soften over the next 30 cm.
+  const edge=Math.max(0,radial-.426);
+  const falloff=.69*Math.exp(-edge*edge*52)+.31*Math.exp(-edge*edge*13);
   const offset=(y*resolution+x)*4;
   bytes[offset]=1;bytes[offset+1]=7;bytes[offset+2]=17;
   bytes[offset+3]=Math.round(224*falloff);

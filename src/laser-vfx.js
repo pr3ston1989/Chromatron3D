@@ -3,6 +3,49 @@ import {beamMaterial,beamSpans} from './beam-profile.js';
 import {DX,DY} from './optics.js';
 const flareTextureCache=new WeakMap();
 
+// A pool of refracted light below each live crystal. Batch all wavelengths
+// in one transparent pass, even when the point-light budget is zero.
+function receiverPools(THREE,parent,targets,palette,point){
+ if(!targets.length)return;
+ const vertices=[],uv=[],colors=[];
+ for(const {x,y,color} of targets){
+  const c=new THREE.Color(palette[color]),p=point(x,y,.032);
+  for(const [u,v] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){
+   vertices.push(p.x+u*1.14,p.y,p.z+v*1.14);
+   uv.push(u,v);
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ for(const [name,array,size] of [['position',vertices,3],['uv',uv,2],['spectrum',colors,3]])
+  geometry.setAttribute(name,new THREE.Float32BufferAttribute(array,size));
+ const material=new THREE.ShaderMaterial({
+  depthWrite:false,transparent:true,toneMapped:false,blending:THREE.AdditiveBlending,
+  vertexShader:`
+   attribute vec3 spectrum;
+   varying vec3 hue;
+   varying vec2 offset;
+   void main(){
+    hue=spectrum;offset=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 hue;
+   varying vec2 offset;
+   void main(){
+    float r=length(offset);
+    vec2 dir=offset/max(r,.001);
+    float lobes=pow(abs(dir.x*dir.x-dir.y*dir.y),6.);
+    float spread=max(r-.47,0.);
+    float halo=exp(-19.*spread*spread)*(.68+.32*lobes);
+    float rim=exp(-420.*(r-.55)*(r-.55));
+    gl_FragColor=vec4(hue*(.49*halo+.43*rim)+vec3(.11)*rim,1.-smoothstep(.76,1.,r));
+   }`
+ });
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.name='receiver-caustics';mesh.renderOrder=6;parent.add(mesh);
+}
+
 /**
  * One reusable GPU lens-flare texture for the lifetime of the renderer.
  * A wheel turn updates beam geometry, not an entire new GPU texture upload.
@@ -75,8 +118,8 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  for(const s of beamSpans(drawnSegments,positions)){
   const [a,b]=ends(s);
-  ribbon(a,b,.215,'camera',material(s.color,'filament'),9);
-  ribbon(a,b,.68,'camera',material(s.color,'halo'),8);
+  ribbon(a,b,.246,'camera',material(s.color,'filament'),9);
+  ribbon(a,b,.89,'camera',material(s.color,'halo'),8);
   // This light is on the deck plane. Parallax separates it from the
   // suspended filament as the player lowers the camera.
   a.y=b.y=.037;
@@ -204,7 +247,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   if(piece.type==='target'){
    if(received.get(piece.id)!==piece.color||litTargets.has(piece.id))continue;
    litTargets.add(piece.id);
-   flareOnce(piece.x,piece.y,piece.color,.54,.12);
+   flare(piece.x,piece.y,piece.color,1.65,.23,point(piece.x,piece.y,1.214));
    if(lightBudget<maxOpticLights){
     lightBudget++;
     const l=new THREE.PointLight(new THREE.Color(palette[piece.color]),5.4,5,2);
@@ -326,6 +369,10 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   sparks.renderOrder=13;
   sparks.frustumCulled=false;
   parent.add(sparks);
+ }
+ if(litTargets.size){
+  receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point);
+  laserGeometryStats.drawCalls++;
  }
  return {
   geometryStats:laserGeometryStats,

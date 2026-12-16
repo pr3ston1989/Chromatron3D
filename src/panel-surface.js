@@ -54,7 +54,11 @@ const surfaceSample=`
  float lip=max(bevel.x,bevel.y);
  // Mipmaps already average the stone pigment. Attenuate its subpixel relief
  // separately so the broad mineral pattern survives in the full-board view.
- diffuseColor.rgb*=1.+strength*((sheet.r-.5)*panelContrast+(seed.z-.5)*.10+.085*lip);
+ // A burnished bevel returns the key light. Darken the opposite edge
+ // slightly so that a joint reads as a cut, even with shadows disabled.
+ float facingLip=dot(bevel*sign(local),vec2(.65,-.35));
+ diffuseColor.rgb*=1.+strength*((sheet.r-.5)*panelContrast+(seed.z-.5)*.10+
+                     .065*lip+.37*facingLip*detail);
  // When the cut in the Blender mesh projects to less than one render pixel,
  // carry its remaining coverage onto the tile lip. The station already draws
  // its own antialiased joint (zero inset).
@@ -86,7 +90,9 @@ function attach(material){
    uniform float panelReady, panelContrast, panelInset, panelRelief;
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceSample)
    .replace('#include <roughnessmap_fragment>',
-    '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,max(sheet.g,(1.-panelRelief)*.87),strength);')
+    `#include <roughnessmap_fragment>
+     float plateRoughness=max(sheet.g,(1.-panelRelief)*.87);
+     roughnessFactor=mix(roughnessFactor,mix(plateRoughness,.27,lip*detail*.72),strength);`)
    .replace('#include <normal_fragment_maps>',
     '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,relief.y));');
  };

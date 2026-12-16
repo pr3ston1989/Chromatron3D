@@ -112,6 +112,17 @@ def emitter(s):
                               alloy,ink,alloy,signal,steel,ink,ink],24)
     ring=[(.112*cos(i*tau/20),.112*sin(i*tau/20)) for i in range(20)]
     section(s,ring,[(.36,.97),(.395,1),(.427,.79)],"Y",z,[signal,signal])
+    # The rear is visible from the orbit camera. Close the hollow barrel
+    # with a recessed iris and route the wavelength into a pilot annulus.
+    sleeve(s,"Y",(0,0,z),[(-.398,.194),(-.444,.195),(-.477,.159),(-.478,.129),
+                          (-.456,.121),(-.451,.092),(-.395,.088)],
+           [ink,steel,alloy,ink,signal,bronze,body],20)
+    section(s,ring,[(-.411,.94),(-.462,.82),(-.469,.58)],"Y",z,[steel,ink])
+    # Ceramic segments leave the exit pupil clear at every heading.
+    for i in range(6):
+        s.loft([[(r*cos(a),y,z+r*sin(a)) for y,r in
+                 [(.385,.206),(.408,.222),(.455,.217),(.476,.194),(.466,.18),(.39,.185)]]
+                for a in (i*tau/6+.08+j*.29 for j in range(4))],bronze if i%3==0 else alloy)
     for y in (-.34,-.27,-.20):
         sleeve(s,"Y",(0,0,z),[(y,.248),(y+.009,.298),(y+.035,.298),(y+.046,.248)],
                [steel,body,alloy,ink],16)
@@ -133,12 +144,27 @@ def receiver(s):
     sections=[]
     for z,r,clip in [(.309,.035,.43),(.499,.212,.48),(.665,.304,.43),
                      (.756,.391,.42),(.794,.402,.42),(.825,.398,.42),
-                     (.963,.357,.50),(1.073,.296,.39),(1.167,.215,.46),
-                     (1.183,.183,.46)]:
+                     (.855,.397,.42)]:
         v=r*clip
         sections.append([(x,y,z) for x,y in [
             (r,v),(v,r),(-v,r),(-r,v),(-r,-v),(-v,-r),(v,-r),(r,-v)]])
     s.loft(sections,gem)
+    # Alternating brilliant-cut kite and star facets. The table remains
+    # centred over the same optical waist, including in the overhead view.
+    s.faces.pop()
+    s.finishes.pop()
+    base=len(s.vertices)-8
+    for z,r,offset in [(.999,.378,0),(1.138,.284,1),(1.212,.199,0)]:
+        top=len(s.vertices)
+        for i in range(8):
+            a=(i+.5*offset)*pi/4
+            s.vertices.append((r*cos(a),r*sin(a),z))
+        for i in range(8):
+            j=(i+1)%8
+            s.face((base+i,base+j,top+(i if offset else j)),gem)
+            s.face((top+j,top+i,base+(j if offset else i)),gem)
+        base=top
+    s.face(tuple(range(base,base+8)),gem)
 
     # Four open galleries expose the underside and keep metal below beam height.
     s.lathe([(0,0,z,r,r) for z,r in [(0,.47),(.044,.543),(.096,.548),
@@ -146,6 +172,11 @@ def receiver(s):
             ink,8,bands=[steel,body,alloy,ink,bronze,steel],phase=pi/8)
     sleeve(s,"Z",(0,0,0),[(.197,.316),(.235,.323),(.267,.294),
             (.269,.206),(.205,.199)],[ink,alloy,bronze,ink,steel],16)
+    # A continuous light pipe above the biome-specific sockets. It is
+    # recessed into dark anodised trim to contrast against pale floors.
+    sleeve(s,"Z",(0,0,0),[(.138,.483),(.19,.533),(.264,.564),(.305,.586),
+            (.356,.586),(.389,.553),(.389,.505),(.366,.481),(.309,.456),(.218,.457)],
+           [body,steel,ink,witness,witness,witness,ink,body,ink,ink],32)
     for i in range(4):
         a=(i+.5)*pi/2
         def jaw(r,t,z):

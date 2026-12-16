@@ -16,12 +16,15 @@ const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium
 // The opaque faceted mesh owns depth, so beams disappear into its entry face
 // and emerge on the far side. A refracted view vector models colour depth
 // inside each cut without transmission buffers or a second render of the scene.
-function shadeCrystal(shader,finish){
- shader.vertexShader='varying vec3 jewelPosition;\nvarying vec3 jewelCamera;\n'+shader.vertexShader
+function shadeCrystal(shader,finish,powered){
+ shader.uniforms.receiverPowered={value:powered?1:0};
+ const varyings='varying vec3 jewelPosition;\nvarying vec3 jewelCamera;\nvarying vec2 jewelImage;\n';
+ shader.vertexShader=varyings+shader.vertexShader
   .replace('#include <begin_vertex>',`#include <begin_vertex>
    jewelPosition=position-vec3(0.,.78,0.);
+   jewelImage=(mat3(modelViewMatrix)*(jewelPosition-vec3(0.,.128,0.))).xy;
    jewelCamera=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-vec3(0.,.78,0.);`);
- shader.fragmentShader='varying vec3 jewelPosition;\nvarying vec3 jewelCamera;\n'+shader.fragmentShader
+ shader.fragmentShader=varyings+'uniform float receiverPowered;\n'+shader.fragmentShader
  .replace('#include <opaque_fragment>',`
   vec3 incoming=normalize(jewelPosition-jewelCamera);
   vec3 face=normalize(cross(dFdx(jewelPosition),dFdy(jewelPosition)));
@@ -46,11 +49,11 @@ function shadeCrystal(shader,finish){
   vec3 bounce=reflect(inside,returnNormal);
   // Trace back towards the table. Each crown terrace appears once more
   // inside the stone; filter the image of its lip at subpixel sizes.
-  vec2 table=back.xz+bounce.xz*(.403-back.y)/max(.14,bounce.y);
+  vec2 table=back.xz+bounce.xz*(.432-back.y)/max(.14,bounce.y);
   vec2 q=abs(table);
   float radius=max(max(q.x,q.y),(q.x+q.y)/1.42);
   float spread=clamp(fwidth(radius),.006,.09);
-  float lip=min(abs(radius-.185),min(abs(radius-.292),abs(radius-.385)));
+  float lip=min(abs(radius-.199),min(abs(radius-.284),abs(radius-.378)));
   float stepImage=(1.-smoothstep(.009,.009+spread,lip))*
                   (.009/(.009+spread)) * smoothstep(.10,.29,bounce.y);
   float skylight=smoothstep(.04,.88,bounce.y);
@@ -85,6 +88,18 @@ function shadeCrystal(shader,finish){
   float horizon=exp(-23.*abs(reflected.z-.31*reflected.x-.45));
   outgoingLight+=diffuse*(.19+.23*facet+.25*caustic)+flash*(.29*horizon+.07*rim);
   outgoingLight=mix(outgoingLight,outgoingLight*(.08+diffuse),.88*(1.-neutral));`:''}
+  // The cut remains coloured when unpowered. Only an exact match lights
+  // the four-point reflection through the table and the whole equator.
+  vec2 crown=abs(jewelImage);
+  float star=max(crown.x,crown.y)+2.95*min(crown.x,crown.y);
+  float aa=clamp(fwidth(star)*.48,.018,.14);
+  float spark=1.-smoothstep(.309-aa,.309+aa,star);
+  float heart=exp(-23.*dot(crown,crown));
+  float belt=exp(-34.*abs(jewelPosition.y-.026));
+  vec3 unlit=outgoingLight*(.33+.21*skylight)+diffuse*(.052+.072*facet)+flash*rim*.14;
+  vec3 lit=outgoingLight*(.53+.22*facet)*(.32+.68*diffuse)+diffuse*(.19+.45*heart)
+    +flash*(.25*belt+.15*heart+3.2*spark);
+  outgoingLight=mix(unlit,lit,receiverPowered);
   #include <opaque_fragment>`);
 }
 
@@ -100,10 +115,10 @@ function reflectedGlass(shader){
   #include <opaque_fragment>`);
 }
 
-function cutCrystal(shader){shadeCrystal(shader)}
-function sanctuaryCrystal(shader){shadeCrystal(shader,'sanctuary')}
-function yardCrystal(shader){shadeCrystal(shader,'drydock')}
-function facetedCrystal(shader){shadeCrystal(shader,'faceted')}
+function cutCrystal(shader){shadeCrystal(shader,null,this.userData.powered)}
+function sanctuaryCrystal(shader){shadeCrystal(shader,'sanctuary',this.userData.powered)}
+function yardCrystal(shader){shadeCrystal(shader,'drydock',this.userData.powered)}
+function facetedCrystal(shader){shadeCrystal(shader,'faceted',this.userData.powered)}
 
 // A coated doublet returns a bright grazing reflection and a coloured band
 // through the thicker centre, including when a filter is seen from behind.
@@ -243,8 +258,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
      mat.emissiveIntensity=energized?1.55:.64;
     }
     if(role==='Resonance crystal'){
+     mat.userData.powered=energized;
      mat.color.copy(color);
-     mat.emissiveIntensity=energized?.94:.08;
+     mat.emissiveIntensity=energized?1.18:.035;
      mat.envMapIntensity=.78;
      mat.onBeforeCompile=({sanctuary:sanctuaryCrystal,drydock:yardCrystal,faceted:facetedCrystal})[finish]??cutCrystal;
     }else if(role==='Filter doublet'){
@@ -257,9 +273,10 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
      mat.color.multiplyScalar(.66);
      mat.emissiveIntensity=.16;
     }else if(role==='Receiver lock'){
-     mat.color.setHex(energized?0xdbffef:0x263849);
-     mat.emissive.setHex(energized?0x96ffe5:0x000000);
-     mat.emissiveIntensity=energized?1.4:0;
+     mat.color.setHex(energized?0x8eabc2:0x091426);
+     if(energized)mat.emissive.copy(color).lerp(new THREE.Color(0xffffff),.39);
+     else mat.emissive.setHex(0);
+     mat.emissiveIntensity=energized?2.45:0;
     }
     lenses.set(key,mat);
    }

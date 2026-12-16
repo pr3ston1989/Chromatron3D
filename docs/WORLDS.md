@@ -41,6 +41,26 @@ oraz 300 dla uniwersalnej stopki pozostałych przyrządów. Ściany pozostają
 w osobnej grupie instancji. Testy w `tests/optical-workshops.test.js`
 sprawdzają skrajnię obrotu, prześwit wiązek i sygnalizację odbioru koloru.
 
+### Kiedy rezonator jest aktywny
+
+Na [zrzucie ze Stoczni](../assets/previews/overhaul/workshops/active-receiver.jpg)
+oba kryształy wymagają błękitu. Po prawej widać czteroramienną gwiazdę
+i pełny świecący pierścień. Lewy pozostaje ciemniejszy. Znaki są stałe
+również z góry i przy wyłączonym ruchu. Liczy się zgodność sumy wszystkich
+docierających składowych z kolorem celu. Nadmiarowa składowa gasi oznaczenie.
+
+[Modelowanie w Blenderze](../tools/blender/assets/orbital-instruments.py)
+obejmuje szlif korony, światłowód w oprawie oraz tylną przesłonę i segmenty
+wylotu emitera. Modele `target.glb` i `laser.glb` z
+[`optical-bench`](../assets/models/optical-bench/) są wspólne dla ośmiu światów.
+[Materiał kryształu](../src/optic-model-loader.js) wyznacza kształt gwiazdy
+względem kamery. [Poświaty na płytach](../src/laser-vfx.js) wszystkich
+trafionych celów powstają w jednym wywołaniu rysowania, także bez świateł
+punktowych. [Profil wiązki](../src/beam-profile.js) uwzględnia szerokość
+śladu na ekranie, aby przekątne zachowały jasny rdzeń i barwne krawędzie.
+
+Zobacz też [podpowiedzi i sprawdzanie efektu ruchu](HINTS.md).
+
 ## Rozmieszczenie światów
 
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,

@@ -69,10 +69,18 @@ test('the actual coloured crystal intersects all eight beam headings and indicat
  }
  const inactive=gem.material;
  const inactiveLock=lock.material;
+ const power=()=>{
+  const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+  gem.material.onBeforeCompile(shader);
+  return shader.uniforms.receiverPowered.value;
+ };
+ assert.equal(power(),0);
  loader.tint(model,red,true,'target');
+ assert.equal(power(),1);
  assert.equal(gem.material.color.getHex(),red.getHex());
  assert.ok(gem.material.emissiveIntensity>inactive.emissiveIntensity);
  assert.notEqual(lock.material.emissive.getHex(),inactiveLock.emissive.getHex());
  loader.tint(model,red,false,'target');
+ assert.equal(power(),0);
  assert.equal(gem.material,inactive);
 });

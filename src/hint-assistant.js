@@ -1,7 +1,8 @@
 import {trace,movable,DX,DY} from './optics.js';
 import {colorName,inspectLight} from './analysis.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
-import {t} from './i18n.js';
+import {loc,t} from './i18n.js';
+import {PROTOTYPE_LEVELS} from './levels.js';
 import {opticDescription} from './optic-help.js';
 import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
@@ -20,6 +21,57 @@ function heading(ray,lang){
 function label(piece,lang){
  const name=t(lang,'type'+piece.type[0].toUpperCase()+piece.type.slice(1));
  return piece.type==='filter'?name+' · '+colorName(piece.color,lang):name;
+}
+
+// Only use introductory prose on the board it was written for. In
+// particular, a draft with a working first bend needs the next bend.
+function openingClue(level,pieces,step,lang){
+ if(step>2)return null;
+ if(level.sourceGame){
+  if(step===1&&pieces.every(p=>!movable.has(p.type)||p.inTray))return classicStrategy(level,lang);
+  return null;
+ }
+ if(!level.hints?.length)return null;
+ const tutorial=PROTOTYPE_LEVELS.find(l=>l.pieces.length===pieces.length&&
+  l.pieces.every((row,i)=>row.every((value,j)=>level.pieces[i]?.[j]===value))&&
+  l.pieces.every(([type,x,y,rot,color],i)=>{
+   const p=pieces[i];
+   return p.type===type&&p.color===color&&p.x===x&&p.y===y&&p.rot===rot&&
+    p.inTray===Boolean(l.startMovablesInTray&&movable.has(type));
+  }));
+ return tutorial?loc(tutorial.hints[step-1],lang):null;
+}
+
+// A two-mirror detour can often slide along the incident beam. Keep the
+// player's first bend if a single translated pair is a verified win. This
+// is one bounded check, never a search over possible cells or rotations.
+function shiftedBends(level,pieces,solution,actual,solved){
+ if(solution.length!==2||!solution.every(m=>pieces[m.index].type==='mirror'))return null;
+ const firstHit=solved.segments.find(r=>solution.some(m=>m.x===r.nx&&m.y===r.ny));
+ if(!firstHit)return null;
+ const entry=solution.find(m=>m.x===firstHit.nx&&m.y===firstHit.ny);
+ const first=pieces.find(p=>p.type==='mirror'&&!p.inTray&&p.rot===entry.rot&&
+  actual.segments.some(r=>r.nx===p.x&&r.ny===p.y&&r.color===firstHit.color&&
+   r.nx-r.x===firstHit.nx-firstHit.x&&r.ny-r.y===firstHit.ny-firstHit.y));
+ if(!first||(first.x===entry.x&&first.y===entry.y))return null;
+ const moves=solution.map(m=>({...m,x:m.x+first.x-entry.x,y:m.y+first.y-entry.y}));
+ const candidate=verifyPuzzleSolution(level,moves);
+ return candidate.valid?{moves,result:candidate.result}:null;
+}
+
+function consequence(pieces,actual,projected,lang){
+ if(projected.truncated||projected.unsupported.length)return '';
+ const en=lang==='en';
+ const targets=pieces.filter(p=>p.type==='target'&&!p.inTray);
+ const lit=(result,p)=>(result.received.get(p.id)??0)===p.color;
+ const gained=targets.find(p=>!lit(actual,p)&&lit(projected,p));
+ const lost=targets.find(p=>lit(actual,p)&&!lit(projected,p));
+ if(lost)return en?' This step temporarily breaks a connection.':' Ten krok chwilowo przerwie jedno z połączeń.';
+ if(gained){
+  const color=colorName(gained.color,lang);
+  return en?' The '+color.toLowerCase()+' crystal should light up.':' Sprawdź, czy na krysztale „'+color+'” pojawi się gwiazdka.';
+ }
+ return '';
 }
 
 // Compare occupied cells by optical function. Two interchangeable mirrors may
@@ -47,6 +99,21 @@ function nextAction(pieces,solution,actual,solved){
  for(const ray of solved.segments){
   if(!actualEdges.has(segmentKey(ray)))continue;
   const action=at(cell(ray.nx,ray.ny));
+  // A splitter one cell early should slide to its intended seat in one
+  // move. Follow only the same straight run through empty solved cells.
+  if(action?.kind==='remove'){
+   const dx=ray.nx-ray.x,dy=ray.ny-ray.y;
+   let x=ray.nx,y=ray.ny;
+   for(let i=0;i<14;i++){
+    x+=dx;y+=dy;
+    const key=cell(x,y),dest=plan.get(key);
+    if(live.has(key))break;
+    if(dest){
+     if(samePart(action.part,pieces[dest.index]))return {action:{kind:'move',part:action.part,...dest},ray};
+     break;
+    }
+   }
+  }
   if(action)return {action,ray};
  }
  // A portal exit need not receive an incoming segment in the solved trace.
@@ -64,13 +131,16 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
-  const authored=step===1&&classicStrategy(level,lang);
-  if(authored)return reply(authored,true);
-  const {action,ray}=nextAction(pieces,solution,actual,check.result);
+  const authored=openingClue(level,pieces,step,lang);
+  if(authored&&step===1)return reply(authored,true);
+  const shifted=shiftedBends(level,pieces,solution,actual,check.result);
+  const solved=shifted?.result??check.result;
+  const {action,ray}=nextAction(pieces,shifted?.moves??solution,actual,solved);
   if(action){
    const {part,x,y,rot,kind}=action,focus={x,y},name=label(part,lang);
+   if(authored)return reply(authored,true,focus);
    let editorial=null;
-   if(!en&&step>1&&kind==='place'&&ray){
+   if(!shifted&&!en&&step>1&&kind==='place'&&ray&&pieces.every(p=>!movable.has(p.type)||p.inTray)){
     const technique=classicTechnique(level,solution);
     if(technique){
      const start=createPuzzlePieces(level);
@@ -85,6 +155,8 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    const lead=ray?(en?'Follow the '+colorName(ray.color,lang).toLowerCase()+' beam travelling '+heading(ray,lang)+'. ':
     'Śledź promień o barwie „'+colorName(ray.color,lang)+'”, biegnący '+heading(ray,lang)+'. '):'';
    if(kind==='remove'){
+    if(step===1)return reply(lead+(en?'One of your optics interrupts this route. Check whether the beam should pass straight through.':
+     'Jeden z przyrządów zmienia ten tor. Sprawdź, czy promień powinien tu biec prosto.'),true);
     const body=step===3?(en?'Return '+name+' at '+pos+' to the tray.':'Odłóż do zasobnika element '+name+' z pola '+pos+'.'):
      (en?'Clear '+name+' from this part of the light path.':'Zwolnij tę część toru wiązki. Odłóż element '+name+' do zasobnika.');
     const hint=reply(lead+body,true,step>1?focus:null);
@@ -112,25 +184,32 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
     const instruction=verbs[kind]+(en?' and set it to ':' pod kątem ')+angle+'.';
     return {...reply(editorial?instruction+' '+editorial.confirmation:instruction,true,focus),instruction};
    }
-   const exits=check.result.segments.filter(r=>r.x===x&&r.y===y);
+   const exits=solved.segments.filter(r=>r.x===x&&r.y===y);
    const outputs=[...new Set(exits.map(r=>colorName(r.color,lang)+' '+heading(r,lang)))];
-   const motion=kind==='turn'?(en?'Rotate the optic already on the path.':'Obróć przyrząd, który już leży na torze wiązki.'):
-    (en?'Arrange the optic on this light path.':'Wstaw przyrząd w tor wiązki.');
+   const motion=kind==='turn'?(en?'Keep the optic in place and change its angle.':'Zostaw przyrząd na miejscu i zmień jego kąt.'):
+    (en?'Find the point where the light should change course or colour.':'Poszukaj miejsca, w którym wiązka powinna zmienić kierunek lub barwę.');
+   if(step===1&&shifted&&kind!=='turn')return reply(en?'Keep the first reflection. Follow its beam to the line that crosses the receiver.':
+     'Zostaw pierwsze odbicie. Znajdź miejsce, z którego drugi promień może trafić prosto w kryształ.',true);
+   if(step===1&&solution.length===1&&kind==='move'&&part.type==='splitter'&&part.rot===rot&&ray){
+    const straight=(x-part.x)*(ray.ny-ray.y)===(y-part.y)*(ray.nx-ray.x);
+    if(straight)return reply(en?'Keep the splitter angle. Slide it along the incoming beam until the branch lines up with its crystal.':
+     'Zachowaj kąt rozdzielacza. Przesuń go wzdłuż padającej wiązki, aż odgałęzienie trafi w kryształ.',true);
+   }
    if(step===1)return reply(lead+motion+' '+(outputs.length?
-    (en?'Look for this outgoing light: ':'Szukaj takiego wyjścia wiązki: ')+outputs.join(' · ')+'.':
+    (en?'Aim for ':'Potrzebny kierunek i kolor to ')+outputs.join(' · ')+'.':
     opticDescription(part.type,lang)),true);
    const instruction=kind==='turn'?
-    (en?'Turn the '+name+' on the highlighted tile. ':'Obróć '+name+' na zaznaczonym polu. '):
-    (en?'Use '+name+' on the highlighted tile. ':'Użyj elementu '+name+' na zaznaczonym polu. ');
+    (en?'Turn the '+name+' on the highlighted tile. ':'Obróć „'+name+'” na zaznaczonym polu. '):
+    (en?'Use '+name+' on the highlighted tile. ':'Ustaw „'+name+'” na zaznaczonym polu. ');
    const projected=trace(pieces.map(p=>p===part?{...p,x,y,rot,inTray:false}:p));
    const liveOutputs=projected.segments.filter(r=>r.x===x&&r.y===y);
-   const result=outputs.length&&liveOutputs.some(r=>outputs.includes(colorName(r.color,lang)+' '+heading(r,lang)));
-   if(result){
-    const signal=[...new Set(liveOutputs.map(r=>colorName(r.color,lang)+' '+heading(r,lang)))];
-    return reply(lead+instruction+(en?'Check for ':'Sprawdź wyjście wiązki — ')+signal.join(' · ')+'.',true,focus);
+   const signal=outputs.filter(s=>liveOutputs.some(r=>s===colorName(r.color,lang)+' '+heading(r,lang)));
+   if(signal.length&&!projected.truncated&&!projected.unsupported.length){
+    return reply(instruction+(en?'Check for ':'W widoku z góry sprawdź, dokąd biegnie promień — ')+
+     signal.join(' · ')+'.'+consequence(pieces,actual,projected,lang),true,focus);
    }
    // A portal exit or multi-input optic may need a later connection.
-   const required=check.result.segments.filter(r=>r.nx===x&&r.ny===y);
+   const required=solved.segments.filter(r=>r.nx===x&&r.ny===y);
    const unseen=required.find(r=>!actual.segments.some(live=>
     live.x===r.x&&live.y===r.y&&live.nx===x&&live.ny===y&&live.color===r.color));
    const expectation=unseen?(en?'This point also needs '+colorName(unseen.color,lang).toLowerCase()+
@@ -145,6 +224,18 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  const report=inspectLight(pieces,actual);
  const stop=report.collisions.find(c=>movable.has(c.type))||report.collisions[0];
  if(stop){
+  const obstacle=pieces.find(p=>!p.inTray&&p.x===stop.x&&p.y===stop.y);
+  if(stop.type==='filter'&&obstacle&&!(stop.color&obstacle.color)){
+   if(step===1)return reply(en?'Compare the incoming light with the filter. Does the beam contain any of the colour it lets through?':
+    'Porównaj kolor wiązki z filtrem. Czy w padającym świetle jest choć trochę barwy, którą przepuszcza filtr?');
+   return reply(en?'Rotating this filter cannot help. The incoming beam lacks the channel it passes. Try clearing the path or supplying that channel first.':
+    'Obrót tego filtra nic nie da. W padającej wiązce brakuje barwy, którą przepuszcza. Spróbuj usunąć filtr z toru albo wcześniej domieszać tę barwę.');
+  }
+  if(step===2){
+   if(movable.has(stop.type))return reply(opticDescription(stop.type,lang));
+   return reply(en?'Look for two bends. Turn before the obstacle, then turn again where the detour crosses the receiver’s row or column.':
+    'Poszukaj dwóch zakrętów. Pierwszy zrób przed przeszkodą, a drugi tam, gdzie objazd przecina rząd lub kolumnę rezonatora.');
+  }
   const name=label(stop,lang);
   return reply(en?'Follow the '+colorName(stop.color,lang).toLowerCase()+' ray to '+name+
    '. It stops there. Try redirecting it before impact, or changing the entry angle.':
@@ -155,6 +246,19 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(target){
   const excess=target.unexpected,mask=excess||target.missing;
   const color=colorName(mask,lang);
+  if(step===2){
+   const needed=colorName(target.required,lang);
+   const arriving=actual.segments.find(r=>r.nx===target.x&&r.ny===target.y&&(r.color&excess));
+   if(arriving)return reply(en?
+    'The '+needed.toLowerCase()+' crystal gets unwanted light travelling '+heading(arriving,lang)+'. Follow that branch backwards to the last optic and try separating it there.':
+    'Do kryształu o barwie „'+needed+'” dociera zbędny sygnał „'+colorName(arriving.color&excess,lang)+'” biegnący '+heading(arriving,lang)+'. Prześledź tę odnogę wstecz do ostatniego przyrządu i spróbuj ją tam oddzielić.');
+   const carrier=actual.segments.find(r=>r.color&mask);
+   if(carrier)return reply(en?
+    'The '+colorName(carrier.color,lang).toLowerCase()+' beam travelling '+heading(carrier,lang)+' carries a missing channel. Try branching it so the original path stays lit.':
+    'Promień o barwie „'+colorName(carrier.color,lang)+'” biegnący '+heading(carrier,lang)+' zawiera brakującą składową. Sprawdź, czy da się wydzielić z niego odnogę do celu.');
+   return reply(en?'Look for a way to change the spectrum before the receiver. A mirror only changes direction.':
+    'Poszukaj sposobu na zmianę barwy przed rezonatorem. Samo lustro zmienia tylko kierunek.');
+  }
   if(excess)return reply(en?'Trace the '+color+' channel upstream from the receiver. Try diverting that channel before it enters, while keeping the required channels on course.':
    'Rezonator odbiera zbędny sygnał „'+color+'”. Idź po tej wiązce wstecz i spróbuj odprowadzić ten kanał przed celem, zachowując potrzebne składowe.');
   return reply(en?'Work backwards from the receiver along an open row, column or diagonal. Look for an intersection with a beam carrying '+color+'.':

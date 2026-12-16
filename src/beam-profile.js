@@ -57,12 +57,15 @@ const filament=`
  varying vec2 vUv;
  void main(){
   float r=2.*vUv.y-1.;
-  float footprint=fwidth(r);
-  float variance=.021+footprint*footprint/6.;
-  float hot=sqrt(.021/variance)*exp(-r*r/variance);
-  float sheath=exp(-r*r*4.5);
-  float opacity=(1.-smoothstep(.74,1.,abs(r)))*min(1.,1.7*sheath);
-  vec3 radiance=uColor*(1.03+1.65*hot)+vec3(.56)*hot;
+  // The length of the gradient gives diagonal and axial beams the same
+  // footprint. Preserve the spectrum on both shoulders of the hot core.
+  vec2 gradient=vec2(dFdx(r),dFdy(r));
+  float sigma=dot(gradient,gradient)/6.;
+  float variance=.032+sigma;
+  float hot=sqrt(.032/variance)*exp(-r*r/variance);
+  float sheath=exp(-r*r/(.182+sigma));
+  float opacity=(1.-smoothstep(.69,1.,abs(r)))*min(1.,2.05*sheath);
+  vec3 radiance=uColor*(1.05+.95*hot)+vec3(.78)*hot;
   gl_FragColor=vec4(radiance,opacity);
  }`;
 const scatter=`
@@ -71,7 +74,7 @@ const scatter=`
  varying vec2 vUv;
  void main(){
   float r=2.*vUv.y-1.;
-  float light=exp(-5.*r*r)*(1.-smoothstep(.73,1.,abs(r)));
+  float light=(.56*exp(-16.*r*r)+.44*exp(-3.9*r*r))*(1.-smoothstep(.73,1.,abs(r)));
   gl_FragColor=vec4(uColor,uStrength*light);
  }`;
 
@@ -81,7 +84,7 @@ export function beamMaterial(THREE,color,layer,surfaceGlow){
  // White carries substantially more luminance than a single primary.
  // Keep its halo from swallowing adjacent optics on a mixed-light bench.
  const luminance=.2126*spectrum.r+.7152*spectrum.g+.0722*spectrum.b;
- const scatterPower=(floor?surfaceGlow:.77)/(1.+.96*luminance);
+ const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
  return new THREE.ShaderMaterial({
   uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,

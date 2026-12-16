@@ -5,6 +5,51 @@ import {createPuzzlePieces,verifyPuzzleSolution,solvePuzzle} from '../src/puzzle
 import {contextualHint} from '../src/hint-assistant.js';
 import {trace} from '../src/optics.js';
 
+test('opening clues give way to a verified alternative that preserves the player’s first bend',()=>{
+ const level=validateLevels(PROTOTYPE_LEVELS)[1];
+ const pieces=createPuzzlePieces(level);
+ for(const p of pieces)p.inTray=false;
+ for(const lang of ['pl','en'])for(const step of [1,2]){
+  assert.equal(contextualHint(level,pieces,step,lang,level.solution).body,level.hints[step-1][lang]);
+ }
+ Object.assign(pieces[3],{x:4,y:9,rot:1});
+ const before=structuredClone(pieces);
+ const ask=step=>contextualHint(level,pieces,step,'pl',level.solution);
+ assert.match(ask(1).body,/Zostaw pierwsze odbicie/);
+ assert.match(ask(2).body,/gwiazdka/);
+ assert.deepEqual(ask(2).focus,{x:4,y:4});
+ assert.match(ask(3).instruction,/\(9, 11\).*\(4, 4\).*225°/);
+ assert.deepEqual(pieces,before);
+ const blocked={...level,pieces:[...level.pieces,['wall',4,4,0,0]]};
+ const obstacle=createPuzzlePieces(blocked).at(-1);
+ const fallback=contextualHint(blocked,[...pieces,obstacle],3,'pl',level.solution);
+ assert.notDeepEqual(fallback.focus,{x:4,y:4});
+ Object.assign(pieces[4],{x:4,y:4,rot:5});
+ assert.equal(trace(pieces).won,true);
+});
+
+test('a correctly angled splitter one cell early slides directly to the second receiver line',()=>{
+ const level=validateLevels(PROTOTYPE_LEVELS)[7],pieces=createPuzzlePieces(level);
+ Object.assign(pieces[3],{x:6,y:8,rot:1,inTray:false});
+ const ask=step=>contextualHint(level,pieces,step,'en',level.solution);
+ assert.match(ask(1).body,/Keep the splitter angle/);
+ assert.match(ask(2).body,/crystal should light up/);
+ assert.match(ask(3).instruction,/from \(6, 8\) to \(7, 8\).*45°/);
+ pieces[3].x=7;
+ assert.equal(trace(pieces).won,true);
+});
+
+test('without a solution, explain a completely blocked filter without inventing a move',()=>{
+ const level=validateLevels(PROTOTYPE_LEVELS)[2],pieces=createPuzzlePieces(level);
+ pieces[2].inTray=false;
+ const second=contextualHint(level,pieces,2,'pl');
+ assert.match(contextualHint(level,pieces,1,'pl').body,/Porównaj kolor/);
+ assert.match(second.body,/brakuje barwy/);
+ assert.equal(second.verified,false);
+ assert.equal(second.focus,null);
+ assert.doesNotMatch(second.body,/°|\(\d/);
+});
+
 test('every bundled demonstration has a machine-verified complete solution',()=>{
  const all=validateLevels(PROTOTYPE_LEVELS);
  assert.equal(all.length,8);

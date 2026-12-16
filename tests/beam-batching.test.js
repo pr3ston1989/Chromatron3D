@@ -81,6 +81,20 @@ test('receiver flares use the matched target color and skip the wrong wavelength
  const flares=scene.children.filter(obj=>obj.isSprite);
  assert.equal(flares.length,1);
  assert.equal(flares[0].material.color.getHexString(),COLORS[3].slice(1));
+ const pool=scene.getObjectByName('receiver-caustics');
+ assert.equal(pool.geometry.attributes.position.count,6);
+ const both=new THREE.Group();
+ renderLaserFX(THREE,both,[...segments,{x:7,y:4,nx:7,ny:5,color:4}],pieces,
+  new Map([[1,3],[2,6]]),COLORS,point);
+ assert.equal(both.getObjectByName('receiver-caustics').geometry.attributes.position.count,6);
+ const matched=new THREE.Group();
+ renderLaserFX(THREE,matched,[...segments.slice(0,2),{...segments[2],color:4}],pieces,
+  new Map([[1,3],[2,4]]),COLORS,point);
+ assert.equal(matched.children.filter(p=>p.name==='receiver-caustics').length,1);
+ assert.equal(matched.getObjectByName('receiver-caustics').geometry.attributes.position.count,12);
+ const dark=new THREE.Group();
+ renderLaserFX(THREE,dark,segments.slice(1),pieces,new Map([[1,2],[2,2]]),COLORS,point);
+ assert.equal(dark.getObjectByName('receiver-caustics'),undefined);
 });
 
 test('continuous spans end at instruments, spectrum changes, gaps and the collector face',()=>{
