@@ -43,6 +43,40 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
 });
 
+test('shipyard inspection arch and tank cradle travel and park together',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const scenes=[];
+  window.__THREE_DEVTOOLS__=new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+   if(detail.isScene)scenes.push(detail);
+  });
+  window.dockPositions=()=>{
+   const yard=scenes.map(scene=>scene.getObjectByName('Orbital Shipyard')).find(node=>node?.visible);
+   return [yard.getObjectByName('Inspection_arch').position.z,
+    yard.getObjectByName('shipyard-tank-cradle').parent.position.x].map(v=>Math.round(v*100));
+  };
+ });
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(()=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.__debug.switchCampaign('demo');
+  window.__debug.loadLevel(8);
+ });
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ const preview=()=>page.evaluate(()=>{
+  window.__debug.renderPreviewAt(7);
+  return window.dockPositions();
+ });
+ await expect.poll(preview).toEqual([-348,-418]);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await expect.poll(preview).toEqual([348,108]);
+ expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion())).toEqual([]);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect.poll(preview).toEqual([-348,-418]);
+});
+
 test('abyss gas streams and manta share the reef clock and park with reduced motion',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{
@@ -119,7 +153,8 @@ const serviceFittings={
  4:[[20,-12.74,-1.47],[19.50,-13.53,2.21]],
  5:[[19.9,-11.90,7],[29.78,-16.70,9.12]],
  6:[[-20,-12.78,-3.57],[-15.35,-4.27,-15.52]],
- 7:[[20.86,-12.69,-5.2],[35.39,-13.40,4.21]]
+ 7:[[20.86,-12.69,-5.2],[35.39,-13.40,4.21]],
+ 8:[[-14.90,-1.59,0],[-11.25,-2.36,-3.13],[-11.25,-2.36,3.13]]
 };
 
 for(const levels of [[1,2,3,8],[4,5,6,7]])

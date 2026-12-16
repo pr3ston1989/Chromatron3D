@@ -8,6 +8,7 @@ import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
+import {mountSlipway,positionTankCradle,positionYardTug} from '../src/shipyard-slipway.js';
 import {swimManta} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
@@ -856,6 +857,65 @@ test('the final forge, grotto and shipyard landmarks preserve their geometry and
   assert.ok(finished,id+' retains its emissive material');
   assert.ok(Math.abs(new Box3().setFromObject(scene).min.y)<1e-5,id+' stands on a Y-up base');
   assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
+ }
+});
+
+test('shipyard inspection rails meet the hull and the scan clears both shuttle fins',async()=>{
+ const [bay,hull]=await Promise.all([loadScenery(['shipyard-slipway']),
+  loadScenery(['../overhaul-platform-shipyard',[0,-3.768,0]])]);
+ const scan=mountSlipway(bay),arch=bay.getObjectByName('Inspection_arch');
+ bay.updateMatrixWorld(true);
+ const shuttle=new Box3().setFromObject(bay.getObjectByName('Survey_shuttle'),true);
+ assert.ok(new Box3().setFromObject(bay,true).max.y<0);
+ for(const z of [-3.13,3.13]){
+  const across=new Raycaster(new Vector3(0,-2.36,z),new Vector3(-1,0,0));
+  const hullFace=new Raycaster(new Vector3(-13,-2.36,z),new Vector3(1,0,0)).intersectObject(hull,true)[0];
+  assert.ok(across.intersectObject(bay,true)[0].point.x>hullFace.point.x,'bridge overlaps upright');
+ }
+ for(const t of [0,1.75,3.5,5.25,7,10.5,14]){
+  scan(t);
+  bay.updateMatrixWorld(true);
+  assert.ok(Math.abs(arch.position.z+3.48*Math.cos(t*Math.PI/7))<.001);
+  const spot=arch.getWorldPosition(new Vector3());
+  for(const x of [-3.03,3.03]){
+   const ray=new Raycaster(spot.clone().add(new Vector3(x*bay.scale.x,1.5,0)),new Vector3(0,-1,0));
+   const rail=ray.intersectObjects(bay.getObjectByName('shipyard-slipway').children.filter(c=>c.isMesh))[0];
+   assert.ok(rail&&rail.distance<.42,'truck reaches the rail');
+  }
+  for(const x of [-1.4,0,1.4]){
+   const up=new Raycaster(new Vector3(spot.x+x,shuttle.max.y,spot.z),new Vector3(0,1,0));
+   assert.ok(up.intersectObject(arch,true)[0]?.distance>.12,'crossbar stays above the tail');
+  }
+ }
+});
+
+test('freight tank rides on both terminal lips and tug stays in the approach lane',async()=>{
+ const [terminal,tank,tug]=await Promise.all(['transfer-dock','tank-cradle','cargo-tug']
+  .map(name=>loadScenery(['shipyard-'+name])));
+ for(let i=0;i<=48;i++){
+  positionTankCradle(tank,i/2);
+  tank.updateMatrixWorld(true);
+  for(const wheel of [-1.10,1.10])for(const z of [-1.352,1.352]){
+   const down=new Raycaster(new Vector3(tank.position.x+wheel,1.32,z),new Vector3(0,-1,0));
+   const up=new Raycaster(new Vector3(tank.position.x+wheel,1,z),new Vector3(0,1,0));
+   assert.ok(Math.abs(down.intersectObject(terminal,true)[0]?.point.y-up.intersectObject(tank,true)[0]?.point.y)<.005);
+  }
+  for(const drift of [-.5,.5]){
+   positionYardTug(tug,i*Math.PI/(24*.24),drift);
+   const box=new Box3().setFromObject(tug,true);
+   assert.ok(box.min.z>7&&box.max.z<14.76,'keeps clear of the gallery and cargo clamps');
+   assert.ok(box.min.x>10.55||box.min.z>10.55,'does not intersect the board');
+  }
+ }
+ for(const [name,budget] of [['slipway',6900],['tank-cradle',1300],['fenders',4400]]){
+  const asset=await loadScenery(['shipyard-'+name]);
+  let triangles=0;
+  asset.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   assert.ok(mesh.geometry.attributes.color,'baked contact shading');
+   triangles+=mesh.geometry.index.count/3;
+  });
+  assert.ok(triangles>0&&triangles<=budget);
  }
 });
 

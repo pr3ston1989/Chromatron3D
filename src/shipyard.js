@@ -5,10 +5,14 @@ import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
+import {mountSlipway,positionTankCradle,positionYardTug} from './shipyard-slipway.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
+const slipwayUrl=new URL('../assets/models/scenery/shipyard-slipway.glb',import.meta.url).href;
+const fendersUrl=new URL('../assets/models/scenery/shipyard-fenders.glb',import.meta.url).href;
+const tankUrl=new URL('../assets/models/scenery/shipyard-tank-cradle.glb',import.meta.url).href;
 const tugUrl=new URL('../assets/models/scenery/shipyard-cargo-tug.glb',import.meta.url).href;
 const serviceArmUrl=new URL('../assets/models/scenery/shipyard-service-arm.glb',import.meta.url).href;
 const gliderUrl=new URL('../assets/models/scenery/ambient-survey-glider.glb',import.meta.url).href;
@@ -31,9 +35,10 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
  function startLoading(){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
-  const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,gliderUrl,serviceArmUrl,reelUrl].map(load);
+  const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
+   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard')])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,gallery])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,gallery])=>{
    platform.position.y=-3.768;
    platform.traverse(node=>{
     if(!node.isMesh)return;
@@ -49,10 +54,15 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     object.position.set(x,y,z);object.scale.setScalar(scale);object.rotation.y=yaw;
     root.add(object);
    };
-   place(terminal,-5.8,-6.8,-19.5,1.22,0);
-   place(berth,5.6,-6.7,19.5,1.04,0);
+   place(terminal,-5.8,-7.55,-19.5,1.22,0);
+   place(berth,3.45,-4.95,18.45,1.04,0);
    place(dock,33.2,-4.08,-2.4,1.10,0);
-   for(const base of [dock,berth,terminal])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
+   const inspect=mountSlipway(slipway);
+   root.add(slipway);
+   platform.add(fenders);
+   terminal.add(tank);
+   positionTankCradle(tank,0);
+   for(const base of [dock,berth,terminal,fenders])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
    // The working rail lands on the near walkway of the dry dock.
    const galleryMotion=placeStationGallery(THREE,root,gallery,...dryDockRailEnds(THREE,dock));
    const reelMotion=mountEdgeMachine(root,reel,'shipyard');
@@ -85,7 +95,6 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     if(/ (bevel|body)$/.test(mesh.material.name))
      applyOpticFinish(THREE,mesh.material,'brushed');
    });
-   tug.scale.setScalar(1.42);
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
     tint:0x55c7fc,size:.18,length:.41,opacity:.64,rate:1.65
@@ -98,7 +107,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
    });
    root.add(courier.root);
-   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion};
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -116,14 +125,14 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   const t=still?0:seconds;
   trafficTime.value=t;
   nodes.galleryMotion(t);
+  nodes.inspect(t);
+  positionTankCradle(nodes.tank,t);
   nodes.reelMotion(t);
   const {scout,tug,courier,gantry,gantryOrigin}=nodes;
   gantry.position.x=gantryOrigin+2.245*(1-Math.cos(t*.29));
   courier.update(seconds,still);
   scout.position.set(33.2+drift*2.4+Math.sin(t*.13)*3,1.6+Math.sin(t*.24)*.30,-8.7+Math.cos(t*.13)*2.3);
-  const leg=t*.20;
-  tug.position.set(12.5+drift+Math.sin(leg)*1.2,-2.69+Math.sin(t*.42)*.28,17.1+Math.sin(leg)*2.3);
-  tug.rotation.set(.07*Math.sin(t*.63),-.67+.31*Math.sin(leg),.06*Math.sin(t*.48));
+  positionYardTug(tug,t,drift);
  }
  return {setLevel,update,isVisible:()=>root.visible,getStatus:()=>status,
   getGantryTravel:()=>root.visible?nodes.gantry.position.x-nodes.gantryOrigin:null};

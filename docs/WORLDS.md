@@ -145,6 +145,21 @@ W Stoczni wschodni tor przeładunkowy prowadzi na chodnik suchego doku.
 Osobne ramiona obsługują północny terminal i południowe nabrzeże z suwnicą.
 [Układ ośmiu map z góry](../assets/previews/overhaul/worlds/shorelines-overhead.jpg).
 
+Na zachodniej burcie Stoczni dwa pomosty łączą piony kratownicy ze stanowiskiem
+przeglądu promów. Brama porusza się po szynach w cyklu 14 sekund, a jej
+światło przesuwa się po poszyciu i płycie pod promem. Pod pokładem widać
+osłony narożników, wymienniki ciepła i przewody chłodzenia. Na północnym
+terminalu wózek ze zbiornikiem jedzie po wewnętrznych krawędziach obu
+chodników. Holownik wycofuje się spod południowej suwnicy i skręca wzdłuż
+wschodniej galerii. Ograniczenie ruchu zatrzymuje wszystkie trzy urządzenia.
+
+Skrypt [shipyard-slipway.py](../tools/blender/assets/shipyard-slipway.py)
+zapisuje modele `shipyard-slipway`, `shipyard-fenders` i `shipyard-tank-cradle`
+w formatach BLEND i GLB w katalogu `assets/models/scenery/`. Montaż i ruch
+obsługują [shipyard.js](../src/shipyard.js) i [shipyard-slipway.js](../src/shipyard-slipway.js).
+[Stocznia w grze](../assets/previews/overhaul/worlds/shipyard-slipway.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/shipyard-slipway-map.jpg).
+
 W Kuźni widmowej północna dmuchawa tłoczy powietrze do pieca, a zachodni
 rurociąg łączy piec z dwoma odpylaczami cyklonowymi. Ich fundamenty sięgają
 bazaltu po obu stronach instalacji. Wirnik pod osłoną zatrzymuje się po
