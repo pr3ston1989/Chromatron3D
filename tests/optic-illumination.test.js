@@ -93,9 +93,9 @@ test('the prism has a clear, ray-lit window on each RGB path in both dispersion 
  const catalog=createOpticModelLoader(THREE,{modelUrls:{prism:'prism'},illumination,
   loader:{load:(_,ready)=>ready(gltf)}});
  catalog.load('prism');
- const model=catalog.cloneOptic('prism',new THREE.Color(0xffffff),{deck:'kepler'});
  const origin=new THREE.Vector3(0,.78,0);
- for(const sourceGame of [undefined,1]){
+ for(const deck of ['kepler','sanctuary'])for(const sourceGame of [undefined,1]){
+  const model=catalog.cloneOptic('prism',new THREE.Color(0xffffff),{deck});
   for(let rot=0;rot<8;rot++){
    model.rotation.y=-rot*Math.PI/4;
    model.updateMatrixWorld(true);
@@ -117,6 +117,36 @@ test('the prism has a clear, ray-lit window on each RGB path in both dispersion 
   }
  }
  illumination.map.dispose();
+});
+
+test('sanctuary enamel and crystal reflections do not leak across worlds or change RGB masks',async()=>{
+ const bytes=await readFile(new URL('../assets/models/optical-bench/target.glb',import.meta.url));
+ const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+ const catalog=createOpticModelLoader(THREE,{modelUrls:{target:'target'},loader:{load:(_,ready)=>ready(gltf)}});
+ catalog.load('target');
+ function part(group,name){
+  let mesh;
+  group.traverse(n=>{if(n.material?.name===name)mesh=n});
+  assert.ok(mesh,name);
+  return mesh;
+ }
+ for(let mask=1;mask<=7;mask++){
+  const tint=new THREE.Color(COLORS[mask]);
+  const target=deck=>catalog.cloneOptic('target',tint,{deck});
+  const a=target('sanctuary'),b=target('grotto');
+  const crystal=group=>part(group,'Resonance crystal').material;
+  const housing=group=>part(group,'Copper ferrule');
+  assert.equal(housing(a).geometry,housing(b).geometry);
+  assert.ok(!housing(a).material.color.equals(housing(b).material.color));
+  assert.notEqual(crystal(a).customProgramCacheKey(),crystal(b).customProgramCacheKey());
+  const resting=crystal(a);
+  catalog.tint(a,tint,true,'target');
+  assert.ok(crystal(a).color.equals(tint)&&crystal(b).color.equals(tint));
+  assert.ok(crystal(a).emissiveIntensity>resting.emissiveIntensity);
+  catalog.tint(a,tint,false,'target');
+  assert.equal(crystal(a),resting);
+  assert.equal(crystal(target('sanctuary')),resting);
+ }
 });
 
 test('the filter exposes both lens faces and a separate colour index from overhead',async()=>{

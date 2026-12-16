@@ -6,6 +6,8 @@ const housings={
  kepler:{'Naval enamel':0x1c3354,'Titanium chamfers':0x86a4b9,'Copper fittings':0xbc794c,'Porcelain':0xc4d1da},
  garden:{'Naval enamel':0x6a5136,'Titanium chamfers':0xb38550,'Copper fittings':0xd4aa70,'Porcelain':0xe3c698},
  grotto:{'Naval enamel':0x534268,'Titanium chamfers':0xaa86c4,'Copper fittings':0xa15f9c,'Porcelain':0xd0afd6},
+ sanctuary:{'Naval enamel':0x123947,'Titanium chamfers':0x385263,'Copper fittings':0xde873a,
+  'Diamond cut edges':0xffcb74,'Porcelain':0xe9cc9e,'Ground flint bevel':0xb1f1ff,'Dispersive flint':0x397d9c},
  shipyard:{'Naval enamel':0x2b3e54,'Titanium chamfers':0xa0b5cc,'Copper fittings':0x6f869c,'Porcelain':0xc3d5e3}
 };
 const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium chamfers',
@@ -14,7 +16,7 @@ const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium
 // The opaque faceted mesh owns depth, so beams disappear into its entry face
 // and emerge on the far side. A refracted view vector models colour depth
 // inside each cut without transmission buffers or a second render of the scene.
-function cutCrystal(shader){
+function shadeCrystal(shader,sanctuary){
  shader.vertexShader='varying vec3 jewelPosition;\nvarying vec3 jewelCamera;\n'+shader.vertexShader
   .replace('#include <begin_vertex>',`#include <begin_vertex>
    jewelPosition=position-vec3(0.,.78,0.);
@@ -69,8 +71,27 @@ function cutCrystal(shader){
   outgoingLight=body+totalEmissiveRadiance*(.06+.65*caustic+.62*girdleLight)+
     mix(diffuse,vec3(1.),.41)*stepImage*1.22+
     flash*(.15*rim+.78*strip+.39*fill)+min(outgoingLight,vec3(1.))*.023;
+  ${sanctuary?`
+  // Pick up the bright rim of the dome without tinting the RGB channels.
+  float arc=exp(-19.*abs(reflected.y+.24*reflected.x-.54));
+  outgoingLight+=diffuse*(.24+.32*skylight+.22*caustic)+flash*(.31*arc+.10*rim);`:''}
   #include <opaque_fragment>`);
 }
+
+function sanctuaryGlass(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+  {
+   vec3 R=reflect(-normalize(vViewPosition),normal);
+   float line=R.y+.27*R.x;
+   float strip=exp(-14.*abs(line-.35))+.4*exp(-16.*abs(line-.62));
+   vec3 coat=mix(vec3(.008,.047,.124),vec3(.076,.48,.55),smoothstep(-.8,.66,line));
+   outgoingLight=outgoingLight*.34+coat+vec3(.47,.68,.78)*strip;
+  }
+  #include <opaque_fragment>`);
+}
+
+function cutCrystal(shader){shadeCrystal(shader,false)}
+function sanctuaryCrystal(shader){shadeCrystal(shader,true)}
 
 // A coated doublet returns a bright grazing reflection and a coloured band
 // through the thicker centre, including when a filter is seen from behind.
@@ -108,6 +129,18 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   if(!variants.has(deck)){
    const painted=material.clone();
    painted.color.setHex(hex);
+   if(deck==='sanctuary'){
+    if(material.name==='Dispersive flint'){
+     // Cloning a Three material drops its shader hooks. Restore the beam
+     // contact pass on this variant after adding the sky reflection.
+     painted.onBeforeCompile=sanctuaryGlass;
+     illumination?.apply(painted,{prism:true});
+    }else{
+     painted.roughness=Math.max(.33,painted.roughness);
+     painted.metalness=Math.min(.57,painted.metalness);
+     painted.envMapIntensity=.48;
+    }
+   }
    variants.set(deck,painted);
   }
   return variants.get(deck);
@@ -152,7 +185,8 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
    if(!node.isMesh)return;
    const role=node.material.name;
    if(!['glow','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
-   const key=role+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic');
+   const sanctuary=node.userData.sanctuaryCrystal;
+   const key=role+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic')+(sanctuary?':sanctuary':'');
    if(!lenses.has(key)){
     const mat=isSignal&&role==='glow'
      ?new THREE.MeshBasicMaterial({name:'glow',side:node.material.side,toneMapped:false})
@@ -166,7 +200,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
      mat.color.copy(color);
      mat.emissiveIntensity=energized?.94:.08;
      mat.envMapIntensity=.78;
-     mat.onBeforeCompile=cutCrystal;
+     mat.onBeforeCompile=sanctuary?sanctuaryCrystal:cutCrystal;
     }else if(role==='Filter doublet'){
      mat.onBeforeCompile=coatedFilter;
      mat.emissiveIntensity=.28;
@@ -190,7 +224,11 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   const model=catalog.get(type)?.clone(true);
   if(model){
    if(deck&&type!=='wall')model.scale.set(modelUrls[type]?1.05:1.16,1,modelUrls[type]?1.05:1.16);
-   model.traverse(node=>{if(node.isMesh)node.material=finish(node.material,deck)});
+   model.traverse(node=>{
+    if(!node.isMesh)return;
+    if(deck==='sanctuary'&&node.material.name==='Resonance crystal')node.userData.sanctuaryCrystal=true;
+    node.material=finish(node.material,deck);
+   });
    tint(model,color,energized,type);
   }
   return model;

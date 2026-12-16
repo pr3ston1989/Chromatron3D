@@ -35,6 +35,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
 
  for(const [id,anchor,s=1,yaw=0,role] of meshes){
   if(['manta','survey','grass','jelly'].includes(role))continue;
+  if(worldId==='sanctuary'&&role==='left')continue; // hidden on the near side
   const file=readFileSync(new URL('../assets/models/'+id+'.glb',import.meta.url));
   const {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
   scene.position.fromArray(anchor);
@@ -43,7 +44,8 @@ export async function sceneDepth(worldId,[x,y,z],emit){
   scene.rotation.y=yaw;
   // Moving parts must not leave a frozen silhouette in the static shadow.
   for(const pivot of ['Sluice_Wheel','Outlet_rotor','Coring_spindle','Radiometer_Pivot',
-   'Blast_impeller','Forging_ram','Loaded_skip','Return_skip','Drive_sheave','Tension_sheave'])
+   'Blast_impeller','Forging_ram','Loaded_skip','Return_skip','Drive_sheave','Tension_sheave',
+   'Calibration_Pivot','Orrery_spindle','Clepsydra_pointer'])
    scene.getObjectByName(pivot)?.removeFromParent();
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
@@ -56,7 +58,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
      p.x=p.x*scale+(size-1)/2;p.z=p.z*scale+(size-1)/2;
     }
     raster(top,...points);
-    emit?.(node.material.name,...points);
+    emit?.(node.material.name,...points,raster);
     if(role==='ground')raster(soil,...points);
     // Parallel projection along the key light to y = -8 m.
     for(const p of points){

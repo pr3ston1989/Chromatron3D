@@ -14,6 +14,7 @@ import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
 import {createFrostLighting} from './frost-lighting.js';
 import {createForgeLighting} from './forge-lighting.js';
+import {createSanctuaryLighting} from './sanctuary-lighting.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -168,6 +169,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
   const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow):null;
+  const sanctuary=definition.id==='sanctuary'?createSanctuaryLighting(THREE,record.scenicTime):null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
    record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
@@ -180,7 +182,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    if(!node.isMesh)return;
    const material=node.material;
    const playFace=['Uniform playing surface','Machined upper bevel','Inlay seam'].includes(material.name);
-   node.receiveShadow=!ocean||playFace;
+   node.receiveShadow=(!ocean&&!sanctuary)||playFace;
    node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
    if(!materials.has(material)){
     const paint=material.clone();
@@ -189,9 +191,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
      if(definition.deckTint)paint.color.multiply(tint.setHex(definition.deckTint));
     }
     if(material.name==='Inlay seam')paint.color.multiplyScalar(definition.groove);
-    if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id);
+    if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id,sanctuary?.031:undefined);
     garden?.(paint,'deck');
     cavern?.(paint,'deck');
+    sanctuary?.(paint,playFace?'deck':undefined);
     if(!playFace){
      forge?.(paint);
      ocean?.(paint);
@@ -216,10 +219,11 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       glacier?.(node.material);
       forge?.(node.material);
       ocean?.(node.material);
+      sanctuary?.(node.material);
      }
     }
-    node.receiveShadow=!forge&&!ocean;
-    node.castShadow=!forge&&!ocean;
+    node.receiveShadow=!forge&&!ocean&&!sanctuary;
+    node.castShadow=node.receiveShadow;
    });
    root.add(supports);
   }
@@ -246,6 +250,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       cavern?.(finish,id);
       glacier?.(finish);
       forge?.(finish);
+      sanctuary?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
       else if(ocean){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
@@ -275,7 +280,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    mesh.traverse(node=>{
     if(!node.isMesh)return;
     // Landscapes with baked light already include the static silhouettes.
-    node.receiveShadow=!glacier&&!forge&&!ocean;
+    node.receiveShadow=!glacier&&!forge&&!ocean&&!sanctuary;
     node.castShadow=node.receiveShadow&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{

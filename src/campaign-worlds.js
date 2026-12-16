@@ -182,12 +182,13 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('sanctuary','Sanktuarium soczewek','Lens Sanctuary','polar',
-  0x101528,0x4d6988,0x333e58,0xf5ded0,0xc1b7eb,'grotto',{
+  0x171932,0xb36a78,0x3d3c60,0xffe6d6,0xbdb7ee,'sanctuary',{
    portraitOrbit:{yawOffset:1.36,pitchOffset:.32},
-   landscapeOrbit:{yawOffset:-2.09,distanceScale:1.24,pitchOffset:.24,focus:[7,-2.5,1]},
+   landscapeOrbit:{yawOffset:-2.165,distanceScale:1.29,pitchOffset:.138,focus:[7,-1.85,1.3]},
    traffic:{model:'ambient-meridian-aerostat',swayRate:.22,period:41,duration:27,offset:6,
     from:[8,-5.7,-24],to:[27,-5.2,-11],scale:1.04},
-   face:.53,groove:.60,dust:0xb6afd7,deckTint:0xe1d4eb,air:'twilight',masonry:true,footing:{body:0x424359,bevel:0x6a677b},
+   face:.55,groove:.47,dust:0xffddaa,deckTint:0xffedde,air:'twilight',masonry:true,
+   footing:{body:0x64526b,bevel:0xa48676,substructure:0x433652},
    currents:[{count:20,origin:[29.6,-12.16,-4.2],spread:[6.4,.41,2.31],travel:[10.4,.72,1.4],
     tint:0x9195ad,size:1.02,length:2.48,opacity:.17,rate:.19},
     {count:30,origin:[18.6,-7.95,7.6],spread:[3.8,1.15,2.1],travel:[4.22,-3.85,-2.36],
@@ -209,13 +210,13 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['sanctuary-service-link',[0,-16.8362,0],1,0],
     ['sanctuary-verges',[0,-17.540,0],1,0],
     ['sanctuary-meridian',[-10.4,-8.5,-15.4],[1.00,1.19,1.10],-.43,'left'],
-    ['sanctuary-collimator',[12.8,-9.02,12.25],1.28,-.54,'right'],
+    ['sanctuary-collimator',[12.8,-9.02,12.25],1.28,-.54],
     ['sanctuary-broken-span',[17,-12.6,-24.4],1.45,-.53],
     ['sanctuary-calibration',[36.4,-14.83,2.8],1.24,-.62,'calibration'],
     ['sanctuary-terrace',[-12.75,-13.03,-10.8],.92,-.82],
     ['sanctuary-leaf-court',[-12.6,-13.43,-7.4],1.02,1.60],
     ['sanctuary-leaf-court',[43,-20.49,-8],1.55,-.40],
-    ['grotto-escarpment',[36,-46,-54],[1.82,1.64,2.00],-.54,'horizon']
+    ['sanctuary-highlands',[0,-19.88867,0],1,0]
    ]
   })
 ]);

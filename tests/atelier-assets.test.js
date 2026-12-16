@@ -515,6 +515,43 @@ test('garden terraces support the winter house and the aqueduct feeds the existi
  assert.equal(buried.size,2,'arcade and retaining walls are founded in the terrain');
 });
 
+test('the sanctuary gallery is seated in the hillside and meets the calibration path',async()=>{
+ const {models,deck}=campaignWorld('demo',6);
+ assert.equal(deck,'sanctuary');
+ const [ridge,link,bed]=await Promise.all(['sanctuary-highlands','sanctuary-service-link','sanctuary-terrain']
+  .map(id=>loadScenery(models.find(([name])=>name===id))));
+ let triangles=0;
+ ridge.traverse(node=>{
+  if(!node.isMesh)return;
+  assert.ok(node.geometry.attributes.color);
+  triangles+=(node.geometry.index??node.geometry.attributes.position).count/3;
+ });
+ assert.ok(triangles>0&&triangles<=42000);
+ assert.ok(new Box3().setFromObject(ridge).max.y<-1);
+ const ray=new Raycaster();
+ function height(model,x,z,up=false){
+  ray.ray.origin.set(x,up?-40:5,z);
+  ray.ray.direction.set(0,up?1:-1,0);
+  return ray.intersectObject(model)[0]?.point.y;
+ }
+ for(const [x,z] of [[27,15],[-21,22],[-29,-22],[26,-38]]){
+  assert.ok(height(ridge,x,z,true)<height(bed,x,z));
+  assert.ok(height(ridge,x,z)>-4);
+ }
+ const start=height(link,34.05,6.83);
+ assert.ok(Math.abs(start+13.69)<.22);
+ for(let i=0;i<=20;i++){
+  const y=height(ridge,34.05-.021*i,6.83+.239*i);
+  assert.ok(Math.abs(y-(-13.69+4.91*Math.min(i/19,1)))<.003,'step '+i);
+ }
+ const {width,height:h,data}=PNG.sync.read(readFileSync(new URL('../assets/materials/sanctuary-light.png',import.meta.url)));
+ assert.deepEqual([width,h],[1024,1024]);
+ const at=(x,z,c)=>data[4*(Math.floor(width*(x/96+.5))+width*Math.floor(h*(z/96+.5)))+c];
+ assert.ok(at(0,0,1)>at(-28,-11,1)+120,'shelter below the table');
+ assert.ok(at(9.37,0,2)>40&&at(-9.37,0,2)>40,'arcade lights');
+ assert.ok(at(28.04,1.2,3)>210&&at(-28,-11,3)<10,'gravel follows the path');
+});
+
 test('both sanctuary instruments stand in the hillside with their orbits above the dial',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='sanctuary');
  const ground=await loadScenery(models.find(([id])=>id==='sanctuary-terrain'));
@@ -1887,6 +1924,7 @@ test('overhaul samples load as untextured, Y-up models within the design budgets
  const budgets={
   'overhaul-platform-deck':1500,
   'overhaul-platform-shipyard':1500,
+  'overhaul-platform-sanctuary':4200,
   'overhaul-beam-splitter':600,
   'overhaul-service-skiff':600
  };

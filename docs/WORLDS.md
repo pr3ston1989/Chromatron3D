@@ -13,7 +13,7 @@ na przypisanej części lokalnej kampanii.
 | 5 | Laboratorium polarne | Oszroniony stop, ciemniejszy lodowiec i ciepłe światła stanowisk. | Stacja na palach, radiometr na łożyskach, pomost nad szczeliną, spękana półka lodowa ze śniegiem niesionym przez wiatr i przelot szybowca. |
 | 6 | Kuźnia widmowa | Ciemny bazalt, stal, oksydowana miedź i pękająca skorupa lawy. | Kolejka linowa łączy wyrobisko z torem nad piecem. Niżej leżą formy odlewnicze, osadnik żużla z odciągiem pyłu i dwa kanały lawy. |
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa na skraju skalnego progu, ławica nad rafą, wentylujące kominy i kolonie piór morskich w osadzie. |
-| 8 | Sanktuarium soczewek | Przygaszony łupek, patynowany brąz i chłodna mgła. | Kamienne podejście pod łukiem południkowym, kolimator na niższym tarasie, zerwany most i pryzmat na ruchomej osi. |
+| 8 | Sanktuarium soczewek | Jasny łupek, ciemna emalia i mosiądz w świetle zachodu. | Arkadowa galeria z czterema kopułami, kolimator na niższym tarasie, zegar wodny i pryzmat na ruchomej osi. |
 
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,
 układy i zapisy kampanii są niezależne od scenografii.
@@ -403,5 +403,21 @@ rabaty. Modele BLEND i GLB są w `assets/models/scenery/`. Osobny skrypt
 (2272 trójkąty) w kierunku zegara. Gdy przesuwasz taras, sprawdź też
 kierunek oprawy i połączenie najniższego stopnia z drogą.
 
-[Widok z planszą](../assets/previews/overhaul/worlds/sanctuary-court.jpg) ·
-[Widok z góry](../assets/previews/overhaul/worlds/sanctuary-court-map.jpg).
+Galeria łączy cztery wieże obserwacyjne. Z drogi do pryzmatu po dwudziestu
+stopniach można prześledzić jej przebieg aż za zegar wodny. Podziały boczne
+stołu powtarzają rozstaw filarów. Ciemna emalia i mosiądz wracają w oprawach
+przyrządów. Warianty materiałów w `src/optic-model-loader.js` współdzielą
+siatki optyki, zachowując barwy rezonatorów i kierunki światła w pryzmacie.
+
+W Blenderze uruchom kolejno `tools/blender/assets/platform-sanctuary.py`
+(3466 z 4200 trójkątów) i `tools/blender/assets/sanctuary-highlands.py`
+(40 448 z 42 000). Stół trafia do `assets/models/overhaul-platform-sanctuary.glb`,
+a galeria i góry do `assets/models/scenery/sanctuary-highlands.glb`.
+Po zmianach geometrii uruchom `node tools/bake-sanctuary-light.mjs`.
+W pliku `assets/materials/sanctuary-light.png` (1024 × 1024) kanał R zapisuje
+głębokość w kierunku słońca, G osłonięcie gruntu, B zasięg świateł, a A ślad
+ścieżek. Materiały i mgłę dolinową ustawia `src/sanctuary-lighting.js`.
+
+[Widok z planszą](../assets/previews/overhaul/worlds/sanctuary-golden.jpg) ·
+[Widok od strony galerii](../assets/previews/overhaul/worlds/sanctuary-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/sanctuary-golden-map.jpg).

@@ -277,8 +277,6 @@ const finishes={
   float cover=smoothstep(.04,1.28,breakInStone+.31*grain+.43*cos(.23*slate.y));
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.69,.90,.70),cover*.84);
   diffuseColor.rgb+=vec3(.022,.016,.014)*lip*(1.-cover*.82);
-  float distanceTint=smoothstep(38.,105.,length(vViewPosition));
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.039,.047,.074),distanceTint*.78);
  `,
  'Garden running water':`
   vec2 water=landmarkPoint.xz;
