@@ -13,7 +13,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
  const loader=new GLTFLoader();
  const meshes=[
   ['overhaul-platform-'+world.deck,[0,-3.768,0]],
-  ['scenery/biome-deck-arcade',[0,CAMPAIGN_FOOTING_Y,0]],
+  ['scenery/biome-deck-'+(world.masonry?'arcade':'truss'),[0,CAMPAIGN_FOOTING_Y,0]],
   ...world.models.map(([id,...placement])=>['scenery/'+id,...placement])
  ];
 
@@ -40,9 +40,9 @@ export async function sceneDepth(worldId,[x,y,z],emit){
   if(Array.isArray(s))scene.scale.fromArray(s);
   else scene.scale.setScalar(s);
   scene.rotation.y=yaw;
-  // Neither the mill nor the distributor should leave a frozen paddle shadow.
-  scene.getObjectByName('Sluice_Wheel')?.removeFromParent();
-  scene.getObjectByName('Outlet_rotor')?.removeFromParent();
+  // Moving parts must not leave a frozen silhouette in the static shadow.
+  for(const pivot of ['Sluice_Wheel','Outlet_rotor','Coring_spindle','Radiometer_Pivot'])
+   scene.getObjectByName(pivot)?.removeFromParent();
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
    if(!node.isMesh||node.material.name==='Geode falling drops')return;

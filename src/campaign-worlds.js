@@ -65,19 +65,24 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    portraitOrbit:{yawOffset:-.68,pitchOffset:.10},face:.59,glow:.31
   }),
  world('frost','Laboratorium polarne','Polar Laboratory','polar',
-  0x0b162c,0x365c78,0x385067,0xdcf0ff,0x94e6ff,'shipyard',{
+  0x0b162c,0x365c78,0x385067,0xffedde,0x94e6ff,'shipyard',{
    portraitOrbit:{yawOffset:1.73,pitchOffset:.28},
-   landscapeOrbit:{yawOffset:-2.44,distanceScale:1.24,pitchOffset:.24,focus:[4,-2,0]},
-   face:.59,groove:.65,dust:0xa7c3d5,deckTint:0xd4e7ff,air:'aurora',surface:'frost',
+   landscapeOrbit:{yawOffset:-2.825,distanceScale:1.335,pitchOffset:.08,focus:[1.22,-1.92,-.65]},
+   face:.49,groove:.41,dust:0xa7c3d5,deckTint:0xb8d2ea,air:'aurora',surface:'frost',
    footing:{body:0x24394c,bevel:0x485b70},
    traffic:{model:'ambient-polar-mapper',swayRate:.53,period:37,duration:12,offset:4.8,
     from:[17.5,-3.4,-7.4],to:[34,-2.6,3.3],scale:.87},
    currents:[{count:27,origin:[22.6,-12.37,6.7],spread:[4.91,.48,2.38],travel:[6.82,.47,1.63],
     tint:0xa5cede,size:.44,length:2.44,opacity:.19,rate:.42},
     {count:18,origin:[-19.1,-6.87,-1.75],spread:[3.7,.38,1.13],travel:[2.45,.27,1.05],
-     tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36}],
+     tint:0xc6ddf1,size:.30,length:1.56,opacity:.18,rate:.36},
+    {count:26,origin:[-27,-6.7,14],spread:[5,.82,4.4],travel:[7.8,.53,1.81],
+     tint:0xbde9ff,size:.66,length:3.74,opacity:.12,rate:.22},
+    {count:23,origin:[13.6,-9.6,24],spread:[5,.91,4],travel:[8.4,.51,1.46],
+     tint:0xc8e9ff,size:.70,length:3.54,opacity:.11,rate:.2}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-divide',[0,-20.30108,0],1,0],
     ['frost-cirque',[0,-22.6441,0],1,0],
     ['frost-ground-detail',[0,-20.0098,0],1,0],
     ['frost-core-survey',[0,-16.2183,0],1,0,'corer'],

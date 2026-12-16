@@ -50,7 +50,7 @@ const surfaceSample=`
                            vec2(panelInset+.068)+footprint*.5,fromJoint);
  vec2 slope=mix(sheet.ba,sheet.ab,turn)*2.-1.;
  float detail=1.-.55*smoothstep(.052,.135,max(footprint.x,footprint.y));
- vec2 relief=strength*(slope*detail+sign(local)*bevel*.37);
+ vec2 relief=strength*(slope*detail*panelRelief+sign(local)*bevel*.37);
  float lip=max(bevel.x,bevel.y);
  // Mipmaps already average the stone pigment. Attenuate its subpixel relief
  // separately so the broad mineral pattern survives in the full-board view.
@@ -66,13 +66,13 @@ const surfaceSample=`
 `;
 
 function attach(material){
- const state={kind:null,tex:{value:null},ready:{value:0},contrast:{value:0},inset:{value:0}};
+ const state={kind:null,tex:{value:null},ready:{value:0},contrast:{value:0},inset:{value:0},relief:{value:1}};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|cut-panel';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   Object.assign(shader.uniforms,{panelSample:state.tex,panelReady:state.ready,
-   panelContrast:state.contrast,panelInset:state.inset});
+   panelContrast:state.contrast,panelInset:state.inset,panelRelief:state.relief});
   shader.vertexShader='varying vec2 panelXZ;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`
    #include <worldpos_vertex>
    vec4 panelVertex=vec4(transformed,1.);
@@ -83,10 +83,10 @@ function attach(material){
   shader.fragmentShader=`
    varying vec2 panelXZ;
    uniform sampler2D panelSample;
-   uniform float panelReady, panelContrast, panelInset;
+   uniform float panelReady, panelContrast, panelInset, panelRelief;
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceSample)
    .replace('#include <roughnessmap_fragment>',
-    '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,sheet.g,strength);')
+    '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,max(sheet.g,(1.-panelRelief)*.87),strength);')
    .replace('#include <normal_fragment_maps>',
     '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,relief.y));');
  };
@@ -99,11 +99,12 @@ export function applyPanelSurface(THREE,material,world,inset=.043){
  const kind=families[world]??'ceramic';
  const state=surfaces.get(material)??attach(material);
  state.inset.value=inset;
+ state.relief.value=world==='frost'?.28:1;
+ state.contrast.value=world==='frost'?.25:finishes[kind].contrast;
  material.metalness=finishes[kind].metal;
  if(state.kind===kind)return;
  state.kind=kind;
  state.ready.value=0;
- state.contrast.value=finishes[kind].contrast;
  loadSurfaceSample(THREE,kind).then(texture=>{
   if(state.kind!==kind)return;
   if(!texture){state.kind=null;return}

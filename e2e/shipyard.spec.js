@@ -281,7 +281,7 @@ test(`${world} scenery stays clear when orbiting the board at a low angle`,async
  expect(failedShaders).toEqual([]);
 });
 
-for(const [level,world] of [[1,'observatory'],[2,'garden'],[3,'grotto'],[8,'shipyard']])
+for(const [level,world] of [[1,'observatory'],[2,'garden'],[3,'grotto'],[4,'frost'],[8,'shipyard']])
 test(`${world} compact overhead framing retains all 14 inner grid lines on each axis`,async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:640,height:360});

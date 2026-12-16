@@ -236,7 +236,28 @@ przecina otwartą szczelinę. Z galerii laboratorium można prześledzić drogę
 po stalowych schodach do sklepionego magazynu rdzeni. Chorągiewki przy drodze
 i szczelinie poruszają się na wietrze. Model z plikiem źródłowym Blendera
 to `assets/models/scenery/frost-cirque.glb` i `assets/models/scenery/frost-cirque.blend`.
-[Panorama laboratorium z gry](../assets/previews/overhaul/worlds/frost.jpg).
+
+W szerokim kadrze wiertnicę widać po lewej, a sześć okien galerii
+laboratorium po prawej. Nad dachem widać parę z wylotu wentylacji.
+W głębi sceny grzbiety rozdziela mgła, a wiatr niesie pył śnieżny ponad
+czołem lodowca. Ruch tych efektów zatrzymuje ustawienie ograniczenia animacji.
+
+Model `frost-divide` łączy cztery granie i pięć grup seraków
+(18 328 trójkątów, pięć materiałów). Skrypt `tools/blender/assets/frost-divide.py`
+dopasowuje podstawy do `frost-terrain.blend`. Współrzędne UV ścian lodu
+opisują przejrzystość bryły i wysokość od podstawy do nawisu. Galeria
+z przeszkleniem należy do modelu `frost-optical-lab` (3064 trójkąty).
+Oba modele w formatach BLEND i GLB są w `assets/models/scenery/`.
+
+Po zmianie modeli lub ich ustawienia uruchom `node tools/bake-frost-light.mjs`.
+W `assets/materials/frost-light.png` kanał R przechowuje głębokość w kierunku
+światła, G stopień osłonięcia gruntu, B pęknięcia, a A ich otoczkę w lodzie.
+Sceneria korzysta z tej samej mapy we wszystkich trybach jakości.
+Pokład ma osobne wykończenie z ograniczonym połyskiem.
+
+[Laboratorium i wiertnica](../assets/previews/overhaul/worlds/frost-golden.jpg) ·
+[Widok od strony lodowca](../assets/previews/overhaul/worlds/frost-golden-shore.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/frost-golden-map.jpg)
 
 Na północnej krawędzi pokładu Obserwatorium czasza anteny powoli przeczesuje
 horyzont. W Stoczni w tym samym pasie kadru pracuje bęben przewodu serwisowego.

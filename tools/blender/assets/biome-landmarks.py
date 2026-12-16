@@ -469,6 +469,23 @@ def frost_optical_lab():
         m.s.loft([pane(.52,-2.02,2.46,3.46),pane(.48,-2.16,2.50,3.42),
                   pane(.39,-2.17,2.59,3.34)],m.dark,[enamel,glass])
         m.pipe([(x-.33,-2.179,2.65),(x+.33,-2.179,2.65)],.033,m.signal,4)
+    # The glacier-facing observation gallery follows the batter of the hull.
+    # A recessed sill and overhead sun hood protect each pair of lights.
+    warm = paint("Polar observation windows", (.54,.246,.064), .22,.21,.69)
+    for center in (-2.46,0,2.46):
+        for x in (center-.54,center+.54):
+            def gasket(w,h,depth):
+                rim = [(-w,-h+.09),(-w+.10,-h),(w-.10,-h),(w,-h+.09),
+                       (w,h-.09),(w-.10,h),(-w+.10,h),(-w,h-.09)]
+                return [(x+dx,1.96+depth-.085*dz,2.99+dz) for dx,dz in rim]
+            m.s.loft([gasket(.405,.35,.095),gasket(.50,.45,.125),gasket(.53,.49,-.05)],
+                     warm,[m.dark,m.edge])
+        m.pipe([(center-1.11,2.06,3.54),(center+1.11,2.06,3.54)],.095,enamel,4)
+    for x in (-3.71,-1.23,1.23,3.71):
+        m.pipe([(x,2.05,2.12),(x,2.02,3.60),(x*.95,1.53,4.06)],.105,enamel,5)
+        m.pipe([(x,2.12,2.26),(x,2.12,2.51)],.054,m.signal,4)
+    for z in (2.65,2.94,3.23):
+        m.pipe([(4.46,-1.21,z),(4.46,1.21,z)],.112,m.dark,4)
     for side in (-1,1):
         m.pipe([(-3.79,side*2.00,2.19),(.74,side*2.00,2.19),(1.38,side*1.95,2.44)],.053,m.signal,4)
         for x in (-3.68,-.90,1.87,3.72):
@@ -484,7 +501,7 @@ def frost_optical_lab():
     roof_drift = [(-3.72,-.72,4.09,.30,.015),(-2.68,-.57,4.15,.75,.07),
                   (-1.82,-.76,4.16,.81,.16),(-.45,-.86,4.13,.57,.095),(.31,-.75,4.09,.19,.022)]
     m.s.blade(roof_drift,snow,m.edge)
-    m.slab((1.64,.49),1.34,.67,4.14,.32,.24,m.stone)
+    m.slab((1.64,.49),1.34,.67,4.09,.37,.24,m.stone)
     for x in (.76,1.12,1.48,1.84,2.20,2.56):
         m.slab((x,.49),.067,.57,4.46,.17,.047,m.edge)
     m.pipe([(2.82,1.34,3.59),(2.92,1.34,4.57),(3.27,1.34,4.83)],.14,m.body,8)

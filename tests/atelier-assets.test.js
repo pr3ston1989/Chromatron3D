@@ -219,11 +219,92 @@ test('each landscape has two grounded, readable patches outside the playable til
  }
 });
 
+test('the polar divide follows the glacier without blocking the bridge, bore or flight path',async()=>{
+ const {models,traffic}=campaignWorld('demo',3);
+ const [divide,ice]=await Promise.all(['frost-divide','frost-terrain'].map(
+  name=>loadScenery(models.find(([id])=>id===name))));
+ const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function top(mesh,x,z){
+  ray.ray.origin.set(x,20,z);
+  return ray.intersectObject(mesh,true)[0]?.point.y;
+ }
+ let triangles=0,passes=0;
+ const clarity=new Set(),layers=new Set();
+ const footprint={north:0,south:0,east:0,west:0};
+ divide.traverse(part=>{
+  if(!part.isMesh)return;
+  triangles+=part.geometry.index.count/3;
+  passes++;
+  if(part.material.name==='Polar headwall schist'){
+   // A strip with reversed winding still passes the height check on a
+   // folded face. Its signed area seen from the overhead camera is negative.
+   const {index,attributes:{position}}=part.geometry;
+   const vertices=[new Vector3(),new Vector3(),new Vector3()];
+   for(let i=0;i<index.count;i+=3){
+    for(let j=0;j<3;j++)vertices[j].fromBufferAttribute(position,index.getX(i+j)).applyMatrix4(part.matrixWorld);
+    const [a,b,c]=vertices;
+    const sector=Math.abs(a.x)>Math.abs(a.z)?(a.x>0?'east':'west'):(a.z>0?'south':'north');
+    footprint[sector]+=.5*b.sub(a).cross(c.sub(a)).y;
+   }
+  }
+  if(!part.material.name.startsWith('Serac '))return;
+  const {uv,position}=part.geometry.attributes;
+  assert.equal(uv.count,position.count);
+  for(let i=0;i<uv.count;i++){
+   clarity.add(Math.round(100*uv.getX(i)));
+   layers.add(Math.round(100*(1-uv.getY(i))));
+  }
+ });
+ assert.ok(triangles>0&&triangles<=19000&&passes<=5);
+ for(const [side,area] of Object.entries(footprint))assert.ok(area>900,side+' ridge faces the sky');
+ assert.ok(clarity.size>15&&layers.has(0)&&layers.has(82),'each ice block carries density and height');
+ assert.ok(new Box3().setFromObject(divide).max.y<-.6);
+ for(const [x,z] of [[-43,9],[-37,16],[-9,32],[55,4],[13,-52]])
+  assert.ok(top(divide,x,z)>top(ice,x,z)+2,'the mountain flanks rise above the valley');
+ const up=new Raycaster(new Vector3(),new Vector3(0,1,0));
+ for(const [x,z] of [[-31,-5],[-17,18],[16,24],[33,-18],[-31,-12]]){
+  up.ray.origin.set(x,-40,z);
+  const base=up.intersectObject(divide,true)[0]?.point.y;
+  const terrain=top(ice,x,z);
+  assert.ok(base<terrain&&top(divide,x,z)>terrain+1,'the serac is rooted in the terrain');
+ }
+ for(const [x,z] of [[28.75,6.9],[19.5,2.21],[20,-1.47]])assert.equal(top(divide,x,z),undefined);
+ for(let i=0;i<=24;i++){
+  const p=new Vector3().lerpVectors(new Vector3(...traffic.from),new Vector3(...traffic.to),i/24);
+  assert.ok((top(divide,p.x,p.z)??-Infinity)<p.y-1.6);
+ }
+});
+
+test('polar light sheet registers deck shelter and fine fractures within broader scoured ice',()=>{
+ const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/frost-light.png',import.meta.url)));
+ assert.deepEqual([sheet.width,sheet.height],[1024,1024]);
+ const at=(x,z)=>4*(Math.round(511.5+z*1024/96)*sheet.width+Math.round(511.5+x*1024/96));
+ const center=at(0,0),outside=at(12,0);
+ assert.ok(sheet.data[center]>200&&sheet.data[center+1]>200);
+ assert.ok(sheet.data[outside+1]<90);
+ let breaks=0,fringe=0;
+ for(let i=0;i<sheet.data.length;i+=4){
+  if(sheet.data[i+2]>96)breaks++;
+  if(sheet.data[i+3]>96)fringe++;
+ }
+ assert.ok(breaks>2000&&fringe>breaks*3&&fringe<sheet.width*sheet.height*.1);
+});
+
 test('the polar archive meets the station catwalk and the crevasse stays open beneath its bridge',async()=>{
  const {models}=campaignWorld('demo',3);
  const [cirque,lab,bridge,terrain]=await Promise.all(
   ['frost-cirque','frost-optical-lab','frost-core-bridge','frost-terrain'].map(
    id=>loadScenery(models.find(([name])=>name===id))));
+ const windows=[];
+ lab.traverse(node=>{if(node.material?.name==='Polar observation windows')windows.push(node)});
+ assert.equal(windows.length,1);
+ assert.ok(windows[0].material.emissive.getHex()>0);
+ for(const x of [-3,-1.92,-.54,.54,1.92,3]){
+  const outside=lab.localToWorld(new Vector3(x,6.55,-4));
+  const inward=lab.localToWorld(new Vector3(x,6.55,0)).sub(outside).normalize();
+  const hit=new Raycaster(outside,inward).intersectObject(lab,true)[0];
+  assert.equal(hit?.object.material.name,windows[0].material.name,'heated pane faces outwards through its gasket');
+ }
  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
  function height(scene,x,z,finish){
   ray.ray.origin.set(x,40,z);

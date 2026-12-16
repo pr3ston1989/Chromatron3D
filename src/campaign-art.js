@@ -12,6 +12,7 @@ import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
 import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
+import {createFrostLighting} from './frost-lighting.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -160,6 +161,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   record.scenicTime={value:0};
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
+  const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
@@ -201,6 +203,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       node.material=node.material.clone();node.material.color.setHex(color);
       garden?.(node.material);
       cavern?.(node.material,'arcade');
+      glacier?.(node.material);
      }
     }
     node.receiveShadow=true;
@@ -229,6 +232,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       if(role==='ground')finishTerrain(THREE,finish,definition.id);
       garden?.(finish);
       cavern?.(finish,id);
+      glacier?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
       else if(definition.id==='abyss'){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
@@ -257,13 +261,20 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    }
    mesh.traverse(node=>{
     if(!node.isMesh)return;
-    node.receiveShadow=true;
-    node.castShadow=!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
+    // The glacier already receives the deck and cliff silhouettes from its
+    // survey sheet. A second shadow pass would darken them twice.
+    node.receiveShadow=!glacier;
+    node.castShadow=!glacier&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{
     if(node.material?.transparent)node.castShadow=false;
    });
    if(role==='vent')mesh.add(createVentPlumes(THREE,record.scenicTime));
+   // Local coordinates of the orange outlet on the polar lab roof.
+   if(id==='frost-optical-lab')mesh.add(createScenicDrift(THREE,record.scenicTime,{
+    origin:[3.46,8.39,-1.34],spread:[.12,.10,.10],travel:[1.58,.65,-.26],
+    count:14,size:.50,length:.74,tint:0xd9efff,opacity:.135,rate:.59
+   }));
    if(id==='abyss-vent-reef')mesh.add(createBubbleStream(THREE,record.scenicTime,ventMouths,5.6));
    if(id==='abyss-observatory')mesh.add(createBubbleStream(THREE,record.scenicTime,[[-2.27,4.43,-.14]],4.7));
    if(role==='survey')mesh.add(createSurveyLights(THREE));
