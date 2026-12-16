@@ -244,3 +244,18 @@ GLB zawierają osobny tłok `Forging_ram`. Cykl trwa sześć sekund. Przy ograni
 ruchu tłok pozostaje uniesiony. Animacja nie wpływa na układ optyczny.
 [Widok z planszą](../assets/previews/overhaul/worlds/forge-press.jpg) ·
 [Zbliżenie linii z gry](../assets/previews/overhaul/worlds/forge-press-detail.jpg).
+
+W Optyce głębinowej ławica przepływa wzdłuż piaszczystego kanału w stronę
+obserwatorium. Nad ujęciem wody i zachodnią skarpą krąży manta. Na dnie widać
+jej rozmyty cień. Kolonie koralowców stołowych rosną na trzech półkach, a liście
+trawy morskiej uginają się z prądem. Ruch płetw, traw, meduz i refleksów na
+dnie korzysta ze wspólnego zegara w `src/seawater.js`. Przy ograniczeniu ruchu
+manta pozostaje widoczna w stałej pozycji, a ławica nie przepływa przez kadr.
+
+Modele w `assets/models/scenery/` mają źródła Blendera i eksporty GLB.
+Skrypt `tools/blender/assets/abyss-reef.py` odtwarza `abyss-manta` (1462 trójkąty),
+`abyss-table-corals` (2972) i `abyss-eelgrass` (1150). Po przesunięciu rafy
+warto sprawdzić w `tests/atelier-assets.test.js` osadzenie kolonii i prześwit
+nad nimi na całej trasie manty.
+[Kadr z ławicą](../assets/previews/overhaul/worlds/abyss-reef.jpg) ·
+[Widok z góry](../assets/previews/overhaul/worlds/abyss-reef-map.jpg).

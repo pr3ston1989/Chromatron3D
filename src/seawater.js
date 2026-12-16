@@ -1,10 +1,14 @@
 /** Water light on scenery only. Optics and the playable grid keep their own lighting. */
-export function applySeawater(material,time){
+export function applySeawater(material,time,rayShadow=null){
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.customProgramCacheKey=()=>key+'|seawater';
+ material.customProgramCacheKey=()=>key+(rayShadow?'|seabed':'|seawater');
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.seaTime=time;
+  if(rayShadow){
+   shader.uniforms.mantaCentre=rayShadow;
+   shader.fragmentShader='uniform vec3 mantaCentre;\n'+shader.fragmentShader;
+  }
   shader.vertexShader='varying vec3 seabedPoint;\n'+shader.vertexShader.replace(
    '#include <project_vertex>','#include <project_vertex>\n seabedPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
   shader.fragmentShader=`
@@ -41,7 +45,7 @@ export function applySeawater(material,time){
    float crest=caustic(waves,t);
    float second=caustic(mat2(.86,.5,-.5,.86)*waves*1.41+4.8,t*.79);
    float shallow=smoothstep(-29.,-6.,seabed.y);
-   float sunlight=.12+.80*smoothstep(-.68,.93,sin(projected.x*.17)+.72*cos(projected.y*.23));
+   float sunlight=.24+.76*smoothstep(-.68,.93,sin(projected.x*.17)+.72*cos(projected.y*.23));
    float sparkle=sunlight*shallow*(.78*crest+.19*second+.72*crest*second);
    vec3 rayToEye=cameraPosition-seabed;
    float viewDistance=length(rayToEye);
@@ -51,14 +55,57 @@ export function applySeawater(material,time){
    float shafts=lightColumn(projected,projectedRay,vec2(-20.,-13.),vec2(2.2,9.),path)
          +.53*lightColumn(projected,projectedRay,vec2(-14.,-16.),vec2(1.15,7.),path)
          +.76*lightColumn(projected,projectedRay,vec2(15.,14.),vec2(2.3,9.),path);
-   float depth=smoothstep(29.,90.,viewDistance);
-   vec3 immersed=outgoingLight*vec3(.62,.86,.99);
-   immersed+=vec3(.086,.25,.26)*sparkle;
-   outgoingLight=mix(immersed,vec3(.010,.102,.164),.13+.48*depth);
-   outgoingLight+=vec3(.032,.174,.186)*shafts;
+   // Light breaks through the surface above the western reef. Narrower
+   // shafts drift inside the broad patch of sun as the swell rolls over it.
+   float sway=.64*sin(t*.31);
+   shafts+=lightColumn(projected,projectedRay,vec2(-27.+sway,-7.),vec2(1.45,8.),path)
+          +.49*lightColumn(projected,projectedRay,vec2(-30.+sway,-6.),vec2(.58,7.),path);
+   float depth=smoothstep(32.,82.,viewDistance);
+   vec3 immersed=outgoingLight*vec3(.73,.92,1.02);
+   immersed+=vec3(.116,.38,.37)*sparkle;
+   ${rayShadow?`
+    // Broad penumbra on the sand, independent of the static shadow map.
+    vec2 offset=seabed.xz-mantaCentre.xz-.25*slope*(seabed.y-mantaCentre.y);
+    immersed*=1.-.48*exp(-.30*dot(offset,offset));
+   `:''}
+   outgoingLight=mix(immersed,vec3(.003,.051,.113),.075+.61*depth);
+   outgoingLight+=vec3(.043,.212,.233)*shafts*(.84+.16*sin(.68*t));
    }
    #include <opaque_fragment>
   `);
+ };
+}
+
+// Blender +Y becomes local -Z. Follow the tangent of an ellipse between
+// the intake and the scarp, banking slightly on the tighter turns.
+export function swimManta(mesh,[x,y,z],seconds){
+ const phase=seconds*Math.PI/18+.98;
+ const u=Math.sin(phase),v=Math.cos(phase);
+ mesh.position.set(x+5.55*u,y+.21*Math.sin(phase*3),z+4.1*v);
+ mesh.rotation.set(.062*Math.cos(3*phase),Math.atan2(-5.55*v,4.1*u),-.13*u*u,'YXZ');
+}
+
+export function applyReefMotion(material,time,role){
+ material.customProgramCacheKey=()=>'reef-'+role;
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.strokeTime=time;
+  shader.vertexShader='uniform float strokeTime;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>',`#include <begin_vertex>`+(role==='grass'?`
+    float phase=dot(modelMatrix[3].xz,vec2(.81,.43))+.48*position.z;
+    float swell=sin(1.13*strokeTime+phase-.73*position.y);
+    float flexibility=smoothstep(.35,2.96,position.y);
+    transformed.x+=flexibility*(.44*swell+.11*sin(phase+2.7*strokeTime));
+    transformed.y-=flexibility*.19*swell;
+    transformed.z+=flexibility*.15*cos(1.13*strokeTime+phase);
+   `:`
+    float reach=clamp((abs(position.x)-.36)/2.45,0.,1.);
+    float stroke=sin(strokeTime*1.52-1.24*reach-.61*position.z+.92);
+    transformed.y+=.75*reach*reach*stroke;
+    transformed.x*=1.-.067*reach*stroke*stroke;
+    float trail=smoothstep(1.18,3.40,position.z);
+    transformed.x+=.43*trail*sin(strokeTime*1.19-position.z*1.42);
+    transformed.y+=.13*trail*cos(strokeTime*1.19-position.z);
+   `));
  };
 }
 

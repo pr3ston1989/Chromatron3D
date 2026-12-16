@@ -42,10 +42,12 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
 });
 
-test('abyss gas streams share the reef clock and park with reduced motion',async({page})=>{
+test('abyss gas streams and manta share the reef clock and park with reduced motion',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{
   const scenes=[];
+  window.mantaPosition=()=>scenes.map(scene=>scene.getObjectByName('abyss-manta'))
+    .find(Boolean)?.parent.position.toArray();
   window.__THREE_DEVTOOLS__=new EventTarget();
   window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
    if(detail.isScene)scenes.push(detail);
@@ -72,12 +74,17 @@ test('abyss gas streams share the reef clock and park with reduced motion',async
  const streams=()=>page.evaluate(()=>window.readBubbleStreams());
  const parked=[{count:15,time:0},{count:30,time:0}];
  await expect.poll(streams).toEqual(parked);
+ const manta=()=>page.evaluate(()=>window.mantaPosition());
+ const start=await manta();
+ expect(start).toHaveLength(3);
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>window.__debug.renderPreviewAt(2.5));
  expect(await streams()).toEqual(parked.map(stream=>({...stream,time:2.5})));
+ expect(await manta()).not.toEqual(start);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.evaluate(()=>window.__debug.renderPreviewAt(3));
  expect(await streams()).toEqual(parked);
+ expect(await manta()).toEqual(start);
 });
 
 test('polar bridge keeps its authored PBR finishes at its campaign placement',async({page})=>{

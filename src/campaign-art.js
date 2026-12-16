@@ -6,7 +6,7 @@ import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyLandmarkFinish,createSurveyLights,createVentPlumes,ventMouths} from './landmark-surfaces.js';
-import {applyJellyPulse,applySeawater,createBubbleStream} from './seawater.js';
+import {applyJellyPulse,applyReefMotion,applySeawater,createBubbleStream,swimManta} from './seawater.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
@@ -156,6 +156,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   record.scenicTime={value:0};
+  const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
    record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
@@ -219,13 +220,17 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       }
       if(role==='ground')finishTerrain(THREE,finish,definition.id);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
-      else if(definition.id==='abyss')applySeawater(finish,record.scenicTime);
+      else if(definition.id==='abyss'){
+       if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
+       applySeawater(finish,record.scenicTime,role==='ground'?rayShadow:null);
+      }
       materials.set(node.material,finish);
      }
      node.material=materials.get(node.material);
     });
    }
    mesh.position.fromArray(anchor);
+   if(role==='manta')rayShadow.value=mesh.position;
    mesh.rotation.y=yaw;
    if(Array.isArray(scale))mesh.scale.fromArray(scale);
    else mesh.scale.setScalar(scale);
@@ -243,7 +248,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    mesh.traverse(node=>{
     if(!node.isMesh)return;
     node.receiveShadow=true;
-    node.castShadow=role!=='horizon'&&role!=='ground'&&role!=='jelly'&&!terrain;
+    node.castShadow=!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{
     if(node.material?.transparent)node.castShadow=false;
@@ -364,6 +369,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   active.dust.rotation.y=t*(active.definition.id==='abyss'?.028:.009);
   for(const {mesh,yaw,role,anchor,pivot,moon,ropeway,press} of active.props){
    if(press)press.update(t);
+   if(role==='manta')swimManta(mesh,anchor,t);
    if(ropeway)ropeway.update(t);
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;

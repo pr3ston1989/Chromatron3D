@@ -8,6 +8,7 @@ import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
+import {swimManta} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
 
@@ -43,6 +44,39 @@ test('modeled landscape detail touches the terrain on every side of the six grou
    }
   });
   assert.equal(seated.size,4,id+' has terrain contact north, south, east and west');
+ }
+});
+
+test('reef colonies reach rock and the manta clears them throughout its circuit',async()=>{
+ const {models}=campaignWorld('demo',5);
+ const bed=await Promise.all(['abyss-terrain','abyss-current-scarp'].map(id=>loadScenery(models.find(([name])=>name===id))));
+ const budgets={'abyss-manta':1900,'abyss-table-corals':3000,'abyss-eelgrass':1200};
+ const entry=models.find(([, , , ,role])=>role==='manta');
+ const ray=await loadScenery(entry);
+ const colonies=[];
+ for(const [id,budget] of Object.entries(budgets)){
+  const placements=models.filter(([name])=>name===id);
+  assert.ok(placements.length&&readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length);
+  for(const placement of placements){
+   const mesh=await loadScenery(placement);
+   let triangles=0;
+   mesh.traverse(p=>{if(p.isMesh)triangles+=p.geometry.index.count/3});
+   assert.ok(triangles>0&&triangles<=budget,id);
+   if(id==='abyss-manta')continue;
+   const bounds=new Box3().setFromObject(mesh);
+   const [x,y,z]=placement[1];
+   const contact=new Raycaster(new Vector3(x,0,z),new Vector3(0,-1,0)).intersectObjects(bed)[0];
+   assert.ok(contact&&y<contact.point.y&&bounds.max.y>contact.point.y+.5,id+' at '+[x,z]);
+   assert.ok(bounds.max.x< -10||bounds.min.x>10);
+   colonies.push(bounds);
+  }
+ }
+ for(let i=0;i<=144;i++){
+  swimManta(ray,entry[1],i/4);
+  const bounds=new Box3().setFromObject(ray);
+  bounds.expandByVector(new Vector3(.6,1,.6)); // include flex at the fin tips and tail
+  assert.ok(bounds.max.y<-.6&&bounds.max.x< -10,'outside the puzzle at '+i/4);
+  assert.ok(colonies.every(box=>!box.intersectsBox(bounds)),'open water at '+i/4);
  }
 });
 
