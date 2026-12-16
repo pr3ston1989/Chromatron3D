@@ -15,6 +15,34 @@ na przypisanej części lokalnej kampanii.
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa na skraju skalnego progu, ławica nad rafą, wentylujące kominy i kolonie piór morskich w osadzie. |
 | 8 | Sanktuarium soczewek | Jasny łupek, ciemna emalia i mosiądz w świetle zachodu. | Arkadowa galeria z czterema kopułami, kolimator na niższym tarasie, zegar wodny i pryzmat na ruchomej osi. |
 
+## Oprawy plansz i przyrządów
+
+W siedmiu światach poza Stocznią pole `deck` wybiera zestaw optyczny,
+a opcjonalne `platform` wskazuje współdzielony model konstrukcji nośnej.
+Skrypt [optical-workshops.py](../tools/blender/assets/optical-workshops.py)
+uruchomiony w Blenderze z opcjami `-b -P` zapisuje pliki BLEND i GLB w
+[`assets/models/workshops/`](../assets/models/workshops/).
+
+| Zestaw i zbliżenie z gry | Detal obrzeża | Wykończenie optyki |
+| --- | --- | --- |
+| [kepler](../assets/previews/overhaul/workshops/kepler.jpg) | Światła podejścia na wąskiej szynie | Granat i satynowy tytan |
+| [garden](../assets/previews/overhaul/workshops/garden.jpg) | Mosiężne liście i rozety | Patyna i płatki wokół kryształu |
+| [grotto](../assets/previews/overhaul/workshops/grotto.jpg) | Szlifowane ametysty | Fioletowa emalia i jasne fasety |
+| [polar](../assets/previews/overhaul/workshops/polar.jpg) | Kasety grzejne | Biała ceramika i pomarańczowe obejmy |
+| [forge](../assets/previews/overhaul/workshops/forge.jpg) | Żaluzje i odbicia żaru | Ciemna stal i miedziane żebra |
+| [abyss](../assets/previews/overhaul/workshops/abyss.jpg) | Włazy i przewody ciśnieniowe | Morskie szkliwo i mosiężne uszczelnienia |
+| [sanctuary](../assets/previews/overhaul/workshops/sanctuary.jpg) | Podziałka kątowa | Złocenia i trójdzielna oprawa rezonatora |
+
+[Moduł montażowy](../src/optical-workshops.js) ładuje jeden zestaw na świat.
+Cztery instancje boku `Verge` obejmują po jednym narożniku. Limit jednego boku
+wynosi 2500 trójkątów. Nakładki na istniejące modele mają budżety 900 dla
+emitera, 1100 dla rezonatora, 500 dla lustra, po 420 dla filtra i rozdzielacza
+oraz 300 dla uniwersalnej stopki pozostałych przyrządów. Ściany pozostają
+w osobnej grupie instancji. Testy w `tests/optical-workshops.test.js`
+sprawdzają skrajnię obrotu, prześwit wiązek i sygnalizację odbioru koloru.
+
+## Rozmieszczenie światów
+
 Dwa światy na kampanię, każdy na 25 kolejnych planszach. Numeracja,
 układy i zapisy kampanii są niezależne od scenografii.
 
@@ -207,8 +235,8 @@ W `assets/models/scenery/` powstają pliki BLEND i GLB dla dwóch zestawów.
 głowicę i osprzęt terminalu (26 360 z 30 000 trójkątów). `shipyard-tooling`
 zawiera osłony lasera, jarzmo rozdzielacza i oprawę rezonatora (1600 z 3400).
 Cztery segmenty oprawy świecą po odebraniu właściwej barwy. Stocznia korzysta
-z wariantu optyki `drydock`. Laboratorium polarne zachowuje wcześniejszy
-wariant `shipyard` i wspólną siatkę bazową bez stoczniowych dodatków.
+z wariantu optyki `drydock`. Laboratorium polarne ma osobną optykę `polar`
+na bazie platformy `shipyard`.
 
 [Stocznia w grze](../assets/previews/overhaul/worlds/yard-golden.jpg) ·
 [Od strony terminalu](../assets/previews/overhaul/worlds/yard-golden-shore.jpg) ·

@@ -1,5 +1,6 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
+import {loadWorkshop,mountVerge} from './optical-workshops.js';
 import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-traffic.js';
 import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
 import {dishUrl,loadStationGallery,mountEdgeMachine,placeStationGallery} from './station-gallery.js';
@@ -143,7 +144,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   status='loading';
   const load=name=>loader.loadAsync(urls['../assets/models/benchmark/'+name+'.glb']).then(gltf=>gltf.scene);
   const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
-  Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl)]).then(([deck,dock,relay,fragment,gantry,gallery,dish])=>{
+  Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl),loadWorkshop('kepler',loader)]).then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings])=>{
+   mountVerge(THREE,root,fittings);
    deck.traverse(mesh=>{
     if(mesh.material?.name!=='Satin deck')return;
     finishSatinDeck(mesh.material);

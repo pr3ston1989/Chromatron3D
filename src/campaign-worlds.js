@@ -66,7 +66,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    landscapeOrbit:{yawOffset:.084,pitchOffset:-.038,distanceScale:1.074,focus:[.7,.45,-.08]}
   }),
  world('frost','Laboratorium polarne','Polar Laboratory','polar',
-  0x0b162c,0x365c78,0x385067,0xffedde,0x94e6ff,'shipyard',{
+  0x0b162c,0x365c78,0x385067,0xffedde,0x94e6ff,'polar',{platform:'shipyard',
    portraitOrbit:{yawOffset:1.73,pitchOffset:.28},
    landscapeOrbit:{yawOffset:-2.825,distanceScale:1.335,pitchOffset:.08,focus:[1.22,-1.92,-.65]},
    face:.49,groove:.41,dust:0xa7c3d5,deckTint:0xb8d2ea,air:'aurora',surface:'frost',
@@ -98,7 +98,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('forge','Kuźnia widmowa','Spectral Forge','nebula',
-  0x171526,0x884433,0x453440,0xffe6d3,0xf3a85d,'deck',{
+  0x171526,0x884433,0x453440,0xffe6d3,0xf3a85d,'forge',{platform:'deck',
    portraitOrbit:{yawOffset:-1.12,pitchOffset:.22},
    landscapeOrbit:{yawOffset:.155,distanceScale:1.325,pitchOffset:.135,focus:[5.55,-1.32,1.15]},
    face:.53,groove:.36,dust:0xe98b45,deckTint:0xc2ccdc,air:'embers',surface:'slate',
@@ -137,7 +137,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    ]
   }),
  world('abyss','Optyka głębinowa','Abyssal Optics','verdant',
-  0x021127,0x087794,0x064462,0xcaedff,0x73c9c4,'deck',{
+  0x021127,0x087794,0x064462,0xcaedff,0x73c9c4,'abyss',{platform:'deck',
    face:.55,groove:.32,dust:0x99f4ec,deckTint:0xb6d5e0,air:'current',
    footing:{body:0x1d3d50,bevel:0x407687,substructure:0x152636},
    portraitOrbit:{yawOffset:-1.48,pitchOffset:.26},

@@ -2,6 +2,7 @@ import {CAMPAIGN_FOOTING_Y,scenerySeed} from './campaign-worlds.js';
 import {mountOreRopeway} from './forge-ropeway.js';
 import {mountFinishingPress} from './forge-press.js';
 import {applyPanelSurface} from './panel-surface.js';
+import {finishTable,loadWorkshop,mountVerge,workshopPaint} from './optical-workshops.js';
 import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -159,7 +160,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel){
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   record.scenicTime={value:0};
@@ -177,6 +178,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   }
   record.platform=base.clone(true);
   record.platform.position.y=-3.768;
+  mountVerge(THREE,root,kit);
+  const enamel=workshopPaint[definition.deck];
+  const frame={'Main cladding':'Naval enamel','Brackets and fasteners':'Copper fittings',
+   'Undercarriage strut':'Titanium chamfers'};
   const materials=new Map();
   record.platform.traverse(node=>{
    if(!node.isMesh)return;
@@ -186,12 +191,19 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    node.castShadow=material.name==='Load-bearing plinth'||material.name==='Main cladding';
    if(!materials.has(material)){
     const paint=material.clone();
+    if(frame[material.name]&&enamel){
+     paint.color.lerp(tint.setHex(enamel[frame[material.name]]),definition.masonry?.45:.76);
+     paint.roughness=.43;
+    }
     if(material.name==='Uniform playing surface'||material.name==='Machined upper bevel'){
      paint.color.multiplyScalar(definition.face);
      if(definition.deckTint)paint.color.multiply(tint.setHex(definition.deckTint));
     }
     if(material.name==='Inlay seam')paint.color.multiplyScalar(definition.groove);
-    if(material.name==='Uniform playing surface')applyPanelSurface(THREE,paint,definition.id,sanctuary?.031:undefined);
+    if(material.name==='Uniform playing surface'){
+     applyPanelSurface(THREE,paint,definition.id,sanctuary?.031:undefined);
+     finishTable(paint,definition.deck,record.scenicTime);
+    }
     garden?.(paint,'deck');
     cavern?.(paint,'deck');
     sanctuary?.(paint,playFace?'deck':undefined);
@@ -388,13 +400,14 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
     const root=new THREE.Group();root.name=definition.en;root.visible=false;world.add(root);
     const record={root,definition,status:'loading'};
     cache.set(definition.id,record);
-    const deck=load(urlFor(platforms,'overhaul-platform-'+definition.deck));
+    const deck=load(urlFor(platforms,'overhaul-platform-'+(definition.platform??definition.deck)));
+    const kit=loadWorkshop(definition.deck,loader);
     const scatter=definition.scatter?load(urlFor(scenery,'scenery/'+definition.scatter[0])):null;
     const props=definition.models.map(([id])=>load(urlFor(scenery,'scenery/'+id)));
     const foundation=load(urlFor(scenery,'scenery/biome-deck-'+(definition.masonry?'arcade':'truss')));
     const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
-    Promise.all([deck,scatter,foundation,traffic,...props]).then(([base,detail,supports,trafficModel,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel);
+    Promise.all([deck,scatter,foundation,traffic,kit,...props]).then(([base,detail,supports,trafficModel,fittings,...models])=>{
+     setup(record,base,detail,models,supports,trafficModel,fittings);
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{

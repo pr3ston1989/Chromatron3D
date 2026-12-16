@@ -1,15 +1,13 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
 import {applyOpticFinish} from './optic-textures.js';
+import {createWorkshopFittings,workshopPaint} from './optical-workshops.js';
 
 const housings={
- kepler:{'Naval enamel':0x1c3354,'Titanium chamfers':0x86a4b9,'Copper fittings':0xbc794c,'Porcelain':0xc4d1da},
- garden:{'Naval enamel':0x6a5136,'Titanium chamfers':0xb38550,'Copper fittings':0xd4aa70,'Porcelain':0xe3c698},
- grotto:{'Naval enamel':0x534268,'Titanium chamfers':0xaa86c4,'Copper fittings':0xa15f9c,'Porcelain':0xd0afd6},
+ ...workshopPaint,
  drydock:{'Naval enamel':0x0c2343,'Titanium chamfers':0x486788,'Copper fittings':0xff7617,
   'Diamond cut edges':0xb1cff1,'Porcelain':0xe1e7ed,'Splitter crown glass':0x159abe},
- sanctuary:{'Naval enamel':0x123947,'Titanium chamfers':0x385263,'Copper fittings':0xde873a,
-  'Diamond cut edges':0xffcb74,'Porcelain':0xe9cc9e,'Ground flint bevel':0xb1f1ff,'Dispersive flint':0x397d9c},
+ sanctuary:{...workshopPaint.sanctuary,'Ground flint bevel':0xb1f1ff,'Dispersive flint':0x397d9c},
  shipyard:{'Naval enamel':0x2b3e54,'Titanium chamfers':0xa0b5cc,'Copper fittings':0x6f869c,'Porcelain':0xc3d5e3}
 };
 const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium chamfers',
@@ -73,6 +71,12 @@ function shadeCrystal(shader,finish){
   outgoingLight=body+totalEmissiveRadiance*(.06+.65*caustic+.62*girdleLight)+
     mix(diffuse,vec3(1.),.41)*stepImage*1.22+
     flash*(.15*rim+.78*strip+.39*fill)+min(outgoingLight,vec3(1.))*.023;
+  ${finish==='faceted'?`
+  // The collet reflects a broken band into the pavilion. Keep its tint
+  // tied to the target, even on a deck with complementary lighting.
+  float band=exp(-19.*abs(reflected.z-.43*reflected.x+.22));
+  outgoingLight+=diffuse*(.16+.29*facet+.29*caustic)+flash*(.26*band+.07*rim);
+  outgoingLight=mix(outgoingLight,outgoingLight*(.12+diffuse),.74*(1.-neutral));`:''}
   ${finish==='sanctuary'?`
   // Pick up the bright rim of the dome without tinting the RGB channels.
   float arc=exp(-19.*abs(reflected.y+.24*reflected.x-.54));
@@ -99,6 +103,7 @@ function reflectedGlass(shader){
 function cutCrystal(shader){shadeCrystal(shader)}
 function sanctuaryCrystal(shader){shadeCrystal(shader,'sanctuary')}
 function yardCrystal(shader){shadeCrystal(shader,'drydock')}
+function facetedCrystal(shader){shadeCrystal(shader,'faceted')}
 
 // A coated doublet returns a bright grazing reflection and a coloured band
 // through the thicker centre, including when a filter is seen from behind.
@@ -128,6 +133,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
  const catalog=new Map(), lenses=new Map();
  const portraits=new Map();
  const finishes=new WeakMap();
+ const fittingFor=createWorkshopFittings(loader,onReady);
  // Load the small, shared set of mechanical fittings only on this deck.
  // The base optics remain playable if the optional GLB is still in transit.
  let tooling;
@@ -156,6 +162,11 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   if(!variants.has(deck)){
    const painted=material.clone();
    painted.color.setHex(hex);
+   if(workshopPaint[deck]){
+    painted.roughness=Math.max(.29,painted.roughness);
+    painted.metalness=Math.min(.59,painted.metalness);
+    painted.envMapIntensity=.54;
+   }
    if(deck==='drydock'){
     painted.envMapIntensity=.43;
     painted.metalness=Math.min(.56,painted.metalness);
@@ -235,7 +246,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
      mat.color.copy(color);
      mat.emissiveIntensity=energized?.94:.08;
      mat.envMapIntensity=.78;
-     mat.onBeforeCompile=finish==='sanctuary'?sanctuaryCrystal:finish==='drydock'?yardCrystal:cutCrystal;
+     mat.onBeforeCompile=({sanctuary:sanctuaryCrystal,drydock:yardCrystal,faceted:facetedCrystal})[finish]??cutCrystal;
     }else if(role==='Filter doublet'){
      mat.onBeforeCompile=coatedFilter;
      mat.emissiveIntensity=.28;
@@ -256,13 +267,16 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   });
  }
  function cloneOptic(type,color,{energized=false,deck}={}){
-  const tool=deck==='drydock'&&modelUrls[type]?toolFor(type):null;
+  const tool=modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
   const model=catalog.get(type)?.clone(true);
   if(model){
    if(deck&&type!=='wall')model.scale.set(modelUrls[type]?1.05:1.16,1,modelUrls[type]?1.05:1.16);
    model.traverse(node=>{
     if(!node.isMesh)return;
-    if((deck==='sanctuary'||deck==='drydock')&&node.material.name==='Resonance crystal')node.userData.crystalFinish=deck;
+    if(node.material.name==='Resonance crystal'){
+     if(deck==='sanctuary'||deck==='drydock')node.userData.crystalFinish=deck;
+     else if(workshopPaint[deck])node.userData.crystalFinish='faceted';
+    }
     node.material=finish(node.material,deck);
    });
    if(tool)model.add(tool.clone(true));
