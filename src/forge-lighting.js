@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // Static shadows and diffuse bounce from the actual pours, moulds and lava.
 // Same coordinate system as tools/bake-forge-light.mjs, XZ in metres.
 const lightField=`
@@ -7,12 +9,7 @@ const lightField=`
  float forgeSun(vec3 point,vec3 n){
   vec3 q=point+n*.155;
   vec2 spot=(q.xz-vec2(-.5,.75)*(q.y+8.))/96.;
-  vec2 d=vec2(1.05,-1.05)/1024.;
-  vec2 uv=spot+.5;
-  vec4 depths=vec4(texture2D(kilnSheet,uv+d.xx).r,texture2D(kilnSheet,uv+d.xy).r,
-                   texture2D(kilnSheet,uv+d.yx).r,texture2D(kilnSheet,uv+d.yy).r);
-  float cover=dot(vec4(.25),smoothstep(.06,.68,depths*31.875-27.-q.y));
-  return 1.-cover*kilnReady*(1.-smoothstep(.41,.49,max(abs(spot.x),abs(spot.y))));
+  return 1.-kilnReady*surveyShadow(kilnSheet,spot+.5,q.y,.54);
  }
 `;
 
@@ -91,7 +88,7 @@ export function createForgeLighting(THREE,time){
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,{kilnSheet:sheet,kilnReady:ready,kilnTime:time});
-   shader.fragmentShader=lightField+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+lightField+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
      vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
@@ -111,6 +108,7 @@ export function createForgeLighting(THREE,time){
      outgoingLight+=vec3(.004,.006,.013);
      `}
      ${finishes[kind]}
+     ${kind==='basalt'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.068,.027,.008));':''}
      float range=length(p.xz);
      float valley=smoothstep(3.,16.,-p.y+1.37*sin(.32*p.x-.23*p.z));
      float distanceFog=smoothstep(23.,64.,range);
@@ -121,6 +119,7 @@ export function createForgeLighting(THREE,time){
      vec3 air=mix(vec3(.048,.044,.078),vec3(.123,.057,.048),valley);
      air+=vec3(.21,.055,.013)*ashBank*flux;
      air+=vec3(.066,.065,.087)*smoothstep(36.,68.,range);
+     haze=mix(haze,.94,bankMist(p,length(vViewPosition),kilnTime*.12)*.44);
      outgoingLight=mix(outgoingLight,air,haze);
     }
     #include <opaque_fragment>`);

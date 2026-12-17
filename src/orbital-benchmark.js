@@ -69,9 +69,26 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
     float aa=max(fwidth(radius),.001);
     if(radius<1.+aa){
      vec3 n=normalize(offset-moon*sqrt(max(0.,1.-radius*radius)));
-     float mare=.4+.6*smoothstep(.22,.80,noise3(n*5.)+.16*noise3(n*17.));
-     float lit=max(dot(n,normalize(vec3(.73,-.51,-.39))),0.);
-     vec3 rock=vec3(.018,.035,.075)*(.42+mare)+vec3(.64,.66,.72)*lit*mare;
+     // Raking light across crater rims. Work in the tangent frame so the
+     // same basins remain visible when the player rotates the view.
+     vec3 east=normalize(cross(moon,vec3(0.,1.,0.)));
+     vec3 north=cross(east,moon);
+     vec2 groundUV=vec2(dot(n,east),dot(n,north));
+     vec3 rockNormal=n;
+     float mare=.42+.61*smoothstep(.24,.81,noise3(n*5.)+.21*noise3(n*17.));
+     for(int i=0;i<2;i++){
+      vec2 patchUV=groundUV*(i==0?2.45:5.48)+vec2(.17,.61);
+      vec3 seed=vec3(floor(patchUV),float(i));
+      vec2 crater=fract(patchUV)-.34-.32*vec2(hash(seed),hash(seed+2.));
+      float r=.11+.20*hash(seed+8.);
+      float d=length(crater)/r;
+      float slope=smoothstep(.14,.81,d)-1.5*smoothstep(.81,1.08,d)+.5*smoothstep(1.08,1.37,d);
+      rockNormal-=.46*slope*(east*crater.x+north*crater.y)/max(.001,length(crater));
+      mare*=.79+.21*smoothstep(.52,.98,d)+.19*exp(-48.*(d-1.)*(d-1.));
+     }
+     vec3 key=normalize(.86*east+.43*north+.18*moon);
+     float lit=max(dot(normalize(rockNormal),key),0.)*smoothstep(-.13,.14,dot(n,key));
+     vec3 rock=vec3(.014,.028,.066)*(.28+mare)+vec3(.59,.62,.71)*lit*mare;
      rock+=vec3(.13,.21,.37)*pow(min(radius,1.),12.)*(.25+lit);
      sky=mix(sky,rock,1.-smoothstep(1.-aa,1.+aa,radius));
     }
@@ -88,6 +105,12 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      float turn=1.7*exp(-dot(storm,storm)*.019);
      wind.xy+=mat2(cos(turn)-1.,sin(turn),-sin(turn),cos(turn)-1.)*storm;
      float clouds=smoothstep(.46,.73,terrain(wind));
+     // Offset the lower shadow toward night. The warm cloud rim falls
+     // away at the limb, where the atmosphere takes over.
+     vec3 across=light-normal*dot(light,normal);
+     float under=smoothstep(.41,.72,terrain(wind+.29*across));
+     float crest=max(0.,clouds-under);
+     ground*=1.-.50*under;
      float cirrus=smoothstep(.52,.74,noise3(wind*vec3(1.1,3.7,1.6)+4.));
      float oceanGlint=pow(max(0.,dot(reflect(ray,normal),light)),22.)*(1.-coast);
      ground+=vec3(.15,.17,.19)*oceanGlint;
@@ -102,7 +125,8 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      float towns=smoothstep(.54,.87,noise3(normal*684.));
      sky*=vec3(.64,.76,1.04);
      sky+=vec3(.92,.47,.16)*ports*(.054+towns)*(1.-clouds)*(1.-twilight);
-     sky+=vec3(.13,.20,.31)*clouds*(.22+cirrus)*day;
+     sky+=vec3(.13,.20,.31)*clouds*(.17+cirrus)*day;
+     sky+=vec3(.40,.32,.28)*crest*(.21+.79*day)*smoothstep(.883,.904,facing);
      sky+=vec3(.042,.122,.25)*exp(-abs(facing-limb)*17.)*(.44+.56*day);
      #endif
     }

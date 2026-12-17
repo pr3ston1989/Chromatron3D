@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // One linear data sheet for the whole garden. See tools/bake-garden-light.mjs.
 // The red channel is depth along the sun, green is height above the valley
 // floor datum, blue is terrain shelter and inverse alpha tracks path wear.
@@ -9,12 +11,7 @@ const sunlight=`
  float gardenSun(vec3 point,vec3 n){
   vec3 receiver=point+.13*n;
   vec2 uv=.5+(receiver.xz-vec2(.75,-.666667)*(receiver.y+8.))/96.;
-  vec2 d=vec2(.65,-.65)/1024.;
-  vec4 heights=vec4(texture2D(gardenLight,uv+d.xx).r,texture2D(gardenLight,uv+d.xy).r,
-                    texture2D(gardenLight,uv+d.yx).r,texture2D(gardenLight,uv+d.yy).r);
-  vec4 shadow=smoothstep(.04,.44,heights*31.875-27.-receiver.y);
-  float edge=max(abs(uv.x-.5),abs(uv.y-.5));
-  return 1.-gardenReady*(1.-smoothstep(.42,.49,edge))*dot(shadow,vec4(.25));
+  return 1.-gardenReady*surveyShadow(gardenLight,uv,receiver.y,.44);
  }
 `;
 
@@ -42,7 +39,10 @@ const finishes={
   float crown=.5+.5*sin(point.x*3.1+point.y*4.)*sin(point.z*3.3-.6*point.y);
   float tips=pow(max(0.,dot(n,sun)),2.)*(.46+.54*crown);
   outgoingLight*=vec3(.63,.82,.59)*(.78+.46*crown);
-  outgoingLight+=direct*tips*vec3(.094,.089,.009);
+  float through=pow(max(0.,dot(-eye,sun)),3.)*max(0.,dot(-n,sun));
+  outgoingLight+=direct*(tips*vec3(.102,.115,.013)+vec3(.44,.34,.059)*through);
+  outgoingLight*=mix(vec3(.74,.97,.94),vec3(1.09,1.04,.89),crown);
+  outgoingLight=canopy(outgoingLight,point,n,vec3(.113,.139,.032)*(.22+.78*direct));
  `,
  water:`
   vec2 flow=vec2(point.x+.32*point.z,point.z-.32*point.x);
@@ -120,7 +120,7 @@ export function createGardenLighting(THREE,time){
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,{gardenLight:sheet,gardenReady:ready,gardenTime:time});
-   shader.fragmentShader=sunlight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+sunlight+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 point=cameraPosition-vViewPosition*mat3(viewMatrix);
      vec3 n=normal*mat3(viewMatrix);
@@ -134,11 +134,14 @@ export function createGardenLighting(THREE,time){
      outgoingLight*=mix(vec3(.32,.44,.60),vec3(1.34,1.02,.73),daylight);
      outgoingLight+=vec3(.009,.015,.022)*(1.-daylight);
      ${finishes[kind]}
+     ${kind==='stone'?'outgoingLight=weathered(outgoingLight,point,n,vec3(.046,.023,.009));':''}
      float distanceFog=smoothstep(37.,86.,length(vViewPosition));
      float valley=smoothstep(15.,43.,radius);
      float lowMist=smoothstep(10.,19.,-point.y+.92*sin(point.x*.42+gardenTime*.057));
      float haze=valley*(.10+.85*distanceFog)*(.57+.43*lowMist);
-     vec3 air=mix(vec3(.040,.101,.136),vec3(.42,.27,.12),smoothstep(-.05,.82,dot(-eye,sun)));
+     vec3 air=mix(vec3(.068,.154,.195),vec3(.50,.325,.154),smoothstep(-.05,.82,dot(-eye,sun)));
+     air+=vec3(.094,.070,.042)*lowMist;
+     haze=mix(haze,.94,bankMist(point,length(vViewPosition),gardenTime*.042)*.54);
      outgoingLight=mix(outgoingLight,air+vec3(.042,.051,.039)*lowMist,haze);
      `}
     }

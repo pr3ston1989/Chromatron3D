@@ -87,7 +87,8 @@ const accents={
  `,
  relay:`
   float air=smoothstep(14.,32.,length(p.xz));
-  outgoingLight=mix(outgoingLight,vec3(.048,.107,.232),.31*air);
+  float away=smoothstep(40.,73.,length(vViewPosition));
+  outgoingLight=mix(outgoingLight,vec3(.035,.084,.193),(.12+.46*away)*air);
  `,
  wafer:`
   // Foreshortened silicon should keep its indigo tint at specular angles.
@@ -98,7 +99,9 @@ const accents={
  belt:`
   float distanceFade=smoothstep(58.,91.,length(vViewPosition));
   float sunward=max(0.,dot(n,normalize(vec3(-.90,.38,.03))));
-  outgoingLight=outgoingLight*.61+vec3(.31,.22,.18)*pow(sunward,4.);
+  float cleft=sin(5.*p.y+2.2*p.x+.8*sin(2.4*p.z));
+  outgoingLight=outgoingLight*(.49+.15*cleft)+vec3(.38,.24,.17)*pow(sunward,4.);
+  outgoingLight+=vec3(.049,.113,.223)*rim*(1.-distanceFade);
   outgoingLight=mix(outgoingLight,vec3(.025,.056,.123),.035+.49*distanceFade);
  `
 };

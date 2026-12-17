@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // Use the same distant water on the terrain skirt and the sky sphere.
 export const deepWater=`
  vec3 deepWaterColor(vec3 ray){
@@ -19,11 +21,7 @@ const waterColumn=deepWater+`
   vec3 q=p+.18*n;
   vec2 offset=(q.xz-slopeToSun*(q.y+8.))/96.;
   vec2 uv=offset+.5;
-  vec2 d=vec2(1.35,-1.35)/1024.;
-  vec4 h=vec4(texture2D(reefSheet,uv+d.xx).r,texture2D(reefSheet,uv+d.xy).r,
-              texture2D(reefSheet,uv+d.yx).r,texture2D(reefSheet,uv+d.yy).r);
-  float occlusion=dot(smoothstep(.04,.77,h*31.875-27.-q.y),vec4(.25));
-  return 1.-occlusion*reefReady*(1.-smoothstep(.41,.49,max(abs(offset.x),abs(offset.y))));
+  return 1.-reefReady*surveyShadow(reefSheet,uv,q.y,.77);
  }
  // Integrate an elliptical shaft between a surface and the top of the
  // lit water. Clamp both ends so the camera can also look straight down.
@@ -129,7 +127,7 @@ export function createSeawater(THREE,time,rayShadow){
      float sway=sin(phase+.66*seaTime)-sin(phase);
      transformed.x+=.62*uv.x*uv.x*sway;
      transformed.z+=.24*uv.x*(cos(.58*seaTime+phase)-cos(phase));`);
-   shader.fragmentShader=waterColumn+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+waterColumn+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 pos=cameraPosition-vViewPosition*mat3(viewMatrix);
      vec3 n=normal*mat3(viewMatrix);
@@ -153,6 +151,7 @@ export function createSeawater(THREE,time,rayShadow){
      outgoingLight*=mix(vec3(.22,.38,.55),vec3(.89,1.02,1.04),key);
      outgoingLight+=vec3(.046,.22,.21)*sparkle;
      ${finishes[kind]}
+     ${kind==='stone'?'outgoingLight=weathered(outgoingLight,pos,n,vec3(.007,.062,.047));':''}
      // Dissolve distant silhouettes into open blue water while keeping the
      // nearby observation station legible at any camera zoom.
      float path=length(vViewPosition);
@@ -161,6 +160,7 @@ export function createSeawater(THREE,time,rayShadow){
      haze=mix(haze,.98,.59*shelfMist);
      vec3 water=mix(vec3(.003,.128,.201),vec3(.002,.021,.081),depth);
      water+=vec3(.001,.052,.082)*pool*shelfMist;
+     haze=mix(haze,.94,bankMist(pos,length(vViewPosition),seaTime*.074)*.43);
      outgoingLight=mix(outgoingLight*vec3(1.-.43*depth,1.,1.),water,haze);
      vec3 wet=eye*min(path,(8.-pos.y)/max(.01,eye.y));
      vec2 span=wet.xz-slopeToSun*wet.y;

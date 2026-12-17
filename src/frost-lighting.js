@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // Static light and wind-scoured fissures share the 96 m survey sheet.
 // The projection matches tools/bake-frost-light.mjs and the campaign key.
 const polarLight=`
@@ -7,12 +9,7 @@ const polarLight=`
  float sunVisibility(vec3 p,vec3 n){
   vec3 q=p+.15*n;
   vec2 uv=.5+(q.xz-vec2(-.5,.75)*(q.y+8.))/96.;
-  vec2 d=vec2(.88,-.88)/1024.;
-  vec4 h=vec4(texture2D(polarSheet,uv+d.xx).r,texture2D(polarSheet,uv+d.xy).r,
-              texture2D(polarSheet,uv+d.yx).r,texture2D(polarSheet,uv+d.yy).r);
-  vec4 shade=smoothstep(.04,.51,h*31.875-27.-q.y);
-  float edge=max(abs(uv.x-.5),abs(uv.y-.5));
-  return 1.-polarReady*(1.-smoothstep(.42,.49,edge))*dot(shade,vec4(.25));
+  return 1.-polarReady*surveyShadow(polarSheet,uv,q.y,.51);
  }
 `;
 
@@ -130,7 +127,7 @@ export function createFrostLighting(THREE,time){
     shader.fragmentShader='#define SERAC\nvarying vec2 iceUV;\n'+shader.fragmentShader;
    }
    Object.assign(shader.uniforms,{polarSheet:sheet,polarReady:ready,polarTime:time});
-   shader.fragmentShader=polarLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+polarLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
      vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
@@ -143,6 +140,7 @@ export function createFrostLighting(THREE,time){
      outgoingLight*=mix(vec3(.23,.37,.56),vec3(1.16,.94,.80),day);
      outgoingLight+=vec3(.009,.017,.029);
      ${surfaces[kind]}
+     ${kind==='ice'||kind==='rock'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.057,.118,.145));':''}
      // Keep the near instruments clear and pool mist in the lower saddles.
      float range=length(p.xz);
      float farBank=smoothstep(19.,54.,range);
@@ -155,6 +153,7 @@ export function createFrostLighting(THREE,time){
      float sunset=smoothstep(38.,65.,range)*smoothstep(-14.,-3.,p.y);
      air+=vec3(.21,.091,.074)*sunset;
      air+=vec3(.061,.099,.12)*driftBank;
+     haze=mix(haze,.94,bankMist(p,length(vViewPosition),polarTime*.10)*.39);
      outgoingLight=mix(outgoingLight,air,haze);
     }
     #include <opaque_fragment>`);

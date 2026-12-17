@@ -1,0 +1,208 @@
+"""Blender surface accents for the six grounded campaign worlds.
+
+Sample the real triangle surfaces in their campaign transforms. Only the new
+meshes are saved. Print the base elevation to use in campaign-worlds.js.
+"""
+from math import cos, sin, tau, sqrt
+from pathlib import Path
+from random import Random
+import json
+import re
+import subprocess
+import sys
+import bpy
+from mathutils import Vector, Matrix
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from tools.blender.style import MODELS, Sculpture, reset_scene, export_model
+from tools.blender.orbital_finish import finish_surface
+from blender_sculpt import paint
+
+FOLDER = MODELS / 'scenery'
+# Each rule limits growth to a particular host surface. Facets are sampled
+# in proportion to surface area, with a bias toward the near bank.
+HOSTS = {
+    'heliostat': ('plantings|orangery|pine-banks|orchard|ravine|garden-spring|belvedere',
+                  'sage leaves|orange foliage|Citrus sunlit|Olive .*canopy|Olive crown|olive tips|needle pads|hedge foliage'),
+    'sanctuary': ('plantings|terraced-beds|plum',
+                   'Plum blossom|Plum blush|Plum burgundy|myrtle|Azalea flower'),
+    'grotto': ('colonnade|buttress|geode-banks|foothills|outcrops|crystal-seam|crystal-fan|fault-shelf',
+                'basalt|slate|tuff|flowstone|calcite folds|exposed beds|crest|seam matrix|broken calcite'),
+    'frost': ('foothills|divide|cirque|outcrops|icefall|calved-shelf',
+               'schist|gneiss|old glacier|blue ice|Calved ice|Serac|exposed beds|windslab|snow cornices'),
+    'forge': ('foothills|caldera|lava-runs|outcrops',
+               'basalt|scoria|ironstone|slag crust|exposed beds|column joints'),
+    'abyss': ('foothills|current-scarp|dropoff|table-corals|outcrops|vent-reef',
+               'Reef wall|marl|limestone|sulfide wall|Reef encrusting|exposed beds')
+}
+UP = Vector((0, 0, 1))
+
+
+def survey(world, models):
+    sources, surfaces = HOSTS[world]
+    faces = []
+    for name, anchor, size, angle, *_ in models:
+        if not re.fullmatch(world+'-('+sources+')', name):
+            continue
+        reset_scene()
+        bpy.ops.import_scene.gltf(filepath=str(FOLDER/(name+'.glb')))
+        x, y, z = anchor
+        sx, sy, sz = size if isinstance(size, list) else (size,)*3
+        placement = (Matrix.Translation((x, -z, y)) @ Matrix.Rotation(angle, 4, 'Z')
+                     @ Matrix.Diagonal((sx, sz, sy, 1)))
+        for obj in bpy.context.scene.objects:
+            if obj.type != 'MESH':
+                continue
+            transform = placement @ obj.matrix_world
+            mesh = obj.data
+            for tri in mesh.loop_triangles:
+                material = mesh.materials[tri.material_index].name
+                if not re.search(surfaces, material, re.I):
+                    continue
+                a, b, c = [transform @ mesh.vertices[i].co for i in tri.vertices]
+                center = (a+b+c)/3
+                normal = (b-a).cross(c-a)
+                area = normal.length*.5
+                normal.normalize()
+                radius = center.xy.length
+                if radius > 43 or center.z > -1.6 or area < .001 or normal.z < -.12:
+                    continue
+                weight = area / (1 + (radius/22)**4)
+                if name.endswith(('crystal-seam','crystal-fan','calved-shelf','icefall','garden-spring')):
+                    weight *= 3.2
+                if world=='heliostat' and normal.z>.35:
+                    weight *= 2.4
+                faces.append((a, b, c, normal, material, weight))
+    reset_scene()
+    return faces
+
+
+def build(world, models):
+    faces = survey(world, models)
+    mesh = Sculpture()
+    rng = Random('faces-'+world)
+    rand = rng.uniform
+    garden = world=='heliostat'
+    plants = garden or world=='sanctuary'
+    reef = world=='abyss'
+    ice = world=='frost'
+    if plants:
+        shade = paint('Deep myrtle foliage', (.023,.071,.036), 0,.88)
+        green = paint('Olive tips foliage', (.119,.218,.048) if garden else (.057,.169,.103), 0,.74)
+        tip = paint('Sunlit tips foliage', (.282,.398,.098) if garden else (.176,.32,.115), 0,.72)
+        bloom = paint('Plum blossom sprays', (.664,.115,.277), 0,.74)
+        blush = paint('Plum petals at dawn', (.979,.513,.519), 0,.69)
+    elif reef:
+        green = paint('Kelp bent blades', (.014,.175,.128), 0,.63)
+        tip = paint('Kelp thin margins', (.065,.397,.225), 0,.61)
+        bloom = paint('Sea fan twigs', (.426,.058,.045), 0,.62)
+        blush = paint('Sea fan ivory tips', (.974,.426,.171), 0,.63)
+    else:
+        palette = {
+            'frost': [('Calved ice foot',(.014,.079,.185)),('Glacier blue ice',(.039,.278,.475)),
+                      ('Windblown firn',(.61,.796,.91)),('Calved ice edges',(.188,.61,.831))],
+            'forge': [('Deep basalt',(.026,.019,.027)),('Fractured basalt',(.077,.048,.045)),
+                      ('Hematite faces',(.193,.089,.055)),('Oxide basalt',(.128,.061,.043))],
+            'grotto': [('Wet basalt',(.019,.011,.051)),('Cleaved slate',(.059,.046,.123)),
+                       ('Calcite lip',(.231,.151,.319)),('Chalcedony beds',(.094,.071,.205))]
+        }[world]
+        shade, rock, rim, seam = [paint(name, color, .06, .36 if ice else .71) for name,color in palette]
+
+    def leaves(p, n, s, flower, tilt):
+        # Folded, pointed leaves in a rosette, with narrower blades on the reef.
+        for j in range(5):
+            a = tilt+j*2.39996
+            direction = Vector((cos(a),sin(a),0))
+            width = Vector((-sin(a),cos(a),0))
+            length = s*rand(.62,1.34)
+            aim = (direction*.71+n*.45+UP*rand(.12,.81)).normalized()
+            if reef:
+                aim = (direction*.42+n*.18+UP*1.25).normalized()
+            root = p-n*.13*length
+            mid = root+aim*.59*length
+            point = root+aim*length+Vector((.21,-.035,-.09))*length
+            span = width*length*(.136 if reef else .32)
+            ridge = (UP*.16+direction*.10)*length
+            first = len(mesh.vertices)
+            mesh.vertices.extend([root,mid-span,mid+ridge,mid+span,point,mid-ridge*.66])
+            dark, light = ((bloom,blush) if flower else (green,tip))
+            for k,face in enumerate([(0,1,2),(0,2,3),(1,4,2),(2,4,3),
+                                    (0,5,1),(0,3,5),(1,5,4),(5,3,4)]):
+                mat = light if k in (2,3) and j%2==0 else dark
+                mesh.face(tuple(first+m for m in face), shade if not reef and not flower and k>=4 else mat)
+
+    def fan(p, n, s, tilt):
+        axis = Vector((cos(tilt),sin(tilt),0))
+        up = (UP+n*.48).normalized()
+        for i in range(-2,3):
+            bend = p + (up*.44+axis*.15*i)*s
+            apex = bend+(up*(.67-.12*abs(i))+axis*.148*i)*s
+            mesh.cable([(*v,r*s) for v,r in [(p-.14*s*n,.069),(bend,.044),(apex,.017)]],bloom,4)
+            end = bend.lerp(apex,.62)+axis*s*.145
+            mesh.cable([(*bend,.037*s),(*end,.013*s)],blush,4)
+
+    def fracture(p, n, s, tilt):
+        # Faults share a bedding direction, unlike independent round pebbles.
+        along = Vector((cos(tilt),sin(tilt),0))
+        if abs(n.z)<.7:
+            along = n.cross(UP).normalized()
+        across = n.cross(along).normalized()
+        along = across.cross(n).normalized()
+        for j in range(3):
+            w = s*(1-.28*j)
+            center = p+along*(0,.55,-.58)[j]*s
+            offset = across*rand(-.21,.21)
+            height = rand(.44,1.58) if ice else rand(.29,.83)
+            shape = [(cos(i*tau/5)*rand(.73,1.22),sin(i*tau/5)*rand(.69,1.16)) for i in range(5)]
+            rings = []
+            for h,r in [(-.5,.67),(.07,1),(.81,.8),(1,.58)]:
+                rings.append([center+w*(along*u*r+across*v*.56*r+offset*h
+                              +n*(height*h+.28*u-.08*v)) for u,v in shape])
+            mesh.loft(rings,shade,[shade,rock,rim if ice or rng.random()<.42 else seam])
+
+    limit = 478 if plants else 265 if reef else 179
+    sites = []
+    for a,b,c,n,material,_ in rng.choices(faces,weights=[t[-1] for t in faces],k=limit*12):
+        t = sqrt(rng.random())
+        p = a.lerp(b.lerp(c,rng.random()),t)
+        if max(abs(p.x),abs(p.y))<10.65 or p.z > -1.65:
+            continue
+        s = rand(.29,.64) if plants else rand(.48,1.21) if reef else rand(.34,1.06)
+        if any((p-q).length_squared < (.61*s)**2 for q in sites):
+            continue
+        tilt = rand(0,tau)
+        if garden and not re.search('sage leaves|hedge foliage',material,re.I):
+            s *= 1.77
+        if plants:
+            flower = bool(re.search('Plum|Azalea',material))
+            leaves(p,n,s*(.78 if flower else 1),flower,tilt)
+        elif reef:
+            if len(sites)%4==0:
+                fan(p,n,s,tilt)
+            else:
+                leaves(p,n,s,False,tilt)
+        else:
+            fracture(p,n,s,.29+.35*sin(.24*p.x)+rand(-.21,.21))
+        sites.append(p)
+        if len(sites)==limit:
+            break
+
+    base = min(v[2] for v in mesh.vertices)
+    mesh.vertices = [(x,y,h-base) for x,y,h in mesh.vertices]
+    obj = mesh.object(world+'-relief')
+    finish_surface(obj,reach=.49)
+    print(f'ANCHOR {world} {base:.5f} sites {len(sites)}')
+    export_model(obj,21000,FOLDER)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(FOLDER/(obj.name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    placements = json.loads(subprocess.check_output([
+        'node','--input-type=module','-e',
+        "import {CAMPAIGN_WORLDS as w} from './src/campaign-worlds.js';"
+        "console.log(JSON.stringify(Object.fromEntries(w.map(s=>[s.id,s.models]))))"
+    ],cwd=ROOT))
+    for world in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else HOSTS:
+        build(world,placements[world])

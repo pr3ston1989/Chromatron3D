@@ -78,6 +78,8 @@ export function lightShipyard(material,clock,torch){
     float line=smoothstep(.435,.49,max(grid.x,grid.y));
     outgoingLight=outgoingLight*.34+vec3(.047,.091,.26)*(.15+.22*line+.42*edge);
     `:''}
+    float distant=smoothstep(17.,41.,radial)*smoothstep(36.,68.,length(vViewPosition));
+    outgoingLight=mix(outgoingLight,vec3(.038,.085,.189)+.32*totalEmissiveRadiance,.48*distant);
     `}
    }
    #include <opaque_fragment>`);

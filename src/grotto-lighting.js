@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // The static rock casts shadows even in Performance mode. The same texture
 // carries the two pools of bounced light and the floor's access to skylight.
 const chamber=`
@@ -7,12 +9,7 @@ const chamber=`
  float skylight(vec3 p,vec3 n){
   vec3 q=p+n*.17;
   vec2 uv=.5+(q.xz+vec2(15.,9.)/11.*(q.y+8.))/96.;
-  vec2 d=vec2(.8,-.8)/1024.;
-  vec4 heights=vec4(texture2D(cavernSheet,uv+d.xx).r,texture2D(cavernSheet,uv+d.xy).r,
-                    texture2D(cavernSheet,uv+d.yx).r,texture2D(cavernSheet,uv+d.yy).r);
-  vec4 shade=smoothstep(.04,.58,heights*31.875-27.-q.y);
-  float inside=1.-smoothstep(.41,.49,max(abs(uv.x-.5),abs(uv.y-.5)));
-  return 1.-cavernReady*inside*dot(shade,vec4(.25));
+  return 1.-cavernReady*surveyShadow(cavernSheet,uv,q.y,.58);
  }
 `;
 
@@ -117,7 +114,7 @@ export function createGrottoLighting(THREE,time){
      '#include <uv_vertex>','#include <uv_vertex>\nfacetUV=uv;');
     shader.fragmentShader='varying vec2 facetUV;\n'+shader.fragmentShader;
    }
-   shader.fragmentShader=chamber+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+chamber+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
      ${kind==='deck'?finishes.deck:`
@@ -134,6 +131,7 @@ export function createGrottoLighting(THREE,time){
      outgoingLight*=mix(vec3(.12,.13,.29),vec3(.63,.76,1.08),direct*(.20+.80*face));
      outgoingLight+=vec3(.003,.004,.010)+bounced*(.39+.38*max(n.y,0.)+.36*rim);
      ${finishes[kind]}
+     ${kind==='basalt'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.044,.027,.093));':''}
      float back=smoothstep(18.,68.,radial);
      float valley=smoothstep(2.,18.,-p.y);
      float depth=smoothstep(26.,98.,length(vViewPosition));
@@ -149,6 +147,7 @@ export function createGrottoLighting(THREE,time){
      float opening=1.-smoothstep(.0,1.,length((channel-vec2(0.,13.))/vec2(16.,21.)));
      air+=vec3(.015,.178,.231)*opening*valley;
      air+=vec3(.011,.037,.063)*hollow;
+     haze=mix(haze,.94,bankMist(p,length(vViewPosition),cavernTime*.056)*.37);
      outgoingLight=mix(outgoingLight,air,haze);
      `}
     }

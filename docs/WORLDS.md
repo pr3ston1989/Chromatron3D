@@ -40,6 +40,39 @@ z przerwami na narożne podpory. Po zmianach wysokości pokładu
 sprawdź styki wszystkich wieszaków i osadzenie skał poleceniem
 `node --test --test-name-pattern "foothills|orbital service segments" tests/atelier-assets.test.js`.
 
+## Roślinność, przełomy skał i cienie
+
+Modele `assets/models/scenery/<biom>-relief.{blend,glb}` powstają na
+powierzchniach istniejących drzew, skał i raf. Skrypt pobiera transformacje
+z `src/campaign-worlds.js` przez Node.js i wczytuje siatki GLB w Blenderze.
+Ziarno zależy od biomu. Po zmianie geometrii lub położenia tych obiektów
+odtwórz warstwę i mapę światła.
+
+1. Uruchom `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/surface-relief.py`.
+   Aby wybrać biomy, dopisz np. `-- heliostat frost`.
+2. Przepisz wartości `ANCHOR` do pozycji Y modeli `-relief` w `src/campaign-worlds.js`.
+3. Uruchom `node tools/bake-<biom>-light.mjs` dla każdego zmienionego biomu.
+   Dla Ogrodu skrypt nazywa się `tools/bake-garden-light.mjs`.
+   Po zmianie galerii pod pokładem również odśwież mapę. Wszystkie cztery boki
+   uczestniczą w obliczaniu cienia i osłonięcia gruntu.
+4. Sprawdź `node --test --test-name-pattern "surface relief" tests/atelier-assets.test.js`.
+
+| Biom | Warstwa | Trójkąty |
+| --- | --- | ---: |
+| `heliostat` | Liście oliwek, sosen i żywopłotów | 19 120 |
+| `sanctuary` | Pędy mirtu i kwiaty śliw | 19 120 |
+| `grotto` | Uskoki łupku i kalcyt przy geodach | 19 332 |
+| `frost` | Krawędzie lodu, firn i odłamki na morenach | 19 332 |
+| `forge` | Pęknięcia bazaltu i wypukłości żużla | 19 332 |
+| `abyss` | Brunatnice i rozgałęzione koralowce | 18 640 |
+
+Budżet warstwy wynosi 21 000 trójkątów i pięć materiałów.
+`src/scenic-light.js` współdzieli filtr cieni dla sześciu biomów.
+Gdy gra wyłącza mapy cieni Three.js, pozostają cztery próbki z mapy statycznej.
+W pozostałych trybach promień czterech dodatkowych próbek zależy od odległości
+powierzchni rzucającej cień. W biomach orbitalnych `src/orbital-benchmark.js`
+oblicza relief księżyca i cienie chmur na planecie w shaderze nieba.
+
 ## Galerie i wnęki pod krawędzią planszy
 
 Polecenie `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/pier-galleries.py`

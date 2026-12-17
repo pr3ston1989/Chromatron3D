@@ -27,6 +27,47 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   return scene;
 }
 
+test('surface relief stays outside the play area and registers in each projected light survey',async()=>{
+ for(const [id,sx,sz] of [
+  ['heliostat',.75,-8/12],['sanctuary',1.04,.48],['grotto',-15/11,-9/11],
+  ['frost',-.5,.75],['forge',-.5,.75],['abyss',-.48,-.28]
+ ]){
+  const {models}=CAMPAIGN_WORLDS.find(world=>world.id===id);
+  const layer=await loadScenery(models.find(([name])=>name===id+'-relief'));
+  const file=id==='heliostat'?'garden':id;
+  const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/'+file+'-light.png',import.meta.url)));
+  const quadrants=new Set(),point=new Vector3();
+  let triangles=0,passes=0,covered=0,samples=0;
+  layer.traverse(part=>{
+   if(!part.isMesh)return;
+   passes++;
+   const {position,color}=part.geometry.attributes;
+   assert.equal(position.count,color.count);
+   triangles+=part.geometry.index.count/3;
+   for(let i=0;i<position.count;i++){
+    point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
+    const {x,y,z}=point;
+    assert.ok(y<-.75&&Math.max(Math.abs(x),Math.abs(z))>9.75,id+' clear of optics');
+    quadrants.add(Math.sign(x)+','+Math.sign(z));
+    if(i%31)continue;
+    // Sample a small neighbourhood because thin leaf edges are sub-texel.
+    const u=Math.floor((.5+(x-sx*(y+8))/96)*sheet.width);
+    const v=Math.floor((.5+(z-sz*(y+8))/96)*sheet.height);
+    if(u<1||v<1||u>=sheet.width-1||v>=sheet.height-1)continue;
+    let high=-Infinity;
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+     high=Math.max(high,sheet.data[4*((v+dz)*sheet.width+u+dx)]/8-27);
+    }
+    if(high>=y-.22)covered++;
+    samples++;
+   }
+  });
+  assert.ok(passes<=5&&triangles>0&&triangles<=21000,id+' detail budget');
+  assert.equal(quadrants.size,4,id+' distributed on every side');
+  assert.ok(samples>100&&covered/samples>.90,id+' shadow coverage '+covered+'/'+samples);
+ }
+});
+
 test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS){
   const asset=id+'-gallery';

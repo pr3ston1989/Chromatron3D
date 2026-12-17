@@ -1,3 +1,5 @@
+import {scenicLight} from './scenic-light.js';
+
 // The last sunlight comes from the gallery above the water clock. All
 // distances and the projection here match tools/bake-sanctuary-light.mjs.
 const twilight=`
@@ -7,12 +9,7 @@ const twilight=`
  float lateSun(vec3 p,vec3 n){
   vec3 q=p+.16*n;
   vec2 uv=.5+(q.xz-azimuth*(q.y+8.))/96.;
-  vec2 d=vec2(1.,-1.)/1024.;
-  vec4 blockers=vec4(texture2D(courtSurvey,uv+d.xx).r,texture2D(courtSurvey,uv+d.xy).r,
-                     texture2D(courtSurvey,uv+d.yx).r,texture2D(courtSurvey,uv+d.yy).r);
-  float occlusion=dot(smoothstep(.04,.62,blockers*31.875-27.-q.y),vec4(.25));
-  float reach=max(abs(uv.x-.5),abs(uv.y-.5));
-  return 1.-occlusion*courtReady*(1.-smoothstep(.425,.49,reach));
+  return 1.-courtReady*surveyShadow(courtSurvey,uv,q.y,.62);
  }
 `;
 
@@ -99,12 +96,15 @@ const finishes={
  bloom:`
   float bud=.52+.48*sin(p.x*6.4+p.y*5.2)*cos(p.z*5.8-p.x*2.7);
   outgoingLight*=vec3(1.07,.77,.94)*(.71+.34*bud);
-  outgoingLight+=vec3(.38,.132,.113)*direct*(rim+.22*bud);
+  float translucent=pow(max(0.,dot(-eye,sun)),2.)*max(0.,dot(-n,sun));
+  outgoingLight+=vec3(.42,.132,.118)*direct*(rim+.24*bud+.76*translucent);
+  outgoingLight=canopy(outgoingLight,p,n,vec3(.48,.157,.125)*(.21+.79*direct));
  `,
  leaves:`
   float tufts=.5+.5*sin(p.z*2.8-p.y*3.7)*cos(.78*p.x+2.9*p.y);
   outgoingLight*=vec3(.53,.74,.51)*(.7+.46*tufts);
   outgoingLight+=vec3(.17,.14,.032)*direct*rim*(.28+tufts);
+  outgoingLight=canopy(outgoingLight,p,n,vec3(.106,.098,.017)*(.28+.72*direct));
  `,
  cliff:`
   float strata=sin(2.04*p.y+.63*p.x-.21*p.z+.46*cos(p.x*.8));
@@ -157,7 +157,7 @@ export function createSanctuaryLighting(THREE,time){
     shader.fragmentShader='varying vec3 glassPoint;\n'+shader.fragmentShader;
    }
    Object.assign(shader.uniforms,{courtTime:time,courtSurvey:sheet,courtReady:ready});
-   shader.fragmentShader=twilight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=scenicLight+twilight+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
      ${kind==='deck'?`
@@ -176,6 +176,7 @@ export function createSanctuaryLighting(THREE,time){
      float spill=survey.b*inside*(1.-smoothstep(-6.,-3.,p.y));
      outgoingLight=outgoingLight*lightTint+vec3(.006,.006,.014);
      ${finishes[kind]}
+     ${kind==='cliff'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.041,.022,.038));':''}
      float range=length(p.xz);
      float haze=smoothstep(23.,64.,range);
      float sunward=smoothstep(-.14,.91,dot(-eye.xz,normalize(azimuth)));
@@ -185,6 +186,7 @@ export function createSanctuaryLighting(THREE,time){
      air+=vec3(.095,.073,.085)*valley;
      float mist=(.019+.57*haze+.36*valley*smoothstep(24.,48.,range))
                  *smoothstep(31.,79.,length(vViewPosition));
+     mist=mix(mist,.94,bankMist(p,length(vViewPosition),courtTime*.053)*.43);
      outgoingLight=mix(outgoingLight,air,mist);
      outgoingLight=mix(outgoingLight,air+vec3(.062,.043,.039),smoothstep(51.,89.,range));
      `}
