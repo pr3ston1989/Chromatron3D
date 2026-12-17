@@ -26,6 +26,42 @@ test('a coated surface sees the incident and filtered colours on their respectiv
  assert.ok(data.every(value=>value===0));
 });
 
+test('deck paint keeps optical and metal light separate while sharing the ray map',async()=>{
+ const light=createOpticIllumination(THREE,15,1.3);
+ const models={};
+ for(const kind of ['splitter','mirror','wall']){
+  const bytes=await readFile(new URL('../assets/models/optical-bench/'+kind+'.glb',import.meta.url));
+  models[kind]=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+ }
+ const loader=createOpticModelLoader(THREE,{illumination:light,baseUrl:'',
+  loader:{load:(uri,ok)=>ok(models[uri.split('.')[0]])}});
+ for(const kind of Object.keys(models))loader.load(kind);
+ for(const deck of ['drydock','kepler','sanctuary','forge']){
+  const surface=(type,name)=>{
+   let material;
+   const model=type==='wall'?loader.instanceWalls([{x:0}],()=>new THREE.Vector3(),deck):
+    loader.cloneOptic(type,new THREE.Color(0xffffff),{deck});
+   model.traverse(n=>{if(n.material?.name===name)material=n.material});
+   assert.ok(material,name);
+   const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,
+    fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+   material.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.opticRays.value,light.map);
+   assert.equal(shader.fragmentShader.match(/gl_FragColor.rgb\+=surfaceContact/g)?.length,1);
+   return material;
+  };
+  const trim=surface('wall','Diamond cut edges');
+  assert.match(trim.customProgramCacheKey(),/\|trim/);
+  assert.equal(trim,surface('wall','Diamond cut edges'));
+  const glass=surface('splitter','Splitter crown glass');
+  assert.ok(glass.transparent&&!glass.depthWrite);
+  assert.notEqual(glass.customProgramCacheKey(),trim.customProgramCacheKey());
+  const silver=surface('mirror','Silvered aperture');
+  assert.notEqual(glass.customProgramCacheKey(),silver.customProgramCacheKey());
+ }
+ light.map.dispose();
+});
+
 test('the mirror reflection follows the front coating exported by Blender after selection changes',async()=>{
  const buffer=await readFile(new URL('../assets/models/optical-bench/mirror.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),'');

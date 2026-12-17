@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createBeamBatcher} from '../src/beam-batching.js';
 import {renderLaserFX} from '../src/laser-vfx.js';
 import {beamSpans} from '../src/beam-profile.js';
@@ -63,6 +65,34 @@ test('overlapping rays use one core in the combined color, without changing thei
  assert.equal(core.material.blending,THREE.NormalBlending);
  const photons=scene.children.find(mesh=>mesh.isPoints).geometry;
  assert.deepEqual([...photons.getAttribute('position').array].filter((_,i)=>i%3===0),[1,1,2,2]);
+});
+
+test('wall flashes and sparks share the actual struck face and merge coincident light',async()=>{
+ const bytes=await readFile(new URL('../assets/models/optical-bench/wall.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+ scene.updateMatrixWorld(true);
+ const group=new THREE.Group(),point=(x,y,h)=>new THREE.Vector3(x*1.3,h,y*1.3);
+ const pieces=[{type:'wall',id:1,x:4,y:4}];
+ const hit=(x,y,color)=>({x,y,nx:4,ny:4,color});
+ const segments=[hit(3,4,1),hit(3,4,2),hit(5,4,4),hit(5,5,7)];
+ const fx=renderLaserFX(THREE,group,segments,pieces,new Map(),COLORS,point,
+  {maxBeamLights:0,maxOpticLights:0});
+ assert.equal(fx.dynamicLightCount,0);
+ const impacts=group.children.filter(n=>n.isSprite&&n.scale.x<1);
+ const sparks=group.children.find(n=>n.geometry?.attributes.aVelocity);
+ assert.equal(impacts.length,3);
+ assert.equal(segments[0].color,1);
+ const start=sparks.geometry.attributes.position;
+ for(const [i,[dx,dy,color]] of [[-1,0,3],[1,0,4],[1,1,7]].entries()){
+  const outward=new THREE.Vector3(dx,0,dy).normalize();
+  const ray=new THREE.Raycaster(new THREE.Vector3(0,.78,0).add(outward),outward.clone().negate());
+  const face=ray.intersectObject(scene,true)[0];
+  const expected=impacts[i].position;
+  const offset=expected.clone().sub(point(4,4,0)).sub(face.point);
+  assert.ok(offset.dot(outward)>0&&offset.length()<.02,'impact must clear the actual GLB face by less than 2 cm');
+  assert.equal(impacts[i].material.color.getHexString(),COLORS[color].slice(1));
+  assert.ok(new THREE.Vector3().fromBufferAttribute(start,i*start.count/3).distanceTo(expected)<1e-5);
+ }
 });
 
 test('receiver flares use the matched target color and skip the wrong wavelength',()=>{

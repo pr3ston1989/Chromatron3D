@@ -104,13 +104,46 @@ function shadeCrystal(shader,finish,powered){
 }
 
 function reflectedGlass(shader){
+ shader.vertexShader='varying vec3 cutPosition;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n cutPosition=position;');
+ shader.fragmentShader='varying vec3 cutPosition;\n'+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+  {
+   vec3 eyeRay=normalize(vViewPosition);
+   vec3 R=reflect(-eyeRay,normal);
+   float line=R.y+.27*R.x+.39*cutPosition.z+.67*(cutPosition.y-.78);
+   float rim=pow(1.-clamp(abs(dot(normal,eyeRay)),0.,1.),3.);
+   float strip=exp(-21.*abs(line-.35))+.36*exp(-29.*abs(line-.48));
+   vec3 sky=mix(vec3(.006,.026,.079),vec3(.084,.34,.43),smoothstep(-.8,.66,line));
+   vec3 fringe=mix(vec3(.23,.41,.92),vec3(.31,.96,.91),smoothstep(.20,.42,line));
+   outgoingLight=outgoingLight*.41+sky+fringe*(strip*.75+rim*.28);
+  }
+  #include <opaque_fragment>`);
+}
+
+// A narrow overhead softbox and a broader fill reflected in the two
+// finishes. Both retain the deck's metal tint and Blender cavity shading.
+function machinedEdge(shader){
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
   {
    vec3 R=reflect(-normalize(vViewPosition),normal);
-   float line=R.y+.27*R.x;
-   float strip=exp(-14.*abs(line-.35))+.4*exp(-16.*abs(line-.62));
-   vec3 coat=mix(vec3(.008,.047,.124),vec3(.076,.48,.55),smoothstep(-.8,.66,line));
-   outgoingLight=outgoingLight*.34+coat+vec3(.47,.68,.78)*strip;
+   float line=R.y-.33*R.x;
+   float gloss=exp(-19.*abs(line-.48))+.39*exp(-9.*abs(line+.52));
+   outgoingLight+=mix(diffuseColor.rgb,vec3(1.),.29)*(.33*gloss+.022);
+  }
+  #include <opaque_fragment>`);
+}
+
+function polishedSilver(shader){
+ shader.vertexShader='varying vec3 silverPoint;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n silverPoint=position;');
+ shader.fragmentShader='varying vec3 silverPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  {
+   vec3 R=reflect(-normalize(vViewPosition),normal);
+   float u=R.y+.42*R.x+1.6*(silverPoint.y-.78)+.67*silverPoint.z;
+   float band=exp(-12.*abs(u-.35))+.36*exp(-21.*abs(u-.52));
+   vec3 silver=mix(vec3(.028,.092,.17),vec3(.29,.64,.83),smoothstep(-.35,.67,u));
+   outgoingLight=.38*outgoingLight+silver+vec3(.83,.94,1.)*band;
   }
   #include <opaque_fragment>`);
 }
@@ -169,6 +202,25 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   }
   return tooling?.getObjectByName('Yard_'+type);
  }
+ const polished=new WeakSet();
+ function polish(mat){
+  if(polished.has(mat))return;
+  polished.add(mat);
+  switch(mat.name){
+   case 'Diamond cut edges':case 'Copper ferrule':
+    mat.onBeforeCompile=machinedEdge;
+    illumination?.apply(mat,{trim:true});
+    break;
+   case 'Silvered aperture':case 'Front silver':
+    mat.onBeforeCompile=polishedSilver;
+    illumination?.apply(mat);
+    break;
+   case 'Dispersive flint':case 'Splitter crown glass':case 'Optical coating':
+    mat.onBeforeCompile=reflectedGlass;
+    illumination?.apply(mat,{prism:mat.name==='Dispersive flint'});
+    break;
+  }
+ }
  function finish(material,deck){
   const hex=housings[deck]?.[finishNames[material.name]??material.name];
   if(hex===undefined)return material;
@@ -185,23 +237,16 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
    if(deck==='drydock'){
     painted.envMapIntensity=.43;
     painted.metalness=Math.min(.56,painted.metalness);
-    if(material.name==='Splitter crown glass'){
-     painted.onBeforeCompile=reflectedGlass;
-     painted.opacity=.79;
-    }else painted.roughness=Math.max(.31,painted.roughness);
+    if(material.name==='Splitter crown glass')painted.opacity=.79;
+    else painted.roughness=Math.max(.31,painted.roughness);
    }
-   if(deck==='sanctuary'){
-    if(material.name==='Dispersive flint'){
-     // Cloning a Three material drops its shader hooks. Restore the beam
-     // contact pass on this variant after adding the sky reflection.
-     painted.onBeforeCompile=reflectedGlass;
-     illumination?.apply(painted,{prism:true});
-    }else{
+   if(deck==='sanctuary'&&material.name!=='Dispersive flint'){
      painted.roughness=Math.max(.33,painted.roughness);
      painted.metalness=Math.min(.57,painted.metalness);
      painted.envMapIntensity=.48;
-    }
    }
+   // Material.clone drops onBeforeCompile and the program cache key.
+   polish(painted);
    variants.set(deck,painted);
   }
   return variants.get(deck);
@@ -225,14 +270,13 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
     if(!node.isMesh)return;
     node.receiveShadow=true;
     node.userData.catalogMesh=true;
-    if(['Front silver','Silvered aperture','Optical coating'].includes(node.material.name))
-     illumination?.apply(node.material);
+    polish(node.material);
     // Composite the polished glass over the filaments crossing its volume.
     // The optical contact is sampled from the same RGB paths as the lasers.
     if(node.material.name==='Dispersive flint'){
-     illumination?.apply(node.material,{prism:true});
      node.renderOrder=10;
     }
+    if(node.material.name==='Splitter crown glass')node.renderOrder=10;
     if(modelUrls[type]&&node.geometry.getAttribute('uv')&&['Brushed titanium','Anodized cobalt','Diamond cut edges'].includes(node.material.name)&&!node.material.normalMap)
      applyOpticFinish(THREE,node.material,node.material.name==='Diamond cut edges'?'polished':'brushed');
    });

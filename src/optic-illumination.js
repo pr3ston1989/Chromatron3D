@@ -24,18 +24,23 @@ export function createOpticIllumination(THREE,cells,pitch){
   }
   map.needsUpdate=true;
  }
- function apply(material,{prism=false}={}){
+ function apply(material,{prism=false,trim=false}={}){
   if(treated.has(material))return;
   treated.add(material);
   const previous=material.onBeforeCompile;
   const cacheKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':'');
+  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':'');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
    const varyings='varying vec3 beamSurface;\n'+(prism?'varying vec2 prismAxis;\n':'');
    shader.vertexShader=varyings+shader.vertexShader
-    .replace('void main() {','void main() {\n beamSurface=(modelMatrix*vec4(position,1.)).xyz;'+
+    .replace('void main() {',`void main() {
+     vec4 opticPoint=vec4(position,1.);
+     #ifdef USE_INSTANCING
+      opticPoint=instanceMatrix*opticPoint;
+     #endif
+     beamSurface=(modelMatrix*opticPoint).xyz;`+
      (prism?'\n prismAxis=modelMatrix[0].xz;':''));
    shader.fragmentShader=varyings+`
     uniform sampler2D opticRays;
@@ -45,7 +50,8 @@ export function createOpticIllumination(THREE,cells,pitch){
      vec4 side=axis.zwxy;
      vec4 mask=mix(hi,lo,step(vec4(0.),axis));
      vec4 d=side*side+height*height;
-     vec4 light=.95*exp(-d*500.)+.23*exp(-d*65.);
+     // Broad, dim bounce on machined edges, tight focus on optical faces.
+     vec4 light=${trim?'.27*exp(-d*23.)':'.95*exp(-d*500.)+.23*exp(-d*65.)'};
      return vec3(dot(light,mod(mask,2.)),dot(light,mod(floor(mask*.5),2.)),
                  dot(light,mod(floor(mask*.25),2.)));
     }

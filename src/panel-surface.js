@@ -67,6 +67,29 @@ const surfaceSample=`
  missing*=smoothstep(vec2(panelInset),vec2(panelInset*2.+.001),footprint);
  float seamInk=max(missing.x,missing.y)*step(.001,panelInset);
  diffuseColor.rgb*=1.-field*.32*seamInk;
+ // Four recessed alignment sockets at the junctions of the five-cell
+ // sections. Their centres stay off the playable centres of all 225 tiles.
+ float aaPanel=max(.009,.55*max(footprint.x,footprint.y));
+ float datum=length(abs(panelXZ)-vec2(3.25));
+ float socket=1.-smoothstep(.186-aaPanel,.186+aaPanel,datum);
+ float ring=1.-smoothstep(.025,.025+aaPanel,abs(datum-.138));
+ // A ruler on the outside edge of each tile. The longer middle tick
+ // provides an axis reference even while the player orbits the board.
+ vec2 rimDist=9.75-abs(panelXZ);
+ vec2 tickWidth=mix(vec2(.038),vec2(.073),1.-step(vec2(.5),abs(cell.yx)));
+ vec2 ticks=(1.-smoothstep(tickWidth-aaPanel,tickWidth+aaPanel,abs(local.yx)*1.3))
+    *(1.-smoothstep(vec2(.204)+tickWidth-aaPanel,vec2(.204)+tickWidth+aaPanel,rimDist))
+    *smoothstep(vec2(.090-aaPanel),vec2(.090+aaPanel),rimDist);
+ float tick=max(ticks.x,ticks.y);
+ float insetMetal=strength*(socket+tick)*detail;
+ diffuseColor.rgb*=1.-.63*insetMetal;
+ diffuseColor.rgb+=strength*detail*ring*vec3(.18,.19,.20);
+ // Polished sheet near the light-facing edge, soft occlusion beneath
+ // the surrounding lip. Preserve a neutral centre for comparing colours.
+ float railDistance=min(rimDist.x,rimDist.y);
+ diffuseColor.rgb*=1.-strength*.18*(1.-smoothstep(.02,.85,railDistance));
+ float sheen=panelXZ.y-.34*panelXZ.x-.12*(seed.x-.5)+3.6;
+ diffuseColor.rgb+=strength*vec3(.028,.036,.048)*exp(-.094*sheen*sheen);
 `;
 
 function attach(material){
@@ -92,7 +115,8 @@ function attach(material){
    .replace('#include <roughnessmap_fragment>',
     `#include <roughnessmap_fragment>
      float plateRoughness=max(sheet.g,(1.-panelRelief)*.87);
-     roughnessFactor=mix(roughnessFactor,mix(plateRoughness,.27,lip*detail*.72),strength);`)
+     float polish=max(lip*detail*.72,insetMetal);
+     roughnessFactor=mix(roughnessFactor,mix(plateRoughness,.27,polish),strength);`)
    .replace('#include <normal_fragment_maps>',
     '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,relief.y));');
  };

@@ -7,7 +7,7 @@ from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
-from tools.blender.style import Sculpture, make_material, plate, reset_scene, export_model, render
+from tools.blender.style import Sculpture, make_material, plate, reset_scene, export_model, render, add_light
 from tools.blender.orbital_finish import finish_surface
 
 reset_scene()
@@ -251,6 +251,19 @@ def filter_wheel(s):
     for side in (-1,1):
         plate(s,[(.140,.034,.020,1.282),(.142,.034,.020,1.293),
                  (.090,.028,.015,1.339)],steel,[bronze,body],center=(0,side*.232))
+        # Detachable cartridge handles frame the coloured index. Leave
+        # both clear apertures open along X, including the centre of the lens.
+        for face in (-1,1):
+            rail=[]
+            for z,y,x,w in [(.372,.31,.11,.038),(.465,.356,.104,.049),
+                            (.596,.375,.104,.034),(.921,.375,.103,.034),
+                            (1.014,.351,.098,.045),(1.115,.314,.092,.032)]:
+                rail.append([(face*(x+dx),side*(y+dy*w),z) for dx,dy in
+                             [(-.022,-1),(.009,-1),(.026,-.53),(.026,.53),(.009,1),(-.022,1)]])
+            s.loft(rail,steel,[alloy,bronze,porcelain,bronze,alloy])
+        sleeve(s,"Y",(0,side*.407,.88),[(side*d,r) for d,r in
+               [(-.024,.071),(.024,.081),(.046,.060),(.047,.036),(-.02,.035)]],
+               [steel,alloy,bronze,ink,body],12)
 
 def reflector(s,curved=False):
     mount(s);yoke(s,"Y",.65)
@@ -281,6 +294,20 @@ def reflector(s,curved=False):
         for side in (-1,1):
             s.cable([(.079,side*.24,.37,.054),(.098,side*.29,.49,.060),
                      (.04,side*.362,.628,.046)],porcelain,8)
+        # A continuous curved copper spine ties the two porcelain tips.
+        # All three sections follow the toroidal shell, not its bounding box.
+        for side in (-1,1):
+            spar=[]
+            for j in range(10):
+                t=side*(.004+.108*j)
+                h=.935+.248*t*t
+                x=.074-.236*t*t+.25*(h-.78)
+                spar.append([(x+u,.476*t,h+dz) for u,dz in [
+                    (.006,-.03),(.023,.037),(.048,.057),(.110,.053),(.144,.011),(.12,-.045)]])
+            s.loft(spar,body,[bronze]*6+[alloy,porcelain,porcelain])
+            sleeve(s,"Y",(-.027,side*.469,.943),[(side*d,r) for d,r in
+                   [(-.015,.104),(.035,.106),(.055,.078),(.055,.041),(-.015,.04)]],
+                   [body,alloy,bronze,ink,steel],14)
     else:
         outline=[(-.405,-.22),(-.316,-.304),(.326,-.304),(.405,-.20),
                  (.405,.203),(.317,.302),(-.315,.302),(-.405,.205)]
@@ -294,13 +321,30 @@ def reflector(s,curved=False):
         for i in range(first,len(s.vertices)):
             x,y,z=s.vertices[i];h=z-.87
             s.vertices[i]=(cos(tilt)*x+sin(tilt)*h,y,.87-sin(tilt)*x+cos(tilt)*h)
-        for z in (.71,.86,1.01):
-            s.cable([(.124,-.263,z,.019),(.138,.11,z+.025,.021),(.112,.26,z+.02,.015)],ink,6)
+        # Solid, diamond-cut back plate with a floating adjuster and two
+        # diagonal ribs. Work in the tilted frame to keep the back attached.
+        def back(depth,y,h):
+            return (cos(tilt)*depth+sin(tilt)*h,y,.87-sin(tilt)*depth+cos(tilt)*h)
+        s.loft([[back(d,y*k,z*k) for y,z in outline] for d,k in
+               [(.086,.89),(.133,.805),(.146,.72),(.156,.66)]],body,[body,alloy,body])
+        for side in (-1,1):
+            s.loft([[back(d,side*y,z) for d,z in
+                    [(.118,h-.058),(.159,h-.043),(.187,h),(.157,h+.05),(.115,h+.066)]]
+                    for y,h in [(.041,-.028),(.158,.033),(.267,.139),(.301,.149)]],
+                   steel,[bronze,bronze,alloy])
+        # A straight light-catching top rail contrasts with the curved bender.
+        s.loft([[back(x,y,h) for x,h in [(-.026,.279),(-.023,.318),(.006,.341),
+                (.074,.341),(.101,.316),(.093,.268)]] for y in
+                [-.310,-.258,-.217,.217,.258,.310]],steel,[alloy,bronze,porcelain,bronze,alloy])
         for y in (-.31,.31):
             s.cable([(.10,y*.4,.23,.044),(.13,y,.45,.040),(.10,y,.61,.034)],bronze,7)
         # Cantilevered adjuster at the back of the optical flat.
         sleeve(s,"X",(.127,0,.856),[(0,.134),(.05,.128),(.067,.085),(.095,.081),
                (.104,.052),(0,.052)],[steel,alloy,bronze,porcelain,ink,steel],10)
+        for sign in (-1,1):
+            sleeve(s,"Y",(0,sign*.354,.721),[(sign*d,r) for d,r in
+                   [(-.054,.105),(.041,.122),(.073,.092),(.076,.056),(.022,.048),(-.048,.047)]],
+                   [body,alloy,bronze,ink,steel,body],16)
 
 def splitter(s):
     mount(s,True)
@@ -316,6 +360,15 @@ def splitter(s):
         # chamfer is opaque; both sloping tables remain optical glass.
         s.loft(rings,split_glass,[split_glass,split_glass,steel])
         s.finishes[-1]=s.palette.index(split_glass)
+        # Two raised silver chevrons follow the inclined V. The central
+        # splitter film remains visible through the window between them.
+        for end in (-1,1):
+            web=[]
+            for x,y,w in [(.067,.332,.022),(.104,.346,.041),(.382,.098,.038),
+                          (.422,.062,.032),(.441,.014,.024)]:
+                web.append([(side*(x+u*w),end*(y+u*w),.925+.58*x+h+.58*u*w)
+                            for u,h in [(-1,-.027),(-1,.014),(-.5,.034),(.47,.034),(1,.008),(1,-.051)]])
+            s.loft(web,steel,[bronze,alloy,bronze,body])
         # Each prism beds on a separate gasket. The open gap continues
         # through the two crowns so the split is also readable from above.
         s.loft([[(side*(.17+(x-.17)*scale),y*scale,z) for x,y in footprint]
@@ -370,6 +423,15 @@ def prism(s):
         (.84,.426,0),(1,.516,0),(1,.995,.27),(.959,1.041,.27),
         (.806,1.111,.27),(.786,1.117,.27)]],flint,[edge,flint,edge,flint,edge])
     s.finishes[-1]=s.palette.index(flint)
+    # Triangular bezel, machined as three mitred strips on the pitched
+    # crown. An open centre keeps the refraction path visible from above.
+    for i,j in [(1,2),(3,4),(5,0)]:
+        edge_rings=[]
+        for t in (0,.081,.19,.81,.919,1):
+            x,y=[a*(1-t)+b*t for a,b in zip(outline[i],outline[j])]
+            edge_rings.append([(x*r,y*r,1.117+.27*x*r+h) for r,h in [
+                (.741,-.023),(.741,.006),(.774,.020),(.853,.002),(.882,-.03),(.838,-.062)]])
+        s.loft(edge_rings,steel,[bronze,edge,alloy,edge,bronze])
     # Three floating seating pads sit on a levelling stage. Recess the
     # dark backing under the glass so the cut edges stand out over pale decks.
     mount(s,True)
@@ -453,6 +515,36 @@ from tools.blender.optical_specialties import add_specialties
 add_specialties(builders, mount, sleeve, section,
                 (ink,body,steel,alloy,porcelain,bronze,glass,violet))
 models=[]
+
+def portrait(name,model):
+    view=(-1.18,-1.45,1.23)
+    if name in ("laser","logicGate","primaryLogicGate"):view=(-1.3,1.48,1.0)
+    if name=="splitter":view=(-.28,-1.85,1.10)
+    if name=="filter":view=(-1.85,-.76,1.08)
+    if name=="primaryLogicGate":view=(-.85,-1.81,1.51)
+    if name=="starburst":view=(-.35,-1.07,1.97)
+    if name=="mirror":view=(-1.76,-.94,1.08)
+    if name=="twister":view=(-1.36,-.72,1.86)
+    # Strip lights for polished glass and metal at small icon sizes. Keep
+    # the receiver and source on the original lighting setup.
+    lights=[]
+    if name not in ("laser","target"):
+        aim=Vector((0,0,.74))
+        for offset,power,tint,width,height in [
+                ((-2.65,1.59,.48),126,(.58,.81,1),1.01,3.8),
+                ((1.24,-1.74,2.52),104,(1,.86,.61),2.65,.53)]:
+            light=add_light("Strip","AREA",aim+Vector(offset),aim,power,tint)
+            light.data.shape="RECTANGLE"
+            light.data.size=width
+            light.data.size_y=height
+            lights.append(light)
+    try:
+        render(name,view,model=model,resolution=(160,160),transparent=True,folder=folder/"portraits")
+        if name=="filter":filter_portraits(model,view)
+    finally:
+        for light in lights:
+            bpy.data.objects.remove(light,do_unlink=True)
+
 # Always save a complete editable bench. A named export only rewrites the
 # GLBs and portraits requested after Blender's '--'.
 requested=set(sys.argv[sys.argv.index("--")+1:]) if "--" in sys.argv else set()
@@ -476,11 +568,7 @@ for name,build in builders.items():
                 values[index].color=(depth,depth,depth,1)
     if not requested or name in requested:
         export_model(model,5500,folder)
-        view=(-1.3,1.48,1.0) if name in ("laser","logicGate","primaryLogicGate") else (-1.18,-1.45,1.23)
-        if name=="splitter":view=(-.28,-1.85,1.10)
-        if name=="filter":view=(-1.85,-.76,1.08)
-        render(name,view,model=model,resolution=(160,160),transparent=True,folder=folder/"portraits")
-        if name=="filter":filter_portraits(model,view)
+        portrait(name,model)
     model.hide_render=True
     models.append(model)
 for i,model in enumerate(models):

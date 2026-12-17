@@ -41,6 +41,39 @@ oraz 300 dla uniwersalnej stopki pozostałych przyrządów. Ściany pozostają
 w osobnej grupie instancji. Testy w `tests/optical-workshops.test.js`
 sprawdzają skrajnię obrotu, prześwit wiązek i sygnalizację odbioru koloru.
 
+### Konstrukcja przyrządów
+
+Wszystkie światy używają tych samych 22 modeli z
+[`optical-bench`](../assets/models/optical-bench/). Sylwetka wskazuje funkcję,
+a emalia i wykończenie metalu zależą od świata. Dwie pracownie na zrzutach
+to lokalne układy testowe służące do oceny czytelności.
+
+| Zrzut z gry | Co można porównać | Budżet i wykonanie |
+| --- | --- | --- |
+| [Pracownia widma](../assets/previews/overhaul/workshops/dispersion.jpg) | Prosty grzbiet lustra, łuk zakrzywiacza, widełki rozdzielacza, trójkątna oprawa pryzmatu, wymienny filtr | 1760–3548 trójkątów na przyrząd |
+| [Przyrządy specjalne](../assets/previews/overhaul/workshops/specialties.jpg) | Cewki obu teleporterów, stożek Dopplera, ramiona bramek i głowice promieniowe | 1364–2724 trójkąty na przyrząd, 700 na zajęte pole i 1004 na ścianę |
+
+[Skrypt Blendera](../tools/blender/assets/orbital-instruments.py) korzysta
+z [modułu przyrządów specjalnych](../tools/blender/optical_specialties.py).
+Przykładowy eksport dwóch modeli i ich ikon do zasobnika można uruchomić
+z katalogu głównego projektu.
+
+```powershell
+& 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/assets/orbital-instruments.py -- mirror splitter
+```
+
+Plik BLEND zawsze zawiera cały zestaw. Limit bazowego modelu to 5500
+trójkątów. Współrzędne UV zachowują skalę śladów obróbki, a kolory
+wierzchołków przechowują przyciemnienie wnęk. [Oświetlenie](../src/optic-illumination.js)
+korzysta z jednej mapy kierunków wiązek. Na szkle daje skupiony refleks,
+na metalowych krawędziach szerszą poświatę. Błyski na ścianie łączą kolory
+trafiające w tę samą ściankę. [Test trafień](../tests/beam-batching.test.js)
+mierzy ich odległość od powierzchni GLB.
+
+[Podziałka płyt](../src/panel-surface.js) biegnie przy obrzeżu.
+Cztery gniazda leżą na skrzyżowaniach linii co pięć pól, poza środkami
+komórek. Oba detale powstają w przebiegu materiału podłoża.
+
 ### Kiedy rezonator jest aktywny
 
 Na [zrzucie ze Stoczni](../assets/previews/overhaul/workshops/active-receiver.jpg)

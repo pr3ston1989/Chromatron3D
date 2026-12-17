@@ -240,7 +240,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   }
  }
  // Wall-piece impacts get the same treatment
- const litTargets=new Set();
+ const litTargets=new Set(),wallContacts=new Map();
  for(const s of segments){
   const piece=positions.get(s.nx+','+s.ny);
   if(!piece||piece.type==='laser')continue;
@@ -254,30 +254,27 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
     l.position.copy(point(piece.x,piece.y,1));parent.add(l);
    }
   }else if(piece.type==='wall'){
-   const impactPos=point(piece.x,piece.y,.78);
-   const beamDir=new THREE.Vector3(s.nx-s.x,0,s.ny-s.y).normalize();
-   impactPoints.push({pos:impactPos,dir:beamDir,color:s.color});
-   flareOnce(piece.x,piece.y,s.color,1.2);
-   // Bloom halo for wall-piece hits
-   const key='wallbloom:'+piece.x+','+piece.y;
-   if(!flareCells.has(key)){
-    flareCells.add(key);
-    const bloomMat=new THREE.SpriteMaterial({
-     map:flareTexture,color:new THREE.Color(palette[s.color]),transparent:true,
-     opacity:.28,depthWrite:false,depthTest:true,toneMapped:false,blending:THREE.AdditiveBlending
-    });
-    const bloom=new THREE.Sprite(bloomMat);
-    bloom.position.copy(impactPos);bloom.position.y=.85;
-    bloom.scale.setScalar(2.2);bloom.renderOrder=10;parent.add(bloom);
-    flicker.push({sprite:bloom,scale:2.2});
-   }
-   if(lightBudget<maxOpticLights){
-    lightBudget++;
-    const l=new THREE.PointLight(new THREE.Color(palette[s.color]),8,4.5,2);
-    l.position.copy(impactPos);l.position.y=1.1;parent.add(l);
-   }
+   const key=[s.x,s.y,s.nx,s.ny].join(',');
+   const contact=wallContacts.get(key);
+   if(contact)contact.color|=s.color;
+   else wallContacts.set(key,{...s});
   }else{
    flareOnce(piece.x,piece.y,s.color,.38);
+  }
+ }
+ for(const {x,y,nx,ny,color} of wallContacts.values()){
+  // The slot and the clipped guard are at different distances from the
+  // centre. Merge wavelengths at one port without merging opposite faces.
+  const dir=new THREE.Vector3(nx-x,0,ny-y).normalize();
+  const reach=(dir.x && dir.z) ? .568 : .473;
+  const pos=point(nx,ny,.78).addScaledVector(dir,-reach);
+  impactPoints.push({pos,dir,color});
+  flare(nx,ny,color,.82,.76,pos);
+  flare(nx,ny,color,1.82,.21,pos);
+  if(lightBudget<maxOpticLights){
+   lightBudget++;
+   const l=new THREE.PointLight(new THREE.Color(palette[color]),3.4,3.2,2);
+   l.position.copy(pos).addScaledVector(dir,-.23);l.position.y=1.13;parent.add(l);
   }
  }
  // ── GPU spark particle system for all impacts ──
@@ -349,7 +346,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
      gl_PointSize=clamp(sizePulse*65.0/max(1.0,-eye.z),1.0,8.0);
      // Hot white core fading to beam color
      vColor=mix(vec3(1.0),aColor,smoothstep(0.0,0.35,life));
-     vAlpha=smoothstep(1.0,0.7,life)*smoothstep(0.0,0.04,life);
+     vAlpha=(1.-smoothstep(.7,1.,life))*smoothstep(0.0,0.04,life);
     }
    `,
    fragmentShader:`

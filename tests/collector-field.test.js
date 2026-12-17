@@ -39,6 +39,9 @@ test('all 22 live bench models have cell-sized footprints, authored materials an
   const bytes=readFileSync(new URL('../assets/models/optical-bench/'+kind+'.glb',import.meta.url));
   const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const parts=doc.meshes.flatMap(m=>m.primitives);
+  const triangles=parts.reduce((sum,p)=>sum+doc.accessors[p.indices].count/3,0);
+  assert.ok(triangles<=5500,kind+' exceeds the Blender export budget');
+  assert.ok(parts.every(p=>p.attributes.TEXCOORD_0!==undefined),kind+' needs machining UVs');
   const bounds=parts.map(p=>doc.accessors[p.attributes.POSITION]);
   assert.equal(Math.min(...bounds.map(b=>b.min[1])),0,kind);
   assert.ok(bounds.every(b=>[0,2].every(axis=>Math.max(-b.min[axis],b.max[axis])*1.05<.65)),kind);
