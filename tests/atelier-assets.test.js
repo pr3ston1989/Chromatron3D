@@ -484,6 +484,48 @@ test('garden windbreaks flank the valley below the optics and match the daylight
  }
 });
 
+test('mill walk and moon garden have rooted trees, baked ground details and clearance below the board',async()=>{
+ for(const [world,sites,passes] of [
+  ['heliostat',[[23.7,-2.35],[12.52,6.11],[-22.1,16],[18,16]],4],
+  ['sanctuary',[[22.5,-7.51],[29.98,-1.67],[-16.5,6.68],[14,7.32]],5]
+ ]){
+  const {models}=CAMPAIGN_WORLDS.find(zone=>zone.id===world);
+  const [ground,plants]=await Promise.all(['terrain','plantings'].map(
+   suffix=>loadScenery(models.find(([id])=>id===world+'-'+suffix))));
+  const wood=[],point=new Vector3(),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+  let triangles=0,parts=0;
+  plants.traverse(part=>{
+   if(!part.isMesh)return;
+   parts++;
+   const {position,color}=part.geometry.attributes;
+   assert.equal(color.count,position.count);
+   triangles+=part.geometry.index.count/3;
+   if(part.material.name!=='Furrowed bark')return;
+   for(let i=0;i<position.count;i++)wood.push(point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld).clone());
+  });
+  assert.ok(triangles>0&&triangles<=26000&&parts<=passes,world);
+  assert.ok(new Box3().setFromObject(plants).max.y<-2,world);
+  for(const [x,z] of sites){
+   ray.ray.origin.set(x,5,z);
+   const soil=ray.intersectObject(ground,true)[0].point.y;
+   const trunk=wood.filter(p=>Math.hypot(p.x-x,p.z-z)<.85);
+   assert.ok(trunk.some(p=>p.y<soil-.05)&&trunk.some(p=>p.y>soil+.65),world+' trunk at '+x+','+z);
+  }
+  const {width,data}=PNG.sync.read(readFileSync(new URL('../assets/materials/'+
+   (world==='heliostat'?'garden':world)+'-light.png',import.meta.url)));
+  const pixel=x=>Math.floor((x/96+.5)*width);
+  const at=(x,z,c)=>data[4*(pixel(z)*width+pixel(x))+c];
+  if(world==='heliostat'){
+   assert.ok(at(10.81,-9.05,3)<220,'sand follows the bend of the pump path');
+   assert.equal(at(0,0,3),255);
+  }else{
+   for(const [x,z] of [[16.77,-7.52],[25.42,-2.32],[24.14,6.43],[10.11,-10.97],[-13.6,7.88]]){
+    assert.ok(at(x,z,2)>20,'lantern spill at '+x+','+z);
+   }
+  }
+ }
+});
+
 test('garden terraces support the winter house and the aqueduct feeds the existing millrace',async()=>{
  const {models}=CAMPAIGN_WORLDS.find(world=>world.id==='heliostat');
  const [garden,mill,ground]=await Promise.all(['heliostat-orangery','heliostat-waterworks','heliostat-terrain'].map(

@@ -1,6 +1,6 @@
 // One linear data sheet for the whole garden. See tools/bake-garden-light.mjs.
 // The red channel is depth along the sun, green is height above the valley
-// floor datum and blue is terrain shelter. Decode before tone mapping.
+// floor datum, blue is terrain shelter and inverse alpha tracks path wear.
 const sunlight=`
  uniform sampler2D gardenLight;
  uniform float gardenReady;
@@ -22,12 +22,19 @@ const finishes={
  ground:`
   // Shade under the orchard, crevices at the arcade feet and cultivated strips
   // below the far terraces. Fade the narrow furrows before they alias.
-  float shelter=texture2D(gardenLight,.5+point.xz/96.).b*gardenReady;
+  vec4 survey=texture2D(gardenLight,.5+point.xz/96.);
+  float shelter=survey.b*gardenReady;
   float row=.16*point.z+.38*sin(.12*point.x)+.16*sin(.26*point.x)+.28*field;
-  float beds=.43*smoothstep(24.,38.,radius)*(1.-smoothstep(.1,.45,fwidth(row)));
+  float beds=.81*smoothstep(22.,35.,radius)*(1.-smoothstep(.1,.45,fwidth(row)));
   float furrow=smoothstep(.18,.46,abs(fract(row)-.5));
   float bank=smoothstep(.18,.72,field+.16*sin(.49*point.z));
-  outgoingLight*=mix(vec3(.48,.62,.44),vec3(.87,.86,.54),bank);
+  float worn=smoothstep(.011,.18,1.-survey.a+.13*(field-.5))*gardenReady;
+  float turf=smoothstep(.31,.67,field+.12*sin(1.46*point.x+.5*point.z)+.09*sin(2.4*point.z));
+  float mulch=smoothstep(.13,.74,shelter);
+  vec3 meadow=mix(vec3(.19,.57,.42),vec3(.79,.92,.44),bank);
+  outgoingLight*=meadow*(.74+.37*turf);
+  outgoingLight=mix(outgoingLight,vec3(.054,.095,.037)*(.27+.77*daylight),.69*mulch);
+  outgoingLight=mix(outgoingLight,vec3(.42,.269,.124)*(.22+.89*daylight)*(.62+.75*field),worn);
   outgoingLight*=mix(vec3(1.),mix(vec3(.29,.50,.42),vec3(.79,.81,.55),furrow),beds);
   outgoingLight*=1.-.83*shelter;
  `,
@@ -129,9 +136,10 @@ export function createGardenLighting(THREE,time){
      ${finishes[kind]}
      float distanceFog=smoothstep(37.,86.,length(vViewPosition));
      float valley=smoothstep(15.,43.,radius);
-     float haze=valley*(.13+.82*distanceFog)*(.44+.56*smoothstep(5.,16.,-point.y));
+     float lowMist=smoothstep(10.,19.,-point.y+.92*sin(point.x*.42+gardenTime*.057));
+     float haze=valley*(.10+.85*distanceFog)*(.57+.43*lowMist);
      vec3 air=mix(vec3(.040,.101,.136),vec3(.42,.27,.12),smoothstep(-.05,.82,dot(-eye,sun)));
-     outgoingLight=mix(outgoingLight,air,haze);
+     outgoingLight=mix(outgoingLight,air+vec3(.042,.051,.039)*lowMist,haze);
      `}
     }
     #include <opaque_fragment>`);

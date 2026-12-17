@@ -16,6 +16,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-plantings',[0,-16.04924,0],1,0],
     ['heliostat-orangery',[0,-19.4353,0],1,0],
     ['heliostat-pine-banks',[0,-19.6318,0],1,0],
     ['heliostat-belvedere',[0,-19.71012,0],1,0],
@@ -198,6 +199,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xffcede,size:.19,length:.29,opacity:.85,rate:.119}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-plantings',[0,-16.92244,0],1,0],
     ['sanctuary-clepsydra',[20.52,-16.33511,2.46],1,0,'clepsydra'],
     ['sanctuary-terraced-beds',[0,-17.72469,0],1,0],
     ['sanctuary-plum',[18.6,-12.13,7.6],.97,.45],

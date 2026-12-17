@@ -22,11 +22,23 @@ const finishes={
   float shelter=survey.g*inside;
   float clumps=.34*sin(.73*p.x+.38*p.z)+.24*sin(.97*p.z-.4*p.x)+.31*field;
   float lawn=smoothstep(-.3,.52,clumps);
-  float thyme=smoothstep(.39,.65,field+.09*sin(.24*p.z+.38*p.x));
+  float thyme=smoothstep(.36,.78,.62*field+.19+.14*sin(.24*p.z+.38*p.x)+.07*cos(.81*p.z));
   vec3 herbs=mix(vec3(.012,.058,.070),vec3(.109,.201,.105),lawn);
   herbs=mix(herbs,vec3(.25,.14,.205),thyme*.69);
   vec3 gravel=vec3(.314,.223,.171)*(.59+.82*field);
+  // The two dry beds are raked around the groups of mossy schist. Damp
+  // moss at the perimeter softens the transition to the paving.
+  vec2 outer=p.xz-vec2(11.65,-12.35);
+  vec2 inner=p.xz-vec2(23.9,-1.84);
+  float contours=min(length(outer*vec2(.86,1.)),length(inner*vec2(.82,1.26)));
+  float pocket=min(length(outer*vec2(.82,1.12))*.29,length(inner*vec2(.80,1.32))*.395);
+  float shore=pocket+.36*(field-.5)+.047*cos(p.x*3.1-p.z*1.59);
+  float gravelBed=1.-smoothstep(.85,1.03,shore);
+  float rings=sin(contours*18.+1.9*field)*(1.-smoothstep(.066,.19,fwidth(contours)));
+  vec3 rake=vec3(.38,.327,.32)*(.71+.57*field+.083*rings);
   vec3 soil=mix(herbs,gravel,path);
+  soil=mix(soil,vec3(.044,.109,.066),.81*(1.-smoothstep(1.,1.32,shore)));
+  soil=mix(soil,rake,gravelBed);
   // A circular pavement at the foot of the arcade. Alternating courses
   // follow the instrument axis, with bronze fillets at the outer edges.
   float radius=length(p.xz);
@@ -43,7 +55,7 @@ const finishes={
   slabs+=vec3(.29,.145,.036)*(1.-smoothstep(.026,.075+fwidth(course),edge));
   float paving=smoothstep(-.12,.03,course)*(1.-smoothstep(4.93,5.08,course));
   soil=mix(soil,slabs,paving);
-  outgoingLight=mix(outgoingLight,soil*lightTint,.71+.23*paving);
+  outgoingLight=mix(outgoingLight,soil*lightTint,.86+.11*paving);
   outgoingLight*=1.-.68*shelter;
   outgoingLight+=vec3(.47,.153,.036)*spill;
  `,
@@ -165,13 +177,13 @@ export function createSanctuaryLighting(THREE,time){
      outgoingLight=outgoingLight*lightTint+vec3(.006,.006,.014);
      ${finishes[kind]}
      float range=length(p.xz);
-     float haze=smoothstep(26.,66.,range);
+     float haze=smoothstep(23.,64.,range);
      float sunward=smoothstep(-.14,.91,dot(-eye.xz,normalize(azimuth)));
      float ribbons=sin(.22*p.x+.19*p.z+courtTime*.113)+.56*sin(.48*p.z-.34*p.x+courtTime*.19);
      float valley=smoothstep(6.,16.,-p.y+1.3*ribbons);
      vec3 air=mix(vec3(.078,.082,.195),vec3(.32,.132,.163),sunward);
      air+=vec3(.095,.073,.085)*valley;
-     float mist=(.019+.67*haze+.22*valley*smoothstep(27.,48.,range))
+     float mist=(.019+.57*haze+.36*valley*smoothstep(24.,48.,range))
                  *smoothstep(31.,79.,length(vViewPosition));
      outgoingLight=mix(outgoingLight,air,mist);
      outgoingLight=mix(outgoingLight,air+vec3(.062,.043,.039),smoothstep(51.,89.,range));

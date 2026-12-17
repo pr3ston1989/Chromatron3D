@@ -202,10 +202,19 @@ Skrypt `tools/blender/assets/heliostat-belvedere.py` mierzy wysokość zbocza
 na siatce terenu. Zapisuje źródło Blendera i model gry w
 `assets/models/scenery/heliostat-belvedere.{blend,glb}`.
 
+Kamienne dojście łączy pompę ze studnią. Wzdłuż drogi rosną lawenda
+i szałwia, na zboczach oliwki, a na tarasach żywopłoty. Model
+`assets/models/scenery/heliostat-plantings.glb` ma 21 896 trójkątów
+i cztery materiały. Po zbudowaniu terenu i belwederu uruchom w Blenderze
+`tools/blender/assets/court-plantings.py`. Ten sam skrypt tworzy nasadzenia
+Sanktuarium. Po zmianie geometrii porównaj wypisane wysokości podstaw
+z kotwami obu modeli w `src/campaign-worlds.js`.
+
 Po zmianie modeli lub ich położenia uruchom `node tools/bake-garden-light.mjs`
 z katalogu projektu. Mapa `assets/materials/garden-light.png` mieści na
 1024 × 1024 pikselach głębokość w kierunku słońca, wysokość powierzchni
-i stopień osłonięcia gruntu. Ruchome wirniki są pomijane. Kierunek światła
+i stopień osłonięcia gruntu. Kanał alfa wyznacza piaszczyste obrzeża
+kamiennej ścieżki. Ruchome wirniki są pomijane. Kierunek światła
 w skrypcie i w `src/garden-lighting.js` odpowiada pozycji słońca (9, 12, −8)
 w `src/main.js`. Refleksy na wodzie korzystają ze wspólnego zegara scenerii.
 Mgła zależy od głębokości doliny, odległości od kamery i kierunku spojrzenia.
@@ -540,7 +549,12 @@ W Blenderze uruchom kolejno `tools/blender/assets/platform-sanctuary.py`
 (3466 z 4200 trójkątów) i `tools/blender/assets/sanctuary-highlands.py`
 (40 448 z 42 000). Stół trafia do `assets/models/overhaul-platform-sanctuary.glb`,
 a galeria i góry do `assets/models/scenery/sanctuary-highlands.glb`.
-Po zmianach geometrii uruchom `node tools/bake-sanctuary-light.mjs`.
+Skrypt Blendera `tools/blender/assets/court-plantings.py` osadza w terenie
+pięć kamiennych latarni, kwitnące drzewa i azalie. Dwie grupy omszałych
+kamieni wyznaczają środki kręgów na grabionym żwirze. Niska kamienna
+rabata biegnie wzdłuż zewnętrznego łuku posadzki. Model
+`assets/models/scenery/sanctuary-plantings.glb` ma 25 682 trójkąty
+i pięć materiałów. Po zmianach geometrii uruchom `node tools/bake-sanctuary-light.mjs`.
 W pliku `assets/materials/sanctuary-light.png` (1024 × 1024) kanał R zapisuje
 głębokość w kierunku słońca, G osłonięcie gruntu, B zasięg świateł, a A ślad
 ścieżek. Materiały i mgłę dolinową ustawia `src/sanctuary-lighting.js`.
