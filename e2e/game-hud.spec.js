@@ -1,6 +1,59 @@
 import {expect,test} from '@playwright/test';
 import {openTools} from './hud-tools.js';
 
+test('receiver follows the incoming leg that adds an extra channel, including live turns',async({page},testInfo)=>{
+ test.setTimeout(100000);
+ await page.setViewportSize({width:1366,height:768});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Rozdzielenie barw',pieces:[
+  ['laser',1,7,2,1],['target',7,7,0,1],['laser',2,12,2,4],['mirror',7,12,1,0],['target',11,4,0,2]
+ ]}]));
+ await page.waitForLoadState('networkidle');
+ const point=await page.evaluate(()=>window.chromatron.projectCell(7,12));
+ await page.mouse.click(point.x,point.y);
+ await expect(page.locator('#turn-right')).toBeVisible();
+ const row=page.locator('#receiver-path'),cycle=page.locator('#receiver-path-next');
+ const state=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await state();
+ await page.locator('#receiver-toggle').click();
+ await expect(row.locator('strong')).toHaveText('Wiązka B');
+ await expect(row.locator('span')).toHaveText('LUSTRO (7, 12)');
+ await expect(cycle).toHaveText('1/2 ›');
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await expect(page.locator('#receiver-card')).toBeInViewport({ratio:1});
+  await expect(cycle).toBeInViewport({ratio:1});
+  const bounds=await page.locator('#receiver-card').boundingBox();
+  const toggle=await page.locator('#receiver-toggle').boundingBox();
+  expect(toggle.y+toggle.height).toBeLessThan(bounds.y);
+  expect(bounds.y+bounds.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+ }
+ await page.screenshot({path:testInfo.outputPath('receiver-path.png')});
+ await cycle.click();
+ await expect(row.locator('strong')).toHaveText('Wiązka R');
+ await expect(row.locator('span')).toHaveText('LASER (1, 7)');
+ await page.keyboard.press('l');
+ await expect(row.locator('strong')).toHaveText('Beam R');
+ await cycle.click();
+ await expect(row.locator('span')).toHaveText('REFLECTOR (7, 12)');
+ expect(await state()).toEqual(before);
+ await page.keyboard.press('e');
+ await expect(row.locator('strong')).toHaveText('Beam R');
+ await expect(cycle).toBeHidden();
+ await expect(page.locator('#receiver-diagnosis')).toHaveClass(/matched/);
+ await page.keyboard.press('Control+z');
+ await expect(row.locator('strong')).toHaveText('Beam B');
+ await expect(cycle).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(row).toBeHidden();
+});
+
 test('the playable campaign and Kepler share their header, inventory and contextual receiver panel',async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:1366,height:768});

@@ -3,6 +3,7 @@
 
 #app.game-hud {
  --inset:clamp(14px,3.3vw,66px);--dock-raised:78px;
+ --receiver-top:clamp(110px,43dvh,calc(100dvh - var(--dock-raised) - 296px));
  --pilot-line:#7197bc52;--pilot-panel:#0a1526ef;
  --pilot-font:"Space Grotesk","Segoe UI",sans-serif;
 }
@@ -79,13 +80,13 @@
 .game-hud .optic-workbench {bottom:calc(var(--dock-raised) + 5px)}
 }
 .game-hud #receiver-toggle {
- position:absolute;z-index:3;right:var(--inset);top:43%;display:grid;place-items:center;
+ position:absolute;z-index:3;right:var(--inset);top:var(--receiver-top);display:grid;place-items:center;
  width:44px;height:44px;border:1px solid #76bad1b0;border-radius:9px;background:#0b1e32da;color:#c9efff;
  font:bold 21px Georgia,serif;
 }
 .game-hud #receiver-toggle:is(:hover,[aria-expanded=true]) {background:#1c3a51;border-color:#8de6f5}
 #receiver-card {
- position:absolute;z-index:4;right:var(--inset);top:calc(43% + 51px);width:min(220px,75vw);
+ position:absolute;z-index:4;right:var(--inset);top:calc(var(--receiver-top) + 51px);width:min(220px,75vw);
  padding:11px 14px;border:1px solid #6387a9;border-radius:9px;background:#0c1b2bf5;color:#ebf4ff;
  font:500 12px/1.4 var(--pilot-font);box-shadow:0 8px 24px #030a1238;
 }
@@ -97,6 +98,18 @@
 #receiver-card dd::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--signal)}
 #receiver-diagnosis {margin:0 0 8px;padding:4px 7px;border-radius:4px;background:#332b29;color:#ffddac;font-weight:650}
 #receiver-diagnosis.matched {background:#143631;color:#b1f5da}
+#receiver-path:not([hidden]) {
+ display:flex;align-items:center;justify-content:space-between;gap:6px;grid-column:1 / -1;
+ margin:3px 0 7px;padding-top:6px;border-top:1px solid #58779866;
+}
+#receiver-path strong,#receiver-path span {display:block}
+#receiver-path strong {color:#ffe2a5;font-size:12px}
+#receiver-path strong::before {
+ content:"";display:inline-block;width:12px;height:4px;margin:0 6px 2px 0;
+ background:var(--beam);border-radius:4px;box-shadow:0 0 5px var(--beam);
+}
+#receiver-path span {margin-top:2px;color:#e3efff;font-size:11px;letter-spacing:.025em}
+#receiver-card #receiver-path-next {flex:none;min-width:44px;min-height:36px;font-weight:650;white-space:nowrap}
 #receiver-card button {color:#d1e3f3;background:#182e43;border:1px solid #3d5971;border-radius:4px;padding:5px 9px}
 .game-hud .pilot-control:focus-visible,#receiver-card button:focus-visible {outline:2px solid #a4e9ff}
 @media (max-width:700px) and (pointer:fine), (max-width:700px) and (orientation:landscape){

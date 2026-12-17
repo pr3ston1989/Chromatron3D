@@ -1,3 +1,5 @@
+import {DX,DY} from './optics.js';
+
 /**
  * Pure, renderer-independent explanation of the current beam simulation.
  * Never guesses a solution: summarizes only verified, observable state.
@@ -16,6 +18,47 @@ export function compareSpectrum(required,received){
 }
 const cell=(x,y)=>x+','+y;
 const wrap=n=>(n+8)%8;
+
+// Inspect only the last optical leg. Targets and reserved cells pass light
+// unchanged. A portal exit, splitter or colour changer starts a new leg.
+export function receiverInputs(pieces,result,target){
+ if(!result||result.truncated)return [];
+ const stops=new Map();
+ for(const p of pieces){
+  if(p.inTray||p.type==='occupiedSquare'||(p.type==='target'&&p.id!==target.id))continue;
+  stops.set(cell(p.x,p.y),p);
+ }
+ // Aggregate only co-directed edges. A linked ray can change colour in
+ // empty space when its partner passes through a Doppler. In that case
+ // the device is still upstream, but only the final edge feeds the target.
+ const edges=new Map(),incoming=[];
+ const edge=(x,y,dx,dy)=>cell(x,y)+':'+dx+','+dy;
+ for(const {x,y,nx,ny,color} of result.segments){
+  const key=edge(nx,ny,nx-x,ny-y);
+  edges.set(key,(edges.get(key)??0)|color);
+ }
+ for(let dir=0;dir<8;dir++){
+  const dx=DX[dir],dy=DY[dir];
+  let {x,y}=target;
+  const colors=[];
+  while(true){
+   const mask=edges.get(edge(x,y,dx,dy));
+   if(!mask)break;
+   if(mask!==colors[0])colors.unshift(mask);
+   x-=dx;y-=dy;
+   const source=stops.get(cell(x,y));
+   if(!source)continue;
+   const color=colors.at(-1);
+   const ray={source,color,extra:color&~target.color};
+   if(colors.length>1)ray.changes=colors;
+   incoming.push(ray);
+   break;
+  }
+ }
+ // Keep the order stable when propagation order changes after a rotation.
+ return incoming.sort((a,b)=>Number(!!b.extra)-Number(!!a.extra)||
+  a.source.y-b.source.y||a.source.x-b.source.x);
+}
 
 /** Summarize targets, intersections and beam absorptions without modifying play. */
 export function inspectLight(pieces,result){

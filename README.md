@@ -41,6 +41,10 @@ The game opens on the title screen. **Play** starts the selected campaign, and
 Campaign boards and the Kepler benchmark share the same gameplay header and
 equipment rail. Campaign navigation sits in the header. Select a receiver or
 open its information button to inspect the required and incoming colours.
+Gold arrows trace the selected incoming beam from the last instrument to the
+receiver. If several beams arrive, use the numbered arrow to cycle through
+them. A beam adding an unwanted channel appears first. This view describes
+the current layout and costs no hint credits.
 
 ## Controls
 

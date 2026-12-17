@@ -12,6 +12,7 @@ import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {createSoundscape} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
 import {inspectLight,colorName,channels,compareSpectrum} from './analysis.js';
+import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,packFingerprint,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
@@ -469,6 +470,7 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
+const showReceiverPath=createReceiverPath(THREE,world,vec,$('receiver-next'));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -1227,11 +1229,13 @@ function renderInventory(){
    (opticExample(selected.type,language)?' '+opticExample(selected.type,language):'');
  }
  $('return-tray').disabled=!(selected&&!selected.inTray&&movable.has(selected.type));
- refreshReceiver();
 }
 let inspectedReceiver=null;
 function closeReceiver(restoreFocus=false){
- if(inspectedReceiver!==null)boardOverlayDirty=true;
+ if(inspectedReceiver!==null){
+  boardOverlayDirty=true;
+  showReceiverPath(null);
+ }
  inspectedReceiver=null;
  $('receiver-card').hidden=true;
  $('receiver-toggle').setAttribute('aria-expanded','false');
@@ -1258,10 +1262,14 @@ function refreshReceiver(){
  const message=correct?t(language,'receiverMatched'):differences.join(' · ');
  if(diagnosis.textContent!==message)diagnosis.textContent=message;
  diagnosis.classList.toggle('matched',correct);
+ showReceiverPath(part,pieces,currentResult,language);
 }
 function inspectReceiver(part){
  if(!part)return;
+ hideLevelIntro();
+ boardOverlayDirty=true;
  inspectedReceiver=part.id;
+ $('toast').classList.remove('show');
  hideOpticTooltip();
  $('receiver-card').hidden=false;
  $('receiver-toggle').setAttribute('aria-expanded','true');
@@ -1278,6 +1286,7 @@ function toggleAnalyzer(){
  renderAnalyzer();
 }
 function renderAnalyzer(){
+ refreshReceiver();
  syncAnalyzer();
  if(!analysisActive||!currentResult)return;
  const data=inspectLight(pieces,currentResult),targetRoot=$('analysis-targets'),blocked=$('analysis-collisions');
@@ -1486,7 +1495,7 @@ function includePhoneMapCell(piece,{across,down}){
  const x=(piece.x-HALF)*T,z=(piece.y-HALF)*T;
  // Leave the neighbouring cells visible around a guided destination. The
  // camera still clamps to the actual edge for targets on the outer row.
- const span=piece===guidedFocus?3:1;
+ const span=piece===guidedFocus||piece.id===inspectedReceiver?3:1;
  const roomX=Math.max(0,(across-span)*T/2),roomZ=Math.max(0,(down-span)*T/2);
  phonePan.x=THREE.MathUtils.clamp(phonePan.x,x-roomX,x+roomX);
  phonePan.z=THREE.MathUtils.clamp(phonePan.z,z-roomZ,z+roomZ);
@@ -1494,7 +1503,7 @@ function includePhoneMapCell(piece,{across,down}){
 function syncBoardOverlay(){
  if(!boardOverlayDirty)return;
  boardOverlayDirty=false;
- const marked=phoneBoard.matches&&inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
+ const marked=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,marked);
  if(phoneBoard.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
   const {across,down}=phoneMapSpan();

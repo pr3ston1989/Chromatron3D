@@ -1,8 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trace} from '../src/optics.js';
-import {inspectLight,colorName,channels} from '../src/analysis.js';
+import {inspectLight,colorName,channels,receiverInputs} from '../src/analysis.js';
 const p=(id,type,x,y,rot=0,color=0)=>({id,type,x,y,rot,color});
+test('receiver separates opposing inputs and prioritizes the unwanted channel',()=>{
+ const target=p(2,'target',7,7,0,1),left=p(1,'laser',0,7,2,1),right=p(3,'laser',13,7,6,6);
+ const pieces=[left,target,right,p(4,'target',10,7,0,7),p(5,'occupiedSquare',3,7),
+  {...p(6,'mirror',4,7),inTray:true}];
+ const result=trace(pieces);
+ const expected=[{source:right,color:6,extra:6},{source:left,color:1,extra:0}];
+ assert.deepEqual(receiverInputs(pieces,result,target),expected);
+ assert.deepEqual(receiverInputs(pieces,{...result,segments:result.segments.slice().reverse()},target),expected);
+ assert.deepEqual(receiverInputs(pieces,{...result,truncated:true},target),[]);
+});
+test('the last leg starts at the filter or portal exit and never crosses a gap',()=>{
+ const target=p(1,'target',13,7,0,4),filter=p(2,'filter',6,7,0,4);
+ const pieces=[p(3,'laser',1,7,2,7),filter,target];
+ assert.deepEqual(receiverInputs(pieces,trace(pieces),target),[{source:filter,color:4,extra:0}]);
+ pieces.push(p(4,'teleporter',8,7));
+ assert.deepEqual(receiverInputs(pieces,trace(pieces),target),[]);
+ const exit=p(5,'mobileTeleporter',11,7);
+ pieces.push(exit);
+ assert.deepEqual(receiverInputs(pieces,trace(pieces),target),[{source:exit,color:4,extra:0}]);
+});
+test('a remote Doppler can change the input without changing its last instrument',()=>{
+ const target=p(1,'target',7,2,0,2),source=p(2,'tangler',7,7,0);
+ const pieces=[target,source,p(3,'laser',2,7,2,1),p(4,'doppler',7,9,6)];
+ const result=trace(pieces);
+ assert.equal(result.received.get(target.id),2);
+ assert.deepEqual(receiverInputs(pieces,result,target),[{source,color:2,extra:0,changes:[1,2]}]);
+});
+test('several channel emissions on one leg produce a single reading',()=>{
+ const target=p(1,'target',5,5,0,1),source=p(2,'logicGate',4,4,3);
+ const segments=[1,4,1].map(color=>({x:4,y:4,nx:5,ny:5,color}));
+ assert.deepEqual(receiverInputs([target,source],{segments},target),[{source,color:5,extra:4}]);
+});
 test('analyzer names the color and channels without color-only cues',()=>{
  assert.equal(colorName(3,'pl'),'Żółty');
  assert.equal(colorName(5,'en'),'Magenta');

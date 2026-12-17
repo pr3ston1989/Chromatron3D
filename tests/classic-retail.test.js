@@ -5,6 +5,7 @@ import {extractChromatronExecutable} from '../src/classic-exe.js';
 import {convertClassicPack} from '../src/classic-import.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {trace} from '../src/optics.js';
+import {receiverInputs} from '../src/analysis.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {guideCue} from '../src/hint-controls.js';
 import {classicStrategy} from '../src/classic-strategies.js';
@@ -139,7 +140,13 @@ for(const game of [1,2,3,4]){
     assert.deepEqual(exact.preview,{type:part.type,color:part.color,rot:move.rot,x,y});
     Object.assign(part,{x,y,rot:move.rot,inTray:false});
    }
-   assert.ok(trace(pieces).won,'Exact hints do not reach a win '+game+':'+(slot+1));
+   const final=trace(pieces);
+   assert.ok(final.won,'Exact hints do not reach a win '+game+':'+(slot+1));
+   for(const target of pieces.filter(p=>p.type==='target')){
+    const rays=receiverInputs(pieces,final,target);
+    assert.equal(rays.reduce((mask,r)=>mask|r.color,0),target.color,'Receiver inputs '+game+':'+(slot+1));
+    assert.ok(rays.every(r=>!r.extra&&!r.source.inTray&&r.source.type!=='target'));
+   }
    checkDrafts(level,game*100+slot);
    if(game===4){
     for(const [kind,slots] of [['logicGate',gateSlots],['primaryLogicGate',primarySlots]]){

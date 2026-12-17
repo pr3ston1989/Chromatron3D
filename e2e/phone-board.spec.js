@@ -552,6 +552,35 @@ test('phone undo and redo reveal an optic moved across the zoomed map',async({pa
  expect(await project(2,7)).toEqual(beforeRotationUndo);
 });
 
+test('phone beam selector distinguishes two arrivals in portrait and landscape',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Wiązki',pieces:[
+  ['laser',1,7,2,1],['target',7,7,0,1],['laser',7,12,0,4],['target',11,4,0,2],['mirror',10,10,1,0]
+ ]}]));
+ await page.waitForLoadState('networkidle');
+ const point=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.touchscreen.tap(point.x,point.y);
+ const cycle=page.locator('#receiver-path-next');
+ for(const [width,height] of [[320,568],[568,320]]){
+  await page.setViewportSize({width,height});
+  await expect(cycle).toBeInViewport({ratio:1});
+  expect((await cycle.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('#receiver-next')).toBeInViewport({ratio:1});
+  await expect.poll(()=>page.locator('#receiver-card').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await expect(page.locator('#receiver-path span')).toHaveText('LASER (7, 12)');
+  await page.screenshot({path:testInfo.outputPath('receiver-'+width+'.png')});
+  await cycle.tap();
+  await expect(page.locator('#receiver-path span')).toHaveText('LASER (1, 7)');
+  await cycle.tap();
+ }
+});
+
 test('the phone receiver panel leaves the inspected cell visible and brings the next receiver into view',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:568});
  await page.addInitScript(()=>{
@@ -577,6 +606,9 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  await expect(page.locator('#receiver-required')).toHaveText('Żółty');
  await expect(page.locator('#receiver-actual')).toHaveText('Magenta');
  await expect(diagnosis).toHaveText('Brakuje G · Nadmiar B');
+ await expect(card.locator('#receiver-path strong')).toHaveText('Wiązka R + B');
+ await expect(card.locator('#receiver-path span')).toHaveText('LASER (1, 6)');
+ await expect(card.locator('#receiver-path-next')).toBeHidden();
  await page.evaluate(()=>window.chromatron.setLanguage('en'));
  await expect(diagnosis).toHaveText('Missing G · Extra B');
  await page.evaluate(()=>window.chromatron.setLanguage('pl'));
@@ -601,12 +633,14 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  await expect(page.locator('#receiver-name')).toHaveText(/13, 13$/);
  await expect(page.locator('#receiver-actual')).toHaveText(/brak światła/i);
  await expect(diagnosis).toHaveText('Brakuje G + B');
+ await expect(card.locator('#receiver-path')).toBeHidden();
  await expect.poll(()=>visibleLayout(13,13)).toBe(true);
  await expect(page.locator('.board-symbol[data-optic-type=target].selected')).toHaveCount(1);
  await page.screenshot({path:testInfo.outputPath('telefon-rezonator-bez-swiatla.png')});
  await next.tap();
  await expect(page.locator('#receiver-name')).toHaveText(/5, 10$/);
  await expect(diagnosis).toHaveText('Zgodny kolor');
+ await expect(card.locator('#receiver-path strong')).toHaveText('Wiązka R');
  await expect.poll(()=>visibleLayout(5,10)).toBe(true);
  await close.tap();
  await expect(card).toBeHidden();
