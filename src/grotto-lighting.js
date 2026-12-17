@@ -1,4 +1,4 @@
-import {scenicLight,weatherField} from './scenic-light.js';
+import {scenicLight,weatherField,volumeSwitch} from './scenic-light.js';
 
 // The static rock casts shadows even in Performance mode. The same texture
 // carries the two pools of bounced light and the floor's access to skylight.
@@ -109,6 +109,7 @@ export function createGrottoLighting(THREE,time){
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    shader.uniforms.weatherMap=weatherField(THREE);
+   shader.uniforms.cinematicVolume=volumeSwitch(THREE);
    Object.assign(shader.uniforms,{cavernSheet:sheet,cavernReady:ready,cavernTime:time});
    if(kind==='amethyst'){
     shader.vertexShader='varying vec2 facetUV;\n'+shader.vertexShader.replace(
@@ -153,6 +154,7 @@ export function createGrottoLighting(THREE,time){
      air+=vec3(.025,.052,.122)*valleyVeil;
      haze=mix(haze,.94,valleyVeil*.52*smoothstep(16.,32.,radial));
      outgoingLight=mix(outgoingLight,air,haze);
+     outgoingLight=lightVolume(outgoingLight,p,cavernSheet,cavernReady,vec2(-15./11.,-9./11.),vec3(.16,.39,.86),cavernTime);
      `}
     }
     #include <opaque_fragment>`);

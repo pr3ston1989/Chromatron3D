@@ -7,11 +7,12 @@ import {createGrottoPool,finishGrottoRock} from './grotto-surface.js';
 import {createBiomeBasin} from './biome-basin.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyLandmarkFinish,createSurveyLights,createVentPlumes,ventMouths} from './landmark-surfaces.js';
-import {applyJellyPulse,applyReefMotion,createSeawater,createBubbleStream,deepWater,swimManta} from './seawater.js';
+import {applyJellyPulse,applyMantaMotion,createSeawater,createBubbleStream,deepWater,swimManta} from './seawater.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
 import {createScenicProbe} from './scenic-probe.js';
+import {animateVegetation} from './vegetation-motion.js';
 import {createGroundContact} from './scree.js';
 import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
@@ -282,9 +283,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
       sanctuary?.(finish);
       if(role==='jelly')applyJellyPulse(finish,record.scenicTime);
       else if(ocean){
-       if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
+       if(role==='manta')applyMantaMotion(finish,record.scenicTime);
        ocean(finish);
       }
+      animateVegetation(finish,record.scenicTime);
       groundContact(finish,id,role);
       probe.apply(finish);
       materials.set(node.material,finish);

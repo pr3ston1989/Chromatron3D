@@ -1,4 +1,4 @@
-import {scenicLight,weatherField} from './scenic-light.js';
+import {scenicLight,weatherField,volumeSwitch} from './scenic-light.js';
 
 // Use the same distant water on the terrain skirt and the sky sphere.
 export const deepWater=`
@@ -115,20 +115,14 @@ export function createSeawater(THREE,time,rayShadow){
  });
  return function light(material){
   const kind=surface(material.name);
-  const canopy=material.name.startsWith('Laminaria ');
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'|ocean-'+kind+(canopy?'-kelp':'');
+  material.customProgramCacheKey=()=>key+'|ocean-'+kind;
   material.fog=false;
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    shader.uniforms.weatherMap=weatherField(THREE);
+   shader.uniforms.cinematicVolume=volumeSwitch(THREE);
    Object.assign(shader.uniforms,{seaTime:time,reefSheet:sheet,reefReady:ready,mantaCentre:rayShadow});
-   if(canopy)shader.vertexShader='uniform float seaTime;\n'+shader.vertexShader.replace(
-    '#include <begin_vertex>',`#include <begin_vertex>
-     float phase=uv.y*6.283-2.9*uv.x;
-     float sway=sin(phase+.66*seaTime)-sin(phase);
-     transformed.x+=.62*uv.x*uv.x*sway;
-     transformed.z+=.24*uv.x*(cos(.58*seaTime+phase)-cos(phase));`);
    shader.fragmentShader=scenicLight+waterColumn+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 pos=cameraPosition-vViewPosition*mat3(viewMatrix);
@@ -182,6 +176,7 @@ export function createSeawater(THREE,time,rayShadow){
      outgoingLight+=(vec3(.026,.145,.195)*shaft+vec3(.066,.24,.31)*rays)
                     *(.84+.16*sin(.68*t));
      outgoingLight=mix(outgoingLight,deepWaterColor(-eye),smoothstep(45.,96.,range));
+     outgoingLight=lightVolume(outgoingLight,pos,reefSheet,reefReady,slopeToSun,vec3(.025,.55,.78),seaTime);
     }
     #include <opaque_fragment>`);
   };
@@ -197,19 +192,12 @@ export function swimManta(mesh,[x,y,z],seconds){
  mesh.rotation.set(.062*Math.cos(3*phase),Math.atan2(-5.55*v,4.1*u),-.13*u*u,'YXZ');
 }
 
-export function applyReefMotion(material,time,role){
- material.customProgramCacheKey=()=>'reef-'+role;
+export function applyMantaMotion(material,time){
+ material.customProgramCacheKey=()=>'reef-manta';
  material.onBeforeCompile=shader=>{
   shader.uniforms.strokeTime=time;
   shader.vertexShader='uniform float strokeTime;\n'+shader.vertexShader.replace(
-   '#include <begin_vertex>',`#include <begin_vertex>`+(role==='grass'?`
-    float phase=dot(modelMatrix[3].xz,vec2(.81,.43))+.48*position.z;
-    float swell=sin(1.13*strokeTime+phase-.73*position.y);
-    float flexibility=smoothstep(.35,2.96,position.y);
-    transformed.x+=flexibility*(.44*swell+.11*sin(phase+2.7*strokeTime));
-    transformed.y-=flexibility*.19*swell;
-    transformed.z+=flexibility*.15*cos(1.13*strokeTime+phase);
-   `:`
+   '#include <begin_vertex>',`#include <begin_vertex>
     float reach=clamp((abs(position.x)-.36)/2.45,0.,1.);
     float stroke=sin(strokeTime*1.52-1.24*reach-.61*position.z+.92);
     transformed.y+=.75*reach*reach*stroke;
@@ -217,7 +205,7 @@ export function applyReefMotion(material,time,role){
     float trail=smoothstep(1.18,3.40,position.z);
     transformed.x+=.43*trail*sin(strokeTime*1.19-position.z*1.42);
     transformed.y+=.13*trail*cos(strokeTime*1.19-position.z);
-   `));
+   `);
  };
 }
 

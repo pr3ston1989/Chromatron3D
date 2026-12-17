@@ -8,11 +8,18 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOuterTrail} from '../src/orbital-rocks.js';
-import {weatherField} from '../src/scenic-light.js';
+import {weatherField,volumeSwitch} from '../src/scenic-light.js';
+import {createCinematicPass} from '../src/cinematic-pass.js';
+import {createGardenLighting} from '../src/garden-lighting.js';
+import {createSanctuaryLighting} from '../src/sanctuary-lighting.js';
+import {createFrostLighting} from '../src/frost-lighting.js';
+import {createForgeLighting} from '../src/forge-lighting.js';
+import {createGrottoLighting} from '../src/grotto-lighting.js';
+import {animateVegetation} from '../src/vegetation-motion.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
-import {swimManta} from '../src/seawater.js';
+import {swimManta,createSeawater} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,galleryBase,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
@@ -54,6 +61,59 @@ test('one tileable linear field supplies the rock, foliage and sky materials',()
  assert.equal(field.value.colorSpace,THREE.NoColorSpace);
  assert.equal(field.value.wrapS,THREE.RepeatWrapping);
  assert.equal(field.value.wrapT,THREE.RepeatWrapping);
+});
+
+test('surveyed environments follow cinematic quality changes on resident materials',()=>{
+ const api={...THREE,TextureLoader:class{
+  load(url,ready){const map=new THREE.Texture();ready?.(map);return map}
+ }};
+ const cine=createCinematicPass(api,class{constructor(shader){this.uniforms=shader.uniforms}});
+ const gate=volumeSwitch(api);
+ assert.equal(gate.value,false);
+ const clock={value:0};
+ for(const factory of [createGardenLighting,createGrottoLighting,createFrostLighting,
+                       createForgeLighting,createSeawater,createSanctuaryLighting]){
+  const finish=new THREE.MeshStandardMaterial();
+  factory(api,clock,{value:new Vector3()})(finish,'rock');
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,
+                fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  finish.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.cinematicVolume,gate);
+  assert.match(shader.fragmentShader,/outgoingLight=lightVolume\(/);
+ }
+ for(const quality of ['cinematic','performance','cinematic','balanced']){
+  cine.setQuality(quality);
+  assert.equal(gate.value,quality==='cinematic');
+ }
+});
+
+test('planted materials share the scenery clock and preserve their attachment weights',async()=>{
+ const time={value:0};
+ for(const [id,name,mask] of [
+  ['sanctuary-plum','Plum petals','smoothstep(1.54,5.68,position.y)'],
+  ['heliostat-garden-spring','Olive crown shade','smoothstep(1.42,6.2,position.y)'],
+  ['abyss-dropoff','Laminaria stipe','uv.x*uv.x'],
+  ['abyss-eelgrass','Eelgrass base','smoothstep(.35,2.96,position.y)']
+ ]){
+  const plant=await loadScenery([id]);
+  let found=false;
+  plant.traverse(mesh=>{
+   if(mesh.material?.name!==name)return;
+   found=true;
+   const mat=mesh.material;
+   const key=mat.customProgramCacheKey();
+   assert.ok(animateVegetation(mat,time));
+   assert.notEqual(mat.customProgramCacheKey(),key);
+   const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader};
+   mat.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.flowSeconds,time);
+   assert.ok(shader.vertexShader.includes('float bend='+mask+';'));
+  });
+  assert.ok(found,name);
+ }
+ const stone=new THREE.MeshStandardMaterial();
+ stone.name='Limestone pier';
+ assert.equal(animateVegetation(stone,time),false);
 });
 
 test('debris fans follow the measured soil outside the deck and carry soft shadows',async()=>{

@@ -12,6 +12,8 @@
  *   cine.update(seconds);              // call in animate loop
  */
 
+import {volumeSwitch} from './scenic-light.js';
+
 const BIOME_TINTS = {
   observatory: {r: 1.0, g: 0.995, b: 1.015},
   shipyard: {r: 0.975, g: 1.0, b: 1.04},
@@ -131,6 +133,7 @@ export function createCinematicPass(THREE, ShaderPass) {
   function setQuality(quality) {
     // Disable grain on performance mode to save shader instructions
     currentQuality=quality;
+    volumeSwitch(THREE).value=quality==='cinematic';
     syncGrain();
   }
 

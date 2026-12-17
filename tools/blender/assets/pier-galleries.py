@@ -72,6 +72,21 @@ class Bay(Sculpture):
     def pipe(self,path,r,mat,n=7):
         self.cable([(x,-d,h,r) for x,d,h in path],mat,n)
 
+    def fillet(self,path,d,width,rise,mat):
+        # Folded metal strip on the wall. Mitre each turn and leave the
+        # back open against the masonry, with a narrow polished ridge.
+        rails=[]
+        for i,(x,h) in enumerate(path):
+            left=path[max(0,i-1)]
+            right=path[min(len(path)-1,i+1)]
+            dx,dh=right[0]-left[0],right[1]-left[1]
+            k=width/(dx*dx+dh*dh)**.5
+            rails.append(len(self.vertices))
+            self.vertices.extend((x-s*k*dh,-d-(1-abs(s))*rise,h+s*k*dx) for s in (-1,0,1))
+        for start,end in zip(rails,rails[1:]):
+            for j in range(2):
+                self.face((start+j,end+j,end+j+1,start+j+1),mat if j==0 else self.edge)
+
     def stonework(self):
         # Individual voussoirs follow the 7.24 m bay centres of the arcade.
         for x in BAYS:
@@ -111,6 +126,11 @@ class Bay(Sculpture):
                 self.pin(u,10,-2.56,[(-.07,size),(.036,size),(.052,size*.68)],
                          self.trim,4,[self.dark,self.edge])
             self.panel(x,10.14,-3.53,3.02,.16,1.48,self.edge)
+            # A continuous chevron inlay links the nine sun disks.
+            for sign in (-1,1):
+                self.fillet([(x+.55*k,-2.56+sign*(.39 if k%2 else .79))
+                             for k in range(-4,5)],9.984,.073,.082,self.trim)
+            self.panel(x,10.08,-1.57,2.88,.095,.79,self.edge)
             for i in range(-6,7):
                 off=x+i*.46+rng.uniform(-.09,.09)
                 count=rng.choice([2,2,3,4,6])
@@ -147,6 +167,14 @@ class Bay(Sculpture):
                 self.panel(u,9.73,z,.22,.74,.34,self.trim,self.body)
                 self.panel(u,9.83,z,.07,.45,.18,self.glass)
             self.pipe([(x+i*.54,9.92,-3.71+.032*i*i) for i in range(-5,6)],.084,self.edge)
+            # A fan of cut glass hangs from the spring line over the organ.
+            for i in range(-4,5):
+                u=x+.53*i
+                tip=-2.56+.055*i*i
+                self.lathe([(u,-9.98,tip,.01,.01),(u,-9.98,tip+.39,.25,.24),
+                            (u,-9.98,-1.18,.16,.13)],self.glass,5,
+                           bands=[self.light if i%2==0 else self.trim,self.glass])
+            self.panel(x,10.25,-1.23,2.61,.14,.8,self.trim,self.edge)
         for x in PIERS:
             self.panel(x,9.85,-2.70,.96,1.66,2.34,self.body,self.edge,.61)
             self.panel(x,10.18,-1.89,1.06,.22,1.21,self.trim,self.edge)
@@ -165,6 +193,15 @@ class Bay(Sculpture):
         self.stonework()
         # Two curved copper roofs. Ribs run down the individual glazed pans.
         for x in BAYS:
+            self.panel(x,10.12,-1.98,2.73,.78,1.26,self.dark,self.trim)
+            # Backlit clerestory behind an interlocked brass lattice.
+            self.panel(x,10.24,-2.03,2.49,.42,.21,self.light)
+            for sign in (-1,1):
+                self.fillet([(x+i*.41,-2.03+sign*(.47 if i%2 else 0))
+                             for i in range(-6,7)],10.253,.086,.084,self.trim)
+            for i in range(-3,4):
+                self.panel(x+i*.82,10.32,-1.99,.052,.56,.27,self.trim)
+            self.panel(x,10.39,-1.38,2.86,.13,1.26,self.glass,self.trim)
             for i in range(-7,8):
                 dx=i*.414
                 lift=.42*(abs(i)/7)**3
@@ -222,6 +259,15 @@ class Bay(Sculpture):
             self.panel(x,10.29,-2.64,.52,1.31,1.24,self.body,self.edge)
             for i in range(3):
                 self.panel(x,10.4,-2.31-.27*i,.37,.072,.15,self.trim)
+            # Exterior de-icing loop, insulated return and heated head.
+            for s in (-1,1):
+                u=x+s*.48
+                self.pipe([(u,9.73,-1.48),(u,10.48,-1.48),(u,10.76,-1.76),
+                           (u,10.76,-3.58),(u,10.34,-3.99),(u,9.73,-3.99)],.137,self.trim,8)
+                for h in (-2.21,-3.22):
+                    self.pipe([(u,10.76,h-.1),(u,10.76,h+.1)],.186,self.edge,8)
+            self.panel(x,10.81,-1.74,.61,.29,.97,snow,self.edge)
+            self.panel(x,10.92,-1.79,.36,.078,.18,self.light)
 
     def smelter(self):
         self.industrial()
@@ -236,6 +282,17 @@ class Bay(Sculpture):
                 self.panel(u,10.43,-2.73,.106,.97,.45,self.body,self.edge)
             self.panel(x,10.39,-1.74,2.85,.19,.68,self.dark,self.trim)
             self.panel(x,10.54,-3.63,2.98,.14,.83,self.body,self.edge)
+            # Sloping heat shields with rolled lips above the furnace doors.
+            for i in range(-2,3):
+                u=x+i*1.04
+                self.loft([[(u+du,-d,z+dz) for du,dz in
+                           [(-.5,-.09),(.5,-.09),(.5,.04),(.37,.13),(-.37,.13),(-.5,.04)]]
+                           for d,z in [(9.81,-1.31),(10.46,-1.31),(10.91,-1.79),(10.96,-2.)]],
+                          self.body,[self.body,self.trim,self.edge])
+                self.panel(u,11.,-1.91,.31,.043,.19,self.dark)
+            for s in (-1,1):
+                self.pipe([(x+s*2.56,10.55,-3.54),(x+s*2.56,10.93,-2.09),
+                           (x+s*2.56,10.91,-1.77)],.09,self.edge)
         for x in PIERS:
             for j in (-1,1):
                 u=x+.34*j
@@ -256,6 +313,13 @@ class Bay(Sculpture):
                 for j in range(6):
                     a=tau*j/6
                     self.pin(u+.80*cos(a),10.27,-2.64+.80*sin(a),[(0,.068),(.09,.052)],self.edge,6)
+                # An anti-impact cage follows the viewport's convex glass.
+                for tilt in (-.58,.58):
+                    self.pipe([(u+r*cos(tilt),d,-2.64+r*sin(tilt)) for r,d in
+                               [(-.89,10.16),(-.54,10.59),(0,10.76),(.54,10.59),(.89,10.16)]],
+                              .046,self.edge,5)
+                self.panel(u,10.34,-1.52,.62,.102,.58,self.dark)
+                self.panel(u,10.37,-1.51,.39,.046,.09,self.light)
             self.pipe([(x-2.85,10.12,-3.72),(x+2.85,10.12,-3.72)],.105,self.trim)
         for x in PIERS:
             self.panel(x,10.15,-2.95,.49,1.75,2.04,self.dark,self.edge,.33)
@@ -273,6 +337,15 @@ class Bay(Sculpture):
             x=sign*5.96
             self.panel(x,depth,-2.39,2.40,1.11,1.36,self.dark,self.body,.55)
             if yard:
+                # The gantry rides on two projecting toothed rack sections.
+                for h in (-1.48,-3.22):
+                    self.panel(x,depth+.57,h,2.22,.15,.86,self.body,self.edge)
+                    for j in range(-4,5):
+                        self.panel(x+j*.455,depth+.66,h,.138,.101,.21,
+                                   self.trim if j%2 else self.dark)
+                for j in (-1,0,1):
+                    self.pin(x+j*.59,depth+.24,-2.33,[(0,.28),(.13,.28),(.18,.19),(.20,.11)],
+                             self.dark,8,[self.body,self.edge,self.trim])
                 for i in range(-3,4):
                     self.panel(x+i*.58,depth+.13,-2.32,.24,.71,.39,self.body,self.edge)
                     self.panel(x+i*.58,depth+.21,-2.28,.116,.48,.19,self.dark)
@@ -282,6 +355,19 @@ class Bay(Sculpture):
                     self.panel(x+u,depth+.38,-2.4,.31,.52,.59,self.trim,self.edge)
                     self.panel(x+u,depth+.49,-2.4,.18,.092,.16,self.light)
             else:
+                # Segmented locking dogs and offset hydraulic feed around
+                # the circular coupler. Do not cover the cyan sealing ring.
+                for i in range(8):
+                    a=tau*(i+.5)/8
+                    self.pipe([(x+r*cos(a),depth+d,-2.37+r*sin(a)) for r,d in
+                               [(1.08,-.03),(1.08,.29),(.88,.52),(.75,.52)]],
+                              .106,self.trim if i%2 else self.edge,6)
+                for s in (-1,1):
+                    self.pipe([(x+s*r,depth+d,z) for r,d,z in
+                               [(1.87,0,-1.64),(1.87,.42,-1.64),(1.33,.42,-1.64),
+                                (1.13,.42,-1.84),(.89,.42,-2.22)]],.094,self.edge,8)
+                    self.panel(x+s*1.57,depth+.32,-3.06,.41,.13,.52,self.dark,self.edge)
+                    self.panel(x+s*1.57,depth+.4,-3.06,.26,.05,.18,self.light)
                 self.pin(x,depth,-2.37,[(-.34,.87),(.17,.93),(.39,.8),(.42,.66),
                          (.48,.60),(.50,.48),(.56,.39),(.58,.27)],self.body,16,
                          [self.body,self.edge,self.dark,self.light,self.glass,self.edge,self.dark])

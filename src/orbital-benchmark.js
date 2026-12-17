@@ -1,5 +1,5 @@
 import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
-import {weatherField} from './scenic-light.js';
+import {weatherField,volumeSwitch} from './scenic-light.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
@@ -16,7 +16,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
  const material=new THREE.ShaderMaterial({
   defines:dawn?{KEPLER_DAWN:1}:{},
   side:THREE.BackSide,depthWrite:false,
-  uniforms:{weatherMap:weatherField(THREE),planet:{value:new THREE.Vector3(...planet).normalize()},
+  uniforms:{weatherMap:weatherField(THREE),cinematicVolume:volumeSwitch(THREE),planet:{value:new THREE.Vector3(...planet).normalize()},
    sun:{value:new THREE.Vector3(...sun).normalize()},
    moonPosition:{value:new THREE.Vector3(...moon)}},
   vertexShader:`
@@ -30,6 +30,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
    varying vec3 direction;
    uniform vec3 planet,sun,moonPosition;
    uniform sampler2D weatherMap;
+   uniform bool cinematicVolume;
    float hash(vec3 p){
     p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
     return fract((p.x+p.y)*p.z);
@@ -151,6 +152,24 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
     }
     sky+=haze*vec3(.045,.17,.43)+exp(-abs(facing-limb)*660.)*vec3(.07,.22,.48);
     float dawn=max(0.,1.-dot(ray,sun));
+    // Clip the view ray to the atmosphere and the first ground hit. Keep
+    // empty space clear and put the warm aerosol layer below the blue limb.
+    if(cinematicVolume && facing>.856){
+     float rim=sqrt(facing*facing-.856*.856);
+     float exitT=facing>limb?-sqrt(max(0.,facing*facing-limb*limb)):rim;
+     float ds=(rim+exitT)/8.;
+     vec3 dust=vec3(0.);
+     for(int i=0;i<8;i++){
+      vec3 q=ray*(facing+exitT-(float(i)+.5)*ds)-center;
+      float h=max(0.,length(q)-sqrt(1.-limb*limb));
+      float density=exp(-h*72.);
+      float day=smoothstep(-.24,.12,dot(q,sun));
+      float optical=ds*density;
+      dust=dust*exp(-optical*4.)+optical*(vec3(.11,.57,1.72)*(.3+.7*day)
+                  +vec3(2.4,1.09,.45)*density*exp(-72.*dawn));
+     }
+     sky+=dust;
+    }
     #ifdef KEPLER_DAWN
     vec3 tangent=normalize(cross(planet,sun));
     float height=dot(ray-sun,cross(sun,tangent));

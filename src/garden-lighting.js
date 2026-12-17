@@ -1,4 +1,4 @@
-import {scenicLight,weatherField} from './scenic-light.js';
+import {scenicLight,weatherField,volumeSwitch} from './scenic-light.js';
 
 // One linear data sheet for the whole garden. See tools/bake-garden-light.mjs.
 // The red channel is depth along the sun, green is height above the valley
@@ -124,6 +124,7 @@ export function createGardenLighting(THREE,time){
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    shader.uniforms.weatherMap=weatherField(THREE);
+   shader.uniforms.cinematicVolume=volumeSwitch(THREE);
    Object.assign(shader.uniforms,{gardenLight:sheet,gardenReady:ready,gardenTime:time});
    shader.fragmentShader=scenicLight+sunlight+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
@@ -151,6 +152,7 @@ export function createGardenLighting(THREE,time){
      air+=vec3(.145,.097,.034)*valleyVeil;
      haze=mix(haze,.90,valleyVeil*.49*valley);
      outgoingLight=mix(outgoingLight,air+vec3(.042,.051,.039)*lowMist,haze);
+     outgoingLight=lightVolume(outgoingLight,point,gardenLight,gardenReady,vec2(.75,-.666667),vec3(.95,.72,.36),gardenTime);
      `}
     }
     #include <opaque_fragment>`);

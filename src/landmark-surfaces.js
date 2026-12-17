@@ -365,16 +365,11 @@ const finishes={
 export function applyLandmarkFinish(THREE,material,time){
  const finish=finishes[material.name];
  const coral=material.name.startsWith('Gorgonian ');
- const plum=material.name.startsWith('Plum ');
- const tree=plum||material.name.startsWith('Ginkgo ')||material.name==='Twisted olive bark';
- const kelp=material.name.startsWith('Kelp ')&&material.name.endsWith(' blade');
- const saffron=material.name==='Saffron foliage'||material.name==='Crocus petals';
- const leaves=material.name==='Fallen copper leaves';
  const pennant=material.name==='Polar survey pennant';
  const seaPen=material.name.startsWith('Sea pen ');
  const awning=material.name==='Observatory woven linen'||material.name==='Observatory linen border';
  const drop=material.name==='Geode falling drops';
- if(!finish&&!coral&&!tree&&!kelp&&!saffron&&!leaves&&!pennant&&!seaPen&&!awning&&!drop)return false;
+ if(!finish&&!coral&&!pennant&&!seaPen&&!awning&&!drop)return false;
  if(awning)material.side=THREE.DoubleSide;
  if(pennant)material.side=THREE.DoubleSide;
  const channel=material.name==='Forge channel lava';
@@ -427,30 +422,6 @@ export function applyLandmarkFinish(THREE,material,time){
      transformed.y+=.045*uv.x*(wind-rest);`);
    return;
   }
-  if(kelp||saffron||leaves){
-   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
-    '#include <begin_vertex>',`#include <begin_vertex>
-     float phase=position.x*.59+position.z*.35;
-     float flex=${leaves?'1.':'smoothstep(.035,1.,uv.x)'};
-     float sway=sin(landmarkTime*${kelp?'.86':'.72'}+phase)-sin(phase);
-     transformed.x+=flex*sway*${kelp?'.31':leaves?'.18':'.088'};
-     transformed.z+=flex*sway*${kelp?'.11':'.05'};
-    `);
-   return;
-  }
-  if(tree){
-   // Bend the branches and fans together. The roots stay fixed and the
-   // phase follows the court's position on the hillside.
-   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
-    '#include <begin_vertex>',`#include <begin_vertex>
-     float height=${plum?'smoothstep(1.54,5.68,position.y)':'clamp((position.y-3.52)/4.3,0.,1.)'};
-     float phase=dot(modelMatrix[3].xz,vec2(.21,.14))+.22*position.x;
-     float breeze=sin(landmarkTime*.82+phase)-sin(phase);
-     transformed.x+=.105*height*height*breeze;
-     transformed.z+=.044*height*height*breeze;
-    `);
-   return;
-  }
   if(coral){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>
@@ -465,14 +436,6 @@ export function applyLandmarkFinish(THREE,material,time){
   const flowVarying=channel||current?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel||current?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
-  if(material.name==='Stone pine needle pads'){
-   shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
-    'landmarkPoint=position;',`landmarkPoint=position;
-     float phase=.48*position.x+.32*position.z;
-     float breeze=sin(landmarkTime*.83+phase)-sin(phase);
-     transformed.x+=.086*breeze;
-     transformed.y+=.030*breeze;`);
-  }
   if(material.name==='Abyss clam mantle'){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     'landmarkPoint=position;',`landmarkPoint=position;

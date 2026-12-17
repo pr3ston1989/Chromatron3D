@@ -1,6 +1,13 @@
 // One linear, mipmapped field per Three instance. Sample in world space so
 // neighbouring meshes share joints and the haze stays put when orbiting.
 const weatherFields=new WeakMap();
+// The quality selector and all resident campaign scenes share this switch.
+// Changing presets does not recompile the materials or rebuild the scenes.
+const volumeSwitches=new WeakMap();
+export function volumeSwitch(THREE){
+ if(!volumeSwitches.has(THREE))volumeSwitches.set(THREE,{value:false});
+ return volumeSwitches.get(THREE);
+}
 export function weatherField(THREE){
  if(!weatherFields.has(THREE)){
   const url=new URL('../assets/materials/weather-field.png',import.meta.url);
@@ -16,6 +23,37 @@ export function weatherField(THREE){
 // the soil should cast a tighter shadow than a high branch or a gallery.
 export const scenicLight=`
  uniform sampler2D weatherMap;
+ uniform bool cinematicVolume;
+ // Integrate single scattering from the receiver towards the eye, stopping
+ // at the top of the surveyed valley. Use the same light-space coordinates
+ // as the opaque shadow receiver. Only exterior scenery calls this function.
+ vec3 lightVolume(vec3 rgb,vec3 p,sampler2D sheet,float ready,vec2 slope,vec3 tint,float clock){
+  if(!cinematicVolume || ready<.5 || p.y>=4.)return rgb;
+  vec3 ray=cameraPosition-p;
+  float range=max(.01,length(ray));
+  ray/=range;
+  float path=min(min(28.,range),(4.-p.y)/max(.01,ray.y));
+  float ds=path/10.;
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float phase=max(0.,dot(-ray,normalize(vec3(slope.x,1.,slope.y))));
+  vec2 drift=vec2(.0031,-.0022)*clock;
+  float transmission=1.,scatter=0.;
+  for(int i=0;i<10;i++){
+   vec3 q=p+ray*((float(i)+.29+.42*jitter)*ds);
+   vec2 axis=q.xz-slope*(q.y+8.);
+   vec2 uv=axis/96.+.5;
+   float roof=textureLod(sheet,uv,0.).r*31.875-27.;
+   float sun=smoothstep(-.18,1.08,q.y-roof);
+   float margin=1.-smoothstep(.41,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+   vec3 gaps=textureLod(weatherMap,axis*vec2(.031,.019)+drift,1.6).rgb;
+   float slit=smoothstep(.47,.75,.73*gaps.r+.27*gaps.b);
+   float density=margin*smoothstep(9.,17.,length(q.xz))*(1.-smoothstep(-2.,4.,q.y));
+   float tau=exp(-ds*density*(.003+.013*slit));
+   scatter=scatter*tau+(1.-tau)*sun*(.14+1.6*slit);
+   transmission*=tau;
+  }
+  return rgb*transmission+tint*scatter*(1.+phase*phase);
+ }
  #ifdef TERRAIN_CONTACT
  uniform sampler2D toeSheet;
  uniform float toeReady;

@@ -1,4 +1,4 @@
-import {scenicLight,weatherField} from './scenic-light.js';
+import {scenicLight,weatherField,volumeSwitch} from './scenic-light.js';
 
 // The last sunlight comes from the gallery above the water clock. All
 // distances and the projection here match tools/bake-sanctuary-light.mjs.
@@ -153,6 +153,7 @@ export function createSanctuaryLighting(THREE,time){
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    shader.uniforms.weatherMap=weatherField(THREE);
+   shader.uniforms.cinematicVolume=volumeSwitch(THREE);
    if(kind==='lens'){
     shader.vertexShader='varying vec3 glassPoint;\n'+shader.vertexShader.replace(
      '#include <begin_vertex>','#include <begin_vertex>\n glassPoint=position;');
@@ -194,6 +195,7 @@ export function createSanctuaryLighting(THREE,time){
      mist=mix(mist,.94,valleyVeil*.52*smoothstep(15.,34.,range));
      outgoingLight=mix(outgoingLight,air,mist);
      outgoingLight=mix(outgoingLight,air+vec3(.062,.043,.039),smoothstep(51.,89.,range));
+     outgoingLight=lightVolume(outgoingLight,p,courtSurvey,courtReady,azimuth,vec3(.94,.49,.59),courtTime);
      `}
     }
     #include <opaque_fragment>`);

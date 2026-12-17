@@ -84,19 +84,39 @@ Budżet na bok wynosi 6800 trójkątów i siedem materiałów.
 
 | Biom | Trójkąty na bok | Detale |
 | --- | ---: | --- |
-| `observatory` | 1544 | Gniazda dokujące, niebieskie pierścienie i żaluzje wentylacyjne |
-| `heliostat` | 6384 | Kamienne łuki, medaliony słoneczne, patyna i pnącza |
-| `grotto` | 5536 | Fioletowe sople kryształu w oprawach i łukowe żebrowanie |
-| `shipyard` | 2032 | Żebrowane pokrywy serwisowe z przewodami i obejmami |
-| `frost` | 3884 | Oświetlony korytarz obserwacyjny z soplami na okapie |
-| `forge` | 4464 | Kraty pieca, rozgrzana wykładzina i kolana rurociągów |
-| `abyss` | 4612 | Wypukłe iluminatory z kołnierzami i żebrami chłodzącymi |
-| `sanctuary` | 4956 | Szkliwione dachówki, miedziane rąbki i wiszące latarnie |
+| `observatory` | 2904 | Osiem rygli wokół gniazda dokującego i przewody hydrauliczne |
+| `heliostat` | 6568 | Metalowe listwy łączące medaliony nad kamiennymi arkadami |
+| `grotto` | 6124 | Wachlarz świetlistych kryształów pod gzymsem |
+| `shipyard` | 3640 | Zębate prowadnice i rolki na pokrywach serwisowych |
+| `frost` | 5036 | Zewnętrzny obieg odladzania i osłony na filarach |
+| `forge` | 5336 | Segmentowe osłony termiczne nad kratami pieca |
+| `abyss` | 5500 | Wygięte żebra ochronne i lampy nad iluminatorami |
+| `sanctuary` | 5836 | Rząd podświetlonych okien z mosiężną kratą nad dachówkami |
 
 Przy zmianie zagłębienia stóp uzgodnij `SOCKET_DEPTH` w skrypcie z `galleryBase`
 w `src/station-gallery.js`. Kuźnia i Sanktuarium mają głębsze fundamenty na stokach.
 Test `node --test --test-name-pattern "each campaign gallery" tests/atelier-assets.test.js`
 sprawdza osadzenie każdej stopy w terenie, prześwit pod planszą i budżet modeli.
+
+Po zmianie elewacji odtwórz mapy w kolejności `node tools/bake-scree.mjs`,
+`node tools/bake-<nazwa>-light.mjs` dla garden, grotto, frost, forge, abyss
+i sanctuary, a następnie `node tools/bake-scenic-probes.mjs`.
+
+### Rozpraszanie światła i ruch roślin
+
+W trybie Filmowa `lightVolume` w `src/scenic-light.js` całkuje światło
+w dziesięciu punktach między widoczną powierzchnią a kamerą. Czerwony
+kanał mapy światła wyznacza przesłonięcie promienia. Kierunek projekcji
+musi zgadzać się z wypiekiem. Statyczna mapa uwzględnia architekturę
+i teren, więc przelatujące obiekty nie rzucają cieni w samej mgle.
+Na orbicie `createOrbitalSky` ogranicza osiem próbek do powłoki planety.
+Obie ścieżki korzystają z przełącznika jakości w `src/cinematic-pass.js`.
+
+W `src/vegetation-motion.js` nazwa materiału wybiera sposób ugięcia roślin.
+Wierzchołki trawy morskiej i drzew korzystają z lokalnej wysokości,
+listownice i krokusy z wagi zapisanej w UV.x. Kierunek i opóźnienie
+podmuchu wynikają z pozycji w świecie. Przy ograniczonym ruchu wspólny
+zegar scenerii ma wartość zero, więc model zachowuje pozę z Blendera.
 
 ## Oprawy plansz i przyrządów
 
