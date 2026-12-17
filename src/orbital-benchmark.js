@@ -1,4 +1,5 @@
 import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
+import {weatherField} from './scenic-light.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
@@ -15,7 +16,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
  const material=new THREE.ShaderMaterial({
   defines:dawn?{KEPLER_DAWN:1}:{},
   side:THREE.BackSide,depthWrite:false,
-  uniforms:{planet:{value:new THREE.Vector3(...planet).normalize()},
+  uniforms:{weatherMap:weatherField(THREE),planet:{value:new THREE.Vector3(...planet).normalize()},
    sun:{value:new THREE.Vector3(...sun).normalize()},
    moonPosition:{value:new THREE.Vector3(...moon)}},
   vertexShader:`
@@ -28,6 +29,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
   fragmentShader:`
    varying vec3 direction;
    uniform vec3 planet,sun,moonPosition;
+   uniform sampler2D weatherMap;
    float hash(vec3 p){
     p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
     return fract((p.x+p.y)*p.z);
@@ -62,6 +64,15 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
     float ridge=ray.y+.36+.14*ray.z-.08*ray.x;
     float veil=exp(-21.*ridge*ridge);
     float dust=noise3(ray*9.+17.);
+    // Fine dust crosses the broad galactic plane behind the asteroids.
+    // Project on the celestial sphere, so the belt stays fixed during zoom.
+    vec2 lane=vec2(dot(ray,vec3(.74,.11,.62)),ridge);
+    vec3 cloud=texture2D(weatherMap,lane*vec2(1.7,3.8)+dust*.11).rgb;
+    float rift=ridge+.065*(dust-.55)+.046*(cloud.r-.5);
+    float glow=exp(-134.*rift*rift);
+    float filaments=smoothstep(.35,.8,.68*cloud.r+.32*cloud.b);
+    sky+=mix(vec3(.021,.048,.125),vec3(.133,.06,.098),cloud.r)*glow*filaments;
+    sky*=1.-.49*glow*(1.-smoothstep(.19,.59,cloud.r));
     sky+=vec3(.026,.056,.145)*veil*(.12+dust*dust);
     sky+=vec3(.062,.042,.087)*veil*pow(dust,4.);
     vec3 moon=normalize(moonPosition);
@@ -90,6 +101,8 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      vec3 key=normalize(.86*east+.43*north+.18*moon);
      float lit=max(dot(normalize(rockNormal),key),0.)*smoothstep(-.13,.14,dot(n,key));
      vec3 rock=vec3(.014,.028,.066)*(.28+mare)+vec3(.59,.62,.71)*lit*mare;
+     vec3 regolith=texture2D(weatherMap,groundUV*.74).rgb;
+     rock*=.71+.44*regolith.b+.16*regolith.g;
      rock+=vec3(.13,.21,.37)*pow(min(radius,1.),12.)*(.25+lit);
      sky=mix(sky,rock,1.-smoothstep(1.-aa,1.+aa,radius));
     }
@@ -113,6 +126,10 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      float crest=max(0.,clouds-under);
      ground*=1.-.50*under;
      float cirrus=smoothstep(.52,.74,noise3(wind*vec3(1.1,3.7,1.6)+4.));
+     vec3 wisps=texture2D(weatherMap,wind.xy*vec2(.14,.28)+wind.z*.045).rgb;
+     float front=smoothstep(.47,.69,.66*wisps.r+.34*wisps.b);
+     float highCloud=front*(.35+.65*cirrus);
+     clouds=mix(clouds,.97,.56*highCloud);
      float oceanGlint=pow(max(0.,dot(reflect(ray,normal),light)),22.)*(1.-coast);
      ground+=vec3(.15,.17,.19)*oceanGlint;
      sky=mix(ground,vec3(.25,.36,.49),clouds*(.56+.19*cirrus))*(.12+.68*day);
@@ -128,6 +145,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
      sky+=vec3(.92,.47,.16)*ports*(.054+towns)*(1.-clouds)*(1.-twilight);
      sky+=vec3(.13,.20,.31)*clouds*(.17+cirrus)*day;
      sky+=vec3(.40,.32,.28)*crest*(.21+.79*day)*smoothstep(.883,.904,facing);
+     sky+=vec3(.19,.23,.28)*highCloud*(.13+.87*day);
      sky+=vec3(.042,.122,.25)*exp(-abs(facing-limb)*17.)*(.44+.56*day);
      #endif
     }

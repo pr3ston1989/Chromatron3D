@@ -198,8 +198,11 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
 
 test.describe('touch scenery',()=>{
  test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
- test('all eight phone boards fit around scenery in Map and 3D views',async({page})=>{
-  test.setTimeout(150000);
+ // Each inspection raycasts every cell through the full scenery. Group the
+ // worlds as in the laptop checks, including one orbital dock per group.
+ for(const levels of [[1,2,3,8],[4,5,6,7]])
+ test(`phone boards fit around scenery in Map and 3D views for worlds ${levels.join(', ')}`,async({page})=>{
+  test.setTimeout(120000);
   await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
   await page.goto('/?debug=1');
   const status=()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus);
@@ -218,13 +221,13 @@ test.describe('touch scenery',()=>{
     blocked:api.getSceneryOcclusion()
    };
   });
-  for(let level=1;level<=8;level++){
+  for(const level of levels){
    await page.evaluate(n=>{
     const api=window.__debug;
-    if(n===1)api.switchCampaign('demo');
+    if(n.first)api.switchCampaign('demo');
     api.freezeAnimations(true,{onDemand:true});
-    api.loadLevel(n);
-   },level);
+    api.loadLevel(n.level);
+   },{level,first:level===levels[0]});
    await expect.poll(status).toBe('ready');
    expect((await inspect()).blocked,`Map · demo ${level}`).toEqual([]);
    for(const [width,height] of [[390,844],[320,568]]){

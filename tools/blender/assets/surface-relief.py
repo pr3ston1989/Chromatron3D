@@ -71,8 +71,12 @@ def survey(world, models):
                 weight = area / (1 + (radius/22)**4)
                 if name.endswith(('crystal-seam','crystal-fan','calved-shelf','icefall','garden-spring')):
                     weight *= 3.2
-                if world=='heliostat' and normal.z>.35:
-                    weight *= 2.4
+                if world in ('heliostat','sanctuary'):
+                    # Most of the silhouette is seen against the side of a
+                    # crown. Give the exposed shoulder more shoots than the cap.
+                    weight *= 1.8 if .05 < normal.z < .75 else 1
+                    if name.endswith(('garden-spring','plum','orchard')):
+                        weight *= 3
                 faces.append((a, b, c, normal, material, weight))
     reset_scene()
     return faces
@@ -109,28 +113,78 @@ def build(world, models):
         }[world]
         shade, rock, rim, seam = [paint(name, color, .06, .36 if ice else .71) for name,color in palette]
 
-    def leaves(p, n, s, flower, tilt):
-        # Folded, pointed leaves in a rosette, with narrower blades on the reef.
+    def spray(p, n, s, material, tilt):
+        # A bent stem with pairs of spreading leaves, or a terminal plum
+        # blossom. Root and growing tip share the local crown direction.
+        plum = bool(re.search('Plum|Azalea',material))
+        pine = 'needle pads' in material
+        axis = Vector((cos(tilt),sin(tilt),0))
+        aim = (n*.79+axis*.56+UP*.30).normalized()
+        cross = aim.cross(UP)
+        if cross.length<.05:
+            cross = axis
+        cross.normalize()
+        root = p-n*(s*.095)
+        elbow = p+(aim*.33+UP*.15)*s
+        bud = elbow+(aim*.39-UP*(.24 if pine else .10))*s
+        mesh.cable([(*root,s*.057),(*elbow,s*.041),(*bud,s*.015)],shade,3)
+
+        def leaf(origin, direction, width, mid, light):
+            spine = origin+direction*.52
+            edge = direction.cross(UP)
+            if edge.length<.001:
+                edge = cross
+            edge.normalize()
+            edge *= width
+            k = len(mesh.vertices)
+            mesh.vertices.extend([origin,spine-edge,spine+UP*width*.63,spine+edge,
+                                  origin+direction-UP*.38*width])
+            for a,b,c in [(0,1,2),(0,2,3),(1,4,2),(2,4,3)]:
+                mesh.face((k+a,k+b,k+c),light if c==3 else mid)
+
+        if plum:
+            leaf(elbow,(aim*.22+cross*.36)*s,s*.109,shade,green)
+            # Cupped petals with a centre in warm shadow.
+            up = (UP+n*.77).normalized()
+            lateral = up.cross(cross).normalized()
+            for j in range(5):
+                a = tilt+j*tau/5
+                ray = cos(a)*cross+sin(a)*lateral
+                rim = (cos(a)*lateral-sin(a)*cross)*.144*s
+                petal = bud+s*(ray*rand(.26,.34)+up*.14)
+                k = len(mesh.vertices)
+                mid = bud.lerp(petal,.65)
+                mesh.vertices.extend([bud,mid-rim,mid+rim,petal-rim*.55,petal+rim*.55])
+                for face,finish in [((0,1,2),bloom),((1,3,4,2),blush if j%3 else bloom)]:
+                    mesh.face(tuple(k+i for i in face),finish)
+            return
+        for j in range(7):
+            origin = elbow.lerp(bud,j/6)
+            angle = (1 if j%2 else -1)*(.78-.055*j)
+            reach = rand(.40,.67) if pine else rand(.32,.54)
+            direction = (aim*.83+cross*angle+UP*rand(-.4,.36)).normalized()
+            width = (.136 if pine else .18)*s*(1.-.05*j)
+            leaf(origin,direction*reach*s,width,shade if j<2 else green,green if j<4 else tip)
+
+    def leaves(p, n, s, tilt):
+        # Narrow kelp blades on the reef.
         for j in range(5):
             a = tilt+j*2.39996
             direction = Vector((cos(a),sin(a),0))
             width = Vector((-sin(a),cos(a),0))
             length = s*rand(.62,1.34)
-            aim = (direction*.71+n*.45+UP*rand(.12,.81)).normalized()
-            if reef:
-                aim = (direction*.42+n*.18+UP*1.25).normalized()
+            aim = (direction*.42+n*.18+UP*1.25).normalized()
             root = p-n*.13*length
             mid = root+aim*.59*length
             point = root+aim*length+Vector((.21,-.035,-.09))*length
-            span = width*length*(.136 if reef else .32)
+            span = width*length*.136
             ridge = (UP*.16+direction*.10)*length
             first = len(mesh.vertices)
             mesh.vertices.extend([root,mid-span,mid+ridge,mid+span,point,mid-ridge*.66])
-            dark, light = ((bloom,blush) if flower else (green,tip))
             for k,face in enumerate([(0,1,2),(0,2,3),(1,4,2),(2,4,3),
                                     (0,5,1),(0,3,5),(1,5,4),(5,3,4)]):
-                mat = light if k in (2,3) and j%2==0 else dark
-                mesh.face(tuple(first+m for m in face), shade if not reef and not flower and k>=4 else mat)
+                mat = tip if k in (2,3) and j%2==0 else green
+                mesh.face(tuple(first+m for m in face), mat)
 
     def fan(p, n, s, tilt):
         axis = Vector((cos(tilt),sin(tilt),0))
@@ -161,7 +215,7 @@ def build(world, models):
                               +n*(height*h+.28*u-.08*v)) for u,v in shape])
             mesh.loft(rings,shade,[shade,rock,rim if ice or rng.random()<.42 else seam])
 
-    limit = 478 if plants else 265 if reef else 179
+    limit = 490 if plants else 265 if reef else 179
     sites = []
     for a,b,c,n,material,_ in rng.choices(faces,weights=[t[-1] for t in faces],k=limit*12):
         t = sqrt(rng.random())
@@ -172,16 +226,19 @@ def build(world, models):
         if any((p-q).length_squared < (.61*s)**2 for q in sites):
             continue
         tilt = rand(0,tau)
-        if garden and not re.search('sage leaves|hedge foliage',material,re.I):
-            s *= 1.77
         if plants:
-            flower = bool(re.search('Plum|Azalea',material))
-            leaves(p,n,s*(.78 if flower else 1),flower,tilt)
+            if re.search('needle pads|Olive |orange foliage|Citrus',material,re.I):
+                s *= 1.98
+            elif 'Plum' in material:
+                s *= 1.34
+            # Keep extended tips clear of both the beam plane and edge walls.
+            s = min(s,(max(abs(p.x),abs(p.y))-9.85)*.65)
+            spray(p,n,min(s,(-.85-p.z)*.65),material,tilt)
         elif reef:
             if len(sites)%4==0:
                 fan(p,n,s,tilt)
             else:
-                leaves(p,n,s,False,tilt)
+                leaves(p,n,s,tilt)
         else:
             fracture(p,n,s,.29+.35*sin(.24*p.x)+rand(-.21,.21))
         sites.append(p)
@@ -191,6 +248,9 @@ def build(world, models):
     base = min(v[2] for v in mesh.vertices)
     mesh.vertices = [(x,y,h-base) for x,y,h in mesh.vertices]
     obj = mesh.object(world+'-relief')
+    if plants:
+        for mat in obj.data.materials:
+            mat.use_backface_culling=False
     finish_surface(obj,reach=.49)
     print(f'ANCHOR {world} {base:.5f} sites {len(sites)}')
     export_model(obj,21000,FOLDER)

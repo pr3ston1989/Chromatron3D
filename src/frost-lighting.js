@@ -1,4 +1,4 @@
-import {scenicLight} from './scenic-light.js';
+import {scenicLight,weatherField} from './scenic-light.js';
 
 // Static light and wind-scoured fissures share the 96 m survey sheet.
 // The projection matches tools/bake-frost-light.mjs and the campaign key.
@@ -137,6 +137,7 @@ export function createFrostLighting(THREE,time){
   material.fog=false;
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   shader.uniforms.weatherMap=weatherField(THREE);
    if(serac){
     shader.vertexShader='varying vec2 iceUV;\n'+shader.vertexShader.replace(
      '#include <uv_vertex>','#include <uv_vertex>\niceUV=uv;');
@@ -170,7 +171,9 @@ export function createFrostLighting(THREE,time){
      float sunset=smoothstep(38.,65.,range)*smoothstep(-14.,-3.,p.y);
      air+=vec3(.21,.091,.074)*sunset;
      air+=vec3(.061,.099,.12)*driftBank;
-     haze=mix(haze,.94,bankMist(p,length(vViewPosition),polarTime*.10)*.39);
+     float valleyVeil=bankMist(p,length(vViewPosition),polarTime*.10);
+     air+=vec3(.14,.23,.33)*valleyVeil;
+     haze=mix(haze,.94,valleyVeil*.55);
      outgoingLight=mix(outgoingLight,air,haze);
     }
     #include <opaque_fragment>`);

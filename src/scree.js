@@ -1,7 +1,7 @@
 // Shared by the offline terrain scan and the material hook. Keep vegetation,
 // water, crystal tips and station parts out of the geological footprint.
 export function isBedrock(id,name){
- return /-(range|outcrops)$/.test(id)||
+ return /-(range|outcrops|bedding)$/.test(id)||
   /^(Hillside (exposed|ochre)|Warm marl|Ravine olive|Wet basalt|Cleaved slate|Chalcedony|Calcite (lip|terrace|rim)|Banded flowstone|Vesicular host|Exposed tuff|Fractured slate|Banded chalcedony|Ochre cave|Calved|Serac|Cirque|Blue moraine|Polar (headwall|striated|windslab|dense)|Banded moraine|Fractured glacial|Glacier|Layered glacial|Shelf wind|Deep basalt|Fractured basalt|Oxide basalt|Hematite|Columnar basalt|Caldera (?!exposed)|Basalt clinker|Cinder fold|Reef wall|Reef encrusting|Scoured undercut|Bathyal marl|Settled foraminiferal|Carbonate bedding|Ferromanganese|Hydrothermal outcrop|Garden (dark basalt|manganese|mineral ledges|retaining stone)|Fallen lilac|Highland )/.test(name);
 }
 

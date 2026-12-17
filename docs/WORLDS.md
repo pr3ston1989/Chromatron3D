@@ -693,3 +693,24 @@ wysokość gruntu, G i B szeroki oraz wąski zasięg skał. Alfa koduje dostęp
 48 próbek przybliża półcień na ziemi. W grze grunt odczytuje gotowy wynik,
 a modele nad nim korzystają z filtrowanej głębokości. Na obu stacjach
 orbitalnych cień podestu na dokach przybliża rzut obrysu ze ściętymi narożami.
+
+## Korony drzew, uskoki i dalekie plany
+
+* `tools/blender/assets/surface-relief.py -- heliostat sanctuary` przebudowuje
+  pędy na koronach drzew i krzewach. Uruchom skrypt w Blenderze z katalogu
+  projektu, przekazując nazwy biomów po `--`. Dwustronne, zgięte liście
+  i płatki wyrastają z łodyg osadzonych na trójkątach koron. Budżet to
+  21 tysięcy trójkątów na biom, w plikach `<biom>-relief.glb`.
+* `tools/blender/assets/bedding.py` przecina ściany skalne nachylonymi
+  warstwami i modeluje wzdłuż nich wystające krawędzie z ciemnym spodem.
+  Geometria `<biom>-bedding.glb` ma trzy materiały i do 16 500 trójkątów.
+  Źródła obu zestawów są w `assets/models/scenery/` jako pliki Blender.
+  Po eksporcie sprawdź wysokości `ANCHOR` i przelicz mapy kontaktu, światła
+  i odbić zgodnie z poprzednią sekcją.
+* `node tools/bake-weather-field.mjs` zapisuje bezszwową mapę danych
+  `assets/materials/weather-field.png` (512 × 512). Kanały R, G i B kodują
+  gęstość chmur, odległość od krawędzi spękań i ziarnistość. Gra współdzieli
+  jedną teksturę między biomami. W `src/scenic-light.js` dwa odczyty
+  wzdłuż linii widzenia przybliżają mgłę zalegającą w dolinach. Czas ruchu
+  pochodzi z zegara scenerii. W `src/orbital-benchmark.js` ta sama mapa
+  różnicuje chmury nad planetą, pył międzygwiezdny i powierzchnię księżyca.

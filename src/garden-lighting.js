@@ -1,4 +1,4 @@
-import {scenicLight} from './scenic-light.js';
+import {scenicLight,weatherField} from './scenic-light.js';
 
 // One linear data sheet for the whole garden. See tools/bake-garden-light.mjs.
 // The red channel is depth along the sun, green is height above the valley
@@ -123,6 +123,7 @@ export function createGardenLighting(THREE,time){
   material.customProgramCacheKey=()=>key+'-garden-'+kind;
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   shader.uniforms.weatherMap=weatherField(THREE);
    Object.assign(shader.uniforms,{gardenLight:sheet,gardenReady:ready,gardenTime:time});
    shader.fragmentShader=scenicLight+sunlight+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
@@ -146,7 +147,9 @@ export function createGardenLighting(THREE,time){
      float haze=valley*(.10+.85*distanceFog)*(.57+.43*lowMist);
      vec3 air=mix(vec3(.068,.154,.195),vec3(.50,.325,.154),smoothstep(-.05,.82,dot(-eye,sun)));
      air+=vec3(.094,.070,.042)*lowMist;
-     haze=mix(haze,.94,bankMist(point,length(vViewPosition),gardenTime*.042)*.54);
+     float valleyVeil=bankMist(point,length(vViewPosition),gardenTime*.042);
+     air+=vec3(.145,.097,.034)*valleyVeil;
+     haze=mix(haze,.90,valleyVeil*.49*valley);
      outgoingLight=mix(outgoingLight,air+vec3(.042,.051,.039)*lowMist,haze);
      `}
     }

@@ -43,6 +43,7 @@ for(const id of args.length?args:Object.keys(keys)){
  const crest=new Float32Array(n).fill(-40),obstacle=new Float32Array(n).fill(-40);
  const {soil,solar}=await sceneDepth(id,keys[id],(name,a,b,c,raster,path)=>{
   if(path.endsWith('-terrain')||path.endsWith('-scree'))return;
+  if(findSites&&path.endsWith('-bedding'))return; // Seats follow the cliff, not its overhangs.
   raster(isBedrock(path,name)?crest:obstacle,a,b,c);
  });
  const footprint=Float32Array.from(crest,(h,i)=>h>soil[i]+.13?1:0);

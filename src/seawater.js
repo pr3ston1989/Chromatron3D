@@ -1,4 +1,4 @@
-import {scenicLight} from './scenic-light.js';
+import {scenicLight,weatherField} from './scenic-light.js';
 
 // Use the same distant water on the terrain skirt and the sky sphere.
 export const deepWater=`
@@ -121,6 +121,7 @@ export function createSeawater(THREE,time,rayShadow){
   material.fog=false;
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   shader.uniforms.weatherMap=weatherField(THREE);
    Object.assign(shader.uniforms,{seaTime:time,reefSheet:sheet,reefReady:ready,mantaCentre:rayShadow});
    if(canopy)shader.vertexShader='uniform float seaTime;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>',`#include <begin_vertex>
@@ -162,7 +163,9 @@ export function createSeawater(THREE,time,rayShadow){
      haze=mix(haze,.98,.59*shelfMist);
      vec3 water=mix(vec3(.003,.128,.201),vec3(.002,.021,.081),depth);
      water+=vec3(.001,.052,.082)*pool*shelfMist;
-     haze=mix(haze,.94,bankMist(pos,length(vViewPosition),seaTime*.074)*.43);
+     float valleyVeil=bankMist(pos,length(vViewPosition),seaTime*.074);
+     water+=vec3(.002,.048,.083)*valleyVeil;
+     haze=mix(haze,.94,valleyVeil*.54*smoothstep(14.,32.,range));
      outgoingLight=mix(outgoingLight*vec3(1.-.43*depth,1.,1.),water,haze);
      vec3 wet=eye*min(path,(8.-pos.y)/max(.01,eye.y));
      vec2 span=wet.xz-slopeToSun*wet.y;

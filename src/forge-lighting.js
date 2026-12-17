@@ -1,4 +1,4 @@
-import {scenicLight} from './scenic-light.js';
+import {scenicLight,weatherField} from './scenic-light.js';
 
 // Static shadows and diffuse bounce from the actual pours, moulds and lava.
 // Same coordinate system as tools/bake-forge-light.mjs, XZ in metres.
@@ -88,6 +88,7 @@ export function createForgeLighting(THREE,time){
   material.fog=false;
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   shader.uniforms.weatherMap=weatherField(THREE);
    Object.assign(shader.uniforms,{kilnSheet:sheet,kilnReady:ready,kilnTime:time});
    shader.fragmentShader=scenicLight+lightField+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
@@ -121,7 +122,9 @@ export function createForgeLighting(THREE,time){
      vec3 air=mix(vec3(.048,.044,.078),vec3(.123,.057,.048),valley);
      air+=vec3(.21,.055,.013)*ashBank*flux;
      air+=vec3(.066,.065,.087)*smoothstep(36.,68.,range);
-     haze=mix(haze,.94,bankMist(p,length(vViewPosition),kilnTime*.12)*.44);
+     float valleyVeil=bankMist(p,length(vViewPosition),kilnTime*.12);
+     air+=vec3(.12,.035,.01)*valleyVeil;
+     haze=mix(haze,.94,valleyVeil*.63);
      outgoingLight=mix(outgoingLight,air,haze);
     }
     #include <opaque_fragment>`);

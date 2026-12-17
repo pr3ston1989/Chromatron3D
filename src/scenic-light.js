@@ -1,6 +1,21 @@
+// One linear, mipmapped field per Three instance. Sample in world space so
+// neighbouring meshes share joints and the haze stays put when orbiting.
+const weatherFields=new WeakMap();
+export function weatherField(THREE){
+ if(!weatherFields.has(THREE)){
+  const url=new URL('../assets/materials/weather-field.png',import.meta.url);
+  const texture=new THREE.TextureLoader().load(url.href);
+  texture.colorSpace=THREE.NoColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  weatherFields.set(THREE,{value:texture});
+ }
+ return weatherFields.get(THREE);
+}
+
 // The survey is a 96 m orthographic light-space depth map. A leaf touching
 // the soil should cast a tighter shadow than a high branch or a gallery.
 export const scenicLight=`
+ uniform sampler2D weatherMap;
  #ifdef TERRAIN_CONTACT
  uniform sampler2D toeSheet;
  uniform float toeReady;
@@ -64,12 +79,19 @@ export const scenicLight=`
   return core*(1.-smoothstep(.415,.49,max(abs(uv.x-.5),abs(uv.y-.5))));
  }
 
- // Blend air between the foreground and lower basins, independent of orbit yaw.
+ // Sample low clouds along the sightline. Peaks break through the first
+ // layer, while deeper valleys pick up a second, more distant veil.
  float bankMist(vec3 p,float distanceToEye,float phase){
-  float farSide=smoothstep(32.,74.,distanceToEye)*smoothstep(15.,36.,length(p.xz));
-  float billow=sin(.22*p.x+.16*p.z+phase)+.47*sin(.35*p.z-.13*p.x-phase);
-  float low=smoothstep(5.,16.,-p.y+2.1*billow);
-  return farSide*(.34+.66*low);
+  float away=smoothstep(25.,57.,distanceToEye)*smoothstep(12.,32.,length(p.xz));
+  vec3 ray=(cameraPosition-p)/max(1.,distanceToEye);
+  vec3 a=p+ray*3.1,b=p+ray*10.4;
+  vec2 wind=vec2(.068,-.037)*phase;
+  vec3 w=texture2D(weatherMap,a.xz*.023+wind).rgb;
+  float layer=a.y+8.8+5.9*(w.r-.5)+1.4*(w.b-.5);
+  float low=(1.-smoothstep(.42,4.7,abs(layer)))*(.31+.69*w.r);
+  float high=texture2D(weatherMap,b.zx*vec2(.042,.017)-wind*.47).r;
+  float ledge=1.-smoothstep(.5,3.8,abs(b.y+4.1+high*4.));
+  return away*clamp(.05+.27*w.r+.74*low+.59*high*ledge,0.,1.);
  }
 
  // Overlapping leaf pads break up the large crowns between modelled shoots.
@@ -88,22 +110,39 @@ export const scenicLight=`
    sunfleck=max(sunfleck,pad*seed.x*smoothstep(-.4,.36,q.y));
   }
   float visible=1.-smoothstep(.49,1.48,footprint);
-  return rgb*(1.+visible*(.43*cover-.24))+lightTint*sunfleck*visible*smoothstep(-.15,.88,n.y);
+  vec2 uv=vec2(.73*p.x+.68*p.z,.83*p.y+.45*p.x-.50*p.z);
+  vec3 spray=texture2D(weatherMap,uv*vec2(.26,.32)).rgb;
+  vec3 branch=texture2D(weatherMap,uv*.087+.17).rgb;
+  float dapple=smoothstep(.22,.80,.52*spray.b+.48*spray.r);
+  float open=smoothstep(.21,.72,.44*cover+.56*branch.r);
+  float sky=smoothstep(-.6,.74,n.y+.49*(spray.r-.5));
+  float pocket=(1.-smoothstep(.04,.31,spray.g))*visible;
+  rgb*=.68+.34*open+.28*dapple-.23*pocket;
+  rgb*=mix(vec3(.64,.79,.93),vec3(1.11,1.05,.94),.34*branch.b+.66*sky);
+  return rgb+lightTint*(.57*sunfleck*visible+.54*dapple*dapple)*(.17+.83*sky);
  }
 
  // Strata share an uninterrupted seam across adjoining faces. Fade the
  // fine fracture and its lighter rim before the pair becomes sub-pixel.
  vec3 weathered(vec3 rgb,vec3 p,vec3 n,vec3 tint){
-  float warp=sin(.74*p.x+.39*p.z)+.42*cos(1.63*p.z-.51*p.y);
-  float bed=2.14*p.y+.48*p.x-.36*p.z+warp+.14*sin(3.43*p.x+2.1*p.z+warp);
+  vec2 uv=vec2(.71*p.x+.69*p.z,p.y+.13*p.x-.19*p.z);
+  vec3 bedding=texture2D(weatherMap,uv*vec2(.039,.088)).rgb;
+  vec3 cut=texture2D(weatherMap,vec2(.67*p.x-.74*p.z+.43*p.y,.72*p.y+.51*p.z+.25*p.x)*.081).rgb;
+  float warp=2.15*(bedding.r-.5)+.57*(cut.r-.5);
+  float bed=2.14*p.y+.48*p.x-.36*p.z+warp+.27*(bedding.b-.5);
   float phase=bed+.08*sin(4.5*bed+.84*p.z);
   float w=fwidth(phase);
   float vein=abs(fract(phase*.31831+.5)-.5);
   float seam=(1.-smoothstep(.006,.036+.17*w,vein))*(1.-smoothstep(.27,1.35,w));
   float shelf=smoothstep(.46,.93,sin(phase+.73*warp));
-  float grain=sin(4.1*p.x+5.73*p.z+bed)*sin(6.7*p.y+3.45*p.x+warp);
+  float grain=2.*cut.b-1.;
   float exposure=smoothstep(-.5,.9,n.y+.25*warp);
-  return rgb*(.83+.18*shelf+.11*exposure-.31*seam+.086*grain*(1.-smoothstep(.21,.76,w)))
-         +tint*(.08+.92*exposure)*shelf*(.27+.73*seam);
+  float split=min(bedding.g,cut.g+.08);
+  float wear=smoothstep(.21,.74,.62*bedding.b+.38*cut.r);
+  float crack=(1.-smoothstep(.015,.096+.65*fwidth(split),split))*wear;
+  float bevel=smoothstep(.05,.13,split)*(1.-smoothstep(.14,.28,split))*wear;
+  float ledge=.68+.34*bedding.r+.18*shelf+.13*exposure;
+  rgb*=ledge-.21*seam+.20*grain*(1.-smoothstep(.21,.76,w))-.36*crack+.16*bevel;
+  return rgb+tint*(.11+.89*exposure)*(.57*shelf+.43*bevel+.25*wear);
  }
 `;

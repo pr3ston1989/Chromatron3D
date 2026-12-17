@@ -8,6 +8,7 @@ import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
 import {mountOuterTrail} from '../src/orbital-rocks.js';
+import {weatherField} from '../src/scenic-light.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
@@ -27,6 +28,33 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('one tileable linear field supplies the rock, foliage and sky materials',()=>{
+ let loads=0;
+ const api={...THREE,TextureLoader:class{
+  load(url){
+   loads++;
+   const field=PNG.sync.read(readFileSync(new URL(url)));
+   assert.deepEqual([field.width,field.height],[512,512]);
+   for(let c=0;c<3;c++){
+    let delta=0;
+    for(let i=0;i<512;i++){
+     const x=4*i+c,y=4*i*512+c;
+     delta+=Math.abs(field.data[y]-field.data[y+4*511]);
+     delta+=Math.abs(field.data[x]-field.data[x+4*511*512]);
+    }
+    assert.ok(delta/1024<28,'no discontinuity at the tile edge');
+   }
+   return new THREE.Texture();
+  }
+ }};
+ const field=weatherField(api);
+ assert.equal(weatherField(api),field);
+ assert.equal(loads,1);
+ assert.equal(field.value.colorSpace,THREE.NoColorSpace);
+ assert.equal(field.value.wrapS,THREE.RepeatWrapping);
+ assert.equal(field.value.wrapT,THREE.RepeatWrapping);
+});
 
 test('debris fans follow the measured soil outside the deck and carry soft shadows',async()=>{
  for(const id of ['heliostat','grotto','frost','forge','abyss','sanctuary']){
@@ -134,38 +162,44 @@ test('surface relief stays outside the play area and registers in each projected
   ['frost',-.5,.75],['forge',-.5,.75],['abyss',-.48,-.28]
  ]){
   const {models}=CAMPAIGN_WORLDS.find(world=>world.id===id);
-  const layer=await loadScenery(models.find(([name])=>name===id+'-relief'));
-  const file=id==='heliostat'?'garden':id;
-  const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/'+file+'-light.png',import.meta.url)));
-  const quadrants=new Set(),point=new Vector3();
-  let triangles=0,passes=0,covered=0,samples=0;
-  layer.traverse(part=>{
-   if(!part.isMesh)return;
-   passes++;
-   const {position,color}=part.geometry.attributes;
-   assert.equal(position.count,color.count);
-   triangles+=part.geometry.index.count/3;
-   for(let i=0;i<position.count;i++){
-    point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
-    const {x,y,z}=point;
-    assert.ok(y<-.75&&Math.max(Math.abs(x),Math.abs(z))>9.75,id+' clear of optics');
-    quadrants.add(Math.sign(x)+','+Math.sign(z));
-    if(i%31)continue;
-    // Sample a small neighbourhood because thin leaf edges are sub-texel.
-    const u=Math.floor((.5+(x-sx*(y+8))/96)*sheet.width);
-    const v=Math.floor((.5+(z-sz*(y+8))/96)*sheet.height);
-    if(u<1||v<1||u>=sheet.width-1||v>=sheet.height-1)continue;
-    let high=-Infinity;
-    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-     high=Math.max(high,sheet.data[4*((v+dz)*sheet.width+u+dx)]/8-27);
+  for(const type of ['relief','bedding']){
+   const layer=await loadScenery(models.find(([name])=>name===id+'-'+type));
+   const file=id==='heliostat'?'garden':id;
+   const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/'+file+'-light.png',import.meta.url)));
+   const quadrants=new Set(),point=new Vector3();
+   let triangles=0,passes=0,covered=0,samples=0;
+   layer.traverse(part=>{
+    if(!part.isMesh)return;
+    passes++;
+    if(type==='relief'&&['heliostat','sanctuary'].includes(id)){
+     assert.equal(part.material.side,THREE.DoubleSide,'leaves and petals visible from both sides');
     }
-    if(high>=y-.22)covered++;
-    samples++;
-   }
-  });
-  assert.ok(passes<=5&&triangles>0&&triangles<=21000,id+' detail budget');
-  assert.equal(quadrants.size,4,id+' distributed on every side');
-  assert.ok(samples>100&&covered/samples>.90,id+' shadow coverage '+covered+'/'+samples);
+    const {position,color}=part.geometry.attributes;
+    assert.equal(position.count,color.count);
+    triangles+=part.geometry.index.count/3;
+    for(let i=0;i<position.count;i++){
+     point.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
+     const {x,y,z}=point;
+     assert.ok(y<-.75&&Math.max(Math.abs(x),Math.abs(z))>9.75,id+' clear of optics');
+     quadrants.add(Math.sign(x)+','+Math.sign(z));
+     if(i%31)continue;
+     // Sample a small neighbourhood because thin leaf edges are sub-texel.
+     const u=Math.floor((.5+(x-sx*(y+8))/96)*sheet.width);
+     const v=Math.floor((.5+(z-sz*(y+8))/96)*sheet.height);
+     if(u<1||v<1||u>=sheet.width-1||v>=sheet.height-1)continue;
+     let high=-Infinity;
+     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+      high=Math.max(high,sheet.data[4*((v+dz)*sheet.width+u+dx)]/8-27);
+     }
+     if(high>=y-.22)covered++;
+     samples++;
+    }
+   });
+   const bedding=type==='bedding';
+   assert.ok(passes<=(bedding?3:5)&&triangles>0&&triangles<=(bedding?16500:21000),id+' detail budget');
+   assert.equal(quadrants.size,4,id+' distributed on every side');
+   assert.ok(samples>100&&covered/samples>.90,id+' shadow coverage '+covered+'/'+samples);
+  }
  }
 });
 
