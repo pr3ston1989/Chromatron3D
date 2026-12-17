@@ -40,6 +40,31 @@ z przerwami na narożne podpory. Po zmianach wysokości pokładu
 sprawdź styki wszystkich wieszaków i osadzenie skał poleceniem
 `node --test --test-name-pattern "foothills|orbital service segments" tests/atelier-assets.test.js`.
 
+## Galerie i wnęki pod krawędzią planszy
+
+Polecenie `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/pier-galleries.py`
+zapisuje źródła i modele gry w `assets/models/scenery/<biom>-gallery.{blend,glb}`.
+Dodaj np. `-- forge sanctuary`, aby odtworzyć tylko wybrane modele.
+Każdy plik zawiera jeden bok z fazami i wypieczonym przyciemnieniem zagłębień.
+Funkcja `mountServiceRing` ustawia cztery instancje każdego materiału.
+Budżet na bok wynosi 6800 trójkątów i siedem materiałów.
+
+| Biom | Trójkąty na bok | Detale |
+| --- | ---: | --- |
+| `observatory` | 1544 | Gniazda dokujące, niebieskie pierścienie i żaluzje wentylacyjne |
+| `heliostat` | 6384 | Kamienne łuki, medaliony słoneczne, patyna i pnącza |
+| `grotto` | 5536 | Fioletowe sople kryształu w oprawach i łukowe żebrowanie |
+| `shipyard` | 2032 | Żebrowane pokrywy serwisowe z przewodami i obejmami |
+| `frost` | 3884 | Oświetlony korytarz obserwacyjny z soplami na okapie |
+| `forge` | 4464 | Kraty pieca, rozgrzana wykładzina i kolana rurociągów |
+| `abyss` | 4612 | Wypukłe iluminatory z kołnierzami i żebrami chłodzącymi |
+| `sanctuary` | 4956 | Szkliwione dachówki, miedziane rąbki i wiszące latarnie |
+
+Przy zmianie zagłębienia stóp uzgodnij `SOCKET_DEPTH` w skrypcie z `galleryBase`
+w `src/station-gallery.js`. Kuźnia i Sanktuarium mają głębsze fundamenty na stokach.
+Test `node --test --test-name-pattern "each campaign gallery" tests/atelier-assets.test.js`
+sprawdza osadzenie każdej stopy w terenie, prześwit pod planszą i budżet modeli.
+
 ## Oprawy plansz i przyrządów
 
 Światło kierunkowe wydobywa krawędzie pól. Szerokość odblasku zależy od

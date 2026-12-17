@@ -16,6 +16,7 @@ import {createGrottoLighting} from './grotto-lighting.js';
 import {createFrostLighting} from './frost-lighting.js';
 import {createForgeLighting} from './forge-lighting.js';
 import {createSanctuaryLighting} from './sanctuary-lighting.js';
+import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -160,7 +161,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel,kit){
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   record.scenicTime={value:0};
@@ -239,6 +240,17 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    });
    root.add(supports);
   }
+  gallery?.traverse(node=>{
+   if(!node.isMesh)return;
+   const finish=node.material;
+   garden?.(finish);
+   cavern?.(finish,'arcade');
+   glacier?.(finish);
+   forge?.(finish);
+   ocean?.(finish);
+   sanctuary?.(finish);
+  });
+  mountServiceRing(THREE,root,gallery,galleryBase(definition.id));
   record.pool=definition.id==='grotto'?createGrottoPool(THREE):createBiomeBasin(THREE,definition.id);
   if(record.pool)root.add(record.pool);
   record.props=fixtures.map((source,i)=>{
@@ -406,8 +418,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
     const props=definition.models.map(([id])=>load(urlFor(scenery,'scenery/'+id)));
     const foundation=load(urlFor(scenery,'scenery/biome-deck-'+(definition.masonry?'arcade':'truss')));
     const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
-    Promise.all([deck,scatter,foundation,traffic,kit,...props]).then(([base,detail,supports,trafficModel,fittings,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel,fittings);
+    const gallery=loadPierGallery(loader,definition.id);
+    Promise.all([deck,scatter,foundation,traffic,kit,gallery,...props]).then(([base,detail,supports,trafficModel,fittings,bays,...models])=>{
+     setup(record,base,detail,models,supports,trafficModel,fittings,bays);
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{

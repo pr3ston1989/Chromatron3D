@@ -1,0 +1,324 @@
+"""Architectural bays between each optical deck and its bearing piers.
+
+One Blender model per side. Local +X follows the sill, -Y faces out and
+heights are surveyed relative to the playing surface until export.
+"""
+from math import cos, sin, pi, tau
+from pathlib import Path
+from random import Random
+import sys
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.blender.style import MODELS, Sculpture, reset_scene, export_model
+from tools.blender.orbital_finish import finish_surface
+from blender_sculpt import paint
+
+# sRGB colours for recesses, cladding, edge, trim, glass and signal.
+FINISHES = {
+    'observatory': ('071425','284568','8aa8c2','c57938','295a70','80eaff'),
+    'shipyard':    ('0c1421','37516d','cadde7','eb6a21','26608a','ffaf45'),
+    'heliostat':   ('412820','b78054','e8c285','307971','355b2c','ffb451'),
+    'grotto':      ('160f2f','453362','967bb6','416896','49afcf','b4edff'),
+    'frost':       ('0e223b','476681','d5e7ee','c95620','335575','ffd178'),
+    'forge':       ('231826','503540','987361','c45d25','ab260a','ff8c26'),
+    'abyss':       ('071d31','145268','699599','ca7130','166882','80ffde'),
+    'sanctuary':   ('241f37','574660','d5af88','b5713e','115665','ffcb77'),
+}
+ORBIT = ('shipyard','observatory')
+# Sockets below the nominal -8.88 m plinth at the slag cut and temple terrace.
+SOCKET_DEPTH = {'forge':1.26,'sanctuary':.55}
+PIERS = (-7.24,0,7.24)
+BAYS = (-3.62,3.62)
+
+
+def linear(hexcode):
+    return tuple((int(hexcode[k:k+2],16)/255)**2.2 for k in (0,2,4))
+
+
+class Bay(Sculpture):
+    def __init__(self, world):
+        super().__init__()
+        self.world = world
+        stone = world in ('heliostat','grotto','sanctuary')
+        specs = [('Reveal',.16,.62,0),('Limestone pier' if world=='heliostat' else 'Pier',
+                  .05 if stone else .42,.66 if stone else .4,0),
+                 ('Arris',.12 if stone else .54,.35,0),('Collar',.49,.33,0),
+                 ('Inlay',.12,.52,0),('Light',.08,.32,1.42 if world!='forge' else 2.45)]
+        self.dark,self.body,self.edge,self.trim,self.glass,self.light = [
+            paint(world+' '+name,linear(tone),metal,rough,glow)
+            for tone,(name,metal,rough,glow) in zip(FINISHES[world],specs)]
+
+    def panel(self,x,d,h,w,r,thick,mat,lip=None,cut=.18):
+        # Cut corners stay parallel as the section is inset at the front.
+        c=min(w*.7,r*.7,cut)
+        def contour(y,inset):
+            a,b=w-inset,r-inset
+            return [(x+u,-y,h+v) for u,v in
+                    [(-a+c,-b),(a-c,-b),(a,-b+c),(a,b-c),(a-c,b),(-a+c,b),(-a,b-c),(-a,-b+c)]]
+        rings=[contour(d-thick,0),contour(d,0)]
+        bands=[mat]
+        if lip:
+            rings.append(contour(d+min(.09,c*.56),c*.36))
+            bands.append(lip)
+            rings.append(contour(d+min(.09,c*.56)+.012,c*.55))
+            bands.append(mat)
+        self.loft(rings,mat,bands)
+
+    def pin(self,x,d,h,profile,mat,n=12,bands=None,phase=0):
+        self.loft([[(x+r*cos(tau*i/n+phase),-d-y,h+r*sin(tau*i/n+phase))
+                    for i in range(n)] for y,r in profile],mat,bands)
+
+    def pipe(self,path,r,mat,n=7):
+        self.cable([(x,-d,h,r) for x,d,h in path],mat,n)
+
+    def stonework(self):
+        # Individual voussoirs follow the 7.24 m bay centres of the arcade.
+        for x in BAYS:
+            for i in range(13):
+                a=pi*i/13+.008
+                b=pi*(i+1)/13-.008
+                outer=3.48 if i==6 else 3.27
+                depth=9.76 if i==6 else 9.56
+                def wedge(d,t):
+                    return [(x+r*cos(k),-d,-7.49+r*sin(k)) for r,k in
+                            [(2.56+t,a),(outer-t,a),(outer-t,b),(2.56+t,b)]]
+                self.loft([wedge(8.42,0),wedge(depth,0),wedge(depth+.066,.065)],
+                          self.body,[self.body,self.edge if i==6 else self.body])
+            self.pipe([(x+2.56*cos(pi*i/20),9.62,-7.49+2.56*sin(pi*i/20))
+                       for i in range(21)],.076,self.trim)
+        for x in PIERS:
+            self.panel(x,9.52,-7.83,.71,1.05,1.27,self.body,self.edge)
+            self.panel(x,9.68,-7.42,.84,.15,.86,self.trim)
+            self.panel(x,9.62,-8.58,.95,.25,1.3,self.dark,self.body)
+            self.panel(x,9.63,-6.18,.54,1.14,1.34,self.body,self.edge)
+            self.panel(x,9.79,-5.07,.75,.22,1.05,self.edge)
+        self.panel(0,9.86,-4.04,8.98,.24,1.7,self.body,self.edge)
+        self.panel(0,9.93,-3.86,8.94,.075,.53,self.trim)
+
+    def garden(self):
+        self.stonework()
+        rng=Random(27)
+        leaf=paint('Olive tips',linear('90ae48'),.02,.68)
+        for x in BAYS:
+            # Tapered tile-lined aqueduct with a bronze drip coping.
+            self.panel(x,9.79,-2.62,2.94,1.13,1.48,self.dark,self.body,.42)
+            self.panel(x,9.89,-2.62,2.78,.91,.32,self.trim,self.edge,.34)
+            for i in range(-4,5):
+                # Sunburst tesserae over the recessed verdigris channel.
+                u=x+i*.55
+                size=.30 if i%2==0 else .18
+                self.pin(u,10,-2.56,[(-.07,size),(.036,size),(.052,size*.68)],
+                         self.trim,4,[self.dark,self.edge])
+            self.panel(x,10.14,-3.53,3.02,.16,1.48,self.edge)
+            for i in range(-6,7):
+                off=x+i*.46+rng.uniform(-.09,.09)
+                count=rng.choice([2,2,3,4,6])
+                drift=rng.uniform(-.14,.14)
+                for k in range(count):
+                    u=off+drift*sin(.83*k)
+                    y=10.11+.13*sin(i+k*.47)
+                    z=-3.29-.28*k
+                    r=.35-.17*k/count
+                    self.lathe([(u,-y,z-.4,.03,.03),(u,-y,z,r,r*.75),
+                                (u,-y,z+.18,r*.56,r*.38)],self.glass,4,phase=.6*i)
+                    # Leaves alternate about the stem and fold to a pointed tip.
+                    s=(-1)**(i+k)
+                    self.lathe([(u+s*r,-y-.29,z-.31,.012,.014),
+                                (u+s*r*.47,-y-.19,z+.02,r*.74,r*.43),
+                                (u,-y-.06,z+.15,.07,.07)],leaf,3,phase=.72*k)
+        for x in PIERS:
+            self.panel(x,10.02,-2.35,.67,1.31,1.64,self.body,self.edge)
+            self.pin(x,10.04,-2.39,[(0,.64),(.18,.72),(.33,.56),(.36,.43)],
+                     self.trim,16,[self.dark,self.edge,self.trim])
+            self.pin(x,10.41,-2.39,[(0,.31),(.13,.21)],self.light,10)
+            for i in range(8):
+                a=tau*i/8
+                self.pipe([(x+r*cos(a),10.39,-2.39+r*sin(a)) for r in (.32,.56)],.045,self.edge,5)
+
+    def cavern(self):
+        self.stonework()
+        violet=paint('Violet crystal rind',linear('a158cf'),.15,.22,.46)
+        for x in BAYS:
+            self.panel(x,9.58,-2.42,3.52,1.42,2.05,self.dark,self.edge,.57)
+            for i in range(-5,6):
+                u=x+.544*i
+                z=-3.03+.032*i*i
+                self.panel(u,9.73,z,.22,.74,.34,self.trim,self.body)
+                self.panel(u,9.83,z,.07,.45,.18,self.glass)
+            self.pipe([(x+i*.54,9.92,-3.71+.032*i*i) for i in range(-5,6)],.084,self.edge)
+        for x in PIERS:
+            self.panel(x,9.85,-2.70,.96,1.66,2.34,self.body,self.edge,.61)
+            self.panel(x,10.18,-1.89,1.06,.22,1.21,self.trim,self.edge)
+            for i in range(-2,3):
+                u=x+.415*i
+                h=-5.99+.88*abs(i)
+                self.lathe([(u,-10.16,h,.023,.023),(u,-10.16,h+.75,.26,.29),
+                            (u,-10.16,-2.2,.23,.26),(u,-10.16,-1.95,.11,.14)],
+                           violet,6,bands=[self.light if i==0 else self.glass,
+                           self.glass if i==0 else violet,self.edge],phase=.34)
+            self.panel(x,10.53,-2.36,1.11,.15,1.27,self.trim,self.edge)
+            self.pin(x,10.56,-2.34,[(-.13,.37),(.1,.42),(.18,.22),(.26,.045)],
+                     self.edge,4,[self.trim,self.edge,self.light])
+
+    def temple(self):
+        self.stonework()
+        # Two curved copper roofs. Ribs run down the individual glazed pans.
+        for x in BAYS:
+            for i in range(-7,8):
+                dx=i*.414
+                lift=.42*(abs(i)/7)**3
+                self.loft([[(x+dx+u,-d,h+lift+v) for u,v in
+                            [(-.20,-.11),(.20,-.11),(.20,.03),(.13,.09),(-.20,.04)]]
+                           for d,h in [(9.62,-2.73),(10.36,-3.19),(10.86,-3.3),(11.09,-3.26)]],
+                          self.glass,[self.glass,self.glass,self.trim])
+                self.pipe([(x+dx-.2,d,h+lift) for d,h in
+                         [(9.62,-2.61),(10.34,-3.07),(10.87,-3.19),(11.1,-3.14)]],.048,self.trim,5)
+            for i in (-1,1):
+                u=x+i*1.93
+                self.pipe([(u,10.68,-3.0),(u,10.68,-3.98)],.054,self.trim)
+                self.lathe([(u,-10.68,z,r,r) for z,r in [(-5.3,.09),(-5.04,.26),
+                            (-4.94,.36),(-4.11,.36),(-3.9,.51),(-3.7,.11)]],
+                           self.trim,8,bands=[self.trim,self.dark,self.light,self.trim,self.glass])
+                for j in range(4):
+                    a=pi*j/2
+                    self.pipe([(u+.35*cos(a),10.68+.35*sin(a),h) for h in (-4.97,-4.06)],.043,self.dark,5)
+
+    def industrial(self):
+        for x in PIERS:
+            self.panel(x,9.52,-8.32,.91,.56,1.31,self.dark,self.body)
+            self.panel(x,9.77,-7.82,.84,.17,.93,self.trim,self.edge)
+            self.panel(x,9.64,-6.27,.53,1.51,1.13,self.body,self.edge)
+            self.panel(x,9.78,-6.27,.31,1.26,.32,self.dark)
+            self.panel(x,9.84,-5.65,.105,.52,.19,self.light)
+            self.panel(x,9.78,-4.75,.92,.35,1.21,self.body,self.edge)
+            self.panel(x,9.94,-4.43,1.02,.16,1.21,self.trim)
+        for h in (-4.2,-3.88):
+            self.pipe([(-8.24,9.76,h),(8.24,9.76,h)],.138,self.edge)
+            for x in (-7.24,-3.62,0,3.62,7.24):
+                self.pipe([(x-.14,9.76,h),(x+.14,9.76,h)],.195,self.dark,8)
+
+    def polar(self):
+        self.industrial()
+        rng=Random(76)
+        snow=paint('Wind packed snow',linear('deefff'),.02,.74)
+        for x in BAYS:
+            # A double-glazed monitoring corridor above the braced legs.
+            self.panel(x,10.18,-2.61,3.2,1.02,1.37,self.dark,self.edge,.52)
+            for i in range(-2,3):
+                u=x+1.12*i
+                self.panel(u,10.34,-2.59,.49,.59,.22,self.body,self.edge)
+                self.panel(u,10.49,-2.59,.42,.49,.23,self.glass)
+                self.panel(u,10.53,-2.44,.37,.28,.13,self.light)
+                self.panel(u,10.57,-2.47,.038,.39,.11,self.dark)
+            self.panel(x,10.62,-3.47,3.15,.16,.73,self.trim,self.edge)
+            self.panel(x,10.67,-1.69,3.19,.126,1.19,snow)
+            for i in range(13):
+                u=x+rng.uniform(-2.87,2.87)
+                radius=rng.uniform(.064,.154)
+                self.lathe([(u,-10.65,-1.81-rng.uniform(.2,.81),.014,.014),
+                            (u,-10.65,-1.72,radius,radius)],snow,5)
+        for x in PIERS:
+            self.panel(x,10.29,-2.64,.52,1.31,1.24,self.body,self.edge)
+            for i in range(3):
+                self.panel(x,10.4,-2.31-.27*i,.37,.072,.15,self.trim)
+
+    def smelter(self):
+        self.industrial()
+        for x in BAYS:
+            # Refractory vents, tapered glowing refractory lining and vertical
+            # grates. A pair of cast elbows returns into the deck above.
+            self.panel(x,9.94,-2.67,3.11,1.27,2.06,self.dark,self.edge,.52)
+            self.panel(x,10.08,-2.72,2.63,.88,.4,self.glass,self.trim,.38)
+            self.panel(x,10.39,-2.76,2.48,.61,.35,self.light,None,.32)
+            for j in range(-5,6):
+                u=x+j*.467
+                self.panel(u,10.43,-2.73,.106,.97,.45,self.body,self.edge)
+            self.panel(x,10.39,-1.74,2.85,.19,.68,self.dark,self.trim)
+            self.panel(x,10.54,-3.63,2.98,.14,.83,self.body,self.edge)
+        for x in PIERS:
+            for j in (-1,1):
+                u=x+.34*j
+                self.pipe([(u,9.32,-1.62),(u,10.14,-1.62),(u,10.48,-1.98),
+                           (u,10.48,-3.82),(u,10.07,-4.29),(u,9.41,-4.29)],.255,self.trim,10)
+                for h in (-2.32,-3.58):
+                    self.pipe([(u,10.48,h-.17),(u,10.48,h+.17)],.315,self.edge,10)
+
+    def submersible(self):
+        self.industrial()
+        for x in BAYS:
+            self.panel(x,9.93,-2.64,3.48,1.35,2.43,self.body,self.edge,.56)
+            for i in (-1,0,1):
+                u=x+i*2.08
+                self.pin(u,9.97,-2.64,[(-.29,.87),(.17,.95),(.28,.83),(.4,.71),(.46,.61),
+                         (.50,.55),(.61,.39),(.67,.14)],self.dark,16,
+                         [self.dark,self.edge,self.trim,self.dark,self.light,self.glass,self.glass])
+                for j in range(6):
+                    a=tau*j/6
+                    self.pin(u+.80*cos(a),10.27,-2.64+.80*sin(a),[(0,.068),(.09,.052)],self.edge,6)
+            self.pipe([(x-2.85,10.12,-3.72),(x+2.85,10.12,-3.72)],.105,self.trim)
+        for x in PIERS:
+            self.panel(x,10.15,-2.95,.49,1.75,2.04,self.dark,self.edge,.33)
+            for i in range(6):
+                self.panel(x,10.31,-2.1-.29*i,.34,.075,.29,self.edge)
+            self.pin(x,10.18,-4.13,[(0,.38),(.21,.41),(.31,.28),(.42,.18)],
+                     self.trim,10,[self.trim,self.edge,self.light])
+
+    def airlocks(self):
+        yard=self.world=='shipyard'
+        depth=10.12 if yard else 9.79
+        # The central keel remains open for service arms. Docking couplers
+        # flank it with concentric bayonets and recessed, shielded coils.
+        for sign in (-1,1):
+            x=sign*5.96
+            self.panel(x,depth,-2.39,2.40,1.11,1.36,self.dark,self.body,.55)
+            if yard:
+                for i in range(-3,4):
+                    self.panel(x+i*.58,depth+.13,-2.32,.24,.71,.39,self.body,self.edge)
+                    self.panel(x+i*.58,depth+.21,-2.28,.116,.48,.19,self.dark)
+                for h in (-1.68,-3.03):
+                    self.pipe([(x-1.94,depth+.29,h),(x+1.94,depth+.29,h)],.104,self.trim)
+                for u in (-1.61,1.61):
+                    self.panel(x+u,depth+.38,-2.4,.31,.52,.59,self.trim,self.edge)
+                    self.panel(x+u,depth+.49,-2.4,.18,.092,.16,self.light)
+            else:
+                self.pin(x,depth,-2.37,[(-.34,.87),(.17,.93),(.39,.8),(.42,.66),
+                         (.48,.60),(.50,.48),(.56,.39),(.58,.27)],self.body,16,
+                         [self.body,self.edge,self.dark,self.light,self.glass,self.edge,self.dark])
+                for j in range(6):
+                    a=tau*j/6
+                    self.pin(x+.71*cos(a),depth+.4,-2.37+.71*sin(a),
+                             [(-.08,.12),(.14,.08)],self.trim,6)
+                for side in (-1,1):
+                    for j in range(4):
+                        self.panel(x+1.55*side,depth+.13,-1.92-.28*j,.44,.085,.38,self.edge)
+            u=sign*8.46
+            self.panel(u,depth+.16,-2.22,.47,1.27,1.52,self.body,self.edge,.27)
+            self.panel(u,depth+.29,-2.32,.26,.81,.19,self.dark)
+            self.panel(u,depth+.34,-2.08,.083,.46,.13,self.light)
+
+    def build(self):
+        if self.world in ORBIT:
+            self.airlocks()
+        else:
+            {'heliostat':self.garden,'grotto':self.cavern,'sanctuary':self.temple,
+             'forge':self.smelter,'frost':self.polar,'abyss':self.submersible}[self.world]()
+        depth=SOCKET_DEPTH.get(self.world,0)
+        if depth:
+            for x in PIERS:
+                self.panel(x,9.52,-8.76-depth/2,.83,.12+depth/2,1.19,self.dark,self.body)
+        base=-3.50 if self.world in ORBIT else -8.88-depth
+        self.vertices=[(x,y,h-base) for x,y,h in self.vertices]
+        model=self.object(self.world+'-gallery')
+        finish_surface(model,reach=.68)
+        folder=MODELS/'scenery'
+        export_model(model,6800,folder)
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder/(model.name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    chosen=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else FINISHES
+    for name in chosen:
+        reset_scene()
+        Bay(name).build()

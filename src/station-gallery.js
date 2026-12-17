@@ -1,12 +1,32 @@
+import {CAMPAIGN_FOOTING_Y} from './campaign-worlds.js';
+
 export const stationGalleryUrl=new URL('../assets/models/scenery/station-service-gallery.glb',import.meta.url).href;
 export const dishUrl=new URL('../assets/models/scenery/observatory-feed-dish.glb',import.meta.url).href;
 export const reelUrl=new URL('../assets/models/scenery/shipyard-umbilical-reel.glb',import.meta.url).href;
 export const radiatorUrl=new URL('../assets/models/scenery/observatory-radiator.glb',import.meta.url).href;
 export const manifoldUrl=new URL('../assets/models/scenery/shipyard-manifold.glb',import.meta.url).href;
 
+// Keep the coping level even where the toe extends below the usual plinth.
+export function galleryBase(world){
+ if(world==='observatory'||world==='shipyard')return -3.50;
+ const depth=world==='forge' ? 1.26 : world==='sanctuary' ? .55 : 0;
+ return CAMPAIGN_FOOTING_Y-depth;
+}
+
+// Each asset contains one elevation. The same transform is used for the
+// four faces of the land piers and for the orbital docking bays.
+export function loadPierGallery(loader,world){
+ const url=new URL(`../assets/models/scenery/${world}-gallery.glb`,import.meta.url);
+ return loader.loadAsync(url.href).then(asset=>asset.scene).catch(error=>{
+  console.warn('Gallery unavailable',world,error);
+  return null;
+ });
+}
+
 // Each quadrant has two hangers sunk into the plinth. The gap between
 // quadrants keeps the four existing corner shoes and their braces clear.
 export function mountServiceRing(THREE,parent,source,y){
+ if(!source)return;
  const rotation=new THREE.Matrix4(),instance=new THREE.Matrix4();
  source.updateMatrixWorld(true);
  source.traverse(node=>{

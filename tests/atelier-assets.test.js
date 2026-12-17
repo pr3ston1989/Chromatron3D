@@ -12,7 +12,7 @@ import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {swimManta} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
-import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
+import {dryDockRailEnds,galleryBase,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -26,6 +26,43 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{
+ for(const {id,models} of CAMPAIGN_WORLDS){
+  const asset=id+'-gallery';
+  const side=await loadScenery([asset]);
+  const station=['observatory','shipyard'].includes(id);
+  const base=galleryBase(id);
+  const ring=new THREE.Group();
+  mountServiceRing(THREE,ring,side,base);
+  let triangles=0,lit=false;
+  assert.ok(ring.children.length>0&&ring.children.length<=7,id+' material passes');
+  for(const mesh of ring.children){
+   assert.ok(mesh.isInstancedMesh&&mesh.count===4);
+   assert.ok(mesh.geometry.attributes.color&&mesh.geometry.attributes.uv);
+   triangles+=mesh.geometry.index.count/3;
+   lit ||= mesh.material.emissive.getHex()!==0&&mesh.material.emissiveIntensity>0;
+   assert.ok(Number.isFinite(mesh.boundingSphere.radius));
+   mesh.material.side=THREE.DoubleSide;
+  }
+  const bounds=new Box3().setFromObject(ring);
+  assert.ok(triangles<=6800&&lit,id+' budget and light');
+  assert.ok(Math.abs(bounds.min.y-base)<.001&&bounds.max.y<-.8,id+' vertical clearance');
+  for(const axis of ['x','z']){
+   assert.ok(bounds.max[axis]>9.6&&bounds.max[axis]<11.3,id+' meets the sill');
+   assert.ok(Math.abs(bounds.min[axis]+bounds.max[axis])<.001);
+  }
+  if(station)continue;
+  const terrain=await loadScenery(models.find(m=>m[4]==='ground'));
+  for(let i=0;i<4;i++)for(const x of [-7.24,0,7.24]){
+   const origin=new Vector3(x,0,9.12).applyAxisAngle(new Vector3(0,1,0),i*Math.PI/2);
+   const ray=new Raycaster(origin,new Vector3(0,-1,0));
+   const soil=ray.intersectObject(terrain)[0]?.point.y;
+   const toe=ray.intersectObject(ring).at(-1)?.point.y;
+   assert.ok(toe<soil,id+' pier '+i+'/'+x+' at '+toe+' must reach ground at '+soil);
+  }
+ }
+});
 
 test('foothills emerge through the surveyed bed below the play surface',async()=>{
  for(const [id,x,z] of [['grotto',.64,13.51],['frost',9.7,-11.8],['forge',-3.29,12.41],['abyss',-5.65,12.34]]){
