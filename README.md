@@ -64,7 +64,7 @@ view** button switches back to the orbital camera.
 - Open the gear menu for the **RGB spectrum** inspector, beam analyzer and graphics controls.
 - **Ctrl+Z** undo, **Ctrl+Y / Ctrl+Shift+Z** redo, **Escape** closes the active dialog or deselects an optic. With the board idle, **Escape** opens the game menu.
 - **Reset** restores the starting layout. Use **Undo** to recover the layout before reset during the current session. The draft follows the restored layout.
-- **H** opens progressive hints. After revealing a verified move, **Show on the board** marks its tile and keeps the next instruction visible as you play. The final clue also offers a skip without awarding a solve badge.
+- **H** opens progressive hints. Pin either of the first two clues to follow the current beam while playing. **Show on the board** adds a translucent preview of a verified move. A free skip is available even before opening the first clue whenever there is a next puzzle. Skipping grants no solve badge or credits.
 - **PL / EN** in the gear menu changes the interface and level guidance. The language preference saves automatically.
 - Click a movable optic in the inventory to select it. For classic-style levels, place it on an empty tile, or use **Backspace/Delete** to return to the tray.
 - **M** opens the campaign atlas. Use the arrow keys to browse the map and **Enter** to play the focused puzzle. Progress saves locally.
@@ -106,8 +106,16 @@ A fair, completely offline hint wallet has been added:
   observation in Polish and English. In Polish, each original opening also
   has a technique to try and a way to recognize the expected light path.
 - The Polish technique leaves the tile for the player to find. The last
-  clue gives a verified tile and rotation. After the opening move or a
-  different player layout, the live analyzer selects the next useful step.
+  clue gives a verified tile and rotation. Each supported solution has two
+  additional Polish coaching notes in `src/classic-lessons.js` for the
+  middle and closing phases. They are keyed to both level and solution.
+- After each move, `src/route-coach.js` checks the current ray, projected
+  result and winning path. It can keep equivalent rotations or relocated
+  tools after verifying the whole plan. The bounded check does not try
+  every alternative solution. The guide never moves an optic for you.
+- Run `node --test tests/classic-retail.test.js` with the four local files
+  to walk the routes and check both languages, preview, incident beams
+  and targets. These cases are skipped without the private files.
 - Custom puzzles without a known solution use live diagnostics and bounded
   search in a Web Worker.
 

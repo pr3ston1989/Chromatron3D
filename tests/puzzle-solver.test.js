@@ -5,6 +5,31 @@ import {createPuzzlePieces,verifyPuzzleSolution,solvePuzzle} from '../src/puzzle
 import {contextualHint} from '../src/hint-assistant.js';
 import {trace} from '../src/optics.js';
 
+test('a half-turned splitter already doing its job is left alone',()=>{
+ const level={pieces:[['laser',1,7,2,1],['target',12,7,0,1],['target',10,3,0,1],
+  ['splitter',7,7,1,0],['mirror',7,3,5,0]]};
+ const plan=[{index:3,x:7,y:7,rot:1},{index:4,x:7,y:3,rot:5}];
+ const pieces=createPuzzlePieces(level);
+ Object.assign(pieces[3],{rot:5,inTray:false});
+ const before=structuredClone(pieces);
+ const hint=contextualHint(level,pieces,3,'pl',plan);
+ assert.deepEqual(hint.focus,{x:7,y:3});
+ assert.equal(hint.preview.type,'mirror');
+ assert.deepEqual(pieces,before);
+ Object.assign(pieces[4],hint.preview,{inTray:false});
+ assert.equal(trace(pieces).won,true);
+});
+
+test('a relocated filter is retained only if the resulting full plan still wins',()=>{
+ const level={pieces:[['laser',0,7,2,7],['target',9,3,0,1],['filter',3,7,0,1],['mirror',9,7,1,0]]};
+ const plan=[{index:2,x:3,y:7,rot:0},{index:3,x:9,y:7,rot:1}];
+ const pieces=createPuzzlePieces(level);
+ Object.assign(pieces[2],{x:6,inTray:false});
+ assert.deepEqual(contextualHint(level,pieces,3,'pl',plan).focus,{x:9,y:7});
+ pieces[2].x=12;
+ assert.deepEqual(contextualHint(level,pieces,3,'pl',plan).focus,{x:3,y:7});
+});
+
 test('opening clues give way to a verified alternative that preserves the player’s first bend',()=>{
  const level=validateLevels(PROTOTYPE_LEVELS)[1];
  const pieces=createPuzzlePieces(level);

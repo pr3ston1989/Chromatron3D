@@ -8,6 +8,42 @@ import {trace} from '../src/optics.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {classicStrategy} from '../src/classic-strategies.js';
 import {classicTechnique} from '../src/classic-techniques.js';
+import {routeLesson} from '../src/classic-lessons.js';
+
+// Exercise the public instructions without looking up their destinations
+// in the winning layout. Five reproducible drafts per puzzle include
+// misplaced tools, different angles and occupied destinations.
+function checkDrafts(level,seed){
+ const random=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n);
+ for(let trial=0;trial<5;trial++){
+  const pieces=createPuzzlePieces(level);
+  const at=(x,y)=>pieces.find(p=>!p.inTray&&p.x===x&&p.y===y);
+  for(const [index,p] of pieces.entries()){
+   if(!p.inTray||random(4)===1)continue;
+   const correct=level.solution.find(m=>m.index===index);
+   let x=random(15),y=random(15);
+   if(correct&&random(2))({x,y}=correct);
+   if(!at(x,y))Object.assign(p,{x,y,inTray:false,rot:random(8)});
+  }
+  for(let turn=0;turn<90&&!trace(pieces).won;turn++){
+   const {focus,preview,instruction,verified}=contextualHint(level,pieces,3,'pl',level.solution);
+   assert.ok(verified&&focus&&instruction);
+   const {x,y}=focus;
+   if(!preview){
+    assert.match(instruction,/Odłóż/);
+    at(x,y).inTray=true;
+    continue;
+   }
+   const from=instruction.match(/z pola \((\d+), (\d+)\)/);
+   const part=from?at(+from[1],+from[2]):at(x,y)??pieces.find(p=>p.inTray&&p.type===preview.type&&
+    (p.type!=='filter'||p.color===preview.color));
+   assert.equal(part?.type,preview.type);
+   assert.ok(!at(x,y)||at(x,y)===part);
+   Object.assign(part,{x,y,rot:preview.rot,inTray:false});
+  }
+  assert.ok(trace(pieces).won,'Guide stalled on draft '+trial+' of '+level.sourceGame+'/'+level.sourceIndex);
+ }
+}
 
 for(const game of [1,2,3,4]){
  const file=new URL('../original/chromatron'+(game===1?'':game)+'.exe',import.meta.url);
@@ -38,6 +74,8 @@ for(const game of [1,2,3,4]){
    const {focus,verified,body}=contextualHint(level,pieces,2,'pl',level.solution);
    const editorial=classicTechnique(level,level.solution);
    assert.ok(editorial,'Missing technique '+game+':'+(slot+1));
+   const middle=routeLesson(editorial.id,false),closing=routeLesson(editorial.id,true);
+   assert.ok(middle&&closing&&middle!==closing,'Two coaching checkpoints for '+game+':'+(slot+1));
    assert.equal(body,editorial.technique,'Techniques must guide the live opening');
    assert.ok(verified&&!focus&&!/\(\d+, \d+\)|\d+°/.test(body),'Second clue disclosed an exact move');
    for(const key of ['technique','confirmation']){
@@ -46,9 +84,34 @@ for(const game of [1,2,3,4]){
    }
    // Follow exact clues with interchangeable inventory pieces, as a player can.
    const at=(p,x,y)=>!p.inTray&&p.x===x&&p.y===y;
+   let previousObservation;
    for(let count=0;count<=level.solution.length&&!trace(pieces).won;count++){
     const exact=contextualHint(level,pieces,3,'pl',level.solution);
     assert.ok(exact.verified&&exact.focus,'Missing exact clue '+game+':'+(slot+1));
+    assert.ok(exact.reason,'Explain the next step');
+    for(const lang of ['pl','en']){
+     const observation=contextualHint(level,pieces,1,lang,level.solution);
+     const experiment=contextualHint(level,pieces,2,lang,level.solution);
+     assert.ok(observation.verified&&experiment.verified);
+     assert.equal(observation.focus,null);
+     if(lang==='pl'){
+      assert.notEqual(observation.body,previousObservation,'Stale observation '+game+'-'+(slot+1)+' step '+count);
+      previousObservation=observation.body;
+     }
+     assert.notEqual(observation.body,experiment.body);
+     assert.doesNotMatch(observation.body+experiment.body,/\(\d+, \d+\)|\d+°|undefined|NaN|\btype[A-Z]/);
+     assert.equal(experiment.preview,undefined);
+     if(experiment.focus)assert.deepEqual(experiment.focus,exact.focus);
+     if(observation.crystal)assert.ok(pieces.some(p=>p.type==='target'&&p.x===observation.crystal.x&&p.y===observation.crystal.y));
+     assert.ok(observation.beam,'Trace the incident light, including portal entrances');
+     if(observation.beam){
+      const {x,y,nx,ny,color}=observation.beam,dx=Math.sign(nx-x),dy=Math.sign(ny-y);
+      const live=trace(pieces);
+      for(let i=0;i<Math.max(Math.abs(nx-x),Math.abs(ny-y));i++){
+       assert.ok(live.segments.some(r=>r.x===x+i*dx&&r.y===y+i*dy&&r.nx===r.x+dx&&r.ny===r.y+dy&&r.color===color));
+      }
+     }
+    }
     const {x,y}=exact.focus;
     const move=level.solution.find(m=>m.x===x&&m.y===y);
     assert.ok(move&&exact.instruction?.includes(move.rot*45+'°'),'Invalid guide angle '+slot);
@@ -59,9 +122,13 @@ for(const game of [1,2,3,4]){
     const part=pieces.find(p=>at(p,x,y))||pieces.find(p=>p.inTray&&p.type===want.type&&
      (p.type!=='filter'||p.color===want.color));
     assert.ok(part,'Exact clue needs a part not available '+slot);
+    // Interchangeable optics may have different cosmetic tints. Check
+    // against the available copy, including the actual filter channel.
+    assert.deepEqual(exact.preview,{type:part.type,color:part.color,rot:move.rot,x,y});
     Object.assign(part,{x,y,rot:move.rot,inTray:false});
    }
    assert.ok(trace(pieces).won,'Exact hints do not reach a win '+game+':'+(slot+1));
+   checkDrafts(level,game*100+slot);
    if(game===4){
     for(const [kind,slots] of [['logicGate',gateSlots],['primaryLogicGate',primarySlots]]){
      const active=level.solution.some(step=>level.pieces[step.index][0]===kind&&

@@ -1,6 +1,6 @@
 /**
  * Level access is independent from the ray solver and the visual scene.
- * Solving a puzzle or using an explicitly purchased skip unlocks the next.
+ * Solving a puzzle or choosing a free skip unlocks the next.
  * Existing achievements always remain replayable. A one-time access floor
  * preserves access to levels previously visited before the atlas existed.
  */

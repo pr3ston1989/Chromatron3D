@@ -208,7 +208,7 @@ const techniques=new Map([
  ['19v7n04:fj4hd2','Najpierw rozprowadź zielony pion do bliskiego celu po lewej stronie. Dolne lustro zamienia pion w poziom jeszcze przed dojściami do gwiazdorozdzielaczy.','Zieleń po odbiciu przecina dolny lewy rezonator.'],
  ['zepuqs:14fg268','Lewy niebieski pion odchyl zakrzywiaczem ku prawej górze. Krótki skos od razu zasili niebieski cel, więc inne źródła mogą pozostać na niezależnych torach.','Pierwszy niebieski cel leży na sąsiednim polu w górę i w prawo.'],
  ['embqmu:gehgzf','Rozdziel zielony pion nisko przy lewym brzegu. Pozwól mu biec dalej do górnego rozdzielacza, a odnogę prowadź w prawo do zakrzywiacza w dolnym rzędzie.','Na planszy powstają dwa zielone odcinki, do góry i w prawo.'],
-].map(([id,technique,confirmation])=>[id,{technique,confirmation}]));
+].map(([id,technique,confirmation])=>[id,{id,technique,confirmation}]));
 
 export function hintPlanFingerprint(solution){
  return packFingerprint([{pieces:solution.map(({index,x,y,rot})=>[index,x,y,rot])}]);

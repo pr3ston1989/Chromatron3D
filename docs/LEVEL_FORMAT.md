@@ -52,7 +52,9 @@ A level may use localized text objects in `title`, `description` and `hints`:
 
 `startMovablesInTray: true` places all movable devices into the optical toolbox when the level starts. Click their toolbox row to select, click an empty board tile to place and use **Backspace/Delete** or the **Return to tray** button to put the selected device away. Demonstration levels currently leave movables on the board so the authored hints refer to a consistent starting configuration.
 
-The 3-stage guidance is optional, saved per puzzle, non-punitive and allows skipping at stage 3. Skipping a level does not mark it solved. Original 200 puzzle integration requires exact source verification and user-data rights review; no original layouts ship yet.
+Three stages of guidance are available per puzzle. Players may pin a clue
+and follow the beam as they edit the board. Skipping to the next puzzle is
+free at every stage. The original boards stay in the local campaign files.
 
 ## Campaign metadata and verified solutions
 
@@ -88,8 +90,8 @@ closes it. Each level is marked as solved, skipped, available, or locked, and
 completed puzzles can be replayed.
 
 A new pack begins with its first level available. Solving a level or using
-the existing paid skip mechanic reveals the next one; skipping is **not**
-a solve and gives no completion reward. Locked levels cannot be loaded using
+a free skip reveals the next one. Skipped puzzles earn no completion
+reward. Locked levels cannot be loaded using
 the map or the next-level arrow. Existing achievements are read from the
 pack-specific local browser progress, never sent to a server. For users of
 older versions, a one-time per-pack access floor preserves already visited

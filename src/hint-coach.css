@@ -1,0 +1,31 @@
+#hint-overlay .hint-modal {
+  width: min(94vw, 600px);
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: clamp(14px, 3vh, 30px) clamp(16px, 3vw, 32px);
+  border-radius: 12px;
+}
+#hint-overlay #hint-title {font-size:clamp(23px,3.8vh,38px)}
+#hint-overlay .hint-modal > p {margin:6px 0;line-height:1.4;font-size:14px}
+#hint-overlay .hint-modal > p:empty {display:none}
+#hint-overlay .hint-steps {margin:10px 0;gap:8px}
+#hint-overlay .hint-step {padding:8px 14px;border-radius:4px}
+#hint-overlay .hint-step p {font:500 14px/1.45 var(--body);margin:4px 0;color:#ebf1ff}
+#hint-overlay .hint-step .eyebrow {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hint-overlay .pin-clue {
+  color:#a0eaff;background:#132b42;border:1px solid #396584;
+  min-height:32px;padding:4px 12px;border-radius:6px;font:600 13px var(--body);cursor:pointer
+}
+#hint-overlay .pin-clue:is(:focus-visible,:hover) {color:white;background:#20577b;outline:1px solid #86ddff}
+#hint-overlay .hint-modal .ui-button {margin:6px 6px 0 0}
+#hint-overlay #skip-level {font-size:14px;letter-spacing:.02em}
+#app #hint-guide-copy {max-height: min(7em,17dvh);overflow-y:auto;overscroll-behavior:contain}
+@media (pointer:coarse) {
+  #hint-overlay .pin-clue {min-height:44px}
+}
+@media (max-height:720px) {
+  #hint-overlay .hint-modal {padding-block:12px}
+  #hint-overlay .hint-modal:has(.hint-step:nth-child(2)) #hint-title + p {display:none}
+  #hint-overlay .hint-step {padding:5px 10px}
+  #hint-overlay .hint-step p {font-size:13px;line-height:1.35}
+}

@@ -11,7 +11,7 @@ test('new packs start at level one with subsequent levels locked',()=>{
   ['available','locked','locked']);
  assert.equal(atlas.entries[49].unlocked,false);
 });
-test('solving and paid skipping reveal the next puzzle but remain distinct',()=>{
+test('solving and free skipping reveal the next puzzle but remain distinct',()=>{
  const atlas=buildLevelAtlas(8,[0],[1]);
  assert.deepEqual(atlas.entries.slice(0,4).map(x=>x.status),
   ['solved','skipped','available','locked']);

@@ -6,6 +6,7 @@ import {PROTOTYPE_LEVELS} from './levels.js';
 import {opticDescription} from './optic-help.js';
 import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
+import {lessonForMove,preserveWork} from './route-coach.js';
 
 const cell=(x,y)=>x+','+y;
 const samePart=(one,two)=>one.type===two.type&&(one.type!=='filter'||one.color===two.color);
@@ -116,7 +117,31 @@ function nextAction(pieces,solution,actual,solved){
   }
   if(action)return {action,ray};
  }
- // A portal exit need not receive an incoming segment in the solved trace.
+ // An exit emits at a distance and has no incident edge. Finish the live
+ // jump before placing tools on the still dark route beyond the exit.
+ for(const out of solved.segments){
+  const action=at(cell(out.x,out.y));
+  if(action?.part.type!=='mobileTeleporter')continue;
+  const dx=out.nx-out.x,dy=out.ny-out.y;
+  for(let i=1;i<=14;i++){
+   const x=out.x-i*dx,y=out.y-i*dy;
+   const source=live.get(cell(x,y));
+   if(!source||!['mobileTeleporter','teleporter'].includes(source.type))continue;
+   const ray=actual.segments.find(r=>r.nx===x&&r.ny===y&&r.x===x-dx&&r.y===y-dy&&r.color===out.color);
+   if(ray)return {action,ray,exit:true};
+   break;
+  }
+ }
+ // Some reference boards park spare tools in dark corners. A lit, wrong
+ // route (including feedback into a complementor) takes priority over them.
+ for(const ray of actual.segments){
+  const action=at(cell(ray.nx,ray.ny));
+  if(action)return {action,ray};
+ }
+ for(const ray of solved.segments){
+  const action=at(cell(ray.nx,ray.ny));
+  if(action)return {action};
+ }
  for(const key of [...plan.keys(),...live.keys()]){
   const action=at(key);
   if(action)return {action};
@@ -132,13 +157,18 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
   const authored=openingClue(level,pieces,step,lang);
-  if(authored&&step===1)return reply(authored,true);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
-  const solved=shifted?.result??check.result;
-  const {action,ray}=nextAction(pieces,shifted?.moves??solution,actual,solved);
+  const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
+  const solved=plan.result;
+  const {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
   if(action){
    const {part,x,y,rot,kind}=action,focus={x,y},name=label(part,lang);
-   if(authored)return reply(authored,true,focus);
+   const entry=level.sourceGame&&classicTechnique(level,solution);
+   const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry:plan.moves===solution?entry:null,
+    remaining:plan.remaining,moves:plan.moves});
+   const visual={beam:lesson.beam,crystal:lesson.crystal};
+   const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};
+   if(authored)return {...reply(authored,true,step===1?null:focus),...visual};
    let editorial=null;
    if(!shifted&&!en&&step>1&&kind==='place'&&ray&&pieces.every(p=>!movable.has(p.type)||p.inTray)){
     const technique=classicTechnique(level,solution);
@@ -150,7 +180,18 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    }
    // Editorial technique is tied to the verified opening and leaves the tile
    // for the player to discover. As the board changes, use the live beam path.
-   if(step===2&&editorial)return reply(editorial.technique,true);
+   if(step===2&&editorial)return {...reply(editorial.technique,true),...visual,area:focus};
+   if(level.sourceGame&&!shifted&&step===1)return {...reply(lesson.observe,true),...visual};
+   if(level.sourceGame&&step===2&&kind!=='remove'){
+    const verb=kind==='turn'?(en?'Turn':'Obróć'):kind==='move'?(en?'Move':'Przenieś'):(en?'Place':'Ustaw');
+    const where=en?' at the marked spot.':' w zaznaczonym miejscu.';
+    const body=[verb+' „'+name+'”'+where,lesson.experiment,lesson.check].filter(Boolean).join(' ');
+    return {...reply(body,true,focus),...visual};
+   }
+   function exact(instruction){
+    const reason=editorial?.confirmation||(level.sourceGame?lesson.reason:'');
+    return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason};
+   }
    const pos='('+x+', '+y+')';
    const lead=ray?(en?'Follow the '+colorName(ray.color,lang).toLowerCase()+' beam travelling '+heading(ray,lang)+'. ':
     'Śledź promień o barwie „'+colorName(ray.color,lang)+'”, biegnący '+heading(ray,lang)+'. '):'';
@@ -159,8 +200,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
      'Jeden z przyrządów zmienia ten tor. Sprawdź, czy promień powinien tu biec prosto.'),true);
     const body=step===3?(en?'Return '+name+' at '+pos+' to the tray.':'Odłóż do zasobnika element '+name+' z pola '+pos+'.'):
      (en?'Clear '+name+' from this part of the light path.':'Zwolnij tę część toru wiązki. Odłóż element '+name+' do zasobnika.');
-    const hint=reply(lead+body,true,step>1?focus:null);
-    return step===3?{...hint,instruction:body}:hint;
+    return step===3?exact(body):{...reply(lead+body,true,focus),...visual};
    }
    if(step===3){
     const from='('+part.x+', '+part.y+')';
@@ -172,7 +212,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
      const suffix=turns+' × '+(en?(right?'right':'left'):(right?'w prawo':'w lewo'));
      const instruction=en?'Rotate '+name+' at '+pos+' to '+angle+' ('+suffix+').':
       'Obróć '+name+' na polu '+pos+' do '+angle+' ('+suffix+').';
-     return {...reply(instruction,true,focus),instruction};
+     return exact(instruction);
     }
     const verbs=en?{
      move:'Move '+name+' from '+from+' to '+pos,
@@ -182,7 +222,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
      place:'Weź '+name+' z zasobnika i ustaw na polu '+pos
     };
     const instruction=verbs[kind]+(en?' and set it to ':' pod kątem ')+angle+'.';
-    return {...reply(editorial?instruction+' '+editorial.confirmation:instruction,true,focus),instruction};
+    return exact(instruction);
    }
    const exits=solved.segments.filter(r=>r.x===x&&r.y===y);
    const outputs=[...new Set(exits.map(r=>colorName(r.color,lang)+' '+heading(r,lang)))];

@@ -17,6 +17,8 @@ import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,packFingerprint,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
+import {createHintVisuals} from './hint-visuals.js';
+import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
 import {disposeGroupChildren} from './dispose.js';
 import {buildLaboratory} from './world-art.js';
@@ -268,6 +270,7 @@ const opticModels=createOpticModelLoader(THREE,{
  baseUrl:import.meta.env.BASE_URL+'models/optics/',portraitUrl:import.meta.env.BASE_URL+'portraits/',
  modelUrls:assetNames(benchModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
  onReady(type){
+  if(guidedStage===3)refreshHintGuide();
   if(previewPiece?.type===type&&placementPreview.visible)previewInstrument(previewPiece);
   if(modelRefresh||!pieces.some(p=>p.type===type&&!p.inTray))return;
   modelRefresh=requestAnimationFrame(()=>{modelRefresh=0;rebuildPieces()});
@@ -421,7 +424,7 @@ const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
 let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
 let hintWorker=null,solvingId=null,solverStatus='';
-let offeredGuide=null,guidedSolution=null,guidedFocus=null;
+let offeredGuide=null,guidedStage=0,guidedFocus=null;
 let coachDismissed=false;
 let placementMode=false,relocation=false,draggedPiece=null;
 let hasPlayed=false,winPending=false;
@@ -464,6 +467,8 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
+const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
+ opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
  return new THREE.Color(COLORS[type==='target'||type==='filter'?color:color||7]);
 }
@@ -1025,7 +1030,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  cancelBoardGesture();finishTrayGesture(null,false);
  if(phoneBoard.matches)resetPhoneFraming();
  cancelSolutionSearch();
- guidedSolution=offeredGuide=null;
+ guidedStage=0;offeredGuide=null;
  if(victoryFX){victoryFX.dispose();victoryFX=null}
  // ── Level transition animation: fog-in → swap → fog-out ──
  const prevBiome=activeEnvironment?.id;
@@ -2453,15 +2458,16 @@ function openHint(){
 }
 $('hint').onclick=openHint;
 $('close-hint').onclick=()=>closeScreen('hint-overlay');
-$('hint-show-move').onclick=()=>{
- if(!offeredGuide)return;
- guidedSolution=offeredGuide;
+function pinHint(stage){
+ if(stage>hintCount||stage===3&&!offeredGuide)return;
+ guidedStage=stage;
  if(phoneBoard.matches)closeReceiver();
  refreshHintGuide(true);
  closeScreen('hint-overlay');
-};
+}
+$('hint-show-move').onclick=()=>pinHint(3);
 $('hint-dismiss-guide').onclick=()=>{
- guidedSolution=null;
+ guidedStage=0;
  refreshHintGuide();
  $('hint').focus({preventScroll:true});
 };
@@ -2479,9 +2485,8 @@ $('reveal-hint').onclick=()=>{
  if($('reveal-hint').disabled)$(offeredGuide?'hint-show-move':'close-hint').focus();
 };
 $('skip-level').onclick=()=>{
- if(hintCount<3)return;
  if(levelIndex>=levels.length-1){toast(t(language,'lastLevel'));return}
- if(!skipped.includes(levelIndex)){
+ if(!solved.includes(levelIndex)&&!skipped.includes(levelIndex)){
   skipped.push(levelIndex);
   store('chromatron-reborn-skipped-'+currentPackId,JSON.stringify(skipped));
   if(currentPackId===demoPackId)store('chromatron-reborn-skipped',JSON.stringify(skipped));
@@ -2624,6 +2629,7 @@ function renderFrame(time){
  }
  for(const p of componentGroup.children)for(const c of p.children)if(c.userData.spin)c.rotation.y=debugFrozen?0:(time-start)*.001;
  if(hintMarker.visible)hintMarker.scale.setScalar(still?1:1+.07*Math.sin(animationTime*.006));
+ hintVisuals.update(animationTime,still);
  selectionReticle.update(animationTime,still);
  if(laserVisuals)laserVisuals.update(animationTime*.001);
  if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
@@ -2664,19 +2670,22 @@ function setHintMarker(focus){
 }
 function showHintGuide(hint,reveal=false){
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
- const body=hint?.instruction??'';
- const focus=body?hint.focus:null;
+ const body=(guidedStage===3?hint?.instruction:hint?.body)??'';
+ const focus=body?(hint.focus??hint.area??hint.crystal):null;
  const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
  guidedFocus=focus;
  guide.hidden=!body;
+ $('hint-guide-title').textContent=t(language,guidedStage===3||!guidedStage?'hintGuideTitle':'hintType'+guidedStage);
  if(copy.textContent!==body)copy.textContent=body;
- setHintMarker(focus);
+ setHintMarker(body&&guidedStage>1?hint.focus:null);
+ hintVisuals.show(body?hint:null,activeEnvironment?.deck);
  // Follow a new verified destination. Ordinary redraws leave manual panning alone.
  if(focus&&(reveal||changed)&&phoneBoard.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)
   refreshOverheadLayout(focus);
 }
 function refreshHintGuide(reveal=false){
- const hint=guidedSolution&&contextualHint(levels[levelIndex],pieces,3,language,guidedSolution,currentResult);
+ const hint=guidedStage&&!currentResult?.won?
+  contextualHint(levels[levelIndex],pieces,guidedStage,language,verifiedSolutionForCurrent(),currentResult):null;
  showHintGuide(hint,reveal);
 }
 function renderHints(){
@@ -2685,7 +2694,7 @@ function renderHints(){
  root.replaceChildren();
  const level=levels[levelIndex];
  const known=verifiedSolutionForCurrent();
- let finalFocus=null,exactHint=null;
+ let exactHint=null,experimentFocus=null;
  for(let step=1;step<=hintCount;step++){
   // Built-in prose sets up a puzzle; a state-aware verified plan then reveals
   // one concrete next action, never a fabricated move.
@@ -2694,19 +2703,28 @@ function renderHints(){
   const dynamic=contextualHint(level,pieces,step,language,known,currentResult);
   const hint=dynamic.verified?dynamic:(authored||dynamic);
   if(!hint)continue;
-  if(hint.verified&&hint.focus)finalFocus=hint.focus;
+  if(step===2&&hint.verified)experimentFocus=hint.focus;
   if(step===3&&hint.instruction)exactHint=hint;
   const block=document.createElement('section');block.className='hint-step';
   const header=document.createElement('div');
   header.className='eyebrow';
-  header.textContent=t(language,'hintStep',{step})+' · '+t(language,'hintType'+step);
+  const stageTitle=step===3?t(language,'hintGuideTitle'):t(language,'hintType'+step);
+  header.textContent=t(language,'hintStep',{step})+' · '+stageTitle;
+  if(step<3){
+   const pin=document.createElement('button');
+   pin.type='button';pin.className='pin-clue';
+   pin.textContent=language==='pl'?'Przypnij':'Pin';
+   pin.setAttribute('aria-label',pin.textContent+' · '+t(language,'hintStep',{step}));
+   pin.onclick=()=>pinHint(step);
+   header.append(pin);
+  }
   const copy=document.createElement('p');copy.textContent=hint.body;
   block.append(header,copy);root.appendChild(block);
  }
  offeredGuide=exactHint?known:null;
  $('hint-show-move').hidden=!offeredGuide;
- if(guidedSolution)showHintGuide(exactHint);
- else setHintMarker(finalFocus);
+ if(guidedStage)refreshHintGuide();
+ else setHintMarker(exactHint?.focus??experimentFocus);
  $('hint-badge').textContent=hintCount+'/3';
  syncWalletUI();
  const next=hintCount;
@@ -2724,7 +2742,12 @@ function renderHints(){
  const status=$('hint-analysis-status');
  status.textContent=solverStatus==='running'?t(language,'hintAnalysisRunning'):
   solverStatus&&solverStatus!=='verified'&&needsVerified?t(language,'hintAnalysisUnavailable'):'';
- $('skip-level').classList.toggle('hidden',hintCount<3 || levels.length<=1);
+ const skip=$('skip-level');
+ skip.classList.toggle('hidden',levelIndex>=levels.length-1);
+ skip.textContent=language==='pl'?'Pomiń bez opłat →':'Skip for free →';
+ $('hint-title').nextElementSibling.textContent=language==='pl'?
+  'Przypnij radę do planszy. Będzie się zmieniać razem z Twoim układem.':
+  'Pin a clue to the board. It updates as you play.';
 }
 if(startsInGame){closeScreen('main-menu',false);enterGame(false)}
 setLanguage(language);

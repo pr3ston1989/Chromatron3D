@@ -51,14 +51,30 @@ test('hints are progressive and non-destructive; narrow layout stays interactive
  await expect(page.locator('#hint-overlay')).toBeVisible();
  await page.locator('#reveal-hint').click();
  await expect(page.locator('#hint-steps .hint-step')).toHaveCount(1);
- await expect(page.locator('#skip-level')).toBeHidden();
- await page.locator('#close-hint').click();
+ await expect(page.locator('#skip-level')).toBeVisible();
+ const first=await page.locator('#hint-steps .hint-step p').innerText();
+ await page.locator('.pin-clue').click();
+ await expect(page.locator('#hint-guide-copy')).toHaveText(first);
+ await page.locator('#hint-dismiss-guide').click();
  await expect(page.locator('#hint-overlay')).toBeHidden();
  await useTool(page,'analysis-toggle');
  await expect(page.locator('#analysis-panel')).toBeVisible();
  await page.locator('#analysis-close').click();
  await page.screenshot({path:'test-results/chromatron-mobile.png'});
  expect(exceptions).toEqual([]);
+});
+
+test('free skip unlocks the next puzzle even before revealing a clue',async({page})=>{
+ await page.goto('/?play=1');
+ await page.locator('#hint').click();
+ const wallet=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
+ const before=await wallet();
+ await page.locator('#skip-level').click();
+ await expect(page.locator('#level-index')).toHaveText('002');
+ expect(await wallet()).toMatchObject({credits:before.credits,unlocked:0});
+ await page.reload();
+ await expect(page.locator('#level-index')).toHaveText('002');
+ expect(await wallet()).toMatchObject({credits:before.credits,unlocked:0});
 });
 
 test('an unlocked verified guide follows the next unfinished move without charging again',async({page},testInfo)=>{
