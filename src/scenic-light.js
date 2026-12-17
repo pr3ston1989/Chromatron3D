@@ -1,7 +1,44 @@
 // The survey is a 96 m orthographic light-space depth map. A leaf touching
 // the soil should cast a tighter shadow than a high branch or a gallery.
 export const scenicLight=`
- float surveyShadow(sampler2D sheet,vec2 uv,float y,float softness){
+ #ifdef TERRAIN_CONTACT
+ uniform sampler2D toeSheet;
+ uniform float toeReady;
+ uniform vec3 depositTint;
+ #endif
+ vec3 groundEdge(vec3 rgb,vec3 p,vec3 n){
+  #ifdef TERRAIN_CONTACT
+   vec4 bed=texture2D(toeSheet,.5+p.xz/96.);
+   float inside=toeReady*(1.-smoothstep(42.,47.,max(abs(p.x),abs(p.z))));
+   float rise=max(0.,p.y+27.-bed.r*31.875);
+   float grain=sin(5.1*p.x+2.7*p.z+.8*sin(p.z*6.))*sin(p.x*3.1-p.z*7.7);
+   float grit=grain*(1.-smoothstep(.06,.32,length(fwidth(p))));
+   float ripple=.19*sin(p.z*1.67+.94*p.x)+.11*grit;
+   #ifdef SOIL_RECEIVER
+    float wash=smoothstep(.09,.50,bed.g*(1.+ripple));
+    float contact=smoothstep(.024,.62,bed.b);
+   #else
+    float wash=1.-smoothstep(.06,1.26+ripple+.33*n.y,rise);
+    float contact=1.-smoothstep(.04,.53,rise);
+   #endif
+   // Share the deposit at the junction, preserving local light and crevices.
+   float luma=dot(rgb,vec3(.21,.72,.07));
+   float depositLight=dot(depositTint,vec3(.21,.72,.07));
+   vec3 tint=depositTint*(.09+.91*sqrt(max(luma,0.)/depositLight))*(1.+.13*grit);
+   rgb=mix(rgb,tint,.55*wash*inside);
+   rgb*=1.-inside*(.38*contact+.09*wash);
+  #endif
+  return rgb;
+ }
+ float surveyShadow(sampler2D sheet,vec2 uv,float y,float softness,vec3 point){
+  #ifdef SOIL_RECEIVER
+   // On the floor the offline 48-sample penumbra replaces the live filter.
+   float span=max(abs(point.x),abs(point.z));
+   if(toeReady>.5 && span<47.){
+    float shadow=(1.-texture2D(toeSheet,.5+point.xz/96.).a)*1.59375;
+    return shadow*(1.-smoothstep(42.,47.,span));
+   }
+  #endif
   vec2 stepUV=vec2(.73,-.73)/1024.;
   vec4 dz=vec4(texture2D(sheet,uv+stepUV.xx).r,texture2D(sheet,uv+stepUV.yx).r,
                texture2D(sheet,uv+stepUV.xy).r,texture2D(sheet,uv+stepUV.yy).r)*31.875-(27.+y);
@@ -11,13 +48,18 @@ export const scenicLight=`
    // Leave the four-tap path intact when dynamic shadows are disabled.
    float gap=dot(mask,dz)/max(.001,4.*core);
    float penumbra=smoothstep(.23,4.7,gap);
-   float r=(1.34+2.35*penumbra)/1024.;
+   float r=(1.46+3.68*penumbra)/1024.;
    vec4 wide=vec4(texture2D(sheet,uv+r*vec2(.96,.27)).r,
                   texture2D(sheet,uv+r*vec2(-.27,.96)).r,
                   texture2D(sheet,uv-r*vec2(.96,.27)).r,
                   texture2D(sheet,uv-r*vec2(-.27,.96)).r);
    float fringe=dot(smoothstep(.06,softness+.22,wide*31.875-(27.+y)),vec4(.25));
-   core=mix(core,fringe,.26+.36*penumbra);
+   vec4 mid=vec4(texture2D(sheet,uv+vec2(.55*r,0.)).r,
+                 texture2D(sheet,uv-vec2(.55*r,0.)).r,
+                 texture2D(sheet,uv+vec2(0.,.55*r)).r,
+                 texture2D(sheet,uv-vec2(0.,.55*r)).r);
+   float inner=dot(smoothstep(.06,softness+.11,mid*31.875-(27.+y)),vec4(.25));
+   core=mix(core,.54*inner+.46*fringe,.54+.23*penumbra);
   #endif
   return core*(1.-smoothstep(.415,.49,max(abs(uv.x-.5),abs(uv.y-.5))));
  }

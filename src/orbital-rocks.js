@@ -44,6 +44,21 @@ export function mountOuterTrail(THREE,parent,source,yard){
 // A wide, brushed reflection of the illuminated atmosphere and a narrower
 // solar glint. Both use the same world directions as the sky shader.
 export const reflectedLimb=`
+ // Project the chamfered deck onto the dock along the actual directional
+ // light. Its shadow widens at the outer gantry. Leave the lamps lit.
+ vec3 dockShade(vec3 rgb,vec3 emission,vec3 p,vec3 n,vec2 slope){
+  float drop=max(0.,-.18-p.y);
+  vec2 q=abs(p.xz+drop*slope);
+  float sdf=max(max(q.x,q.y)-10.26,(q.x+q.y-19.56)*.7071);
+  float radius=.10+.16*drop;
+  float underside=smoothstep(.22,1.9,drop)*(1.-smoothstep(-radius,radius,sdf));
+  float receiver=1.-smoothstep(18.,23.,length(p.xz));
+  float shade=underside*receiver;
+  float sky=smoothstep(-.76,.86,n.y);
+  vec3 bounced=vec3(.012,.036,.079)*(.24+.76*sky);
+  vec3 shaded=rgb*vec3(.48,.57,.72)+bounced;
+  return mix(rgb,shaded,shade*(1.-smoothstep(.01,.38,length(emission))));
+ }
  vec3 reflectedLimb(vec3 ray,vec3 planet,vec3 sun,float roughness){
   float horizon=dot(ray,normalize(planet))-.883;
   float width=.008+.084*roughness;

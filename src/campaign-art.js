@@ -12,6 +12,7 @@ import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
 import {createScenicProbe} from './scenic-probe.js';
+import {createGroundContact} from './scree.js';
 import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
 import {createFrostLighting} from './frost-lighting.js';
@@ -166,6 +167,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   const probe=createScenicProbe(THREE,definition.id);
+  const groundContact=createGroundContact(THREE,definition.id);
   record.scenicTime={value:0};
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
@@ -283,6 +285,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
        ocean(finish);
       }
+      groundContact(finish,id,role);
       probe.apply(finish);
       materials.set(node.material,finish);
      }
@@ -308,7 +311,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    mesh.traverse(node=>{
     if(!node.isMesh)return;
     // Landscapes with baked light already include the static silhouettes.
-    node.receiveShadow=!glacier&&!forge&&!ocean&&!sanctuary;
+    node.receiveShadow=role!=='ground'&&!glacier&&!forge&&!ocean&&!sanctuary;
     node.castShadow=node.receiveShadow&&!['horizon','ground','jelly','manta','grass'].includes(role)&&!terrain;
    });
    if(role==='corer')mesh.traverse(node=>{

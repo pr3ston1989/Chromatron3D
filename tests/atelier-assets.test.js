@@ -28,6 +28,42 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   return scene;
 }
 
+test('debris fans follow the measured soil outside the deck and carry soft shadows',async()=>{
+ for(const id of ['heliostat','grotto','frost','forge','abyss','sanctuary']){
+  const {models}=CAMPAIGN_WORLDS.find(w=>w.id===id);
+  const debris=await loadScenery(models.find(([name])=>name===id+'-scree'));
+  const {width,height,data}=PNG.sync.read(readFileSync(new URL('../assets/materials/'+id+'-contact.png',import.meta.url)));
+  assert.deepEqual([width,height],[1024,1024]);
+  let lit=0,penumbra=0,shadow=0;
+  for(let i=3;i<data.length;i+=4){
+   if(data[i]>246)lit++;
+   else if(data[i]<110)shadow++;
+   else penumbra++;
+  }
+  assert.ok(Math.min(lit,shadow,penumbra)>500,id+' shadow range');
+  let count=0,embedded=0,visible=0,near=0,faces=0;
+  const p=new Vector3();
+  debris.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const pos=mesh.geometry.attributes.position;
+   faces+=mesh.geometry.index.count/3;
+   for(let j=0;j<pos.count;j++){
+    p.fromBufferAttribute(pos,j).applyMatrix4(mesh.matrixWorld);
+    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>9.75&&p.y<-1,id+' board clearance');
+    const at=4*(Math.floor((p.x/96+.5)*width)+width*Math.floor((p.z/96+.5)*height));
+    const rise=p.y-(data[at]/8-27);
+    assert.ok(Math.abs(rise)<1.5,id+' soil registration');
+    if(rise<0)embedded++;
+    if(rise>.08)visible++;
+    if(data[at+1]>20)near++;
+    count++;
+   }
+  });
+  assert.ok(faces>0&&faces<=22000,id+' mesh budget');
+  assert.ok(embedded>count*.10&&visible>count*.16&&near>count*.46,id+' rock contact');
+ }
+});
+
 test('distant ranges intersect the bed, clear traffic and appear in the reflection survey',async()=>{
  const sites={
   heliostat:[[-35,20],[18,53]],grotto:[[-24,-26],[33,-37]],

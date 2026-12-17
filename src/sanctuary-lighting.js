@@ -9,7 +9,7 @@ const twilight=`
  float lateSun(vec3 p,vec3 n){
   vec3 q=p+.16*n;
   vec2 uv=.5+(q.xz-azimuth*(q.y+8.))/96.;
-  return 1.-courtReady*surveyShadow(courtSurvey,uv,q.y,.62);
+  return 1.-courtReady*surveyShadow(courtSurvey,uv,q.y,.62,p);
  }
 `;
 
@@ -122,6 +122,7 @@ const finishes={
 };
 
 function finishFor(name){
+ if(name.startsWith('Talus '))return 'cliff';
  if(name==='Terrain · sanctuary')return 'ground';
  if(name==='Sanctuary lantern glass')return 'lamp';
  if(/Clepsydra (streams|pool|moonstone)/.test(name))return 'pool';
@@ -177,6 +178,7 @@ export function createSanctuaryLighting(THREE,time){
      outgoingLight=outgoingLight*lightTint+vec3(.006,.006,.014);
      ${finishes[kind]}
      ${kind==='cliff'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.041,.022,.038));':''}
+     outgoingLight=groundEdge(outgoingLight,p,n);
      float range=length(p.xz);
      float haze=smoothstep(23.,64.,range);
      float sunward=smoothstep(-.14,.91,dot(-eye.xz,normalize(azimuth)));

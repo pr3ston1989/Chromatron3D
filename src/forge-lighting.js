@@ -9,7 +9,7 @@ const lightField=`
  float forgeSun(vec3 point,vec3 n){
   vec3 q=point+n*.155;
   vec2 spot=(q.xz-vec2(-.5,.75)*(q.y+8.))/96.;
-  return 1.-kilnReady*surveyShadow(kilnSheet,spot+.5,q.y,.54);
+  return 1.-kilnReady*surveyShadow(kilnSheet,spot+.5,q.y,.54,point);
  }
 `;
 
@@ -62,6 +62,7 @@ const finishes={
 };
 
 function finishFor(name){
+ if(name.startsWith('Talus '))return 'basalt';
  if(name==='Terrain · forge')return 'ground';
  if(name==='Forge channel lava')return 'channel';
  if(name==='Caldera exposed melt')return 'fault';
@@ -109,6 +110,7 @@ export function createForgeLighting(THREE,time){
      `}
      ${finishes[kind]}
      ${kind==='basalt'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.068,.027,.008));':''}
+     outgoingLight=groundEdge(outgoingLight,p,n);
      float range=length(p.xz);
      float valley=smoothstep(3.,16.,-p.y+1.37*sin(.32*p.x-.23*p.z));
      float distanceFog=smoothstep(23.,64.,range);

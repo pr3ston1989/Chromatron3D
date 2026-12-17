@@ -42,14 +42,13 @@ export function lightShipyard(material,clock,torch){
     float facing=dot(n,normalize(vec3(.71,.81,-.52)));
     float sun=smoothstep(-.31,.91,facing);
     float height=smoothstep(-5.83,-.5,p.y);
-    float shadow=1.-smoothstep(9.92,12.42,extent);
-    float cavity=(1.-height)*shadow;
     vec3 cold=vec3(.32,.44,.69);
-    vec3 tint=mix(cold,vec3(1.16,1.03,.96),sun)*(.59+.41*height-.27*cavity);
+    vec3 tint=mix(cold,vec3(1.16,1.03,.96),sun)*(.62+.38*height);
     outgoingLight=outgoingLight*tint+totalEmissiveRadiance*(1.-tint)*.84;
     outgoingLight+=vec3(.046,.146,.36)*(.06+edge)*(.28+sun);
     outgoingLight+=vec3(.082,.216,.52)*horizon*metalnessFactor*(.18+edge);
     outgoingLight+=vec3(.45,.168,.044)*light*light*(.10+edge);
+    outgoingLight=dockShade(outgoingLight,totalEmissiveRadiance,p,n,vec2(-.5,.75));
     // Warm work lights sit in the three wells of each fascia.
     float u=min(abs(p.x),abs(p.z));
     float strip=max(0.,abs(mod(u+3.0425,6.085)-3.0425)-.69);

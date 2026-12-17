@@ -49,6 +49,7 @@ const surfaces=`
  // underside in blue reflected light.
  float incidence=max(0.,dot(n,normalize(vec3(.27,-.36,-.89))));
  outgoingLight+=vec3(.32,.147,.059)*incidence*incidence*(.16+rim);
+ outgoingLight=dockShade(outgoingLight,totalEmissiveRadiance,p,n,vec2(-1.125,-.75));
 `;
 
 const accents={

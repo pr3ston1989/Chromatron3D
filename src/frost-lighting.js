@@ -9,7 +9,7 @@ const polarLight=`
  float sunVisibility(vec3 p,vec3 n){
   vec3 q=p+.15*n;
   vec2 uv=.5+(q.xz-vec2(-.5,.75)*(q.y+8.))/96.;
-  return 1.-polarReady*surveyShadow(polarSheet,uv,q.y,.51);
+  return 1.-polarReady*surveyShadow(polarSheet,uv,q.y,.51,p);
  }
 `;
 
@@ -109,6 +109,7 @@ const surfaces={
 };
 
 function finishFor(name){
+ if(name.startsWith('Talus '))return 'snow';
  if(name==='Terrain · frost')return 'ground';
  if(/schist|gneiss|moraine|exposed beds|weathered joints/.test(name))return 'rock';
  if(/Serac|Calved ice|clear fracture|blue ice|old glacier ice|glacial blue|core ice|sampling core/.test(name))return 'ice';
@@ -156,6 +157,7 @@ export function createFrostLighting(THREE,time){
      outgoingLight+=vec3(.009,.017,.029);
      ${surfaces[kind]}
      ${kind==='ice'||kind==='rock'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.057,.118,.145));':''}
+     outgoingLight=groundEdge(outgoingLight,p,n);
      // Keep the near instruments clear and pool mist in the lower saddles.
      float range=length(p.xz);
      float farBank=smoothstep(19.,54.,range);

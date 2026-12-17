@@ -9,7 +9,7 @@ const chamber=`
  float skylight(vec3 p,vec3 n){
   vec3 q=p+n*.17;
   vec2 uv=.5+(q.xz+vec2(15.,9.)/11.*(q.y+8.))/96.;
-  return 1.-cavernReady*surveyShadow(cavernSheet,uv,q.y,.58);
+  return 1.-cavernReady*surveyShadow(cavernSheet,uv,q.y,.58,p);
  }
 `;
 
@@ -132,6 +132,7 @@ export function createGrottoLighting(THREE,time){
      outgoingLight+=vec3(.003,.004,.010)+bounced*(.39+.38*max(n.y,0.)+.36*rim);
      ${finishes[kind]}
      ${kind==='basalt'?'outgoingLight=weathered(outgoingLight,p,n,vec3(.044,.027,.093));':''}
+     outgoingLight=groundEdge(outgoingLight,p,n);
      float back=smoothstep(18.,68.,radial);
      float valley=smoothstep(2.,18.,-p.y);
      float depth=smoothstep(26.,98.,length(vViewPosition));

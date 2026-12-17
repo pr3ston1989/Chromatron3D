@@ -21,7 +21,7 @@ const waterColumn=deepWater+`
   vec3 q=p+.18*n;
   vec2 offset=(q.xz-slopeToSun*(q.y+8.))/96.;
   vec2 uv=offset+.5;
-  return 1.-reefReady*surveyShadow(reefSheet,uv,q.y,.77);
+  return 1.-reefReady*surveyShadow(reefSheet,uv,q.y,.77,p);
  }
  // Integrate an elliptical shaft between a surface and the top of the
  // lit water. Clamp both ends so the camera can also look straight down.
@@ -93,6 +93,7 @@ const finishes={
 };
 
 function surface(name){
+ if(name.startsWith('Talus '))return 'stone';
  if(name==='Terrain · abyss')return 'sand';
  if(name==='Bathyal coated glass')return 'glass';
  if(name.startsWith('Manta '))return 'manta';
@@ -152,6 +153,7 @@ export function createSeawater(THREE,time,rayShadow){
      outgoingLight+=vec3(.046,.22,.21)*sparkle;
      ${finishes[kind]}
      ${kind==='stone'?'outgoingLight=weathered(outgoingLight,pos,n,vec3(.007,.062,.047));':''}
+     outgoingLight=groundEdge(outgoingLight,pos,n);
      // Dissolve distant silhouettes into open blue water while keeping the
      // nearby observation station legible at any camera zoom.
      float path=length(vViewPosition);

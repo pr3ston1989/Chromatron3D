@@ -668,3 +668,28 @@ wysokość najwyższej powierzchni co 12,5 cm. Shader `src/scenic-probe.js`
 próbkuje ją wzdłuż kierunku odbicia w ośmiu punktach. To przybliżenie dla
 stałej scenerii. Nie uwzględnia spodów mostów, ruchomych obiektów ani
 wiązek zagadki. Na orbicie odbłysk zależy od kierunku słońca i krawędzi planety.
+
+## Styk skał z gruntem i półcień
+
+W sześciu biomach z terenem modele `assets/models/scenery/<biom>-scree.glb`
+zawierają osad i drobne odłamki. Odtworzenie po zmianie terenu lub skał
+wymaga zachowania kolejności.
+
+1. Uruchom `node tools/bake-scree.mjs --sites`. Skrypt porównuje rzędne
+   podłoża i skał, odrzuca miejsca zajęte przez zabudowę i zapisuje pozycje
+   w `node_modules/.cache/scree/`. Klasyfikację materiałów współdzieli
+   z grą w `src/scree.js`.
+2. Uruchom `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/scree.py`.
+   Skrypt osadza każdą bryłę na siatce podłoża. Sprawdź wartości `ANCHOR`
+   w logu i zaktualizuj wysokości w `src/campaign-worlds.js`.
+3. Uruchom `node tools/bake-scree.mjs`, skrypty `bake-<biom>-light.mjs`
+   i `node tools/bake-scenic-probes.mjs`, żeby światło uwzględniało nowe bryły.
+   Do przebudowy jednego biomu dopisz jego identyfikator po nazwie skryptu
+   Node lub po `--` w poleceniu Blendera.
+
+Mapa `<biom>-contact.png` obejmuje te same 96 m co mapa światła. R przechowuje
+wysokość gruntu, G i B szeroki oraz wąski zasięg skał. Alfa koduje dostęp
+światła (255 w słońcu, 95 w pełnym cieniu). Na etapie przygotowania mapy
+48 próbek przybliża półcień na ziemi. W grze grunt odczytuje gotowy wynik,
+a modele nad nim korzystają z filtrowanej głębokości. Na obu stacjach
+orbitalnych cień podestu na dokach przybliża rzut obrysu ze ściętymi narożami.

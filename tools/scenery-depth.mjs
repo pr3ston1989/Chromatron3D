@@ -63,7 +63,7 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
      p.x=p.x*scale+(size-1)/2;p.z=p.z*scale+(size-1)/2;
     }
     raster(top,...points,node.material);
-    emit?.(node.material.name,...points,raster);
+    emit?.(node.material.name,...points,raster,id);
     if(role==='ground')raster(soil,...points);
     // Parallel projection along the key light to y = -8 m.
     for(const p of points){
@@ -94,7 +94,7 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
   }
   obscurance[i]=shelter;
  }
- return {solar,top,obscurance};
+ return {solar,top,soil,obscurance};
 }
 
 export function blur(input,radius){

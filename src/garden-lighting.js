@@ -11,7 +11,7 @@ const sunlight=`
  float gardenSun(vec3 point,vec3 n){
   vec3 receiver=point+.13*n;
   vec2 uv=.5+(receiver.xz-vec2(.75,-.666667)*(receiver.y+8.))/96.;
-  return 1.-gardenReady*surveyShadow(gardenLight,uv,receiver.y,.44);
+  return 1.-gardenReady*surveyShadow(gardenLight,uv,receiver.y,.44,point);
  }
 `;
 
@@ -33,7 +33,9 @@ const finishes={
   outgoingLight=mix(outgoingLight,vec3(.054,.095,.037)*(.27+.77*daylight),.69*mulch);
   outgoingLight=mix(outgoingLight,vec3(.42,.269,.124)*(.22+.89*daylight)*(.62+.75*field),worn);
   outgoingLight*=mix(vec3(1.),mix(vec3(.29,.50,.42),vec3(.79,.81,.55),furrow),beds);
-  outgoingLight*=1.-.83*shelter;
+  // Diffuse sky filters through the orange trees and open arches.
+  outgoingLight*=1.-.72*shelter;
+  outgoingLight+=vec3(.014,.025,.023)*(1.-daylight)*(1.-shelter);
  `,
  leaves:`
   float crown=.5+.5*sin(point.x*3.1+point.y*4.)*sin(point.z*3.3-.6*point.y);
@@ -87,6 +89,7 @@ const finishes={
   outgoingLight*=1.+face*(.093*variation-.19*max(joint.x,joint.y));
  `,
  other:'',
+ hillside:'',
  deck:`
   // Keep the readable face clear of projected scenery. Let the cut limestone
   // shift from cooler shade at the front to sunlight at the opposite edge.
@@ -96,6 +99,7 @@ const finishes={
 };
 
 function finishFor(name){
+ if(/^(Talus |Hillside |Ochre limestone|Dry limestone|Pale limestone|heliostat )/.test(name))return 'hillside';
  if(name==='Terrain · heliostat')return 'ground';
  if(['Garden running water','Irrigation current','Runnel water'].includes(name))return 'water';
  if(/canopy|needle pads|foliage|crown|sage leaves|olive tips|sunlit tips|reed leaves/i.test(name))return 'leaves';
@@ -134,7 +138,8 @@ export function createGardenLighting(THREE,time){
      outgoingLight*=mix(vec3(.32,.44,.60),vec3(1.34,1.02,.73),daylight);
      outgoingLight+=vec3(.009,.015,.022)*(1.-daylight);
      ${finishes[kind]}
-     ${kind==='stone'?'outgoingLight=weathered(outgoingLight,point,n,vec3(.046,.023,.009));':''}
+     ${kind==='hillside'?'outgoingLight=weathered(outgoingLight,point,n,vec3(.046,.023,.009));':''}
+     outgoingLight=groundEdge(outgoingLight,point,n);
      float distanceFog=smoothstep(37.,86.,length(vViewPosition));
      float valley=smoothstep(15.,43.,radius);
      float lowMist=smoothstep(10.,19.,-point.y+.92*sin(point.x*.42+gardenTime*.057));
