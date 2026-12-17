@@ -437,13 +437,10 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 .level-atlas-grid { align-content: start; max-height: none; padding: 2px 3px; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .level-atlas-grid.demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 961px) {
-  .level-atlas-grid.master-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
-  .master-grid .level-atlas-card { grid-column: span 2; }
-  .master-grid .level-atlas-card:nth-child(n+4) { grid-column: span 3; }
+  .level-atlas-grid.master-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
 }
 @media (max-width: 960px) {
   .level-atlas-grid.demo-grid.master-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .master-grid .level-atlas-card:last-child { grid-column: 1 / -1; }
 }
 .level-atlas-grid.sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .atlas-sector { border: 1px solid var(--line); align-self: start; }

@@ -14,7 +14,7 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.locator('#menu-campaign').click();
  await page.locator('#campaign-master').click();
  const cards=page.locator('#level-grid button');
- await expect(cards).toHaveCount(5);
+ await expect(cards).toHaveCount(10);
  for(const [i,level] of MASTER_LEVELS.entries()){
   await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
   await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));
@@ -51,4 +51,33 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await expect.poll(placed).toBe(true);
  await page.evaluate(()=>window.chromatron.setLanguage('en'));
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.en);
+});
+
+test('expert atlas honours a five-trial save and opens the new chapter',async({page})=>{
+ test.setTimeout(120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-start-campaign','master');
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t','[0,1,2,3,4]');
+  localStorage.setItem('chromatron-reborn-level-zpwa0t','4');
+  localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({
+   balance:26,unlocked:{'zpwa0t:4':2},rewarded:[0,1,2,3,4].map(i=>'zpwa0t:'+i)
+  }));
+ });
+ await page.goto('/?play=1');
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[4].title.pl);
+ expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
+  levelKey:'zpwa0t:4',credits:26,unlocked:2
+ });
+ await page.locator('#levels-button').click();
+ const cards=page.locator('#level-grid button');
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(5);
+ await expect(cards.nth(5)).toBeEnabled();
+ await expect(cards.nth(6)).toBeDisabled();
+ await cards.nth(5).click();
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[5].title.pl);
+ expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
+  levelKey:'zpwa0t:5',credits:26,unlocked:0,verifiedSolution:true
+ });
 });

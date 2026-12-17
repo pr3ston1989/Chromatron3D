@@ -1,15 +1,44 @@
 # Expert campaign
 
-The **Expert · 5** tab opens five hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 10** tab opens ten hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
+
+The campaign is append-only. Its storage key is the fingerprint of the original
+five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
+for returning players. Keep the existing order and initial pieces unchanged.
+Imported packs continue to use their full fingerprint.
+
+### Trials 6–10
+
+| # | Polish / English | Setting | Receivers | Tools in checked route |
+|---|---|---|---:|---:|
+| 6 | Jedna przesłona / One aperture | Polar Laboratory | 10 | 9 |
+| 7 | Port tranzytowy / Transit hub | Prism Observatory | 10 | 10 |
+| 8 | Negatyw / Negative | Heliostat Garden | 11 | 8 |
+| 9 | Róża wiatrów / Compass rose | Crystal Grotto | 11 | 9 |
+| 10 | Podwójny splot / Double helix | Abyssal Optics | 12 | 11 |
+
+<details>
+<summary>Design notes with spoilers</summary>
+
+- **One aperture** sends three white beams through the same filter from different angles. Pairwise colour sums constrain the returning paths.
+- **Transit hub** shares one exit across three portals. A fourth entrance needs a separate exit for the return trip.
+- **Negative** combines red and green before inversion. Two opposing beams through the same complementor must also produce different sums above and below it.
+- **Compass rose** interleaves axial and diagonal spokes. Rotating a shared bender to fix one ray changes another.
+- **Double helix** extracts the shared channel of two entangled mixtures. This powers a second pair whose two returns each complete two white receivers.
+
+</details>
 
 Run `node --test tests/master-trials.test.js` to check the routes, mechanics,
 subsets and bilingual guides. For a slower search run
 `node scripts/audit-master-trials.mjs`. It tests routes with up to two tools
 from scratch, plus shorter subsets of each reference route with up to one
-tool repositioned. It does not prove a unique or globally shortest solution.
+tool repositioned. Include trial numbers to narrow the search, e.g.
+`node scripts/audit-master-trials.mjs 6 7 8 9 10`. Exit portals are also
+tested beyond obstacles on the axes of lit entrances. The search does not
+prove uniqueness, global minimality or difficulty for human players.
 
 ## Archived generated campaign
 

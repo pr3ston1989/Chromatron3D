@@ -9,14 +9,14 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
-import {MASTER_LEVELS} from './master-trials.js';
+import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
 import {createSoundscape} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
 import {inspectLight,colorName,channels,compareSpectrum} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
-import {normalizeWallet,packFingerprint,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
+import {normalizeWallet,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
 import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
@@ -409,7 +409,7 @@ const demoLevels=orbitalPilot?choosePilotLevel():validateLevels(PROTOTYPE_LEVELS
 let levels=demoLevels,levelIndex=0,pieces=[],selected=null,history=[],redoHistory=[],currentResult=null,won=false,audioEnabled=false;
 let language='pl',hintCount=0,solved=[],skipped=[],analysisActive=false;
 let wallet=normalizeWallet(null);
-let currentPackId=packFingerprint(levels);
+let currentPackId=campaignProgressId(levels);
 const demoPackId=currentPackId;
 const classicLibrary=new Map();
 for(let game=1;!orbitalPilot&&game<=4;game++){
@@ -772,7 +772,7 @@ function renderLevelAtlas(){
  if($('level-menu').classList.contains('hidden'))return;
  const campaign=atlasCampaign??currentCampaign();
  const pack=campaignPack(campaign)??levels;
- const packId=pack===levels?currentPackId:packFingerprint(pack);
+ const packId=pack===levels?currentPackId:campaignProgressId(pack);
  const progress=pack===levels?null:readCampaignProgress(packId);
  const atlas=progress?buildLevelAtlas(pack.length,progress.solved,progress.skipped,progress.access):getLevelAtlas();
  const current=progress?(atlas.entries[progress.resume]?.unlocked?progress.resume:0):levelIndex;
@@ -1016,7 +1016,7 @@ function switchLevelPack(nextLevels,requestedIndex){
  // must not overwrite achievements from the eight bundled demonstrations.
  store('chromatron-reborn-solved-'+currentPackId,JSON.stringify(solved));
  store('chromatron-reborn-skipped-'+currentPackId,JSON.stringify(skipped));
- levels=nextLevels;currentPackId=packFingerprint(levels);
+ levels=nextLevels;currentPackId=campaignProgressId(levels);
  levelIndex=0;
  verifiedSolutions.clear();
  const progress=readCampaignProgress(currentPackId);

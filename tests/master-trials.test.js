@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MASTER_LEVELS,MASTER_WORLDS,masterClue} from '../src/master-trials.js';
+import {MASTER_LEVELS,MASTER_WORLDS,masterClue,campaignProgressId} from '../src/master-trials.js';
 import {campaignWorld} from '../src/campaign-worlds.js';
 import {PROTOTYPE_LEVELS} from '../src/levels.js';
 import {trace} from '../src/optics.js';
@@ -8,12 +8,19 @@ import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {packFingerprint} from '../src/hint-economy.js';
 
-test('five hand-authored trials have distinct settings, progress and optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,5);
- assert.equal(new Set(MASTER_WORLDS).size,5);
- assert.notEqual(packFingerprint(MASTER_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
- assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,5);
- assert.equal(campaignWorld('master',5),null);
+test('extending the built-in trials preserves progress without aliasing imported packs',()=>{
+ assert.equal(packFingerprint(MASTER_LEVELS.slice(0,5)),'zpwa0t');
+ assert.equal(campaignProgressId(MASTER_LEVELS),'zpwa0t');
+ assert.equal(campaignProgressId(MASTER_LEVELS.slice()),packFingerprint(MASTER_LEVELS));
+ assert.notEqual(campaignProgressId(MASTER_LEVELS),packFingerprint(MASTER_LEVELS));
+ assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
+});
+
+test('ten hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,10);
+ assert.equal(new Set(MASTER_WORLDS).size,8);
+ assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,10);
+ assert.equal(campaignWorld('master',10),null);
  for(const [i,l] of MASTER_LEVELS.entries()){
   assert.equal(campaignWorld('master',i).id,MASTER_WORLDS[i]);
   assert.ok(!l.sourceGame&&l.startMovablesInTray&&l.difficulty>=4);
@@ -23,6 +30,7 @@ test('five hand-authored trials have distinct settings, progress and optical too
   const {valid,result}=verifyPuzzleSolution(l,l.solution);
   assert.ok(valid,l.title.en);
   assert.ok(result.total>=8&&result.segments.length>=50);
+  if(i>=5)assert.ok(l.solution.length>=8&&result.total>=10&&l.difficulty===5);
   // No subset of the reference route should win, including cases where
   // removing two instruments reinstates a previously blocked line.
   for(let mask=0;mask<2**l.solution.length-1;mask++){
@@ -35,7 +43,10 @@ test('five hand-authored trials have distinct settings, progress and optical too
 test('a later clue appears only after the relevant route is live',()=>{
  for(const [i,level] of MASTER_LEVELS.entries()){
   const pieces=createPuzzlePieces(level);
-  const progress=[[0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,8],[0,1,2,4,5,6],[0,1,2,3,4]][i];
+  const progress=[
+   [0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,8],[0,1,2,4,5,6],[0,1,2,3,4],
+   [0,1,2,3,4],[0,1,2,3,4],[0,1],[0,1,2,3,4],[0,1,2,3,4,5,6]
+  ][i];
   for(const n of progress){
    const m=level.solution[n];
    Object.assign(pieces[m.index],m,{inTray:false});
@@ -59,7 +70,21 @@ test('solutions use two-way travel, three colour pairs, all three gates, entangl
  assert.deepEqual(new Set(edge(loop,3,6,3,7)),new Set([1,2,4]));
 });
 
-for(const lang of ['pl','en'])test('expert hints lead to five wins without assuming tray IDs · '+lang,()=>{
+test('trials 6–10 use a shared filter, three-way exit, opposing complements, paired bends and two entanglements',()=>{
+ const [filter,hub,negative,rose,helix]=MASTER_LEVELS.slice(5).map(l=>verifyPuzzleSolution(l,l.solution).result);
+ const outputs=(r,x,y)=>r.segments.filter(s=>s.x===x&&s.y===y)
+  .map(s=>[s.nx,s.ny,s.color]).sort();
+ assert.deepEqual(outputs(filter,7,7),[[6,7,4],[7,8,1],[8,8,2]].sort());
+ assert.deepEqual(outputs(hub,8,7),[[9,7,1],[8,8,2],[9,8,4]].sort());
+ assert.equal(hub.segments.some(s=>s.nx===8&&s.ny===7),false);
+ assert.deepEqual(outputs(negative,9,4),[[10,4,4],[9,5,3],[9,3,1]].sort());
+ for(const [x,y] of [[11,3],[11,7],[7,11]])assert.equal(outputs(rose,x,y).length,2);
+ assert.equal(helix.entangledPairs,3);
+ assert.deepEqual(outputs(helix,7,9),[[7,10,4]]);
+ assert.deepEqual(outputs(helix,7,12),[[6,12,4],[8,12,4]]);
+});
+
+for(const lang of ['pl','en'])test('expert hints lead to ten wins without assuming tray IDs · '+lang,()=>{
  for(const level of MASTER_LEVELS){
   const pieces=createPuzzlePieces(level);
   for(const [index,p] of pieces.entries())p.id=index+801;

@@ -1,6 +1,7 @@
-// Five independent, hand-routed boards. The solution uses zero-based cells
+// Independent, hand-routed boards. The solution uses zero-based cells
 // and clockwise eighth-turns. Never seed the tray with solved poses.
 import {validateLevels} from './levels.js';
+import {packFingerprint} from './hint-economy.js';
 
 const text=(pl,en)=>({pl,en});
 const laser=(x,y,d,c)=>['laser',x,y,d,c];
@@ -106,11 +107,108 @@ const trials=[
         'The first splitter must admit red from above and turn light returning from the right onto the same route. Use the other splitter to tap the circuit on the right.'),
    text('Przepuść wszystkie trzy obiegi przez jeden pryzmat. Zieleń wyjdzie ukośnie, a skrajne kolory spotkają się na dole.',
         'Send all three passes through one prism. Green leaves diagonally and the outer colours meet at the bottom.')
+  ]),
+ trial(text('Jedna przesłona','One aperture'),
+  text('Wyprowadź z bieli trzy czyste barwy. Na obrzeżach mają się spotkać parami.',
+       'Draw three pure colours from white. Bring them together in pairs along the edges.'),'frost',5,[
+   laser(14,2,6,7),goal(10,2,7),goal(12,5,7),
+   goal(5,7,4),goal(7,9,1),goal(9,9,2),goal(2,10,4),
+   goal(7,12,5),goal(11,12,6),goal(11,13,3),goal(13,13,1)
+  ],[
+   ['splitter',12,2,1],['splitter',7,2,1],['mirror',12,7,1],['bender',2,2,5],
+   ['multiFilter',7,7,2],['mirror',2,7,5],['mirror',2,12,3],['bender',11,11,0],['mirror',7,13,3]
+  ],[
+   text('Cofnij się od magenty i turkusu. Który kolor może przejść przez oba kryształy wzdłuż jednego rzędu?',
+        'Trace back from magenta and cyan. Which colour can pass through both crystals along one row?'),
+   text('Podziel biel dwukrotnie, zanim ją przefiltrujesz. Przez to samo pole muszą przejść trzy białe wiązki — z góry, z prawej i po przekątnej.',
+        'Split white twice before filtering it. Send three white rays through the same cell from above, from the right and diagonally.'),
+   text('Niebieski musi zejść po lewej i wrócić w prawo. Czerwień zawróć w prawo dopiero o jeden rząd niżej, pod magentą.',
+        'Bring blue down on the left and back to the right. Turn red to the right one row lower, below magenta.')
+  ]),
+ trial(text('Port tranzytowy','Transit hub'),
+  text('Przekrocz przegrodę trzema kolorami i odeślij czerwień na zachód.',
+       'Get three colours past the partition and send red back west.'),'observatory',5,[
+   laser(0,7,2,1),laser(13,0,6,2),laser(0,0,2,4),
+   fixed('teleporter',3,7),fixed('teleporter',8,2),fixed('teleporter',4,3),fixed('teleporter',8,13),
+   ...[4,5,6,7,8].map(y=>fixed('wall',6,y)),...[7,8,9].map(x=>fixed('wall',x,5)),
+   fixed('wall',5,13),fixed('wall',4,13),
+   goal(10,7,1),goal(8,9,2),goal(9,8,4),goal(11,10,6),goal(12,10,3),
+   goal(12,11,5),goal(14,4,2),goal(7,12,4),goal(1,10,4),goal(0,13,1)
+  ],[
+   ['mirror',8,0,5],['bender',1,0,7],['mobileTeleporter',8,7,0],
+   ['mirror',8,10,3],['mirror',12,7,7],['mirror',14,10,1],
+   ['bender',13,12,1],['bender',3,12,3],['mirror',12,13,1],['mobileTeleporter',2,13,0]
+  ],[
+   text('Dwa ruchome portale na cztery wejścia. Przedłuż w myślach osie wejść za ścianę. Ile z nich się przecina?',
+        'Two portable exits for four entrances. Extend the entrance lines through the wall. How many intersect?'),
+   text('Trzy kolory mają wyjść z jednego portalu. Niebieski wchodzi ukośnie z lewego górnego rogu i przecina najpierw zieleń, potem czerwień.',
+        'Three colours share an exit. Blue enters diagonally from the upper left and crosses green first, then red.'),
+   text('Poniżej magenty zostaw czerwony tor pionowo. Do dolnego portalu trzeba wejść od prawej, a wyjść już za obiema ścianami.',
+        'Keep red vertical below magenta. Enter the lower portal from the right and emerge beyond both walls.')
+  ]),
+ trial(text('Negatyw','Negative'),
+  text('Na jednej osi uzyskaj magentę i biel. Niebieskie światło przyda się po obu stronach planszy.',
+       'Make magenta and white on one axis. Blue light belongs on both sides of the board.'),'heliostat',5,[
+   laser(0,4,2,1),laser(4,0,4,2),laser(9,0,4,4),
+   goal(6,4,3),goal(4,6,3),goal(11,4,4),goal(9,2,5),goal(9,6,7),
+   fixed('twister',9,11),goal(6,11,6),goal(13,6,4),goal(4,8,7),goal(1,4,5),goal(1,2,4),goal(12,1,4)
+  ],[
+   ['splitter',4,4,3],['complementor',9,4,0],['doppler',4,10,2],
+   ['mirror',4,11,3],['mirror',13,4,7],['mirror',13,8,1],['mirror',1,8,3],['mirror',1,1,5]
+  ],[
+   text('Żółte kryształy leżą na dwóch prostopadłych torach. Czy da się na każdym z nich puścić razem czerwone i zielone światło?',
+        'The yellow crystals lie on perpendicular paths. Can you send red and green together along both?'),
+   text('Na przecięciu żółtego toru z niebieskim postaw dopełniacz. Sprawdź, co wyśle w prawo, a co w dół. Z dołu musi jeszcze dostać turkus.',
+        'Place the complementor where yellow crosses blue. Check what leaves to the right and down. It still needs cyan from below.'),
+   text('Odbite z prawej niebieskie światło musi spotkać żółte przed Dopplerem. Przesuń Dopplera poniżej białego kryształu, a turkus skieruj z powrotem w górę.',
+        'Blue returning from the right must meet yellow before the Doppler. Put the Doppler below the white crystal and send cyan back up.')
+  ]),
+ trial(text('Róża wiatrów','Compass rose'),
+  text('Osiem ramion jednego rozbłysku. Złóż z nich biel i dwie magenty.',
+       'One burst, eight spokes. Weave them into white and two magentas.'),'grotto',5,[
+   fixed('starburst',7,7),laser(1,14,0,1),laser(0,1,2,4),
+   goal(9,3,4),goal(13,5,4),goal(11,5,1),goal(13,9,1),goal(9,9,5),
+   goal(11,13,1),goal(3,11,5),goal(5,11,4),goal(3,7,7),goal(4,8,2),goal(4,13,4)
+  ],[
+   ['bender',1,1,7],['mirror',1,7,5],['mirror',7,3,5],['quadBender',11,3,3],
+   ['quadBender',11,7,0],['doppler',7,9,6],['quadBender',7,11,2],['mirror',12,12,0],
+   ['quadBender',2,11,1]
+  ],[
+   text('Rozbłysk odpowiada na promień poziomy czterema przekątnymi. Co wyśle po trafieniu po skosie? Zacznij od rozdzielenia kolorów między te dwie rodziny torów.',
+        'A horizontal hit produces four diagonal spokes. What does a diagonal hit produce? First assign a colour to each family of spokes.'),
+   text('Skręć górne ramię w prawo. Na spotkaniu z czerwoną przekątną załam obie wiązki naraz. Zachowaj drugi wspólny zakręt na wysokości rozbłysku.',
+        'Turn the top spoke right. Bend both beams at once where it meets the red diagonal. Save another shared bend for the row of the burst.'),
+   text('Zieleń musi dotrzeć do białego kryształu z dołu po skosie. Zmień kolor dolnego ramienia przed spotkaniem z niebieską wiązką z prawej.',
+        'Green must reach white diagonally from below. Shift the lower spoke before it meets the blue beam from the right.')
+  ]),
+ trial(text('Podwójny splot','Double helix'),
+  text('Żółty laser zasila dwa układy. Zdobądź brakujący błękit i przywróć biel po obu stronach.',
+       'One yellow laser powers two circuits. Recover the missing blue and restore white on both sides.'),'abyss',5,[
+   laser(7,0,4,3),goal(4,3,5),goal(10,3,6),goal(3,5,7),goal(11,5,7),
+   goal(7,5,7),goal(4,2,6),goal(10,2,5),goal(7,10,4),
+   goal(4,12,2),goal(10,12,1),goal(3,3,7),goal(11,3,7)
+  ],[
+   ['tangler',7,3,2],['doppler',8,3,0],['bender',1,3,5],['bender',13,3,0],
+   ['splitter',5,7,2],['splitter',9,7,2],['primaryLogicGate',7,9,4],
+   ['tangler',7,12,2],['doppler',9,12,0],['mirror',3,12,3],['mirror',11,12,1]
+  ],[
+   text('Żółć składa się z czerwieni i zieleni. Przesuń te dwie barwy razem w jedną stronę, a ich splątane kopie w drugą. Który kolor pojawi się w obu parach?',
+        'Yellow contains red and green. Shift both one way and their entangled twins the other way. Which colour appears in both pairs?'),
+   text('Zagnij magentę i turkus ku sobie. Po drodze odbij kopię każdej wiązki na przeciwległą górną stronę. Tylko oryginały powinny wejść do bramki.',
+        'Bend magenta and cyan towards each other. Reflect a copy of each to the opposite upper side. Only the originals should enter the gate.'),
+   text('Pod bramką powtórz splot, tym razem na błękicie. Skieruj zieleń w górę przez magentę, a czerwień przez turkus. Każdy powrót dopełni dwa kryształy.',
+        'Repeat the entanglement below the gate, this time with blue. Send green up through magenta and red through cyan. Each return completes two crystals.')
   ])
 ];
 
 export const MASTER_WORLDS=trials.map(level=>level.world);
 export const MASTER_LEVELS=validateLevels(trials);
+
+// Keep the first release's save namespace as new trials are appended.
+// Imported collections still use their full content, even with a matching prefix.
+export function campaignProgressId(levels){
+ return packFingerprint(levels===MASTER_LEVELS?levels.slice(0,5):levels);
+}
 
 // Keep the opening riddle separate from the late-game observation.
 // Test actual light, so an alternative valid route counts too.
@@ -125,7 +223,12 @@ export function masterClue(level,pieces,result,step){
   ()=>light(5,7)===1&&light(7,6)===2&&(light(5,10)!==3||light(10,12)!==5),
   ()=>light(5,9)===4&&(light(7,7)!==5||light(8,6)!==6),
   ()=>light(4,1)===2&&light(10,12)===4&&(light(2,3)===2||light(12,8)===4),
-  ()=>light(6,10)===7&&light(9,7)===7&&light(12,11)!==2
+  ()=>light(6,10)===7&&light(9,7)===7&&light(12,11)!==2,
+  ()=>light(5,7)===4&&light(7,9)===1&&light(9,9)===2&&(light(7,12)!==5||light(11,13)!==3),
+  ()=>light(11,10)===6&&light(12,11)===5&&light(0,13)!==1,
+  ()=>light(11,4)===4&&light(6,4)===3&&(light(4,8)!==7||light(6,11)!==6),
+  ()=>light(9,9)===5&&light(11,5)===1&&light(3,7)!==7,
+  ()=>light(7,10)===4&&(light(3,5)!==7||light(11,5)!==7)
  ];
  return ready[index]()?level.hints[2]:null;
 }
