@@ -117,8 +117,7 @@
 }
 .level-atlas-card[data-draft="true"] .level-atlas-card-status{color:#9bdfd6}
 
-/* Campaign switcher: the bundled prototype and the 50-level expert pack keep
-   separate progress, so the atlas exposes both without leaving the overlay. */
+/* Bundled trials, tutorials and local campaigns keep separate progress. */
 .campaign-switch{display:flex;gap:8px;flex-wrap:wrap}
 .campaign-tab{
  flex:1 1 150px;min-height:34px;padding:6px 12px;border-radius:8px;

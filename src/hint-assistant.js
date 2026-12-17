@@ -3,6 +3,7 @@ import {colorName,inspectLight} from './analysis.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 import {loc,t} from './i18n.js';
 import {PROTOTYPE_LEVELS} from './levels.js';
+import {MASTER_LEVELS,masterClue} from './master-trials.js';
 import {opticDescription} from './optic-help.js';
 import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
@@ -157,7 +158,10 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
-  const authored=openingClue(level,pieces,step,lang);
+  const master=MASTER_LEVELS.includes(level);
+  const clue=master&&masterClue(level,pieces,actual,step);
+  if(clue)return reply(loc(clue,lang),true);
+  const authored=master?null:openingClue(level,pieces,step,lang);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
   const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
   const solved=plan.result;
@@ -182,15 +186,15 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    // Editorial technique is tied to the verified opening and leaves the tile
    // for the player to discover. As the board changes, use the live beam path.
    if(step===2&&editorial)return {...reply(editorial.technique,true),...visual,area:focus};
-   if(level.sourceGame&&!shifted&&step===1)return {...reply(lesson.observe,true),...visual};
-   if(level.sourceGame&&step===2&&kind!=='remove'){
+   if((level.sourceGame||master)&&!shifted&&step===1)return {...reply(lesson.observe,true),...visual};
+   if((level.sourceGame||master)&&step===2&&kind!=='remove'){
     const verb=kind==='turn'?(en?'Turn':'Obróć'):kind==='move'?(en?'Move':'Przenieś'):(en?'Place':'Ustaw');
     const where=en?' at the marked spot.':' w zaznaczonym miejscu.';
     const body=[verb+' „'+name+'”'+where,lesson.experiment,lesson.check].filter(Boolean).join(' ');
     return {...reply(body,true,focus),...visual};
    }
    function exact(instruction){
-    const reason=editorial?.confirmation||(level.sourceGame?lesson.reason:'');
+    const reason=editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
     return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason,
      action:{kind,pieceId:part.id}};
    }

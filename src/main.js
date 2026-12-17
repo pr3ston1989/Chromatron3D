@@ -9,6 +9,7 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
+import {MASTER_LEVELS} from './master-trials.js';
 import {createSoundscape} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
 import {inspectLight,colorName,channels,compareSpectrum} from './analysis.js';
@@ -443,6 +444,7 @@ try{
  const previous=preference||gameStorage().getItem('chromatron-reborn-campaign');
  hasPlayed=gameStorage().getItem('chromatron-play-entered')==='yes'||Boolean(previous&&gameStorage().getItem('chromatron-reborn-level'));
  if(previous==='demo'&&preference)campaignPreference='demo';
+ else if(previous==='master'&&!orbitalPilot)campaignPreference='master';
  else if(/^classic[1-4]$/.test(previous)&&classicLibrary.has(Number(previous.slice(7))))campaignPreference=previous;
  coachDismissed=gameStorage().getItem('chromatron-coach-dismissed')==='yes';
  wantsAudio=gameStorage().getItem('chromatron-audio')==='on';
@@ -734,17 +736,17 @@ function syncLevelControls(){
  $('next').disabled=levelIndex>=levels.length-1||!atlas.entries[levelIndex+1]?.unlocked;
 }
 function atlasStage(index,campaign=currentCampaign(),packId=currentPackId){
- return stagePresentation(artForLevel(index,campaign)??environmentForLevel(packId,index,environmentSessionSeed),language);
-}
-function atlasImage(biome){
- return getCampaignWorld(biome)?`url('${import.meta.env.BASE_URL}art/sectors/${biome}.jpg')`:'none';
+ const stage=stagePresentation(artForLevel(index,campaign)??environmentForLevel(packId,index,environmentSessionSeed),language);
+ const cover=campaign==='master'?`master-${index+1}.webp`:`${stage.biome}.jpg`;
+ stage.image=getCampaignWorld(stage.biome)?`url('${import.meta.env.BASE_URL}art/sectors/${cover}')`:'none';
+ return stage;
 }
 function syncVictorySummary(){
  if(!won)return;
  const stage=atlasStage(levelIndex),number=String(levelIndex+1).padStart(3,'0');
  const {solvedCount,total}=getLevelAtlas();
  const next=levels[levelIndex+1];
- $('win').style.setProperty('--victory-art',atlasImage(stage.biome));
+ $('win').style.setProperty('--victory-art',stage.image);
  $('win-stage').textContent=t(language,'atlasLevel',{number})+' · '+stage.biomeLabel;
  $('win-level').textContent=loc(levels[levelIndex].title,language);
  $('win-resonators').textContent=currentResult.active+' / '+currentResult.total;
@@ -761,7 +763,7 @@ function openVictory(){
 }
 function showAtlasStage(biome,title){
  const feature=$('atlas-feature');
- feature.style.setProperty('--atlas-art',atlasImage(biome.biome));
+ feature.style.setProperty('--atlas-art',biome.image);
  feature.style.setProperty('--level-accent',biome.accent);
  $('atlas-world-name').textContent=biome.biomeLabel;
  $('atlas-world-title').textContent=title;
@@ -786,7 +788,9 @@ function renderLevelAtlas(){
  grid.replaceChildren();
  const sectors=/^classic[1-4]$/.test(campaign);
  grid.classList.toggle('sector-grid',sectors);
- grid.classList.toggle('demo-grid',campaign==='demo');
+ const illustrated=campaign==='demo'||campaign==='master';
+ grid.classList.toggle('demo-grid',illustrated);
+ grid.classList.toggle('master-grid',campaign==='master');
  showAtlasStage(stage(current),loc(pack[current].title,language));
  const fragment=document.createDocumentFragment();
  let sectorTiles=fragment;
@@ -805,20 +809,21 @@ function renderLevelAtlas(){
   const biome=stage(entry.index);
   if(sectors&&entry.index%25===0){
    const sector=document.createElement('section');sector.className='atlas-sector';
-   sector.style.setProperty('--atlas-art',atlasImage(biome.biome));
+   sector.style.setProperty('--atlas-art',biome.image);
    const heading=document.createElement('h3');heading.textContent=biome.biomeLabel;
    sectorTiles=document.createElement('div');sectorTiles.className='atlas-sector-tiles';
    sector.append(heading,sectorTiles);fragment.append(sector);
   }
   button.dataset.biome=biome.biome;
   button.style.setProperty('--level-accent',biome.accent);
-  if(campaign==='demo')button.style.setProperty('--atlas-art',atlasImage(biome.biome));
+  if(illustrated)button.style.setProperty('--atlas-art',biome.image);
   let hasDraft=false;
   if(entry.unlocked&&entry.status!=='solved'){
    try{hasDraft=Boolean(gameStorage().getItem(draftKey(packId,entry.index)))}catch{}
   }
   if(hasDraft)button.dataset.draft='true';
-  button.setAttribute('aria-label',label+': '+(entry.unlocked?name+' · '+status+
+  const showTitle=entry.unlocked||campaign==='master';
+  button.setAttribute('aria-label',label+': '+(showTitle?name+' · '+status+
    (hasDraft?' · '+t(language,'atlasInProgress'):''):status));
   button.title=entry.unlocked?name:t(language,'atlasLockedHint');
   const n=document.createElement('span');n.className='level-atlas-card-number';n.textContent=number;
@@ -828,7 +833,7 @@ function renderLevelAtlas(){
   caption.textContent=(entry.index===current?t(language,'atlasNow')+' · ':'')+
    (hasDraft?t(language,'atlasInProgress')+' · ':'')+status;
   button.append(n);
-  if(entry.unlocked){
+  if(showTitle){
    button.append(title);
    const biomeLabel=document.createElement('span');
    biomeLabel.className='level-atlas-card-biome';
@@ -927,14 +932,17 @@ function persistDraft(){
  if(!$('level-menu').classList.contains('hidden'))renderLevelAtlas();
 }
 function packLabelKey(){
+ if(levels===MASTER_LEVELS)return 'masterPack';
  return levels[levelIndex]?.sourceGame?'originalPack':currentPackId===demoPackId?'prototype':'classicPack';
 }
 function currentCampaign(){
+ if(levels===MASTER_LEVELS)return 'master';
  for(const [game,pack] of classicLibrary)if(pack===levels)return 'classic'+game;
  return currentPackId===demoPackId?'demo':'imported';
 }
 let atlasCampaign=null;
 function campaignPack(key){
+ if(key==='master')return MASTER_LEVELS;
  if(key==='imported')return currentCampaign()==='imported'?levels:null;
  return key==='demo'?demoLevels:/^classic[1-4]$/.test(key)?classicLibrary.get(Number(key.slice(7))):null;
 }
@@ -2789,7 +2797,7 @@ setLanguage(language);
 // Apply the persisted GPU preset before loading the first puzzle or any GLB.
 // Previously only interactive quality changes updated the environment.
 applyGraphicsQuality();
-if(campaignPreference.startsWith('classic')&&classicLibrary.has(Number(campaignPreference.slice(7))))switchCampaign(campaignPreference);
+if(campaignPreference!=='demo'&&campaignPack(campaignPreference))switchCampaign(campaignPreference);
 else load(Number.isFinite(saved)?Math.min(Math.max(Math.trunc(saved),0),levels.length-1):0);
 syncCampaignTabs();
 syncWalletUI();

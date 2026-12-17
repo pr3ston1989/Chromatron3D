@@ -1,0 +1,54 @@
+import {test,expect} from '@playwright/test';
+import {MASTER_LEVELS} from '../src/master-trials.js';
+
+test('expert atlas opens from the menu, separates progress and resumes a draft',async({page})=>{
+ test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+  if(!localStorage.getItem('chromatron-start-campaign'))
+   localStorage.setItem('chromatron-start-campaign','demo');
+ });
+ await page.goto('/');
+ await page.locator('#menu-campaign').click();
+ await page.locator('#campaign-master').click();
+ const cards=page.locator('#level-grid button');
+ await expect(cards).toHaveCount(5);
+ for(const [i,level] of MASTER_LEVELS.entries()){
+  await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
+  await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));
+ }
+ await expect(cards.nth(1)).toBeDisabled();
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await expect(page.locator('#campaign-master')).toBeInViewport({ratio:.98});
+  for(const card of await cards.all())await expect(card).toBeInViewport({ratio:.98});
+ }
+ await cards.first().click();
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[0].title.pl);
+ await expect(page.locator('#level-pack-label')).toHaveText('KAMPANIA EKSPERCKA');
+ await page.locator('#hint').click();
+ await page.locator('#reveal-hint').click();
+ await expect(page.locator('#hint-steps .hint-step p').first()).toHaveText(MASTER_LEVELS[0].hints[0].pl);
+ await page.locator('#skip-level').click();
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.pl);
+ await page.locator('#levels-button').click();
+ await expect(cards.first()).toHaveAttribute('data-status','skipped');
+ await page.locator('#campaign-demo').click();
+ await expect(cards.nth(1)).toBeDisabled();
+ await page.locator('#levels-close').click();
+ await page.locator('#inventory button[data-optic-type=mirror]').click();
+ const cell=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.mouse.click(cell.x,cell.y);
+ const placed=()=>page.evaluate(()=>window.chromatron.getState().pieces.some(
+  p=>p.type==='mirror'&&!p.inTray&&p.x===7&&p.y===7));
+ await expect.poll(placed).toBe(true);
+ // Debug sessions use an in-memory store. Exercise normal persistence.
+ await page.goto('/?play=1');
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.pl);
+ expect(await page.evaluate(()=>window.chromatron.getCampaign())).toBe('master');
+ await expect.poll(placed).toBe(true);
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.en);
+});

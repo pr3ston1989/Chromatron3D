@@ -436,6 +436,15 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 .atlas-feature .level-atlas-summary { color: var(--muted); font: 600 12px/1.2 var(--display); }
 .level-atlas-grid { align-content: start; max-height: none; padding: 2px 3px; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .level-atlas-grid.demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 961px) {
+  .level-atlas-grid.master-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .master-grid .level-atlas-card { grid-column: span 2; }
+  .master-grid .level-atlas-card:nth-child(n+4) { grid-column: span 3; }
+}
+@media (max-width: 960px) {
+  .level-atlas-grid.demo-grid.master-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .master-grid .level-atlas-card:last-child { grid-column: 1 / -1; }
+}
 .level-atlas-grid.sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .atlas-sector { border: 1px solid var(--line); align-self: start; }
 .atlas-sector h3 {
@@ -472,6 +481,9 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 .demo-grid .level-atlas-card:not(:disabled):hover { background: linear-gradient(transparent, #1b2943), var(--atlas-art, none) center/cover no-repeat, #182439; }
 .level-atlas-card[data-status='locked'] .level-atlas-card-number { color: #a9b8c9; }
 .level-atlas-card[data-status='locked'] .level-atlas-card-status { margin-top: auto; }
+.master-grid .level-atlas-card[data-status='locked'] .level-atlas-card-title { color:#d5dfed; letter-spacing:.025em; }
+.master-grid .level-atlas-card[data-status='locked'] .level-atlas-card-status { margin-top:0; color:#b0bfd0; }
+.master-grid .level-atlas-card-title { text-shadow:0 1px 5px #090e17; }
 .level-atlas-card[aria-current='step'] { border-color: var(--amber); box-shadow: 0 -2px var(--amber) inset; }
 .atlas-sector .level-atlas-card { min-height: 39px; justify-content: center; align-items: center; gap: 0; padding: 0 3px; }
 .atlas-sector .level-atlas-card-number { font-size: 17px; }

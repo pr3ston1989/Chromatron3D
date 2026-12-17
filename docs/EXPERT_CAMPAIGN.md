@@ -1,8 +1,21 @@
-# Archived generated campaign
+# Expert campaign
+
+The **Expert · 5** tab opens five hand-routed puzzles in `src/master-trials.js`.
+Each includes an independently checked route, two opening clues and a later
+clue that depends on the light reaching specific receivers. The third hint
+button guides one move at a time using a verified solution.
+
+Run `node --test tests/master-trials.test.js` to check the routes, mechanics,
+subsets and bilingual guides. For a slower search run
+`node scripts/audit-master-trials.mjs`. It tests routes with up to two tools
+from scratch, plus shorter subsets of each reference route with up to one
+tool repositioned. It does not prove a unique or globally shortest solution.
+
+## Archived generated campaign
 
 Withdrawn from the playable atlas after player feedback about repetitive puzzles. The generator and regression fixtures are retained for reference.
 
-## Chapters
+### Archived chapters
 
 | # | Chapter (PL / EN) | Focus | Levels |
 |---|---|---|---|
@@ -16,7 +29,7 @@ Every level moves 3–5 optics from the tray. Boards are 15×15 and carry
 between 13 and 30 fixed walls/conduits; later chapters combine more colours
 and more simultaneous beams.
 
-## Difficulty review
+### Difficulty review of the archived levels
 
 All 50 start unsolved, and removing any single placed instrument from the
 provided route breaks that route. The first chapter requires 3–4 instruments
@@ -26,10 +39,9 @@ receivers and introduce colour conversion, decomposition and entanglement.
 These are five teaching tiers based on mechanics. Individual puzzle times and
 relative human difficulty within a tier have not been measured.
 
-## What is guaranteed
+### Archive regression checks
 
-Each level ships with `solution: [{index,x,y,rot}, …]`, and CI verifies that
-every shipped solution wins under the **same engine used by gameplay**:
+Every fixture contains a solution. CI checks the archived routes in the gameplay engine.
 
 - `validateLevels()` accepts all 50 (unique cells, legal types, 0–14 grid).
 - `verifyPuzzleSolution()` reports `valid`, `won`, no truncation, no
@@ -46,9 +58,9 @@ The bounded search is a strong regression gate, not a mathematical proof of
 unique solutions. It is intentionally re-run in the generator, not on every
 unit test, because it is expensive.
 
-## Generation pipeline
+### Historical generation pipeline
 
-The campaign is built from routes, never hand-painted boards:
+The archived generator builds levels from routes.
 
 ```
 scripts/generate-expert-levels.mjs   roster + bilingual titles/hints
@@ -78,7 +90,7 @@ entry, re-run the full generator and then `npm test`; a level is never
 accepted because "it looks right" — only because its route, solver and
 shortcut gates pass.
 
-## Design notes
+### Notes on the archived designs
 
 - **Route-first.** A laser is placed, a turn/event route is walked, the target
   is dropped at the route's exit, and only then are movable optics assigned.
@@ -93,16 +105,15 @@ shortcut gates pass.
   so the first movable optic must sit directly in the beam. A handful of
   levels deliberately route freely instead; variety is part of the roster.
 
-## Adding a level
+### Rebuilding an archived fixture
 
 1. Add a roster entry in `scripts/generate-expert-levels.mjs` with `ch`, `n`,
    `pl`, `en`, `dp`, `de`, `build` and family options.
 2. Give it a distinct title and a description that matches the actual
    mechanic and target colour.
 3. Run the generator and `npm test`.
-4. Play it in the browser with **npm run dev** → Map → EKSPERT. Check that the
-   first two hints are true for the untouched board and that the third hint's
-   coordinates match the real first solution move.
+4. Check the generated fixture in `tests/expert-levels.test.js`.
+   The archived fixtures have no tab in the game.
 
 If a level cannot be generated, do not lower the gates to force it through.
 Change the family options (fewer turns, different colour, more walls) or move
