@@ -15,6 +15,7 @@ test('receiver follows the incoming leg that adds an extra channel, including li
   ['laser',1,7,2,1],['target',7,7,0,1],['laser',2,12,2,4],['mirror',7,12,1,0],['target',11,4,0,2]
  ]}]));
  await page.waitForLoadState('networkidle');
+ await expect(page.locator('#mission-world')).toContainText(/Obserwatorium pryzmatyczne/i);
  const point=await page.evaluate(()=>window.chromatron.projectCell(7,12));
  await page.mouse.click(point.x,point.y);
  await expect(page.locator('#turn-right')).toBeVisible();

@@ -13,7 +13,18 @@ test('all campaign worlds have 25 classic stages and one public demo example',()
  assert.equal(new Set(demos).size,CAMPAIGN_WORLDS.length);
  assert.equal(demos[7],'shipyard');
  assert.equal(campaignWorld('classic4',50),null);
- assert.equal(campaignWorld('imported',7),null);
+ assert.equal(campaignWorld('demo',8),null);
+});
+
+test('imported boards cycle through the complete campaign sets without legacy scenery',()=>{
+ for(let i=0;i<200;i++){
+  const world=campaignWorld('imported',i);
+  assert.equal(world,campaignWorld('demo',i%8));
+  assert.ok(world.deck);
+ }
+ assert.equal(campaignWorld('imported',0).scene,'kepler');
+ assert.equal(campaignWorld('imported',-1),null);
+ assert.equal(campaignWorld('unknown',1),null);
 });
 
 test('a return to a stage provides the same placement seed',()=>{

@@ -229,11 +229,14 @@ export const CAMPAIGN_WORLDS=Object.freeze([
 ]);
 
 const byId=new Map(CAMPAIGN_WORLDS.map(world=>[world.id,world]));
-const demo=['observatory','heliostat','grotto','frost','forge','abyss','sanctuary','shipyard'];
+const worldOrder=['observatory','heliostat','grotto','frost','forge','abyss','sanctuary','shipyard'];
 
 export function campaignWorld(campaign,index){
  if(!Number.isInteger(index)||index<0)return null;
- if(campaign==='demo')return byId.get(demo[index])??null;
+ if(campaign==='demo')return byId.get(worldOrder[index])??null;
+ // Standalone imports have no campaign chapter. Keep their atlas and
+ // gameplay on the same authored scenes, including packs over eight maps.
+ if(campaign==='imported')return byId.get(worldOrder[index%worldOrder.length]);
  if(/^classic[1-4]$/.test(campaign)&&index<50)
   return CAMPAIGN_WORLDS[(Number(campaign.at(-1))-1)*2+Math.floor(index/25)];
  return null;

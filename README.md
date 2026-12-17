@@ -74,6 +74,7 @@ view** button switches back to the orbital camera.
 - **PL / EN** in the gear menu changes the interface and level guidance. The language preference saves automatically.
 - Click a movable optic in the inventory to select it. For classic-style levels, place it on an empty tile, or use **Backspace/Delete** to return to the tray.
 - **M** opens the campaign atlas. Use the arrow keys to browse the map and **Enter** to play the focused puzzle. Progress saves locally.
+- Imported puzzle packs use the same eight environments as the tutorials, beginning at the orbital station and repeating after eight puzzles. Their order stays the same on reload.
 - After solving a puzzle, close the results to inspect your layout. **Result** in the bottom console reopens the summary.
 
 ## Campaigns
