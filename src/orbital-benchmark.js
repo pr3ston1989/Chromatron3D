@@ -1,3 +1,4 @@
+import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
@@ -169,7 +170,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   const load=name=>loader.loadAsync(urls['../assets/models/benchmark/'+name+'.glb']).then(gltf=>gltf.scene);
   const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
   Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl),loadWorkshop('kepler',loader),
-   loader.loadAsync(radiatorUrl),loadPierGallery(loader,'observatory')]).then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays])=>{
+   loader.loadAsync(radiatorUrl),loadPierGallery(loader,'observatory'),loader.loadAsync(chondriteURL)])
+   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
    mountServiceRing(THREE,dock,radiator.scene,-.46);
    mountVerge(THREE,root,fittings);
@@ -222,6 +224,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    relayMotion=createRelayMotion(station);
    dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
    finishObservatory({deck,dock,gate,station,beltGroup,dish:dish.scene});
+   mountOuterTrail(THREE,root,rocks.scene,false);
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Tracking_wings').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);

@@ -645,3 +645,26 @@ głębokość w kierunku słońca, G osłonięcie gruntu, B zasięg świateł, a
 [Widok z planszą](../assets/previews/overhaul/worlds/sanctuary-golden.jpg) ·
 [Widok od strony galerii](../assets/previews/overhaul/worlds/sanctuary-golden-shore.jpg) ·
 [Widok z góry](../assets/previews/overhaul/worlds/sanctuary-golden-map.jpg).
+
+## Pasma skalne, lód i odbicia
+
+Skrypt `tools/blender/assets/distant-ranges.py` mierzy powierzchnię terenu
+w Blenderze i osadza w niej podstawy grzbietów. Pliki źródłowe i eksporty
+to `assets/models/scenery/<biom>-range.{blend,glb}`. Po zmianie geometrii
+sprawdź rzędną podstawy w `src/campaign-worlds.js`. W Laboratorium polarnym
+osobne bryły tworzą szczeliny między serakami, czoła lodu i śnieżne nawisy.
+Obie stacje orbitalne korzystają z instancji `orbital-chondrite.glb`
+rozmieszczanych przez `src/orbital-rocks.js`.
+
+Po zmianach w ukształtowaniu terenu odśwież światło danego biomu
+(`node tools/bake-frost-light.mjs` dla lodowca), a następnie uruchom
+`node tools/bake-scenic-probes.mjs frost`. Bez argumentów ten drugi skrypt
+przelicza sześć biomów z terenem. Dla Ogrodu użyj `garden` w nazwie skryptu
+światła i `heliostat` jako argumentu skryptu odbić.
+
+Każda mapa `assets/materials/<biom>-probe.png` ma 512 × 512 pikseli.
+RGB zapisuje pierwiastek z połowy jasności w przestrzeni liniowej, a alfa
+wysokość najwyższej powierzchni co 12,5 cm. Shader `src/scenic-probe.js`
+próbkuje ją wzdłuż kierunku odbicia w ośmiu punktach. To przybliżenie dla
+stałej scenerii. Nie uwzględnia spodów mostów, ruchomych obiektów ani
+wiązek zagadki. Na orbicie odbłysk zależy od kierunku słońca i krawędzi planety.

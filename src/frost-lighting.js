@@ -22,6 +22,10 @@ const surfaces={
   float wind=.26*p.x+.61*p.z+.46*sin(.24*p.z)+field;
   float drift=smoothstep(.4,.99,cos(wind-.38*polarTime))*powder;
   float sparkle=pow(max(0.,dot(ray,sun)),17.);
+  float sheen=pow(max(0.,dot(ray,normalize(vec3(.32,.54,-.84)))),8.);
+  float lens=dampGround*(1.-bed.g)*smoothstep(.41,.89,n.y);
+  outgoingLight*=mix(vec3(.93,1.,1.02),vec3(.68,.89,.97),lens);
+  outgoingLight+=vec3(.084,.21,.25)*lens*(.33+.67*sheen);
   outgoingLight*=mix(vec3(.18,.49,.63),vec3(.82,.93,.98),powder);
   outgoingLight+=direct*vec3(.029,.086,.092)*exposed*(.6+sparkle);
   outgoingLight+=vec3(.06,.069,.074)*drift*(.35+.65*day);
@@ -58,6 +62,17 @@ const surfaces={
   outgoingLight+=mix(vec3(.001,.010,.038),vec3(.017,.30,.39),transmitted)
                  +vec3(.19,.62,.76)*(rim*.51+line*.071*clarity+split*.19)*(.26+.68*lift)
                  +vec3(.12,.21,.29)*sheen*sheen;
+  // Wind-polished blue faces split along the flow. A narrow bright cut
+  // sits beside the fracture and disappears before it aliases at distance.
+  float flow=p.x*.49+p.z*.218+.16*layer+.059*sin(p.z*2.7+.39*p.y);
+  float aperture=fract(flow)-.5;
+  float screen=max(.007,fwidth(flow));
+  float nearEdge=1.-smoothstep(.072,.29,screen);
+  float fissure=(1.-smoothstep(.0,.021+screen,abs(aperture)))*nearEdge;
+  float cutEdge=(1.-smoothstep(.0,.02+screen,abs(aperture-.044)))*nearEdge;
+  outgoingLight*=1.-.56*fissure;
+  outgoingLight+=vec3(.12,.39,.45)*cutEdge*(.28+.72*day);
+  outgoingLight+=vec3(.15,.43,.48)*(.3+.7*direct)*pow(max(0.,dot(ray,normalize(vec3(.38,.29,-.86)))),13.);
  `,
  rock:`
   vec3 slope=normalize(cross(dFdx(p),dFdy(p)));

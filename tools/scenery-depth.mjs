@@ -7,7 +7,7 @@ import {galleryBase} from '../src/station-gallery.js';
 
 export const size=1024,scale=size/96;
 export const height=h=>Math.round(Math.min(255,Math.max(0,(h+27)*8)));
-export async function sceneDepth(worldId,[x,y,z],emit){
+export async function sceneDepth(worldId,[x,y,z],emit,capture){
  const world=CAMPAIGN_WORLDS.find(world=>world.id===worldId);
  const field=()=>new Float32Array(size*size).fill(-40);
  const solar=field(),top=field(),soil=field();
@@ -19,7 +19,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
   ...world.models.map(([id,...placement])=>['scenery/'+id,...placement])
  ];
 
- function raster(target,a,b,c){
+ function raster(target,a,b,c,material){
   const loX=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
   const hiX=Math.min(size-1,Math.floor(Math.max(a.x,b.x,c.x)));
   const loZ=Math.max(0,Math.ceil(Math.min(a.z,b.z,c.z)));
@@ -31,7 +31,10 @@ export async function sceneDepth(worldId,[x,y,z],emit){
    const u=((x-a.x)*ez-(z-a.z)*ex)/det,v=(dx*(z-a.z)-dz*(x-a.x))/det;
    if(u<0||v<0||u+v>1)continue;
    const i=z*size+x;
-   target[i]=Math.max(target[i],a.y+u*(b.y-a.y)+v*(c.y-a.y));
+   const elevation=a.y+u*(b.y-a.y)+v*(c.y-a.y);
+   if(elevation<=target[i])continue;
+   target[i]=elevation;
+   if(capture&&material)capture(i,material);
   }
  }
 
@@ -59,7 +62,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
      const p=points[j].fromBufferAttribute(position,index?index.getX(i+j):i+j).applyMatrix4(node.matrixWorld);
      p.x=p.x*scale+(size-1)/2;p.z=p.z*scale+(size-1)/2;
     }
-    raster(top,...points);
+    raster(top,...points,node.material);
     emit?.(node.material.name,...points,raster);
     if(role==='ground')raster(soil,...points);
     // Parallel projection along the key light to y = -8 m.

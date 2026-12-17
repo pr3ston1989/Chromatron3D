@@ -11,6 +11,7 @@ import {applyJellyPulse,applyReefMotion,createSeawater,createBubbleStream,deepWa
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
+import {createScenicProbe} from './scenic-probe.js';
 import {createGardenLighting} from './garden-lighting.js';
 import {createGrottoLighting} from './grotto-lighting.js';
 import {createFrostLighting} from './frost-lighting.js';
@@ -164,6 +165,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
  function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
+  const probe=createScenicProbe(THREE,definition.id);
   record.scenicTime={value:0};
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
@@ -249,9 +251,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    forge?.(finish);
    ocean?.(finish);
    sanctuary?.(finish);
+   probe.apply(finish);
   });
   mountServiceRing(THREE,root,gallery,galleryBase(definition.id));
-  record.pool=definition.id==='grotto'?createGrottoPool(THREE):createBiomeBasin(THREE,definition.id);
+  record.pool=definition.id==='grotto'?createGrottoPool(THREE,probe.uniforms):createBiomeBasin(THREE,definition.id);
   if(record.pool)root.add(record.pool);
   record.props=fixtures.map((source,i)=>{
    const [id,anchor,scale,yaw,role]=definition.models[i];
@@ -280,6 +283,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
        if(role==='manta'||role==='grass')applyReefMotion(finish,record.scenicTime,role);
        ocean(finish);
       }
+      probe.apply(finish);
       materials.set(node.material,finish);
      }
      node.material=materials.get(node.material);

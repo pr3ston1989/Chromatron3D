@@ -1,5 +1,16 @@
 import {loadSurfaceSample} from './panel-surface.js';
 
+// The same change of scale and orientation that breaks up the grain also
+// bends the boundaries between damp ground, exposed sediment and cover.
+const sediment={
+ heliostat:`vec3(.31,.22,.102)`,
+ grotto:`vec3(.142,.104,.21)`,
+ frost:`vec3(.38,.613,.739)`,
+ forge:`vec3(.162,.091,.056)`,
+ abyss:`vec3(.34,.345,.216)`,
+ sanctuary:`vec3(.26,.177,.155)`
+};
+
 // Each landscape reads one shared Blender height/roughness/slope sample.
 // The large pattern follows the local geology, the fine cut breaks up its edges.
 const surfaces={
@@ -90,20 +101,30 @@ export function finishTerrain(THREE,material,world){
    #include <roughnessmap_fragment>
    vec2 p=landmarkPoint.xz;
    vec2 wide=mat2(.91,.42,-.42,.91)*p*.047+.017*landmarkPoint.y;
-   vec2 cut=mat2(.76,-.65,.65,.76)*p*.22+.26;
    vec2 u=1.-abs(mod(wide,2.)-1.);
+   vec4 stratum=textureGrad(groundSheet,u,dFdx(wide),dFdy(wide));
+   vec2 cut=mat2(.76,-.65,.65,.76)*p*.17+.26+.35*(stratum.rg-.5);
    vec2 v=1.-abs(mod(cut,2.)-1.);
    vec4 reliefSample=textureGrad(groundSheet,v,dFdx(cut),dFdy(cut));
-   float field=textureGrad(groundSheet,u,dFdx(wide),dFdy(wide)).r*.75+reliefSample.r*.25;
+   vec2 bankCoord=mat2(.48,.88,-.88,.48)*p*.064+stratum.r*.24;
+   vec2 bankUV=1.-abs(mod(bankCoord,2.)-1.);
+   vec4 bankSample=textureGrad(groundSheet,bankUV,dFdx(bankCoord),dFdy(bankCoord));
+   float field=clamp(.65*stratum.r+.31*bankSample.r+.32*reliefSample.r-.14,0.,1.);
+   float dampGround=smoothstep(.22,.70,1.-field+.16*(bankSample.g-.5));
    vec3 basePigment=diffuseColor.rgb;
    { ${pigment} }
+   float bedEdge=smoothstep(.45,.86,field+.36*(bankSample.r-.5));
+   float chip=smoothstep(.57,.81,reliefSample.r)*(.31+.69*bedEdge);
+   diffuseColor.rgb=mix(diffuseColor.rgb,${sediment[world]},.34*chip+.17*bedEdge);
+   diffuseColor.rgb*=mix(vec3(1.05,1.02,.98),vec3(.68,.76,.83),dampGround);
    diffuseColor.rgb*=1.+${grain.toFixed(2)}*(.56*(field-.5)+.47*(reliefSample.r-.5));
    diffuseColor.rgb=mix(basePigment,diffuseColor.rgb,groundReady);
-   roughnessFactor=mix(roughnessFactor,clamp(.53+.45*reliefSample.g,.55,.99),groundReady*.62);
+   roughnessFactor=mix(roughnessFactor,clamp(.65+.37*reliefSample.g-.31*dampGround,.33,.99),groundReady*.73);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    vec2 slope=(reliefSample.ba-.5)*sign(1.-mod(cut,2.));
    vec2 lean=mat2(.76,.65,-.65,.76)*slope;
+   lean+=.54*mat2(.48,-.88,.88,.48)*((bankSample.ba-.5)*sign(1.-mod(bankCoord,2.)));
    normal=normalize(normal+mat3(viewMatrix)*vec3(lean.x,0.,lean.y)*${(.58*grain).toFixed(2)}*groundReady);
   `);
  };

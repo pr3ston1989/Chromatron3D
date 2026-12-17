@@ -1,3 +1,5 @@
+import {reflectedLimb} from './orbital-rocks.js';
+
 // Hull lighting in station space. All distances in metres, with Y=0 at the tiles.
 // Preserve the moving scan, material maps and Three's shadow sampling.
 export function lightShipyard(material,clock,torch){
@@ -12,7 +14,7 @@ export function lightShipyard(material,clock,torch){
   previous.call(this,shader,renderer);
   shader.uniforms.yardTime=clock;
   shader.uniforms.torchPoint=torch;
-  shader.fragmentShader='uniform float yardTime; uniform vec3 torchPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader=reflectedLimb+'uniform float yardTime; uniform vec3 torchPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
     vec3 n=normal*mat3(viewMatrix);
     vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
@@ -78,6 +80,8 @@ export function lightShipyard(material,clock,torch){
     float line=smoothstep(.435,.49,max(grid.x,grid.y));
     outgoingLight=outgoingLight*.34+vec3(.047,.091,.26)*(.15+.22*line+.42*edge);
     `:''}
+    outgoingLight+=reflectedLimb(reflection,vec3(.62,-.762,-.54),vec3(.76,-.245,-.55),roughnessFactor)
+                   *(.22+.68*metalnessFactor)*(.52+.84*edge);
     float distant=smoothstep(17.,41.,radial)*smoothstep(36.,68.,length(vViewPosition));
     outgoingLight=mix(outgoingLight,vec3(.038,.085,.189)+.32*totalEmissiveRadiance,.48*distant);
     `}

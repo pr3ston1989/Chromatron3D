@@ -1,3 +1,5 @@
+import {reflectedSurvey} from './scenic-probe.js';
+
 import {loadSurfaceSample} from './panel-surface.js';
 
 // Slopes and mineral flecks come from the Blender slate sheet already used by
@@ -38,9 +40,9 @@ export function finishGrottoRock(THREE,material,surface='slate'){
 
 export const GROTTO_POOL_Y=-15.76;
 
-export function createGrottoPool(THREE){
+export function createGrottoPool(THREE,probe={scenicProbe:{value:null},probeReady:{value:0}}){
  const material=new THREE.ShaderMaterial({
-  uniforms:{seconds:{value:0}},transparent:true,depthWrite:false,
+  uniforms:{seconds:{value:0},...probe},transparent:true,depthWrite:false,
   vertexShader:`
    varying vec3 surface;
    void main(){
@@ -50,6 +52,7 @@ export function createGrottoPool(THREE){
   fragmentShader:`
    varying vec3 surface;
    uniform float seconds;
+   ${reflectedSurvey}
    float current(vec2 p,float t){
     float sweep=sin(p.x*1.64+p.y*.84+t);
     return sin(p.y*2.2-.8*t+1.4*sweep)+.41*sin(p.x*3.7+p.y*.81+t*.76);
@@ -85,6 +88,8 @@ export function createGrottoPool(THREE){
     float rings=drip(p-vec2(30.38,10.62),fract(seconds*.48+.37))
                +drip(p-vec2(-15.9,-6.9),fract(seconds*.31+.76));
     water+=vec3(.028,.072,.099)*rings;
+    vec3 shine=localReflection(surface+.19*n,reflected,vec3(.046,.125,.17));
+    water=mix(water,shine*vec3(.74,.82,1.25),(.14+.55*fresnel)*probeReady);
     gl_FragColor=vec4(water,1.-smoothstep(.98,1.24,shelf));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

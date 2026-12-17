@@ -1,3 +1,4 @@
+import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
 import {scenerySeed} from './campaign-worlds.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {lightShipyard} from './shipyard-lighting.js';
@@ -40,8 +41,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
    gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl].map(load);
-  Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard')])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery,bays])=>{
+  Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL)])
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('shipyard'));
    mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
@@ -131,6 +132,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
     palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
    });
    root.add(courier.root);
+   mountOuterTrail(THREE,root,rocks,true);
    nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{

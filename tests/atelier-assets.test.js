@@ -7,6 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {CAMPAIGN_FOOTING_Y,CAMPAIGN_WORLDS,campaignWorld} from '../src/campaign-worlds.js';
 import {GROTTO_POOL_Y} from '../src/grotto-surface.js';
+import {mountOuterTrail} from '../src/orbital-rocks.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
@@ -26,6 +27,70 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('distant ranges intersect the bed, clear traffic and appear in the reflection survey',async()=>{
+ const sites={
+  heliostat:[[-35,20],[18,53]],grotto:[[-24,-26],[33,-37]],
+  frost:[[31,31],[-32,14],[-23,-10]],forge:[[-17,-34],[35,-21]],
+  abyss:[[-29,-27],[19,-33]],sanctuary:[[46,12],[-16,32]]
+ };
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ function column(mesh,x,z){
+  down.ray.origin.set(x,10,z);
+  return down.intersectObject(mesh).map(hit=>hit.point.y);
+ }
+ for(const [id,locations] of Object.entries(sites)){
+  const {models,traffic}=CAMPAIGN_WORLDS.find(world=>world.id===id);
+  const [range,bed]=await Promise.all(['range','terrain'].map(
+   suffix=>loadScenery(models.find(([name])=>name===id+'-'+suffix))));
+  const probe=PNG.sync.read(readFileSync(new URL('../assets/materials/'+id+'-probe.png',import.meta.url)));
+  assert.deepEqual([probe.width,probe.height],[512,512]);
+  let triangles=0,passes=0;
+  range.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   mesh.material.side=THREE.DoubleSide;
+   assert.ok(mesh.geometry.attributes.color);
+   triangles+=mesh.geometry.index.count/3;
+   passes++;
+  });
+  assert.ok(passes<=5&&triangles<=(id==='frost'?36000:24000),id+' range budget');
+  assert.ok(new Box3().setFromObject(range).max.y<-1,id+' below deck');
+  for(const [x,z] of locations){
+   const hits=column(range,x,z);
+   const ground=column(bed,x,z)[0];
+   assert.ok(hits.at(-1)<ground&&hits[0]>ground+2,id+' grounded at '+x+','+z);
+   if(Math.max(Math.abs(x),Math.abs(z))>=48)continue;
+   const u=Math.floor((.5+x/96)*512),v=Math.floor((.5+z/96)*512);
+   const index=4*(u+512*v),height=probe.data[index+3]/8-27;
+   assert.ok(height>=hits[0]-.85&&probe.data[index]+probe.data[index+1]+probe.data[index+2]>0,
+    id+' reflected silhouette at '+x+','+z);
+  }
+  if(id==='frost')for(const [x,z] of [[28.75,6.9],[19.5,2.21],[20,-1.47]])
+   assert.equal(column(range,x,z).length,0,'polar bridge and drill sites');
+  for(let i=0;i<=24;i++){
+   const p=new Vector3(...traffic.from).lerp(new Vector3(...traffic.to),i/24);
+   assert.ok((column(range,p.x,p.z)[0]??-Infinity)<p.y-1.6,id+' scenic route clearance');
+  }
+ }
+});
+
+test('the chondrite trail stays outside the orbital docks and below the beam plane',async()=>{
+ const rock=await loadScenery(['orbital-chondrite']);
+ for(const yard of [true,false]){
+  const trail=mountOuterTrail(THREE,new THREE.Group(),rock,yard);
+  assert.ok(trail.children.length>0&&trail.children.length<=3);
+  const matrix=new THREE.Matrix4();
+  for(const part of trail.children){
+   assert.ok(part.isInstancedMesh&&part.count<=36);
+   for(let i=0;i<part.count;i++){
+    part.getMatrixAt(i,matrix);
+    const centre=new Vector3().setFromMatrixPosition(matrix);
+    assert.ok(Math.hypot(centre.x,centre.z)>55);
+   }
+  }
+  assert.ok(new Box3().setFromObject(trail).max.y<-1);
+ }
+});
 
 test('surface relief stays outside the play area and registers in each projected light survey',async()=>{
  for(const [id,sx,sz] of [

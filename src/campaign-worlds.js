@@ -16,6 +16,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     from:[17,-2.4,-25],to:[32,-2.1,-14.5],scale:.83},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-range',[0,-18.10970,0],1,0],
     ['heliostat-relief',[0,-19.57597,0],1,0],
     ['heliostat-plantings',[0,-16.04924,0],1,0],
     ['heliostat-orangery',[0,-19.4353,0],1,0],
@@ -46,6 +47,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['grotto-range',[0,-20.98811,0],1,0],
     ['grotto-relief',[0,-25.68624,0],1,0],
     ['grotto-foothills',[0,-19.93708,0],1,0],
     ['grotto-geode-banks',[0,-20.3750,0],1,0],
@@ -87,6 +89,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc8e9ff,size:.70,length:3.54,opacity:.11,rate:.2}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-range',[0,-21.16643,0],1,0],
     ['frost-relief',[0,-18.47104,0],1,0],
     ['frost-foothills',[0,-19.25309,0],1,0],
     ['frost-divide',[0,-20.30108,0],1,0],
@@ -125,6 +128,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-range',[0,-20.56513,0],1,0],
     ['forge-relief',[0,-22.53085,0],1,0],
     ['forge-foothills',[0,-17.69607,0],1,0],
     ['forge-caldera',[0,-19.31189,0],1,0],
@@ -161,6 +165,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc2fff2,size:.084,length:.111,opacity:.63,rate:.096}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['abyss-range',[0,-21.32515,0],1,0],
     ['abyss-relief',[0,-18.9725,0],1,0],
     ['abyss-foothills',[0,-18.34154,0],1,0],
     ['abyss-current-scarp',[0,-20.5224,0],1,0],
@@ -208,6 +213,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xffcede,size:.19,length:.29,opacity:.85,rate:.119}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-range',[0,-18.41015,0],1,0],
     ['sanctuary-relief',[0,-16.91601,0],1,0],
     ['sanctuary-plantings',[0,-16.92244,0],1,0],
     ['sanctuary-clepsydra',[20.52,-16.33511,2.46],1,0,'clepsydra'],

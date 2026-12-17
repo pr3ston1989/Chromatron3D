@@ -1,3 +1,5 @@
+import {reflectedLimb} from './orbital-rocks.js';
+
 // All distances are in metres in the station frame. These additions share
 // Three's lit pass, shadow map, normal maps and final tone mapping.
 export function finishSatinDeck(material){
@@ -40,6 +42,8 @@ const surfaces=`
  vec3 sunrise=vec3(.56,.245,.096)*pow(max(0.,dot(reflection,normalize(vec3(.27,-.36,-.89)))),12.);
  outgoingLight*=mix(vec3(.64,.74,.92),vec3(1.05,1.02,1.0),skyLight);
  outgoingLight+=(bounce+sunrise)*(.13+.64*rim)*metalnessFactor;
+ outgoingLight+=reflectedLimb(reflection,vec3(-.12,-.88,-1.01),vec3(.27,-.36,-.89),roughnessFactor)
+                *(.23+.62*metalnessFactor)*(.44+.74*rim);
  outgoingLight+=vec3(.074,.16,.32)*rim*(.28+skyLight);
  // A soft warm key catches the bevels facing the sun, leaving the
  // underside in blue reflected light.
@@ -118,7 +122,7 @@ function lightSurface(material,role,tender){
     '#include <begin_vertex>','#include <begin_vertex>\n gatePoint=position;');
    shader.fragmentShader='varying vec3 gatePoint;\n'+shader.fragmentShader;
   }
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+  shader.fragmentShader=reflectedLimb+shader.fragmentShader.replace('#include <opaque_fragment>',
    surfaces+(accents[role]??'')+'\n#include <opaque_fragment>');
  };
 }
