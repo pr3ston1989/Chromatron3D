@@ -241,11 +241,21 @@ test('a verified phone hint brings each next tile into the zoomed map',async({pa
  const dismiss=await page.locator('#hint-dismiss-guide').boundingBox();
  expect(dismiss.width).toBeGreaterThanOrEqual(44);
  expect(dismiss.height).toBeGreaterThanOrEqual(44);
- await tapCell(5,11);
- await page.locator('#relocate').tap();
+ const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+ const pick=page.locator('#hint-pick');
+ await expect(pick).toBeVisible();
+ expect((await pick.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await pick.tap();
+ const after=await page.evaluate(()=>window.chromatron.getState());
+ expect(after.pieces).toEqual(before);
+ expect(after.selectedId).toBe(before.find(p=>p.x===5&&p.y===11).id);
+ await expect(pick).toBeHidden();
+ await expect(page.locator('#relocate')).toHaveAttribute('aria-pressed','true');
  await expect.poll(()=>visible(5,9)).toBe(true);
  await tapCell(5,9);
  await expect(guide).toContainText(/Obróć.*\(5, 9\)/);
+ await expect(page.locator('#turn-right')).toHaveClass(/hint-cue/);
+ await expect(page.locator('#turn-right')).toHaveCSS('border-top-color','rgb(214, 173, 255)');
  await page.locator('#turn-right').tap();
  await expect(guide).toContainText(/Przenieś.*\(5, 4\)/);
  await expect.poll(()=>visible(5,4)).toBe(true);
@@ -258,6 +268,8 @@ test('a verified phone hint brings each next tile into the zoomed map',async({pa
  await show.tap();
  await expect(page.locator('#receiver-card')).toBeHidden();
  await expect.poll(()=>visible(5,4)).toBe(true);
+ // A tap on the goal needs context on both sides, even after panning away.
+ for(const [x,y] of [[4,4],[6,4],[5,3],[5,5]])await expect.poll(()=>visible(x,y)).toBe(true);
  expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({credits:0,unlocked:3});
  await page.screenshot({path:testInfo.outputPath('verified-hint-320x568.png')});
 });
@@ -561,7 +573,7 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  const first=await project(6,6);
  await page.touchscreen.tap(first.x,first.y);
  await expect(card).toBeVisible();
- await expect(page.locator('#receiver-name')).toHaveText(/7, 7$/);
+ await expect(page.locator('#receiver-name')).toHaveText(/6, 6$/);
  await expect(page.locator('#receiver-required')).toHaveText('Żółty');
  await expect(page.locator('#receiver-actual')).toHaveText('Magenta');
  await expect(diagnosis).toHaveText('Brakuje G · Nadmiar B');
@@ -586,14 +598,14 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
   expect(Math.min(width,height)).toBeGreaterThanOrEqual(44);
  }
  await next.tap();
- await expect(page.locator('#receiver-name')).toHaveText(/14, 14$/);
+ await expect(page.locator('#receiver-name')).toHaveText(/13, 13$/);
  await expect(page.locator('#receiver-actual')).toHaveText(/brak światła/i);
  await expect(diagnosis).toHaveText('Brakuje G + B');
  await expect.poll(()=>visibleLayout(13,13)).toBe(true);
  await expect(page.locator('.board-symbol[data-optic-type=target].selected')).toHaveCount(1);
  await page.screenshot({path:testInfo.outputPath('telefon-rezonator-bez-swiatla.png')});
  await next.tap();
- await expect(page.locator('#receiver-name')).toHaveText(/6, 11$/);
+ await expect(page.locator('#receiver-name')).toHaveText(/5, 10$/);
  await expect(diagnosis).toHaveText('Zgodny kolor');
  await expect.poll(()=>visibleLayout(5,10)).toBe(true);
  await close.tap();

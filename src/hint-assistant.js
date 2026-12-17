@@ -7,6 +7,7 @@ import {opticDescription} from './optic-help.js';
 import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
 import {lessonForMove,preserveWork} from './route-coach.js';
+import {cellAddress,turnSteps,turnLabel} from './hint-controls.js';
 
 const cell=(x,y)=>x+','+y;
 const samePart=(one,two)=>one.type===two.type&&(one.type!=='filter'||one.color===two.color);
@@ -190,9 +191,10 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    }
    function exact(instruction){
     const reason=editorial?.confirmation||(level.sourceGame?lesson.reason:'');
-    return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason};
+    return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason,
+     action:{kind,pieceId:part.id}};
    }
-   const pos='('+x+', '+y+')';
+   const pos='('+cellAddress(focus)+')';
    const lead=ray?(en?'Follow the '+colorName(ray.color,lang).toLowerCase()+' beam travelling '+heading(ray,lang)+'. ':
     'Śledź promień o barwie „'+colorName(ray.color,lang)+'”, biegnący '+heading(ray,lang)+'. '):'';
    if(kind==='remove'){
@@ -203,13 +205,10 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
     return step===3?exact(body):{...reply(lead+body,true,focus),...visual};
    }
    if(step===3){
-    const from='('+part.x+', '+part.y+')';
+    const from='('+cellAddress(part)+')';
     const angle=rot*45+'°';
     if(kind==='turn'){
-     const clockwise=(rot-part.rot+8)%8;
-     const right=clockwise<=4;
-     const turns=right?clockwise:8-clockwise;
-     const suffix=turns+' × '+(en?(right?'right':'left'):(right?'w prawo':'w lewo'));
+     const suffix=turnLabel(turnSteps(part.rot,rot),lang);
      const instruction=en?'Rotate '+name+' at '+pos+' to '+angle+' ('+suffix+').':
       'Obróć '+name+' na polu '+pos+' do '+angle+' ('+suffix+').';
      return exact(instruction);

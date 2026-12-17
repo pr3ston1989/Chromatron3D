@@ -17,6 +17,7 @@ import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,packFingerprint,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
+import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
@@ -425,6 +426,7 @@ let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
 let hintWorker=null,solvingId=null,solverStatus='';
 let offeredGuide=null,guidedStage=0,guidedFocus=null;
+const hintControls=createHintControls($,pickGuidedPiece);
 let coachDismissed=false;
 let placementMode=false,relocation=false,draggedPiece=null;
 let hasPlayed=false,winPending=false;
@@ -1158,7 +1160,7 @@ function renderInventory(){
  const groups=new Map();
  for(const piece of pieces){
   if(!piece.inTray||!movable.has(piece.type))continue;
-  const key=piece.type==='filter'?'filter:'+piece.color:piece.type;
+  const key=slotKey(piece);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(piece);
  }
@@ -1171,7 +1173,7 @@ function renderInventory(){
   if(isMirrorTutorial()&&!selected&&type==='mirror')item.classList.add('coach-focus');
   item.type='button';
   item.dataset.opticType=type;
-  item.dataset.slot=type==='filter'?'filter:'+color:type;
+  item.dataset.slot=slotKey(candidates[0]);
   item.title=label+' — '+opticDescription(type,language);
   item.setAttribute('aria-description',opticDescription(type,language));
   item.addEventListener('mouseenter',e=>showInventoryMechanics(type,e.clientX,e.clientY));
@@ -1211,6 +1213,7 @@ function renderInventory(){
  el.scrollTop=scroll;
  if(focused)el.querySelector(`[data-slot="${focused}"]`)?.focus({preventScroll:true});
  syncEquipmentScroll();
+ hintControls.sync(selected,relocation,language);
  const details=$('optic-info');
  const note=$('phone-optic-note');
  const selectedId=String(selected?.id??'');
@@ -1241,7 +1244,7 @@ function refreshReceiver(){
  if(!inspectedReceiver)return;
  const part=pieces.find(piece=>piece.id===inspectedReceiver);
  if(!part){closeReceiver();return}
- $('receiver-name').textContent=t(language,'spectralTarget')+' · '+(part.x+1)+', '+(part.y+1);
+ $('receiver-name').textContent=t(language,'spectralTarget')+' · '+cellAddress(part);
  $('receiver-next').hidden=!pieces.some(piece=>piece.type==='target'&&piece!==part);
  const {required,received,correct,missing,unexpected}=compareSpectrum(part.color,currentResult?.received.get(part.id));
  for(const [id,mask] of [['receiver-required',required],['receiver-actual',received]]){
@@ -1284,7 +1287,7 @@ function renderAnalyzer(){
  for(const target of data.targets){
   const tile=document.createElement('article');tile.className='analysis-target';
   const header=document.createElement('div');header.className='analysis-target-header';
-  const title=document.createElement('strong');title.textContent=(target.x+1)+','+(target.y+1);
+  const title=document.createElement('strong');title.textContent=cellAddress(target);
   const status=document.createElement('span');status.className='analysis-target-state'+(target.correct?' ok':'');
   status.textContent=t(language,target.correct?'analysisCorrect':target.received?'analysisWrong':'analysisNoLight');
   header.append(title,status);tile.appendChild(header);
@@ -1302,7 +1305,7 @@ function renderAnalyzer(){
  for(const hit of data.collisions.slice(0,12)){
   const line=document.createElement('div');line.className='analysis-collision';
   const type='type'+hit.type[0].toUpperCase()+hit.type.slice(1);
-  line.textContent=t(language,type)+' · '+(hit.x+1)+','+(hit.y+1)+' · '+colorName(hit.color,language);
+  line.textContent=t(language,type)+' · '+cellAddress(hit)+' · '+colorName(hit.color,language);
   blocked.append(line);
  }
  const warning=$('analysis-warning');warning.classList.toggle('hidden',!data.unsupported.length&&!data.truncated);
@@ -1344,6 +1347,7 @@ function syncTransformTools(){
  $('beam-guide-legend').classList.toggle('hidden',!showGuides);
  $('guide-incoming').textContent=t(language,'guideIncoming');
  $('guide-outgoing').textContent=t(language,'guideOutgoing');
+ hintControls.sync(selected,relocation,language);
  refreshKeyboardCursor();
 }
 function clearSelection(){wheelRotation.reset();selected=null;placementMode=false;relocation=false;draggedPiece=null;refreshSelection()}
@@ -1480,7 +1484,10 @@ function phoneMapSpan(){
 }
 function includePhoneMapCell(piece,{across,down}){
  const x=(piece.x-HALF)*T,z=(piece.y-HALF)*T;
- const roomX=Math.max(0,(across-1)*T/2),roomZ=Math.max(0,(down-1)*T/2);
+ // Leave the neighbouring cells visible around a guided destination. The
+ // camera still clamps to the actual edge for targets on the outer row.
+ const span=piece===guidedFocus?3:1;
+ const roomX=Math.max(0,(across-span)*T/2),roomZ=Math.max(0,(down-span)*T/2);
  phonePan.x=THREE.MathUtils.clamp(phonePan.x,x-roomX,x+roomX);
  phonePan.z=THREE.MathUtils.clamp(phonePan.z,z-roomZ,z+roomZ);
 }
@@ -2451,6 +2458,7 @@ document.addEventListener('drop',e=>{
  handleDroppedFiles(e.dataTransfer.files);
 });
 function openHint(){
+ hideLevelIntro();
  requestSolutionSearch();
  renderHints();
  const focus=offeredGuide?'hint-show-move':$('reveal-hint').disabled?'close-hint':'reveal-hint';
@@ -2668,6 +2676,15 @@ function setHintMarker(focus){
  hintMarker.visible=Boolean(focus);
  if(focus)hintMarker.position.copy(vec(focus.x,focus.y,.055));
 }
+function pickGuidedPiece({kind,pieceId},focus){
+ if(guidedStage!==3||currentResult?.won)return;
+ const part=pieces.find(p=>p.id===pieceId);
+ if(!part||Boolean(part.inTray)!==(kind==='place'))return;
+ if(part.inTray)selectFromTray(part);
+ else select(part);
+ if(kind==='move'&&!relocation)toggleRelocation();
+ if(phoneBoard.matches&&cameraTop)refreshOverheadLayout(focus);
+}
 function showHintGuide(hint,reveal=false){
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
  const body=(guidedStage===3?hint?.instruction:hint?.body)??'';
@@ -2676,7 +2693,16 @@ function showHintGuide(hint,reveal=false){
  guidedFocus=focus;
  guide.hidden=!body;
  $('hint-guide-title').textContent=t(language,guidedStage===3||!guidedStage?'hintGuideTitle':'hintType'+guidedStage);
- if(copy.textContent!==body)copy.textContent=body;
+ if(copy.textContent!==body){
+  // Keep the two coordinates on one line even on a narrow phone.
+  copy.replaceChildren(...body.split(/(\(\d+, \d+\))/).map((text,index)=>{
+   if(index%2===0)return text;
+   const pair=document.createElement('span');
+   pair.textContent=text;
+   return pair;
+  }));
+ }
+ hintControls.show(body&&guidedStage===3?hint:null,selected,relocation,language,reveal);
  setHintMarker(body&&guidedStage>1?hint.focus:null);
  hintVisuals.show(body?hint:null,activeEnvironment?.deck);
  // Follow a new verified destination. Ordinary redraws leave manual panning alone.

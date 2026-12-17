@@ -35,6 +35,7 @@ test('3D gameplay loads, switches languages and exposes optical diagnostics',asy
  await useTool(page,'analysis-toggle');
  await expect(page.locator('#analysis-panel')).toBeVisible();
  await expect(page.locator('#analysis-targets .analysis-target')).not.toHaveCount(0);
+ await expect(page.locator('#analysis-targets .analysis-target-header strong').first()).toHaveText('7, 3');
  await page.locator('#camera-preset').click();
  await expect(page.locator('#camera-preset')).toHaveAttribute('aria-pressed','true');
  await page.locator('#analysis-close').click();
@@ -55,6 +56,8 @@ test('hints are progressive and non-destructive; narrow layout stays interactive
  const first=await page.locator('#hint-steps .hint-step p').innerText();
  await page.locator('.pin-clue').click();
  await expect(page.locator('#hint-guide-copy')).toHaveText(first);
+ await expect(page.locator('#hint-pick')).toBeHidden();
+ await expect(page.locator('.hint-cue')).toHaveCount(0);
  await page.locator('#hint-dismiss-guide').click();
  await expect(page.locator('#hint-overlay')).toBeHidden();
  await useTool(page,'analysis-toggle');
@@ -145,6 +148,39 @@ test('an unlocked verified guide follows the next unfinished move without chargi
  expect(await wallet()).toMatchObject({credits:5,unlocked:3});
 });
 
+
+test('verified tray guide highlights the part and counts down rotations without playing for you',async({page},testInfo)=>{
+ await page.setViewportSize({width:1093,height:614});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5})));
+ await page.goto('/?play=1');
+ await page.locator('#hint').click();
+ for(let i=0;i<3;i++)await page.locator('#reveal-hint').click();
+ await page.locator('#hint-show-move').click();
+ const pick=page.locator('#hint-pick'),cues=page.locator('.hint-cue');
+ await expect(page.locator('[data-slot="mirror"]')).toHaveClass(/hint-cue/);
+ await expect(cues).toHaveCSS('border-top-color','rgb(214, 173, 255)');
+ await expect(page.locator('#level-intro')).not.toHaveClass(/show/);
+ await expect(pick).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath('guide-tray.png')});
+ await pick.click();
+ await expect(pick).toBeHidden();
+ await expect(page.locator('#turn-right')).toHaveClass(/hint-cue/);
+ await expect(page.locator('#hint-turns')).toHaveText('1 × w prawo');
+ await expect(cues).toHaveCSS('border-top-color','rgb(214, 173, 255)');
+ await page.locator('#turn-left').click();
+ await expect(page.locator('#hint-turns')).toHaveText('2 × w prawo');
+ await page.locator('#turn-right').click();
+ await page.locator('#turn-right').click();
+ await expect(cues).toHaveCount(0);
+ await expect(page.locator('#hint-turns')).toBeEmpty();
+ await page.locator('#undo').click();
+ await expect(page.locator('#turn-right')).toHaveClass(/hint-cue/);
+ await page.locator('#hint-dismiss-guide').click();
+ await expect(cues).toHaveCount(0);
+ const state=await page.evaluate(()=>window.chromatron.getState());
+ expect(state.pieces.find(p=>p.type==='mirror').inTray).toBe(true);
+ expect(state.result.won).toBe(false);
+});
 
 test('first puzzle teaches the three interactions and can be solved using the UI',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));

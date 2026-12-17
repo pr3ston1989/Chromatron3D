@@ -6,6 +6,7 @@ import {convertClassicPack} from '../src/classic-import.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {trace} from '../src/optics.js';
 import {contextualHint} from '../src/hint-assistant.js';
+import {guideCue} from '../src/hint-controls.js';
 import {classicStrategy} from '../src/classic-strategies.js';
 import {classicTechnique} from '../src/classic-techniques.js';
 import {routeLesson} from '../src/classic-lessons.js';
@@ -26,11 +27,16 @@ function checkDrafts(level,seed){
    if(!at(x,y))Object.assign(p,{x,y,inTray:false,rot:random(8)});
   }
   for(let turn=0;turn<90&&!trace(pieces).won;turn++){
-   const {focus,preview,instruction,verified}=contextualHint(level,pieces,3,'pl',level.solution);
+   const hint=contextualHint(level,pieces,3,'pl',level.solution);
+   const {focus,preview,instruction,verified}=hint;
+   const picked=pieces.find(p=>p.id===guideCue(hint,null,false).pick);
+   assert.ok(picked,'The exact guide must select a live instrument');
    assert.ok(verified&&focus&&instruction);
    const {x,y}=focus;
    if(!preview){
     assert.match(instruction,/Odłóż/);
+    assert.equal(picked,at(x,y));
+    assert.equal(guideCue(hint,picked,false).control,'return-tray');
     at(x,y).inTray=true;
     continue;
    }
@@ -38,6 +44,9 @@ function checkDrafts(level,seed){
    const part=from?at(+from[1],+from[2]):at(x,y)??pieces.find(p=>p.inTray&&p.type===preview.type&&
     (p.type!=='filter'||p.color===preview.color));
    assert.equal(part?.type,preview.type);
+   assert.equal(picked,part,'Select the source named in the instructions');
+   assert.equal(hint.action.kind,from?'move':part.inTray?'place':'turn');
+   if(from)assert.equal(guideCue(hint,picked,false).control,'relocate');
    assert.ok(!at(x,y)||at(x,y)===part);
    Object.assign(part,{x,y,rot:preview.rot,inTray:false});
   }
@@ -101,6 +110,8 @@ for(const game of [1,2,3,4]){
      assert.notEqual(observation.body,experiment.body);
      assert.doesNotMatch(observation.body+experiment.body,/\(\d+, \d+\)|\d+°|undefined|NaN|\btype[A-Z]/);
      assert.equal(experiment.preview,undefined);
+     assert.equal(observation.action,undefined);
+     assert.equal(experiment.action,undefined);
      if(experiment.focus)assert.deepEqual(experiment.focus,exact.focus);
      if(observation.crystal)assert.ok(pieces.some(p=>p.type==='target'&&p.x===observation.crystal.x&&p.y===observation.crystal.y));
      assert.ok(observation.beam,'Trace the incident light, including portal entrances');
@@ -122,6 +133,7 @@ for(const game of [1,2,3,4]){
     const part=pieces.find(p=>at(p,x,y))||pieces.find(p=>p.inTray&&p.type===want.type&&
      (p.type!=='filter'||p.color===want.color));
     assert.ok(part,'Exact clue needs a part not available '+slot);
+    assert.equal(guideCue(exact,null,false).pick,part.id);
     // Interchangeable optics may have different cosmetic tints. Check
     // against the available copy, including the actual filter channel.
     assert.deepEqual(exact.preview,{type:part.type,color:part.color,rot:move.rot,x,y});

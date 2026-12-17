@@ -64,7 +64,9 @@ view** button switches back to the orbital camera.
 - Open the gear menu for the **RGB spectrum** inspector, beam analyzer and graphics controls.
 - **Ctrl+Z** undo, **Ctrl+Y / Ctrl+Shift+Z** redo, **Escape** closes the active dialog or deselects an optic. With the board idle, **Escape** opens the game menu.
 - **Reset** restores the starting layout. Use **Undo** to recover the layout before reset during the current session. The draft follows the restored layout.
-- **H** opens progressive hints. Pin either of the first two clues to follow the current beam while playing. **Show on the board** adds a translucent preview of a verified move. A free skip is available even before opening the first clue whenever there is a next puzzle. Skipping grants no solve badge or credits.
+- **H** opens progressive hints. Pin either of the first two clues to follow the current beam while playing. **Show on the board** previews the verified move. **Select** picks the indicated instrument and prepares it for a move without changing the puzzle. The tray highlights the matching filter color and the rotation controls show the shortest turn. You still place, rotate or return the instrument yourself.
+- The cursor, hints, receiver card and spectrum analyzer share the same coordinates. The top-left cell in overhead view is **(0, 0)** and the center is **(7, 7)**.
+- A free skip is available even before opening the first clue whenever there is a next puzzle. Skipping grants no solve badge or credits.
 - **PL / EN** in the gear menu changes the interface and level guidance. The language preference saves automatically.
 - Click a movable optic in the inventory to select it. For classic-style levels, place it on an empty tile, or use **Backspace/Delete** to return to the tray.
 - **M** opens the campaign atlas. Use the arrow keys to browse the map and **Enter** to play the focused puzzle. Progress saves locally.
