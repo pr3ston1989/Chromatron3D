@@ -84,12 +84,10 @@ const surfaceSample=`
  float insetMetal=strength*(socket+tick)*detail;
  diffuseColor.rgb*=1.-.63*insetMetal;
  diffuseColor.rgb+=strength*detail*ring*vec3(.18,.19,.20);
- // Polished sheet near the light-facing edge, soft occlusion beneath
- // the surrounding lip. Preserve a neutral centre for comparing colours.
+ // The sides of the tray occlude progressively more of the sky at the rim.
  float railDistance=min(rimDist.x,rimDist.y);
- diffuseColor.rgb*=1.-strength*.18*(1.-smoothstep(.02,.85,railDistance));
- float sheen=panelXZ.y-.34*panelXZ.x-.12*(seed.x-.5)+3.6;
- diffuseColor.rgb+=strength*vec3(.028,.036,.048)*exp(-.094*sheen*sheen);
+ diffuseColor.rgb*=1.-strength*(.21*(1.-smoothstep(.02,.7,railDistance))
+                    +.13*(1.-smoothstep(.25,3.8,railDistance)));
 `;
 
 function attach(material){
@@ -118,7 +116,27 @@ function attach(material){
      float polish=max(lip*detail*.72,insetMetal);
      roughnessFactor=mix(roughnessFactor,mix(plateRoughness,.27,polish),strength);`)
    .replace('#include <normal_fragment_maps>',
-    '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,relief.y));');
+    '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,relief.y));')
+   .replace('#include <opaque_fragment>',`
+    #if NUM_DIR_LIGHTS > 0
+    {
+     // Broad grazing return from the same key that lights the instruments.
+     // Vary the width by polish and distance, never by animation time.
+     vec3 keyWorld=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+     vec3 toEye=normalize(cameraPosition-vec3(panelXZ.x,0.,panelXZ.y));
+     vec2 axis=normalize(keyWorld.xz+vec2(.0001));
+     float band=dot(panelXZ,axis)+dot(toEye.xz,axis)*4.0-1.6;
+     float gloss=1.-clamp(roughnessFactor,0.,1.);
+     float aperture=exp(-mix(.025,.079,gloss)*band*band);
+     float edgeLight=dot(sign(local)*bevel,axis);
+     vec3 source=directionalLights[0].color;
+     source/=max(.01,max(source.r,max(source.g,source.b)));
+     float glint=detail*max(0.,edgeLight)*(.032+.086*aperture);
+     outgoingLight*=1.-.14*strength*(1.-aperture);
+     outgoingLight+=strength*source*(glint+aperture*(.018+.056*gloss));
+    }
+    #endif
+    #include <opaque_fragment>`);
  };
  material.needsUpdate=true;
  surfaces.set(material,state);

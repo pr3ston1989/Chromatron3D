@@ -17,6 +17,25 @@ na przypisanej części lokalnej kampanii.
 
 ## Oprawy plansz i przyrządów
 
+Światło kierunkowe wydobywa krawędzie pól. Szerokość odblasku zależy od
+chropowatości powierzchni, a jego położenie od kamery i kierunku światła.
+Metal i ceramika odbijają kolor wykończenia wybranego dla danego świata.
+Biały rezonator po trafieniu zyskuje ciemniejszy szlif wokół jasnej gwiazdy,
+żeby znak aktywacji pozostał czytelny na tle wiązki.
+
+Po zmianach geometrii w `assets/models/optical-bench/optical-bench.blend`
+przelicz cienie podstaw z katalogu projektu.
+
+```powershell
+blender.exe -b --factory-startup --python-exit-code 1 -P tools/blender/assets/optic-occlusion.py
+```
+
+Skrypt próbkuje półkulę nad każdym punktem podłoża i zapisuje 22 maski
+48 × 48 w `assets/models/optical-bench/floor-visibility.json`.
+[Warstwa cieni](../src/optic-contact-shadows.js) korzysta z jednej tekstury
+R8 (49,5 KiB) i jednego wywołania rysowania również w trybie wydajności.
+Przy obrocie przyrządu zmienia się orientacja maski na planszy.
+
 W siedmiu światach poza Stocznią pole `deck` wybiera zestaw optyczny,
 a opcjonalne `platform` wskazuje współdzielony model konstrukcji nośnej.
 Skrypt [optical-workshops.py](../tools/blender/assets/optical-workshops.py)

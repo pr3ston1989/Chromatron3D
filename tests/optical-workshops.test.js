@@ -75,6 +75,12 @@ test('one download per biome, open apertures and independent receiver lamps thro
      'Copper ferrule':'Copper fittings','Satin porcelain':'Porcelain','Diamond cut edges':'Diamond cut edges'}[n.material?.name];
     if(role){
      assert.equal(n.material.color.getHex(),workshopPaint[deck][role],deck+' '+type+' '+role);
+     if(['Naval enamel','Titanium chamfers','Porcelain'].includes(role)){
+      const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,
+       fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+      n.material.onBeforeCompile(shader);
+      assert.equal(shader.uniforms.skyTint.value.getHex(),workshopPaint[deck]['Diamond cut edges']);
+     }
      painted++;
     }
    });

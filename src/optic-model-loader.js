@@ -13,6 +13,28 @@ const housings={
 const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium chamfers',
  'Copper ferrule':'Copper fittings','Satin porcelain':'Porcelain'};
 
+// A broad reflection from the local sky and a narrower return from the rail.
+// World-space directions keep both fixed in the scene when the camera orbits.
+function lacquer(shader){
+ shader.uniforms.skyTint={value:this.userData.skyTint};
+ shader.vertexShader='varying float standHeight;\n'+shader.vertexShader.replace(
+  '#include <begin_vertex>','#include <begin_vertex>\n standHeight=position.y;');
+ shader.fragmentShader='varying float standHeight;\nuniform vec3 skyTint;\n'+shader.fragmentShader
+  .replace('#include <opaque_fragment>',`
+   {
+    vec3 eye=normalize(vViewPosition);
+    vec3 reflected=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+    float ridge=reflected.y-.24*reflected.x+.13*reflected.z;
+    float sky=smoothstep(.15,.83,ridge);
+    float rail=1.-smoothstep(.015,.14+min(.19,fwidth(ridge)),abs(ridge+.29));
+    float rim=1.-clamp(dot(eye,normal),0.,1.);
+    float foot=smoothstep(.005,.36,standHeight);
+    outgoingLight*=mix(.53,1.,foot)*(.85+.21*sky);
+    outgoingLight+=skyTint*(.42+.58*foot)*(.072*sky+.14*rail+.34*rim*rim*rim);
+   }
+   #include <opaque_fragment>`);
+}
+
 // The opaque faceted mesh owns depth, so beams disappear into its entry face
 // and emerge on the far side. A refracted view vector models colour depth
 // inside each cut without transmission buffers or a second render of the scene.
@@ -99,6 +121,12 @@ function shadeCrystal(shader,finish,powered){
   vec3 unlit=outgoingLight*(.33+.21*skylight)+diffuse*(.052+.072*facet)+flash*rim*.14;
   vec3 lit=outgoingLight*(.53+.22*facet)*(.32+.68*diffuse)+diffuse*(.19+.45*heart)
     +flash*(.25*belt+.15*heart+3.2*spark);
+  // White on white loses the confirmation mark. Let the cut beside the
+  // reflection return the dark interior of the collet, even in a white ray.
+  float white=smoothstep(.86,.99,neutral);
+  float surround=1.-smoothstep(.41,.70+aa,star);
+  vec3 silver=vec3(.86,.93,1.)*(.09+.19*facet+.10*skylight+.22*strip+.36*belt);
+  lit=mix(lit,silver*(1.-.72*surround)+vec3(3.2*spark),white);
   outgoingLight=mix(unlit,lit,receiverPowered);
   #include <opaque_fragment>`);
 }
@@ -247,6 +275,10 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
    }
    // Material.clone drops onBeforeCompile and the program cache key.
    polish(painted);
+   if(['Anodized cobalt','Brushed titanium','Satin porcelain'].includes(material.name)){
+    painted.userData.skyTint=new THREE.Color(housings[deck]['Diamond cut edges']??0xb1cff1);
+    painted.onBeforeCompile=lacquer;
+   }
    variants.set(deck,painted);
   }
   return variants.get(deck);

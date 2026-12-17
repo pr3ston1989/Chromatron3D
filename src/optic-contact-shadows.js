@@ -1,38 +1,35 @@
-/**
- * Soft contact shadows for optical instruments, rendered as a SINGLE instanced
- * GPU draw call. A texture is generated once; no shadow maps, extra lights or
- * per-device transparent meshes are required.
- *
- * A contact patch visually anchors machined hardware to the tiled board,
- * particularly when the camera is nearly top-down.
- */
+import atlas from '../assets/models/optical-bench/floor-visibility.json' with {type:'json'};
+
+// Baked in Blender, one single-channel strip shared by the entire board.
+const rows=Object.keys(atlas.tiles);
+const pixels=Uint8Array.from(Object.values(atlas.tiles).map(tile=>atob(tile)).join(''),c=>c.charCodeAt(0));
+
+function sampleFootprint(shader){
+ shader.uniforms.contactRows={value:rows.length};
+ shader.vertexShader='attribute float contactRow;\nuniform float contactRows;\n'+shader.vertexShader
+  .replace('#include <uv_vertex>',`#include <uv_vertex>
+    vMapUv.y=(vMapUv.y+contactRow)/contactRows;`);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+  'diffuseColor.a*=texture2D(map,vMapUv).r;');
+}
+
 export function createOpticContactShadows(THREE,parent,{
   maxPieces=256,tileSize=1.3,half=7
 }={}){
- const resolution=64,bytes=new Uint8Array(resolution*resolution*4);
- for(let y=0;y<resolution;y++)for(let x=0;x<resolution;x++){
-  const dx=(x+.5-resolution/2)/(resolution*.5);
-  const dy=(y+.5-resolution/2)/(resolution*.5);
-  const radial=Math.min(1,Math.hypot(dx,dy));
-  // The inner half of the patch is hidden by the foot. Give its edge a
-  // short contact umbra and let the penumbra soften over the next 30 cm.
-  const edge=Math.max(0,radial-.426);
-  const falloff=.69*Math.exp(-edge*edge*52)+.31*Math.exp(-edge*edge*13);
-  const offset=(y*resolution+x)*4;
-  bytes[offset]=1;bytes[offset+1]=7;bytes[offset+2]=17;
-  bytes[offset+3]=Math.round(224*falloff);
- }
- const texture=new THREE.DataTexture(bytes,resolution,resolution,THREE.RGBAFormat);
+ const texture=new THREE.DataTexture(pixels,atlas.size,atlas.size*rows.length,THREE.RedFormat);
  texture.needsUpdate=true;
  texture.magFilter=THREE.LinearFilter;
  texture.minFilter=THREE.LinearFilter;
  texture.generateMipmaps=false;
  const material=new THREE.MeshBasicMaterial({
-  map:texture,color:0xffffff,transparent:true,opacity:.9,
+  map:texture,color:0x071429,transparent:true,opacity:.82,
   depthWrite:false,depthTest:true,polygonOffset:true,polygonOffsetFactor:-1,
   side:THREE.DoubleSide
  });
- const geometry=new THREE.PlaneGeometry(tileSize*1.43,tileSize*1.43);
+ material.onBeforeCompile=sampleFootprint;
+ const geometry=new THREE.PlaneGeometry(atlas.width,atlas.width);
+ const row=new THREE.InstancedBufferAttribute(new Float32Array(maxPieces),1);
+ geometry.setAttribute('contactRow',row);
  const mesh=new THREE.InstancedMesh(geometry,material,maxPieces);
  mesh.name='instanced-optic-contact-shadows';
  mesh.frustumCulled=false;
@@ -40,7 +37,6 @@ export function createOpticContactShadows(THREE,parent,{
  mesh.renderOrder=2;
  parent.add(mesh);
  const matrix=new THREE.Object3D();
- matrix.rotation.x=-Math.PI/2;
  matrix.position.y=.018;
  function update(pieces){
   const visible=pieces.filter(p=>!p.inTray);
@@ -50,13 +46,15 @@ export function createOpticContactShadows(THREE,parent,{
    const p=visible[i];
    matrix.position.x=(p.x-half)*tileSize;
    matrix.position.z=(p.y-half)*tileSize;
-   // Bulkhead shadows are wider than the precision optics, so the physical
-   // silhouettes read clearly while the grid stays bright enough to play.
-   const scale=p.type==='wall'?1.19:p.type==='laser'?1.03:1;
-   matrix.scale.set(scale*1.12,scale*.95,1);
+   row.setX(i,Math.max(0,rows.indexOf(p.type)));
+   // Batched bulkheads only translate. Heads rotate about the vertical axis
+   // after the bake plane has been laid flat on the deck.
+   const turn=p.type==='wall'?0:p.rot??0;
+   matrix.rotation.set(-Math.PI/2,-turn*Math.PI/4,0,'YXZ');
    matrix.updateMatrix();
    mesh.setMatrixAt(i,matrix.matrix);
   }
+  row.needsUpdate=true;
   mesh.instanceMatrix.needsUpdate=true;
   return count;
  }
