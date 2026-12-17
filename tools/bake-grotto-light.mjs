@@ -29,7 +29,10 @@ function radiance(input,strength){
 const purple=radiance(violet,165),cyan=radiance(aqua,375);
 const png=new PNG({width:size,height:size});
 for(let i=0;i<solar.length;i++){
- png.data.set([height(solar[i]),Math.round(purple[i]),Math.round(cyan[i]),
+ // Broad bounce from the new pools should fade under the solid plinth.
+ const radius=Math.max(Math.abs(i%size-size/2),Math.abs(Math.floor(i/size)-size/2))/scale;
+ const reach=1-.55*obscurance[i]*Math.max(0,1-radius/9);
+ png.data.set([height(solar[i]),Math.round(purple[i]*reach),Math.round(cyan[i]*reach),
                Math.round(255-190*obscurance[i])],4*i);
 }
 writeFileSync(new URL('../assets/materials/grotto-light.png',import.meta.url),PNG.sync.write(png));

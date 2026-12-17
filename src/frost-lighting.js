@@ -28,6 +28,11 @@ const surfaces={
   outgoingLight*=mix(vec3(.18,.49,.63),vec3(.82,.93,.98),powder);
   outgoingLight+=direct*vec3(.029,.086,.092)*exposed*(.6+sparkle);
   outgoingLight+=vec3(.06,.069,.074)*drift*(.35+.65*day);
+  // Compressed snow ridges on the exposed side of the windslab.
+  float comb=cos(9.*wind+.46*sin(p.x*2.7)+1.4*field);
+  float ridge=smoothstep(.04,.98,comb)*powder*(1.-bed.g);
+  outgoingLight+=vec3(.065,.086,.096)*ridge*(.28+day);
+  outgoingLight*=1.-.14*exposed*(1.-ridge);
   float lip=smoothstep(.02,.23,bed.b)*(1.-smoothstep(.24,.45,bed.b));
   outgoingLight+=vec3(.12,.22,.23)*lip*(.22+.78*day);
   outgoingLight=mix(outgoingLight,vec3(.002,.032,.079),smoothstep(.18,.93,bed.b));
@@ -143,9 +148,13 @@ export function createFrostLighting(THREE,time){
      float farBank=smoothstep(19.,54.,range);
      float shelf=smoothstep(2.,16.,-p.y+sin(.39*p.x+.12*p.z));
      float haze=smoothstep(23.,82.,length(vViewPosition))*(.11+.87*farBank)*(.68+.32*shelf);
+     float spindrift=sin(.22*p.x+.36*p.z-.31*polarTime);
+     float driftBank=smoothstep(16.,32.,range)*smoothstep(5.,14.,-p.y+2.6*spindrift);
+     haze=mix(haze,.96,.53*driftBank);
      vec3 air=mix(vec3(.04,.081,.174),vec3(.077,.154,.25),shelf);
      float sunset=smoothstep(38.,65.,range)*smoothstep(-14.,-3.,p.y);
      air+=vec3(.21,.091,.074)*sunset;
+     air+=vec3(.061,.099,.12)*driftBank;
      outgoingLight=mix(outgoingLight,air,haze);
     }
     #include <opaque_fragment>`);

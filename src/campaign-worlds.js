@@ -45,6 +45,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['grotto-foothills',[0,-19.93708,0],1,0],
     ['grotto-geode-banks',[0,-20.3750,0],1,0],
     ['grotto-colonnade',[0,-20.36406,0],1,0],
     ['grotto-ground-detail',[0,-16.1700,0],1,0],
@@ -84,6 +85,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc8e9ff,size:.70,length:3.54,opacity:.11,rate:.2}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-foothills',[0,-19.25309,0],1,0],
     ['frost-divide',[0,-20.30108,0],1,0],
     ['frost-cirque',[0,-22.6441,0],1,0],
     ['frost-ground-detail',[0,-20.0098,0],1,0],
@@ -120,6 +122,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-foothills',[0,-17.69607,0],1,0],
     ['forge-caldera',[0,-19.31189,0],1,0],
     ['forge-ground-detail',[0,-14.4134,0],1,0],
     ['forge-draught-plant',[0,-15.3511,0],1,0,'blastFan'],
@@ -154,6 +157,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc2fff2,size:.084,length:.111,opacity:.63,rate:.096}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['abyss-foothills',[0,-18.34154,0],1,0],
     ['abyss-current-scarp',[0,-20.5224,0],1,0],
     ['abyss-dropoff',[0,-22.42871,0],1,0],
     ['abyss-table-corals',[-27.1,-16.43,-3.45],1.09,.36],

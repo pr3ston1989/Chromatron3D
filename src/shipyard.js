@@ -7,7 +7,7 @@ import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from './shipyard-slipway.js';
-import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery,reelUrl} from './station-gallery.js';
+import {dryDockRailEnds,loadStationGallery,manifoldUrl,mountEdgeMachine,mountServiceRing,placeStationGallery,reelUrl} from './station-gallery.js';
 
 const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',import.meta.url).href;
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
@@ -39,9 +39,10 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
-   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl].map(load);
+   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard')])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,gallery])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery])=>{
+   mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
    platform.traverse(node=>{
     if(!node.isMesh)return;

@@ -26,6 +26,11 @@ const finishes={
   float mica=1.-smoothstep(.015,.09+fwidth(seam),abs(seam));
   outgoingLight*=mix(.43,1.05,field)*mix(1.,light.a,cavernReady);
   outgoingLight+=bounced*mica*.105+light.b*vec3(.002,.026,.032)*cavernReady;
+  // Fine wet mineral bands follow the contour rather than the view.
+  float vein=abs(sin(3.2*p.y+.45*p.x+.8*seam+field));
+  float deposit=1.-smoothstep(.06,.22+fwidth(vein),vein);
+  outgoingLight+=deposit*(.44*bounced+vec3(.014,.012,.024)*direct);
+  outgoingLight+=vec3(.006,.061,.092)*light.b*cavernReady*(.5+.5*rim);
  `,
  arcade:`
   outgoingLight*=vec3(.78,.78,.85);
@@ -133,6 +138,9 @@ export function createGrottoLighting(THREE,time){
      float valley=smoothstep(2.,18.,-p.y);
      float depth=smoothstep(26.,98.,length(vViewPosition));
      float haze=clamp((back*.84+depth*.26)*(.61+.39*valley),0.,.97);
+     float vapour=sin(.28*p.x+.4*p.z-.13*cavernTime);
+     float hollow=smoothstep(8.,16.,-p.y+1.9*vapour)*smoothstep(14.,33.,radial);
+     haze=mix(haze,.96,.46*hollow);
      float shaft=.5+.5*sin(.064*p.x-.035*p.z+.28*sin(.32*p.x+.22*p.z));
      vec3 air=mix(vec3(.018,.009,.054),vec3(.018,.086,.165),shaft)
               *(.56+.54*valley)*(1.-.61*smoothstep(64.,95.,radial));
@@ -140,6 +148,7 @@ export function createGrottoLighting(THREE,time){
      vec2 channel=(p.xz-vec2(38.,-15.6))*mat2(.842,.54,.54,-.842);
      float opening=1.-smoothstep(.0,1.,length((channel-vec2(0.,13.))/vec2(16.,21.)));
      air+=vec3(.015,.178,.231)*opening*valley;
+     air+=vec3(.011,.037,.063)*hollow;
      outgoingLight=mix(outgoingLight,air,haze);
      `}
     }

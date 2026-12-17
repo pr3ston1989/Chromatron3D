@@ -12,7 +12,7 @@ import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {swimManta} from '../src/seawater.js';
 import {createSurveyLights} from '../src/landmark-surfaces.js';
-import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,placeStationGallery} from '../src/station-gallery.js';
+import {dryDockRailEnds,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -26,6 +26,49 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('foothills emerge through the surveyed bed below the play surface',async()=>{
+ for(const [id,x,z] of [['grotto',.64,13.51],['frost',9.7,-11.8],['forge',-3.29,12.41],['abyss',-5.65,12.34]]){
+  const {models}=CAMPAIGN_WORLDS.find(world=>world.id===id);
+  const [bed,bank]=await Promise.all(['-terrain','-foothills'].map(
+   suffix=>loadScenery(models.find(([name])=>name===id+suffix))));
+  let triangles=0;
+  bank.traverse(part=>{
+   if(!part.isMesh)return;
+   triangles+=(part.geometry.index??part.geometry.attributes.position).count/3;
+   assert.ok(part.geometry.attributes.color,id+' baked relief');
+   part.material.side=THREE.DoubleSide;
+  });
+  assert.ok(triangles<=19000,id+' detail budget');
+  assert.ok(new Box3().setFromObject(bank).max.y<-4,id+' stays below the grid');
+  const ray=new Raycaster(new Vector3(x,0,z),new Vector3(0,-1,0));
+  const ground=ray.intersectObject(bed)[0].distance;
+  const hits=ray.intersectObject(bank);
+  assert.ok(hits[0].distance<ground&&hits.at(-1).distance>ground,id+' anchored detail');
+ }
+});
+
+test('orbital service segments hang from the plinth at both ends in all four quadrants',async()=>{
+ for(const [id,height,deck,y,radius] of [
+  ['observatory-radiator',-7.26,'../benchmark/station/station-deck',-3.53,12.22],
+  ['shipyard-manifold',-7.41,'../overhaul-platform-shipyard',-3.768,12.46]
+ ]){
+  const root=new THREE.Group(),platform=await loadScenery([deck,[0,y,0]]);
+  mountServiceRing(THREE,root,await loadScenery([id]),height);
+  root.updateMatrixWorld(true);
+  assert.ok(root.children.every(mesh=>mesh.isInstancedMesh&&mesh.count===4));
+  assert.ok(new Box3().setFromObject(root).max.y<-1);
+  for(let i=0;i<4;i++)for(const sign of [-1,1]){
+   const origin=new Vector3(9.23,-10,sign*radius*Math.sin(.37)).applyAxisAngle(new Vector3(0,1,0),i*Math.PI/2);
+   const ray=new Raycaster(origin,new Vector3(0,1,0));
+   const heel=ray.intersectObject(platform)[0]?.point.y;
+   const bracket=ray.intersectObject(root)[0]?.point.y;
+   const down=new Raycaster(new Vector3(origin.x,0,origin.z),new Vector3(0,-1,0));
+   const crown=down.intersectObject(root)[0]?.point.y;
+   assert.ok(bracket<heel&&heel<crown,id+' hanger '+i+'/'+sign+' at '+bracket+' to '+heel);
+  }
+ }
+});
 
 test('modeled landscape detail touches the terrain on every side of the six ground boards',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS.filter(world=>world.models?.some(([name])=>name.endsWith('-terrain')))){

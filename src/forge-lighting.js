@@ -27,7 +27,8 @@ const finishes={
   outgoingLight*=mix(vec3(.30,.38,.53),vec3(.56,.60,.69),crust);
   outgoingLight+=vec3(.016,.023,.032)*ash*(.45+.55*day);
   outgoingLight*=1.-.28*crack;
-  outgoingLight+=fire*(.33+.36*crack);
+  outgoingLight+=fire*(.43+.94*crack+.34*max(0.,fold));
+  outgoingLight+=vec3(.014,.019,.032)*ash*(1.-crust)*(1.-sampleBed.g);
   outgoingLight*=1.-.66*sampleBed.g*kilnReady;
  `,
  basalt:`
@@ -114,7 +115,11 @@ export function createForgeLighting(THREE,time){
      float valley=smoothstep(3.,16.,-p.y+1.37*sin(.32*p.x-.23*p.z));
      float distanceFog=smoothstep(23.,64.,range);
      float haze=smoothstep(24.,73.,length(vViewPosition))*(.046+.89*distanceFog)*(.62+.38*valley);
+     float smoke=sin(.48*p.z-.27*p.x+.28*kilnTime+.16*p.y);
+     float ashBank=smoothstep(15.,32.,range)*smoothstep(4.,15.,-p.y+3.*smoke);
+     haze=mix(haze,.94,.46*ashBank);
      vec3 air=mix(vec3(.048,.044,.078),vec3(.123,.057,.048),valley);
+     air+=vec3(.21,.055,.013)*ashBank*flux;
      air+=vec3(.066,.065,.087)*smoothstep(36.,68.,range);
      outgoingLight=mix(outgoingLight,air,haze);
     }

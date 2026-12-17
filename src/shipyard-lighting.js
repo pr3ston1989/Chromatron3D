@@ -55,6 +55,9 @@ export function lightShipyard(material,clock,torch){
     outgoingLight+=vec3(.49,.118,.008)*exp(-9.*dot(d,d));
     // A slowly advancing guidance sequence travels around the transfer ring.
     float radial=length(p.xz);
+    vec2 feed=vec2(radial-12.72,p.y+6.15);
+    outgoingLight*=mix(vec3(1.),vec3(.53,.60,.77),smoothstep(4.,7.8,-p.y));
+    outgoingLight+=vec3(.21,.046,.006)*exp(-1.17*dot(feed,feed));
     if(abs(radial-16.62)<2. && p.y< -3.){
      float angle=atan(p.z,p.x);
      float sweep=pow(max(0.,cos(3.*angle-yardTime*1.12)),14.);

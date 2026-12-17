@@ -57,6 +57,11 @@ const accents={
   outgoingLight+=vec3(.55,.17,.035)*glow;
  `,
  pier:`
+  // Cool spill from the underside of the radiator, confined to its annulus.
+  float recess=smoothstep(3.8,7.6,-p.y);
+  vec2 vent=vec2(length(p.xz)-12.46,p.y+6.11);
+  outgoingLight*=mix(vec3(1.),vec3(.55,.65,.79),recess);
+  outgoingLight+=vec3(.006,.077,.139)*exp(-1.22*dot(vent,vent));
   // The tender pivot is in the dock's local frame, 6.80 below the grid.
   // Contact follows departure and vanishes before the patrol begins.
   float lift=clamp((tender.y-3.95)/1.12,0.,1.);

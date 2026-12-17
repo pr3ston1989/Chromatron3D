@@ -1,6 +1,27 @@
 export const stationGalleryUrl=new URL('../assets/models/scenery/station-service-gallery.glb',import.meta.url).href;
 export const dishUrl=new URL('../assets/models/scenery/observatory-feed-dish.glb',import.meta.url).href;
 export const reelUrl=new URL('../assets/models/scenery/shipyard-umbilical-reel.glb',import.meta.url).href;
+export const radiatorUrl=new URL('../assets/models/scenery/observatory-radiator.glb',import.meta.url).href;
+export const manifoldUrl=new URL('../assets/models/scenery/shipyard-manifold.glb',import.meta.url).href;
+
+// Each quadrant has two hangers sunk into the plinth. The gap between
+// quadrants keeps the four existing corner shoes and their braces clear.
+export function mountServiceRing(THREE,parent,source,y){
+ const rotation=new THREE.Matrix4(),instance=new THREE.Matrix4();
+ source.updateMatrixWorld(true);
+ source.traverse(node=>{
+  if(!node.isMesh)return;
+  const rail=new THREE.InstancedMesh(node.geometry,node.material,4);
+  for(let i=0;i<4;i++){
+   rotation.makeRotationY(i*Math.PI/2);
+   rail.setMatrixAt(i,instance.multiplyMatrices(rotation,node.matrixWorld));
+  }
+  rail.position.y=y;
+  rail.receiveShadow=true;
+  rail.computeBoundingSphere();
+  parent.add(rail);
+ });
+}
 const equipmentUrls={
  observatory:new URL('../assets/models/scenery/observatory-solar-table.glb',import.meta.url).href,
  shipyard:new URL('../assets/models/scenery/shipyard-pallet-cradle.glb',import.meta.url).href

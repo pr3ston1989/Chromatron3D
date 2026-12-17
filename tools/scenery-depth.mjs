@@ -12,7 +12,7 @@ export async function sceneDepth(worldId,[x,y,z],emit){
  const solar=field(),top=field(),soil=field();
  const loader=new GLTFLoader();
  const meshes=[
-  ['overhaul-platform-'+world.deck,[0,-3.768,0]],
+  ['overhaul-platform-'+(world.platform??world.deck),[0,-3.768,0]],
   ['scenery/biome-deck-'+(world.masonry?'arcade':'truss'),[0,CAMPAIGN_FOOTING_Y,0]],
   ...world.models.map(([id,...placement])=>['scenery/'+id,...placement])
  ];

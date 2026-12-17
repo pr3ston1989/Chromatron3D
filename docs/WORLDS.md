@@ -15,6 +15,31 @@ na przypisanej części lokalnej kampanii.
 | 7 | Optyka głębinowa | Chłodna ceramika, granatowe dno, turkusowe refleksy i ciepłe światła doku. | Stacja ciśnieniowa na skraju skalnego progu, ławica nad rafą, wentylujące kominy i kolonie piór morskich w osadzie. |
 | 8 | Sanktuarium soczewek | Jasny łupek, ciemna emalia i mosiądz w świetle zachodu. | Arkadowa galeria z czterema kopułami, kolimator na niższym tarasie, zegar wodny i pryzmat na ruchomej osi. |
 
+## Teren przy podporach i pierścienie pod pokładem
+
+Modele edytowalne i pliki GLB znajdują się w `assets/models/scenery/`.
+Skrypt Blendera `tools/blender/assets/footing-landscapes.py` odczytuje
+wysokość gruntu z siatki `<biom>-terrain.blend`. Skalny spód każdej półki
+wchodzi w zbocze. Po zmianie rzeźby terenu uruchom skrypt ponownie,
+przepisz wysokości `anchor` do `src/campaign-worlds.js` i przelicz światło
+poleceniem `node tools/bake-<biom>-light.mjs` dla zmienionych biomów.
+Budżet pojedynczej grupy wynosi 19 000 trójkątów.
+
+| Model | Trójkąty | Rola w otoczeniu |
+| --- | ---: | --- |
+| `grotto-foothills` | 14 840 | Tarasy kalcytowe i kwarc na brzegu zalanej szczeliny. Cokół osłabia odbite światło. |
+| `frost-foothills` | 12 692 | Spiętrzone kry i nawiany śnieg między rurociągiem i laboratorium. |
+| `forge-foothills` | 13 268 | Pękające słupy bazaltu z pasmami żaru przy odlewni. |
+| `abyss-foothills` | 18 040 | Wachlarze koralowców, gąbki i półki rafy nad pofalowanym piaskiem. |
+
+Skrypt `tools/blender/assets/orbital-saddles.py` tworzy ćwiartkę
+chłodnicy `observatory-radiator` (2740 trójkątów) i rozdzielacza chłodziwa
+`shipyard-manifold` (4436 trójkątów). Funkcja `mountServiceRing`
+w `src/station-gallery.js` ustawia po cztery instancje segmentu,
+z przerwami na narożne podpory. Po zmianach wysokości pokładu
+sprawdź styki wszystkich wieszaków i osadzenie skał poleceniem
+`node --test --test-name-pattern "foothills|orbital service segments" tests/atelier-assets.test.js`.
+
 ## Oprawy plansz i przyrządów
 
 Światło kierunkowe wydobywa krawędzie pól. Szerokość odblasku zależy od

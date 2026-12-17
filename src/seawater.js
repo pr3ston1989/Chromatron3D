@@ -49,6 +49,12 @@ const finishes={
   outgoingLight=mix(outgoingLight,sand*(.13+.73*key),.58*dune);
   outgoingLight*=1.-.70*lee;
   outgoingLight+=vec3(.054,.14,.12)*sparkle*dune;
+  // Low sand ripples curve with the current. Their lee is cooler than
+  // the crest, which catches moving patches of refracted light.
+  float line=sin(5.1*pos.x+2.6*pos.z+1.4*sin(.94*pos.z)+3.6*siltWave);
+  float crest=smoothstep(.2,.98,line);
+  outgoingLight*=1.-.22*dune*(1.-crest);
+  outgoingLight+=vec3(.105,.18,.142)*dune*crest*(.24*key+sparkle);
   vec2 offset=pos.xz-mantaCentre.xz-.25*slopeToSun*(pos.y-mantaCentre.y);
   outgoingLight*=1.-.63*exp(-.30*dot(offset,offset));
  `,
@@ -151,7 +157,10 @@ export function createSeawater(THREE,time,rayShadow){
      // nearby observation station legible at any camera zoom.
      float path=length(vViewPosition);
      float haze=smoothstep(23.,71.,path)*(.09+.79*farBank+.11*depth);
+     float shelfMist=smoothstep(14.,34.,range)*smoothstep(6.,16.,-pos.y+2.*pool);
+     haze=mix(haze,.98,.59*shelfMist);
      vec3 water=mix(vec3(.003,.128,.201),vec3(.002,.021,.081),depth);
+     water+=vec3(.001,.052,.082)*pool*shelfMist;
      outgoingLight=mix(outgoingLight*vec3(1.-.43*depth,1.,1.),water,haze);
      vec3 wet=eye*min(path,(8.-pos.y)/max(.01,eye.y));
      vec2 span=wet.xz-slopeToSun*wet.y;
