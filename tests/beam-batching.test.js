@@ -7,6 +7,49 @@ import {createBeamBatcher} from '../src/beam-batching.js';
 import {renderLaserFX} from '../src/laser-vfx.js';
 import {beamSpans} from '../src/beam-profile.js';
 import {COLORS} from '../src/optics.js';
+import ports from '../src/optic-ports.json' with {type:'json'};
+import {measurePorts} from '../tools/measure-optic-ports.mjs';
+
+test('contact offsets match the exported glass on every heading',async()=>{
+ assert.deepEqual(ports,await measurePorts(),'refresh with node tools/measure-optic-ports.mjs after changing a GLB');
+ for(const type of ['mirror','splitter','bender','filter','prism']){
+  assert.ok(ports[type].every(r=>r>0&&r<.6),type);
+ }
+ assert.equal(ports.doppler[2],null,'no glint in an open bore');
+ assert.equal(ports.conduit[0],null);
+});
+
+test('a rotated prism lights each glass face at its measured distance without extra draws',()=>{
+ const point=(x,y,h)=>new THREE.Vector3(x*1.3,h,y*1.3);
+ const piece={type:'prism',x:7,y:13,rot:2};
+ // Downward white input, three outgoing colours. The red branch runs
+ // left so batching swaps its endpoints. The blue ray reaches the boundary.
+ const edges=[
+  {x:7,y:12,nx:7,ny:13,color:7},
+  {x:7,y:13,nx:6,ny:13,color:1},
+  {x:7,y:13,nx:6,ny:14,color:2},
+  {x:7,y:13,nx:7,ny:14,color:4}
+ ];
+ const scene=new THREE.Group();
+ const fx=renderLaserFX(THREE,scene,edges,[piece],new Map(),COLORS,point,
+  {opticScale:1.05,maxBeamLights:0,maxOpticLights:0},[{x:7,y:14,nx:7,ny:14.5,color:4}]);
+ assert.equal(fx.geometryStats.drawCalls,12);
+ assert.equal(fx.dynamicLightCount,0);
+ const sprites=scene.children.filter(p=>p.isSprite);
+ assert.equal(sprites.length,1,'only the boundary impact uses a sprite');
+ assert.ok(sprites[0].position.equals(point(7,14.5,.78)));
+ const halos=scene.children.filter(n=>n.renderOrder===8);
+ assert.equal(halos.length,4);
+ for(const [mask,dir,startsHere] of [[7,6,false],[1,4,false],[2,3,false],[4,2,true]]){
+  const mesh=halos.find(n=>n.material.uniforms.uColor.value.equals(new THREE.Color(COLORS[mask])));
+  const attrs=mesh.geometry.attributes;
+  const uv=attrs.portDistance;
+  const offset=startsHere?uv.getX(0):uv.getY(2);
+  assert.ok(Math.abs(offset+ports.prism[dir]*1.05)<1e-5,mask);
+  assert.ok((startsHere?uv.getY(2):uv.getX(0))>1,'empty end has no port');
+  if(mask===4)assert.ok(Math.abs(uv.getX(2)-offset-1.95)<1e-5);
+ }
+});
 
 test('long laser path batches the glow and camera-facing core into two draw calls',()=>{
  const scene=new THREE.Group();

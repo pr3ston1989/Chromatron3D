@@ -70,6 +70,15 @@ na metalowych krawędziach szerszą poświatę. Błyski na ścianie łączą kol
 trafiające w tę samą ściankę. [Test trafień](../tests/beam-batching.test.js)
 mierzy ich odległość od powierzchni GLB.
 
+Po zmianie kształtu głowicy uruchom `node tools/measure-optic-ports.mjs`.
+[Skrypt](../tools/measure-optic-ports.mjs) mierzy odległość od środka pola
+do pierwszej powierzchni GLB na wysokości 0,78 m, w ośmiu kierunkach
+od północy zgodnie z ruchem wskazówek zegara. Wynik w metrach zapisuje
+w [tabeli przyrządów](../src/optic-ports.json). Wartość `null` oznacza
+otwarty przelot. Gra uwzględnia obrót i skalę przyrządu. Nakłada refleks
+na wiązkę tuż przy powierzchni, a na płycie rozprasza światło obok podstawy.
+Każda odnoga zachowuje własną barwę. Pomiary wykonuje się poza grą.
+
 [Podziałka płyt](../src/panel-surface.js) biegnie przy obrzeżu.
 Cztery gniazda leżą na skrzyżowaniach linii co pięć pól, poza środkami
 komórek. Oba detale powstają w przebiegu materiału podłoża.

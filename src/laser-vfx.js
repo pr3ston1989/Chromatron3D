@@ -1,6 +1,7 @@
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
 import {DX,DY} from './optics.js';
+import ports from './optic-ports.json' with {type:'json'};
 const flareTextureCache=new WeakMap();
 
 // A pool of refracted light below each live crystal. Batch all wavelengths
@@ -102,8 +103,15 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  // Shader ribbons are assembled in shared GPU buffers instead of
  // allocating one mesh per ray segment. Color/layer still define materials.
- const ribbon=(a,b,width,orientation,shader,order=6)=>
-  beamBatcher.addRibbon(a,b,width,orientation,shader,order);
+ function contact(x,y,dir){
+  const p=positions.get(x+','+y);
+  if(!p||!ports[p.type])return null;
+  const depth=ports[p.type][(dir-(p.rot??0)+8)%8];
+  // Open through-bores have no glass surface. Their metal collars still
+  // scatter light onto the board beyond the edge of the mounting foot.
+  const scale=lightingProfile.opticScale??1;
+  return {glass:depth==null?null:depth*scale,foot:.58*scale};
+ }
  function trimAperture(x,y,nx,ny,a,b){
   const source=positions.get(x+','+y);
   if(source?.type!=='laser'||DX[source.rot]!==Math.sign(nx-x)||DY[source.rot]!==Math.sign(ny-y))return;
@@ -118,12 +126,15 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  for(const s of beamSpans(drawnSegments,positions)){
   const [a,b]=ends(s);
-  ribbon(a,b,.246,'camera',material(s.color,'filament'),9);
-  ribbon(a,b,.89,'camera',material(s.color,'halo'),8);
+  const dir=DX.findIndex((dx,i)=>dx===Math.sign(s.nx-s.x)&&DY[i]===Math.sign(s.ny-s.y));
+  const first=contact(s.x,s.y,dir),last=contact(s.nx,s.ny,(dir+4)%8);
+  const glass=[first?.glass,last?.glass];
+  beamBatcher.addRibbon(a,b,.246,'camera',material(s.color,'filament'),9,glass);
+  beamBatcher.addRibbon(a,b,.89,'camera',material(s.color,'halo'),8,glass);
   // This light is on the deck plane. Parallax separates it from the
   // suspended filament as the player lowers the camera.
   a.y=b.y=.037;
-  ribbon(a,b,1.33,'horizontal',material(s.color,'floor'),5);
+  beamBatcher.addRibbon(a,b,1.33,'horizontal',material(s.color,'floor'),5,[first?.foot,last?.foot]);
  }
  const laserGeometryStats=beamBatcher.flush();
 
@@ -202,13 +213,6 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   l.position.copy(point(s.nx,s.ny,1.65));
   parent.add(l);
  }
- const flareCells=new Set();
- function flareOnce(x,y,color,scale,opacity){
-  const key=x+','+y;
-  if(flareCells.has(key))return;
-  flareCells.add(key);
-  flare(x,y,color,scale,opacity);
- }
  let lightBudget=0;
  for(const piece of activePieces){
   if(piece.type==='laser'){
@@ -258,8 +262,6 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    const contact=wallContacts.get(key);
    if(contact)contact.color|=s.color;
    else wallContacts.set(key,{...s});
-  }else{
-   flareOnce(piece.x,piece.y,s.color,.38);
   }
  }
  for(const {x,y,nx,ny,color} of wallContacts.values()){

@@ -33,18 +33,24 @@ export function beamSpans(segments, positions, directed=false){
 }
 
 const flatVertex=`
+ attribute vec2 portDistance;
+ varying vec2 focus;
  varying vec2 vUv;
  void main(){
+  focus=portDistance;
   vUv=uv;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`;
 const facingVertex=`
+ attribute vec2 portDistance;
+ varying vec2 focus;
  attribute vec4 beamAxis;
  varying vec2 vUv;
  void main(){
   vUv=uv;
   vec4 eye=modelViewMatrix*vec4(position,1.);
   vec3 axis=normalize(mat3(modelViewMatrix)*beamAxis.xyz);
+  focus=portDistance;
   vec3 across=cross(axis,normalize(eye.xyz));
   eye.xyz+=across/max(length(across),.0001)*(uv.y-.5)*beamAxis.w;
   gl_Position=projectionMatrix*eye;
@@ -55,6 +61,7 @@ const facingVertex=`
 const filament=`
  uniform vec3 uColor;
  varying vec2 vUv;
+ varying vec2 focus;
  void main(){
   float r=2.*vUv.y-1.;
   // The length of the gradient gives diagonal and axial beams the same
@@ -66,16 +73,38 @@ const filament=`
   float sheath=exp(-r*r/(.182+sigma));
   float opacity=(1.-smoothstep(.69,1.,abs(r)))*min(1.,2.05*sheath);
   vec3 radiance=uColor*(1.05+.95*hot)+vec3(.78)*hot;
+  // The opaque filament covers the centre of its halo. Carry the glint
+  // onto that centre, just outside the lens where it remains visible.
+  vec2 port=focus-.042;
+  float z=min(abs(port.x),abs(port.y));
+  float glint=exp(-116.*z*z-2.7*r*r);
+  radiance+=vec3(.88)*glint;
+  opacity=max(opacity,glint);
   gl_FragColor=vec4(radiance,opacity);
  }`;
 const scatter=`
  uniform vec3 uColor;
  uniform float uStrength;
  varying vec2 vUv;
+ varying vec2 focus;
  void main(){
   float r=2.*vUv.y-1.;
   float light=(.56*exp(-16.*r*r)+.44*exp(-3.9*r*r))*(1.-smoothstep(.73,1.,abs(r)));
-  gl_FragColor=vec4(uColor,uStrength*light);
+  float z=min(abs(focus.x),abs(focus.y));
+  #ifdef DECK_LIGHT
+   // A narrow caustic fans out past the foot, still in the same pass
+   // as the diffuse light on the plates. No light across a blocked port.
+   float fan=exp(-6.*z*z-3.1*r*r)*(1.-smoothstep(.72,1.,abs(r)));
+   float lip=exp(-55.*z*z-10.*r*r);
+   gl_FragColor=vec4(uColor,uStrength*(light+.57*fan+.59*lip));
+  #else
+   // Only the contacting half-ray lights this face. The opposite side
+   // of a filter therefore shows the transmitted colour independently.
+   float halo=exp(-25.*z*z-4.9*r*r);
+   float spot=exp(-125.*z*z-14.*r*r);
+   vec3 energy=uColor*uStrength*(light+.77*halo)+vec3(.69)*spot;
+   gl_FragColor=vec4(energy,1.);
+  #endif
  }`;
 
 export function beamMaterial(THREE,color,layer,surfaceGlow){
@@ -86,6 +115,7 @@ export function beamMaterial(THREE,color,layer,surfaceGlow){
  const luminance=.2126*spectrum.r+.7152*spectrum.g+.0722*spectrum.b;
  const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
  return new THREE.ShaderMaterial({
+  defines:floor?{DECK_LIGHT:1}:{},
   uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,
   transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,

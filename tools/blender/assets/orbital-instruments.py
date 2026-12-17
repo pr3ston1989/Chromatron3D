@@ -270,12 +270,16 @@ def reflector(s,curved=False):
     if curved:
         # A scooped toroidal reflector. A low waist and swept horns distinguish
         # it from the flat mirror in both the side and overhead cameras.
+        # Keep the silver face on the incident (-X) side of the logical
+        # pivot even at the centre, where the trace makes its tightest turn.
+        def arc(t):
+            return -.064-.143*t*t
         n=16
         start=len(s.vertices)
         for j in range(n+1):
             t=2*j/n-1
             y=.476*t
-            center=.074-.236*t*t
+            center=arc(t)
             low=.527+.118*t*t
             high=.935+.248*t*t
             for depth,height in [(.085,low-.027),(.145,low+.015),(.148,high-.061),
@@ -290,10 +294,11 @@ def reflector(s,curved=False):
         for j in (0,n):
             s.face(tuple(start+j*10+k for k in range(10)),bronze)
         for y in (-.39,.39):
-            s.cable([(.16,y*.54,.22,.052),(.14,y*.92,.43,.04),(.10,y,.56,.042)],bronze,7)
+            s.cable([(.16,y*.54,.22,.052),(.085,y*.92,.43,.04),
+                     (-.064,y,.644,.042)],bronze,7)
         for side in (-1,1):
             s.cable([(.079,side*.24,.37,.054),(.098,side*.29,.49,.060),
-                     (.04,side*.362,.628,.046)],porcelain,8)
+                     (-.061,side*.362,.655,.046)],porcelain,8)
         # A continuous curved copper spine ties the two porcelain tips.
         # All three sections follow the toroidal shell, not its bounding box.
         for side in (-1,1):
@@ -301,11 +306,11 @@ def reflector(s,curved=False):
             for j in range(10):
                 t=side*(.004+.108*j)
                 h=.935+.248*t*t
-                x=.074-.236*t*t+.25*(h-.78)
+                x=arc(t)+.25*(h-.78)
                 spar.append([(x+u,.476*t,h+dz) for u,dz in [
                     (.006,-.03),(.023,.037),(.048,.057),(.110,.053),(.144,.011),(.12,-.045)]])
             s.loft(spar,body,[bronze]*6+[alloy,porcelain,porcelain])
-            sleeve(s,"Y",(-.027,side*.469,.943),[(side*d,r) for d,r in
+            sleeve(s,"Y",(arc(1)+.135,side*.469,.943),[(side*d,r) for d,r in
                    [(-.015,.104),(.035,.106),(.055,.078),(.055,.041),(-.015,.04)]],
                    [body,alloy,bronze,ink,steel],14)
     else:
@@ -533,6 +538,9 @@ def portrait(name,model):
         for offset,power,tint,width,height in [
                 ((-2.65,1.59,.48),126,(.58,.81,1),1.01,3.8),
                 ((1.24,-1.74,2.52),104,(1,.86,.61),2.65,.53)]:
+            # Keep the cartridge centre readable through the curved lens.
+            # AgX rolls high white reflections into the other RGB channels.
+            if name=="filter":power*=.12
             light=add_light("Strip","AREA",aim+Vector(offset),aim,power,tint)
             light.data.shape="RECTANGLE"
             light.data.size=width

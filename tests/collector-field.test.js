@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {PNG} from 'pngjs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCollectorField} from '../src/collector-field.js';
@@ -48,6 +49,25 @@ test('all 22 live bench models have cell-sized footprints, authored materials an
   assert.ok(parts.every(p=>p.attributes.NORMAL!==undefined&&p.attributes.COLOR_0!==undefined),kind);
   const portrait=readFileSync(new URL('../assets/models/optical-bench/portraits/'+kind+'.png',import.meta.url));
   assert.equal(portrait.readUInt32BE(16),160,kind);
+ }
+});
+
+test('tray portraits retain the seven filter colours across the centre of each lens',()=>{
+ for(let mask=1;mask<8;mask++){
+  const file=new URL('../assets/models/optical-bench/portraits/filter-'+mask+'.png',import.meta.url);
+  const {width,height,data}=PNG.sync.read(readFileSync(file));
+  assert.equal(width,160);
+  assert.equal(height,160);
+  // Sample a patch so a single specular highlight cannot hide a grey lens.
+  const totals=[0,0,0];
+  for(let y=68;y<=76;y++)for(let x=73;x<=81;x++){
+   const offset=4*(width*y+x);
+   assert.equal(data[offset+3],255);
+   for(let c=0;c<3;c++)totals[c]+=data[offset+c];
+  }
+  const threshold=Math.max(...totals)*.58;
+  const visible=totals.reduce((bits,v,i)=>v>threshold?bits|(1<<i):bits,0);
+  assert.equal(visible,mask,'filter-'+mask+'.png');
  }
 });
 
