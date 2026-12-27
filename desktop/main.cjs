@@ -9,6 +9,7 @@ protocol.registerSchemesAsPrivileged([{
 const root=join(__dirname,'game');
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
  '.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp',
+ '.mp3':'audio/mpeg','.wav':'audio/wav',
  '.woff2':'font/woff2','.woff':'font/woff','.json':'application/json','.svg':'image/svg+xml'};
 async function mountGame(){
  // Only serve the packaged assets, never a path supplied by the renderer.

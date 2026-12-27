@@ -15,7 +15,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
-import {createSoundscape} from './soundscape.js';
+import {createSoundscape,defaultMix,mixValue,receiverCue} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
 import {inspectLight,colorName,channels,compareSpectrum,receiverOrder} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
@@ -500,9 +500,11 @@ function lightContacts(result){
  collectorField.updateHits(result.boundaryHits);
 }
 function rebuildBeams(){
+ const prior=currentResult;
  if(laserVisuals)laserVisuals.dispose();
  disposeGroupChildren(beamGroup);
  currentResult=trace(pieces);
+ if(audioEnabled)soundscape.effect(receiverCue(pieces,prior,currentResult));
  lightContacts(currentResult);
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
  laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits);
@@ -528,7 +530,7 @@ function rebuildBeams(){
   winPending=true;
   setTimeout(()=>{
    if(won&&winPending&&currentLevelKey()===completedKey&&!screenVisible('main-menu')){
-    openVictory();beep(880,.15);
+    openVictory();playCue('complete');
    }
   },650);
  }
@@ -565,7 +567,7 @@ function closeScreen(id,restore=true){
  else $(top).querySelector('button:not(:disabled)')?.focus();
 }
 function keepScreenFocus(event,id){
- const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),a[href],details > summary')]
+ const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range],a[href],details > summary')]
   .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
  if(!controls.length)return;
  const first=controls[0],last=controls.at(-1),active=document.activeElement;
@@ -976,6 +978,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  currentStageEntry=stageEntryMode({
   restored:restoredDraft,completed:solved.includes(levelIndex)
  });
+ currentResult=null;
  update();updateLocalizedLevel();syncUndoButtons();
  store('chromatron-reborn-level-'+currentPackId,String(levelIndex));
  if(currentPackId===demoPackId)store('chromatron-reborn-level',String(levelIndex));
@@ -1264,7 +1267,7 @@ function syncTransformTools(){
 function clearSelection(){wheelRotation.reset();selected=null;placementMode=false;relocation=false;draggedPiece=null;refreshSelection()}
 function selectFromTray(p){
  if(!p?.inTray||!movable.has(p.type))return;
- selected=p;placementMode=true;relocation=false;wheelRotation.reset();closeFocusDrawers();refreshSelection();beep(420,.04)
+ selected=p;placementMode=true;relocation=false;wheelRotation.reset();closeFocusDrawers();refreshSelection();playCue('select')
 }
 function snapshot(){return pieces.map(p=>({...p}))}
 function syncUndoButtons(){
@@ -1272,7 +1275,7 @@ function syncUndoButtons(){
  $('redo').disabled=redoHistory.length===0;
 }
 function saveHistory(){history.push(snapshot());if(history.length>100)history.shift();redoHistory=[];syncUndoButtons()}
-function restoreHistory(source,destination,tone){
+function restoreHistory(source,destination,cue){
  if(!source.length)return;
  wheelRotation.reset();
  const previous=selected;
@@ -1284,17 +1287,17 @@ function restoreHistory(source,destination,tone){
  const restoredPosition=previous&&selected&&!selected.inTray&&(previous.inTray||previous.x!==selected.x||previous.y!==selected.y);
  if(restoredPosition&&phoneBoard.matches&&cameraTop&&inspectedReceiver===null&&!guidedFocus)
   refreshOverheadLayout(selected);
- syncUndoButtons();beep(tone,.045);
+ syncUndoButtons();playCue(cue);
 }
-function undo(){restoreHistory(history,redoHistory,410)}
-function redo(){restoreHistory(redoHistory,history,580)}
+function undo(){restoreHistory(history,redoHistory,'undo')}
+function redo(){restoreHistory(redoHistory,history,'redo')}
 function select(p){
  if(p.type==='target'){inspectReceiver(p);return}
  closeReceiver();
  if(!movable.has(p.type)){toast(t(language,'selectLocked'));return}
  // Clicking the same optic again is intentionally inert: rotation is explicit.
  if(selected===p && !placementMode&&!relocation)return;
- selected=p;placementMode=Boolean(p.inTray);relocation=false;wheelRotation.reset();refreshSelection();beep(420,.04)
+ selected=p;placementMode=Boolean(p.inTray);relocation=false;wheelRotation.reset();refreshSelection();playCue('select')
 }
 function animateRotationTo(piece,previousRotation,dir){
  const group=componentGroup.children.find(g=>g.userData.piece?.id===piece.id);
@@ -1341,7 +1344,7 @@ function rotate(dir){
   refreshTurnPreview();
   syncTransformTools();
   persistDraft();
-  beep(540,.045);
+  playCue('turn');
   return;
  }
  animateRotationTo(selected,previousRotation,dir);
@@ -1355,7 +1358,7 @@ function rotate(dir){
  renderAnalyzer();updateCoach();syncTransformTools();
  refreshHintGuide();
  persistDraft();
- beep(540,.05);
+ playCue('turn');
 }
 function move(x,y,reposition=false,rotation=selected?.rot){
  if(!selected)return false;
@@ -1365,17 +1368,17 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
- placementMode=false;relocation=false;draggedPiece=null;update();beep(620,.06);
+ placementMode=false;relocation=false;draggedPiece=null;update();playCue('place');
  return true;
 }
 function returnToTray(){
  if(!selected||selected.inTray||!movable.has(selected.type))return;
  wheelRotation.reset();
- saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();beep(390,.05);
+ saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow');
 }
 let toastTimeout;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2600)}
-const beep=soundscape.effect;
+const playCue=soundscape.effect;
 
 let cameraTween=null,cameraTop=phoneBoard.matches,overheadBlend=Number(cameraTop),overheadFrame=null;
 let phoneOrbitFrame=null;
@@ -2465,7 +2468,7 @@ $('reveal-hint').onclick=()=>{
  wallet=purchased.wallet;hintCount=purchased.stage;
  saveWallet();
  if(currentPackId===demoPackId)store(progressKey(levelIndex),String(hintCount));
- renderHints();beep(460,.09);
+ renderHints();playCue('hint');
  if($('reveal-hint').disabled)$(offeredGuide?'hint-show-move':'close-hint').focus();
 };
 $('skip-level').onclick=()=>{
@@ -2504,6 +2507,7 @@ function syncMenuSettings(){
  $('menu-symbols').textContent=t(language,showBoardSymbols?'symbolsOn':'symbolsOff');
  $('menu-symbols').setAttribute('aria-pressed',String(showBoardSymbols));
  $('menu-audio').textContent=t(language,wantsAudio?'soundOn':'soundOff');
+ $('sound-mix').hidden=!wantsAudio;
  $('menu-audio').setAttribute('aria-pressed',String(wantsAudio));
  $('audio').setAttribute('aria-pressed',String(wantsAudio));
  $('audio').classList.toggle('enabled',wantsAudio);
@@ -2512,15 +2516,47 @@ function syncMenuSettings(){
  $('settings-fullscreen').textContent=t(language,full?'settingsFullExit':'settingsFullEnter');
  $('settings-fullscreen').setAttribute('aria-pressed',String(full));
 }
+let soundRequest=0;
 async function applySound(enabled){
- try{await soundscape.setEnabled(enabled);audioEnabled=enabled}
- catch{audioEnabled=false}
+ const request=++soundRequest;
+ audioEnabled=enabled;
+ try{await soundscape.setEnabled(enabled)}
+ catch{
+  if(request!==soundRequest)return;
+  audioEnabled=wantsAudio=false;
+  syncMenuSettings();
+  toast(t(language,'audioUnavailable'));
+ }
 }
+for(const channel of ['music','effects']){
+ const input=$('mix-'+channel),key='chromatron-volume-'+channel;
+ let value=defaultMix[channel];
+ try{value=mixValue(gameStorage().getItem(key),value)}catch{}
+ function adjust(){
+  const level=Number(input.value);
+  $('value-'+channel).textContent=level+'%';
+  input.setAttribute('aria-valuetext',level+'%');
+  soundscape.setMix(channel,level);
+ }
+ input.value=String(value);
+ adjust();
+ input.oninput=adjust;
+ input.onchange=()=>{
+  store(key,input.value);
+  if(channel==='effects')playCue('place');
+ };
+}
+// Direct board links bypass the main menu. Unlock saved audio only on a real gesture.
+function unlockAudio(){
+ if(wantsAudio&&!audioEnabled)void applySound(true);
+}
+document.addEventListener('pointerdown',unlockAudio,{capture:true,once:true});
+document.addEventListener('keydown',unlockAudio,{capture:true,once:true});
 async function toggleAudio(){
  wantsAudio=!wantsAudio;
  store('chromatron-audio',wantsAudio?'on':'off');
+ syncMenuSettings();
  await applySound(wantsAudio);
- syncMenuSettings();beep(700,.08);
 }
 $('audio').onclick=$('menu-audio').onclick=toggleAudio;
 $('graphics-quality').value=graphicsMode;

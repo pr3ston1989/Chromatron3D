@@ -329,6 +329,10 @@
     <div class="settings-row"><label for="menu-quality" data-i18n="graphicsQualityAria">Jakość grafiki</label><select id="menu-quality"></select></div>
     <div class="settings-row"><span id="menu-symbols-label" data-i18n="boardSymbols">Symbole w widoku z góry</span><button id="menu-symbols" class="ui-button" type="button" aria-pressed="true" aria-labelledby="menu-symbols-label"></button></div>
     <div class="settings-row"><span id="menu-sound-label" data-i18n="soundAria">Dźwięk</span><button id="menu-audio" class="ui-button" type="button" aria-pressed="false" aria-labelledby="menu-sound-label"></button></div>
+    <div id="sound-mix" hidden>
+     <label><span data-i18n="musicLevel">Muzyka</span><output id="value-music" for="mix-music"></output><input type="range" id="mix-music" min="0" max="100" step="1" data-i18n-aria="musicLevel"></label>
+     <label><span data-i18n="effectsLevel">Efekty</span><output id="value-effects" for="mix-effects"></output><input type="range" id="mix-effects" min="0" max="100" step="1" data-i18n-aria="effectsLevel"></label>
+    </div>
     <button id="settings-fullscreen" class="ui-button" type="button" aria-pressed="false"></button>
    </div>
   </div>

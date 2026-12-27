@@ -76,6 +76,19 @@ in `public/fonts`. The accompanying OFL licenses cover the fonts. Refresh
 those files with `node desktop/sync-fonts.mjs` after updating Fontsource
 in the desktop dependencies.
 
+## Music and effects
+
+Turn **Sound** on in Settings. Use **Music** and **Effects** independently.
+The two levels are saved locally. Setting music to zero before the next
+session keeps the soundtrack out of memory while preserving action sounds.
+Changing levels keeps the music playing. Switching tabs pauses it.
+
+The original 96-second instrumental *Orrery* and the glass and mechanical
+samples in `public/audio` were made for this game with Sound. The game
+loads them locally on demand. A turn alternates between small clicks.
+The rising chime confirms a newly satisfied receiver, the lower click
+signals a lost connection, and the longer flourish celebrates a win.
+
 ## Controls
 
 On a portrait touch phone the board opens directly overhead. Tap **Enlarge tiles**

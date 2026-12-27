@@ -7,6 +7,49 @@ test.beforeEach(async({page})=>{
  });
 });
 
+test('sound mixer loads local audio on demand, remembers silence and resumes a single loop',async({page},testInfo)=>{
+ test.setTimeout(120000);
+ await page.addInitScript(()=>{
+  const start=AudioBufferSourceNode.prototype.start;
+  window.sounds=[];
+  AudioBufferSourceNode.prototype.start=function(...args){
+   window.sounds.push({loop:this.loop,seconds:this.buffer.duration,ctx:this.context});
+   return start.apply(this,args);
+  };
+ });
+ const audio=[];
+ page.on('response',r=>{if(r.url().includes('/audio/'))audio.push(r.status())});
+ await page.goto('/');
+ await page.locator('#menu-settings').click();
+ const toggle=page.locator('#menu-audio'),music=page.locator('#mix-music');
+ const loops=()=>page.evaluate(()=>window.sounds.filter(s=>s.loop&&s.seconds>95).length);
+ const state=()=>page.evaluate(()=>window.sounds[0]?.ctx.state);
+ await expect(music).toBeHidden();
+ expect(audio).toEqual([]);
+ await toggle.click();
+ await expect.poll(loops).toBe(1);
+ await expect.poll(state).toBe('running');
+ expect(await page.evaluate(()=>window.sounds.some(s=>!s.loop&&s.seconds===3))).toBe(true);
+ expect(audio).toEqual([200,200]);
+ await toggle.press('Tab');
+ await expect(music).toBeFocused();
+ await music.press('Home');
+ await expect(music).toHaveValue('0');
+ await toggle.click();
+ await expect.poll(state).toBe('suspended');
+ await toggle.click();
+ await expect.poll(state).toBe('running');
+ expect(await loops()).toBe(1);
+ await page.reload();
+ await page.locator('#menu-settings').click();
+ await expect(music).toHaveValue('0');
+ await expect.poll(state).toBe('running');
+ expect(await loops()).toBe(0);
+ await music.press('End');
+ await expect.poll(loops).toBe(1);
+ await page.screenshot({path:testInfo.outputPath('audio-mixer.png')});
+});
+
 test('main menu owns focus, settings apply and Continue restores a partial puzzle',async({page})=>{
  test.setTimeout(120000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -318,6 +361,8 @@ test.describe('mobile menu and movement',()=>{
   await settings.locator('#menu-symbols').tap();
   await settings.locator('#menu-audio').tap();
   await expect(settings.locator('#menu-audio')).toHaveAttribute('aria-pressed','true');
+  await touchControls();
+  for(const slider of await settings.locator('input[type=range]').all())await expect(slider).toBeInViewport({ratio:.99});
   await close.tap();
   await expect(menuSettings).toBeFocused();
   await page.locator('#menu-play').tap();
@@ -333,6 +378,7 @@ test.describe('mobile menu and movement',()=>{
   await expect(settings.locator('#menu-symbols')).toHaveAttribute('aria-pressed','false');
   await expect(settings.locator('#menu-audio')).toHaveAttribute('aria-pressed','true');
   await touchControls();
+  for(const slider of await settings.locator('input[type=range]').all())await expect(slider).toBeInViewport({ratio:.99});
   await page.screenshot({path:testInfo.outputPath('settings-568x320.png')});
   await close.tap();
   await expect(tools).toBeFocused();

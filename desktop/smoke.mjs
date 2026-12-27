@@ -25,6 +25,16 @@ for(let i=0;i<2;i++){
    const count=await cards.count();
    console.log(count,'expert cards');
    assert.equal(count,42);
+   const durations=await page.evaluate(async()=>{
+    const ctx=new OfflineAudioContext(2,1,48000);
+    return Promise.all(['orrery.mp3','optics.wav'].map(async name=>{
+     const audio=await fetch('/audio/'+name);
+     if(!audio.ok)throw Error('Missing local audio '+name);
+     return Math.round((await ctx.decodeAudioData(await audio.arrayBuffer())).duration);
+    }));
+   });
+   assert.deepEqual(durations,[96,3]);
+   console.log('Offline music and effects decoded');
    await cards.first().click();
    await page.waitForFunction(()=>window.chromatron.getVisualStats().beamSegments>0);
    await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible&&!document.querySelector('#scene[data-pending]'),null,{timeout:90000});
