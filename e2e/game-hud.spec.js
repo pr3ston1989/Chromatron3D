@@ -15,6 +15,15 @@ test('receiver follows the incoming leg that adds an extra channel, including li
   ['laser',1,7,2,1],['target',7,7,0,1],['laser',2,12,2,4],['mirror',7,12,1,0],['target',11,4,0,2]
  ]}]));
  await page.waitForLoadState('networkidle');
+ const fonts=await page.evaluate(async()=>{
+  await document.fonts.ready;
+  const polish='Zażółć gęślą jaźń';
+  return Promise.all(['Barlow Condensed','Rajdhani','Space Grotesk'].map(async name=>{
+   const faces=await document.fonts.load('600 14px "'+name+'"',polish);
+   return faces.length>0&&faces.every(face=>face.status==='loaded');
+  }));
+ });
+ expect(fonts).toEqual([true,true,true]);
  await expect(page.locator('#mission-world')).toContainText(/Obserwatorium pryzmatyczne/i);
  const point=await page.evaluate(()=>window.chromatron.projectCell(7,12));
  await page.mouse.click(point.x,point.y);
@@ -34,8 +43,25 @@ test('receiver follows the incoming leg that adds an extra channel, including li
   const toggle=await page.locator('#receiver-toggle').boundingBox();
   expect(toggle.y+toggle.height).toBeLessThan(bounds.y);
   expect(bounds.y+bounds.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+  const tool=page.locator('#turn-right'),note=page.locator('#phone-optic-note');
+  const initial=await tool.boundingBox();
+  const bench=await page.locator('#transform-tools').boundingBox();
+  expect(bench.x+bench.width).toBeLessThan(width*.3);
+  await expect(page.locator('#optic-info')).toBeHidden();
+  await note.click();
+  await expect(page.locator('#optic-info')).toBeInViewport({ratio:1});
+  expect(await tool.boundingBox()).toEqual(initial);
+  await note.click();
  }
  await page.screenshot({path:testInfo.outputPath('receiver-path.png')});
+ const previous=page.getByRole('button',{name:'Poprzedni rezonator'});
+ await expect(page.locator('#receiver-index')).toHaveText('1 / 2');
+ await previous.click();
+ await expect(page.locator('#receiver-name')).toHaveText(/11, 4$/);
+ await expect(page.locator('#receiver-index')).toHaveText('2 / 2');
+ await previous.press('ArrowRight');
+ await expect(page.locator('#receiver-name')).toHaveText(/7, 7$/);
+ await expect(cycle).toHaveText('1/2 ›');
  await cycle.click();
  await expect(row.locator('strong')).toHaveText('Wiązka R');
  await expect(row.locator('span')).toHaveText('LASER (1, 7)');

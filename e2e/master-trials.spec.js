@@ -67,20 +67,28 @@ test('expert atlas offers the new trials in order after the former finale',async
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-graphics-quality','performance');
   localStorage.setItem('chromatron-start-campaign','master');
-  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:32},(_,i)=>i)));
-  localStorage.setItem('chromatron-reborn-level-zpwa0t','31');
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:37},(_,i)=>i)));
+  localStorage.setItem('chromatron-reborn-level-zpwa0t','36');
  });
  await page.setViewportSize({width:1093,height:614});
  await page.goto('/?play=1');
- await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[31].title.pl);
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[36].title.pl);
  await page.locator('#levels-button').click();
  const cards=page.locator('#level-grid button');
- await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(32);
- await expect(cards.nth(32)).toBeEnabled();
- for(let i=33;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(37);
+ await expect(cards.nth(37)).toBeEnabled();
+ for(let i=38;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
+ // Checking the CSS alone misses broken images and can capture a grid of
+ // blank cards on a cold start. Decode the actual campaign thumbnails.
+ await cards.evaluateAll(nodes=>Promise.all(nodes.map(node=>{
+  const image=new Image();
+  const art=node.style.getPropertyValue('--atlas-art');
+  image.src=art.match(/url\(["']?([^"')]+)["']?\)/)[1];
+  return image.decode();
+ })));
  await page.screenshot({path:testInfo.outputPath('expert-atlas.png')});
- await cards.nth(32).click();
- for(let i=32;i<MASTER_LEVELS.length;i++){
+ await cards.nth(37).click();
+ for(let i=37;i<MASTER_LEVELS.length;i++){
   await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[i].title.pl);
   expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
    levelKey:'zpwa0t:'+i,verifiedSolution:true

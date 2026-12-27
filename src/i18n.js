@@ -1,13 +1,13 @@
 export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
-    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 37',
+    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 42',
     phoneStow:'Odłóż',phoneOpticInfo:'{name}. Opis działania',
     phoneGoal:'Cel',phoneGoalLabel:'Cel poziomu',
     phoneOverview:'Mapa zagadki. Dotknij miejsca, aby przesunąć tam widok.',
     phoneTools:'Narzędzia planszy',phoneAnalysis:'Analiza',phoneReset:'Od początku',phoneBoardView:'Widok planszy',phoneCamera3D:'Widok 3D',phoneCameraMap:'Mapa',
     phoneEnlarge:'Powiększ pola',phoneFit:'Cała plansza',phoneBoard:'Dotknij przyrządu na planszy.',phonePick:'Wybierz przyrząd, potem dotknij pola.',phonePlace:'Dotknij pola, na którym chcesz ustawić przyrząd.',phonePan:'Przesuwaj widok po pustym polu.',
-    orbitalPilot:'STACJA ORBITALNA',orbitalDemo:'Poziom wzorcowy',receiverInfo:'Sprawdź rezonator',nextReceiver:'Następny rezonator',closeInfo:'Zamknij informacje',
+    orbitalPilot:'STACJA ORBITALNA',orbitalDemo:'Poziom wzorcowy',receiverInfo:'Sprawdź rezonator',prevReceiver:'Poprzedni rezonator',nextReceiver:'Następny rezonator',closeInfo:'Zamknij informacje',
     receiverMissing:'Brakuje {channels}',receiverExtra:'Nadmiar {channels}',receiverMatched:'Zgodny kolor',
     winBackToBoard:'Wróć do planszy',winReview:'WYNIK',winReviewAria:'Pokaż wynik',
     hintShowMove:'POKAŻ NA PLANSZY',hintGuideTitle:'NASTĘPNY RUCH',hintDismissGuide:'Schowaj wskazówkę na planszy',
@@ -79,13 +79,13 @@ const strings = {
     typeLaser:'LASER',typeMirror:'LUSTRO',typeFilter:'FILTR',typeSplitter:'ROZDZIELACZ',typePrism:'PRYZMAT',typeTarget:'REZONATOR',typeBender:'ZAKRZYWIACZ',typeDoppler:'DOPPLER',typeTangler:'SPLĄTYWACZ',typeWall:'BARIERA',typeConduit:'KANAŁ',typeTeleporter:'TELEPORTER'
   },
   en:{
-    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 37',
+    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 42',
     phoneStow:'Stow',phoneOpticInfo:'{name}. How it works',
     phoneGoal:'Goal',phoneGoalLabel:'Level goal',
     phoneOverview:'Puzzle map. Tap a location to centre the view there.',
     phoneTools:'Board tools',phoneAnalysis:'Analysis',phoneReset:'Restart',phoneBoardView:'Board view',phoneCamera3D:'3D view',phoneCameraMap:'Map',
     phoneEnlarge:'Enlarge tiles',phoneFit:'Full board',phoneBoard:'Tap an instrument on the board.',phonePick:'Choose an instrument, then tap a tile.',phonePlace:'Tap the tile where you want to place the instrument.',phonePan:'Drag an empty tile to pan.',
-    orbitalPilot:'ORBITAL STATION',orbitalDemo:'Showcase level',receiverInfo:'Inspect receiver',nextReceiver:'Next receiver',closeInfo:'Close information',
+    orbitalPilot:'ORBITAL STATION',orbitalDemo:'Showcase level',receiverInfo:'Inspect receiver',prevReceiver:'Previous receiver',nextReceiver:'Next receiver',closeInfo:'Close information',
     receiverMissing:'Missing {channels}',receiverExtra:'Extra {channels}',receiverMatched:'Matching light',
     winBackToBoard:'Back to the board',winReview:'RESULT',winReviewAria:'Show result',
     hintShowMove:'SHOW ON THE BOARD',hintGuideTitle:'NEXT MOVE',hintDismissGuide:'Hide the guide on the board',

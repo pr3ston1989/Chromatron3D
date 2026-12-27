@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 37** tab opens thirty-seven hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 42** tab opens forty-two hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–37
+### Trials 6–42
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -46,6 +46,11 @@ Imported packs continue to use their full fingerprint.
 | 35 | Splątane pary / Tangled pairs | Lens Sanctuary | 24 | 13 |
 | 36 | Wspólny ton / Common tone | Forge | 21 | 13 |
 | 37 | Dwa serca / Two hearts | Crystal Grotto | 24 | 12 |
+| 38 | Trzy klucze / Three keys | Polar Laboratory | 24 | 13 |
+| 39 | Echo fali / Wave echo | Abyssal Optics | 24 | 13 |
+| 40 | Powrót widma / Spectrum return | Prism Observatory | 24 | 13 |
+| 41 | Ciemny port / Dark port | Orbital Shipyard | 24 | 13 |
+| 42 | Kontrapunkt / Counterpoint | Lens Sanctuary | 24 | 13 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -82,6 +87,11 @@ Imported packs continue to use their full fingerprint.
 - **Tangled pairs** splits the first pair into two further entanglements. The outer arms return through two complementors and a shared bend.
 - **Common tone** feeds two shifted copies of yellow to the same gate. A shared complementor recirculates the spare light to the sources.
 - **Two hearts** couples two fixed starbursts. Filtered green returns horizontally through portals, enabling a second route that feeds cyan down from above.
+- **Three keys** sends each secondary colour into two gates. Their three primary outputs cross at white while two of them share the yellow line.
+- **Wave echo** staggers the first two Dopplers. One portal span sets the phase of a remote change before the two beams trade places on one diagonal.
+- **Spectrum return** feeds cyan back through the first prism. White reappears below and the second prism shares its blue channel with the return path.
+- **Dark port** stops white by complementing it but passes colour through the same cell vertically. Cyan later crosses the multi-filter horizontally.
+- **Counterpoint** turns four red rays into two mixed pairs. The green and blue outputs of the primary gates run in opposite directions between two shared bends.
 
 </details>
 
@@ -113,6 +123,12 @@ The portal timing and feedback tests also check individual segments in the refer
 For trials 33–37 the audit examined 23,072,220 layouts including repeated paths.
 Use `node scripts/audit-master-trials.mjs 33 34 35 36 37` to rerun it.
 Completing or skipping trial 32 in an existing save unlocks trial 33.
+
+For trials 38–42 the audit examined 27,087,493 layouts including repeated paths.
+Use `node scripts/audit-master-trials.mjs 38 39 40 41 42` to rerun it.
+Completing or skipping trial 37 in an existing save unlocks trial 38.
+The Wave echo regression test checks that a single opposite shift cannot
+replace the two initial Dopplers.
 
 ### Landmark sources
 

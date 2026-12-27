@@ -18,11 +18,20 @@ export function galleryBase(world){
 export function loadPierGallery(loader,world){
  const url=new URL(`../assets/models/scenery/${world}-gallery.glb`,import.meta.url);
  const corner=new URL(`../assets/models/scenery/${world}-corbel.glb`,import.meta.url);
+ const lantern=new URL(`../assets/models/scenery/${world}-lantern.glb`,import.meta.url);
+ const centre=loader.loadAsync(lantern.href).catch(error=>{
+  console.warn('Pier light unavailable',world,error);
+  return null;
+ });
  const fitting=loader.loadAsync(corner.href).catch(error=>{
   console.warn('Corner unavailable',world,error);
   return null;
  });
- return Promise.all([loader.loadAsync(url.href),fitting]).then(([asset,part])=>{
+ return Promise.all([loader.loadAsync(url.href),fitting,centre]).then(([asset,part,light])=>{
+  if(light){
+   light.scene.position.set(0,-3.50-galleryBase(world),10.65);
+   asset.scene.add(light.scene);
+  }
   if(part){
    part.scene.position.set(10.02,-3.50-galleryBase(world),10.02);
    part.scene.rotation.y=Math.PI/4;

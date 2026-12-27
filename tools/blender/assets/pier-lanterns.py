@@ -1,0 +1,194 @@
+"""One cantilever per bearing face. Origin at the keel, outboard is -Y.
+The common stepped shoe is bolted into the centre of the sill at 10.65 m.
+"""
+from math import cos, sin, tau, pi
+from pathlib import Path
+import sys
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.blender.style import MODELS, Sculpture, reset_scene, export_model
+from tools.blender.orbital_finish import finish_surface
+from tools.style import clipped_rectangle
+from blender_sculpt import paint
+
+# Casing, polished edge, secondary material, illuminated interior.
+PALETTES = {
+    'observatory': ('375885','a7cadc','287faa','70edff'),
+    'shipyard': ('364968','cae6ec','e06a25','ffb25a'),
+    'frost': ('33557b','e9f9ff','75d1f6','ffc472'),
+    'forge': ('603f38','cb8853','ae3714','ff7617'),
+    'heliostat': ('9a6636','f4c778','318574','ffdb65'),
+    'grotto': ('413566','ccadfc','8e58da','71ecff'),
+    'abyss': ('24525c','ffa67f','bd457b','70ffe9'),
+    'sanctuary': ('734544','edb179','237a79','ffd58a')
+}
+
+
+class Lantern(Sculpture):
+    def __init__(self, world):
+        super().__init__()
+        self.world=world
+        self.coats=[]
+        for i,swatch in enumerate(('172132',*PALETTES[world])):
+            rgb=tuple((int(swatch[j:j+2],16)/255)**2.2 for j in (0,2,4))
+            metal,rough=((.18,.68),(.44,.44),(.57,.27),(.14,.28),(.06,.32))[i]
+            self.coats.append(paint(f'Lantern {world} {i}',rgb,metal,rough,
+                                    (2.4 if world=='forge' else 1.38) if i==4 else 0))
+
+    def revolved(self,x,d,rows,n=12):
+        self.lathe([(x,-d,h,r,r) for h,r,_ in rows],self.coats[rows[0][2]],n,
+                   bands=[self.coats[k] for h,r,k in rows[1:]],phase=pi/n)
+
+    def cable_run(self,path,r,k,n=6):
+        self.cable([(x,-d,z,r) for x,d,z in path],self.coats[k],n)
+
+    def plate(self,rows):
+        rings=[[(x,y-d,h) for x,y in clipped_rectangle(w,l,min(w,l)*.48)]
+               for h,d,w,l,_ in rows]
+        self.loft(rings,self.coats[0],[self.coats[k] for h,d,w,l,k in rows[1:]])
+
+    def leaf(self,angle,rows,k,edge):
+        self.blade([(r*cos(angle),-.82-r*sin(angle),z,w,h) for r,z,w,h in rows],
+                   self.coats[k],self.coats[edge])
+
+    def bracket(self):
+        # The sloping cheek follows the loading line into the heel.
+        self.plate([(0,-.84,.5,.5,0),(.21,-.78,.65,.56,1),
+                    (1.04,-.20,.95,1.18,0),(1.24,.04,1.17,1.42,1),
+                    (1.34,.04,1.22,1.46,2),(1.49,.04,1.13,1.38,1)])
+        for k in (-1,1):
+            self.cable_run([(k*.38,-.97,.16),(k*.68,.48,.76),(k*.82,1.28,1.24)],.117,2)
+            self.cable_run([(k*1.94,-1.34,1.86),(k*1.62,-.52,1.86),
+                            (k*.94,.29,1.56),(k*.61,.82,1.36)],.126,1,8)
+            self.cable_run([(k*1.62,-.54,1.96),(k*1.13,.05,1.77)],.042,4)
+            self.revolved(k*.94,.25,[(1.42,.155,0),(1.56,.155,0),(1.61,.111,2)],6)
+
+    def observatory(self):
+        # Gimballed star tracker with a concave segmented mirror and feed.
+        self.revolved(0,.82,[(1.4,.65,0),(1.6,.69,1),(1.7,.58,2),(1.83,.41,0),
+                            (1.94,.39,4),(2.14,.42,1)],16)
+        for i in range(12):
+            a=tau*(i+.025)/12
+            b=tau*(i+.975)/12
+            rings=[]
+            for r,h in ((.22,1.98),(.6,2.1),(1.01,2.39),(1.11,2.58)):
+                rings.append([(r*cos(t),-.82-r*sin(t),h+v)
+                             for t,v in ((a,0),(b,0),(b,.091),(a,.091))])
+            self.loft(rings,self.coats[1],[self.coats[1],self.coats[3],self.coats[2]])
+        for i in range(3):
+            a=tau*i/3
+            self.cable_run([(cos(a),.82+sin(a),2.43),(0,.82,2.94)],.045,2)
+        self.revolved(0,.82,[(2.8,.12,0),(2.97,.19,2),(3.10,.13,4)],10)
+
+    def shipyard(self):
+        # Two capstans share the same drive housing and a striped cable guide.
+        self.plate([(1.43,.57,1.03,.82,0),(1.64,.57,1.1,.89,3),(1.86,.57,1,.81,1)])
+        for k in (-1,1):
+            self.revolved(k*.6,.71,[(1.78,.48,0),(1.94,.56,2),(2.15,.42,0),(2.39,.42,3),
+                         (2.47,.54,4),(2.72,.57,1),(2.82,.46,2),(2.84,.29,0),(2.88,.18,4)],12)
+            for i in range(2):
+                z=2.11+i*.18
+                self.cable_run([(k*1.6,-.51,z),(k*1.12,.46,z),(k*.98,1.02,z),
+                                (k*.6,1.19,z),(k*.28,1.06,z),(0,.73,z)],.075,2,6)
+            self.cable_run([(k*.31,.07,1.74),(k*.31,-.42,2.13),(k*.31,-1.27,2.13)],.13,3,7)
+
+    def frost(self):
+        # An insulated beacon with a slatted snow hood and rime below the lip.
+        self.revolved(0,.8,[(1.4,.72,0),(1.59,.78,1),(1.7,.7,2),(1.83,.55,0),
+                           (2.57,.55,4),(2.62,.73,1),(2.76,.81,2),(3.07,.42,2),
+                           (3.15,.13,1)],12)
+        for i in range(6):
+            a=tau*i/6
+            self.cable_run([(.64*cos(a),.8+.64*sin(a),h) for h in (1.62,2.72)],.086,1,6)
+        for z in (2.,2.28,2.48):
+            self.revolved(0,.8,[(z,.56,1),(z+.046,.6,3)],12)
+        for i in range(11):
+            a=.21+i*.271
+            x,d=.75*cos(a),.8+.75*sin(a)
+            self.revolved(x,d,[(2.3-.22*sin(4*i),.014,3),(2.58,.089,3),(2.72,.11,2)],5)
+
+    def forge(self):
+        # A crucible suspended by a copper yoke. The molten meniscus sits
+        # inside the rim, with the refractory ribs rising above the handles.
+        self.revolved(0,.82,[(1.35,.51,0),(1.75,.73,1),(1.88,.83,2),(2.44,.95,3),
+                            (2.57,1.04,0),(2.73,1.04,2),(2.73,.85,1),(2.45,.81,0),
+                            (2.47,.72,4),(2.51,.49,4)],16)
+        for i in range(10):
+            a=tau*i/10
+            self.cable_run([(r*cos(a),.82+r*sin(a),z) for r,z in
+                            [(.63,1.62),(.87,1.97),(.99,2.58)]],.093,1)
+        for k in (-1,1):
+            self.cable_run([(k*.7,.82,2.14),(k*1.21,.82,2.14),(k*1.53,.39,2.14),
+                            (k*1.53,-.42,2.14),(k*1.22,-.91,1.61)],.155,2,8)
+            self.cable_run([(k*1.53,.18,2.14),(k*1.53,-.18,2.14)],.17,4,8)
+
+    def heliostat(self):
+        # Two offset rings of faceted mirrors redirect light into the receiver.
+        self.revolved(0,.82,[(1.43,.72,0),(1.63,.88,2),(1.78,.43,3),(2.06,.31,1),
+                            (2.19,.41,2),(2.31,.33,4),(2.45,.14,4)],14)
+        for i in range(10):
+            a=tau*i/10
+            self.leaf(a,[(.19,1.74,.06,.02),(.67,1.77,.23,.095),
+                         (1.04,1.87,.29,.12),(1.44,2.15,.04,.027)],3,1)
+            self.leaf(a+.31,[(.23,1.89,.06,.03),(.53,2.11,.16,.07),
+                             (.78,2.53,.188,.07),(.97,2.86,.024,.021)],2,1)
+            self.cable_run([(.38*cos(a),.82+.38*sin(a),1.85),
+                            (1.17*cos(a),.82+1.17*sin(a),2.04)],.035,2,5)
+
+    def grotto(self):
+        # Tuned crystal reeds in individual brass shoes, highest towards the back.
+        self.revolved(0,.82,[(1.4,.84,0),(1.62,1.,1),(1.75,.95,2),(1.77,.75,0)],12)
+        for i in range(9):
+            a=tau*i/9
+            x,y=.75*cos(a),.82+.75*sin(a)
+            self.revolved(x,y,[(1.53,.22,0),(1.83,.24,1),(1.94,.202,2)],8)
+            h=2.63-.43*sin(a)+.11*sin(i*7)
+            rings=[]
+            for r,b,z in ((.18,0,1.86),(.163,.19,h-.23),(.017,.30,h)):
+                rings.append([((.75+b)*cos(a)+r*cos(tau*j/6),-.82-(.75+b)*sin(a)+r*sin(tau*j/6),
+                               z+.059*cos(j*2.7)) for j in range(6)])
+            self.loft(rings,self.coats[3],[self.coats[3],self.coats[2]])
+        self.revolved(0,.82,[(1.66,.35,0),(2.18,.46,4),(2.86,.14,4),(2.92,.025,2)],7)
+
+    def abyss(self):
+        # A bioluminescent colony growing out of a pressure collar.
+        self.revolved(0,.82,[(1.41,.63,0),(1.69,.87,1),(1.8,.8,2),(1.82,.73,0)],12)
+        for i in range(17):
+            a=2.39996*i
+            r=.22+.84*(i/17)**.63
+            h=3.11-.88*r+.16*sin(a*4)
+            self.leaf(a,[(.31*r,1.65,.073,.03),(.79*r,1.95,.162,.083),
+                         (1.24*r,h-.12,.105,.05),(1.28*r,h,.03,.021)],3,2)
+            x,d=1.28*r*cos(a),.82+1.28*r*sin(a)
+            self.revolved(x,d,[(h-.1,.073,4),(h,.094,4),(h+.106,.027,4)],6)
+        self.revolved(0,.82,[(1.68,.22,0),(2.34,.28,1),(2.6,.25,4),(2.77,.087,4)],9)
+
+    def sanctuary(self):
+        # A miniature of the copper observatory roofs beyond the court.
+        self.revolved(0,.82,[(1.44,.76,0),(1.64,.88,2),(1.86,.62,1),(1.91,.54,2),
+                            (2.42,.54,4),(2.47,.72,1),(2.52,.98,2),(2.61,.78,3),
+                            (2.84,.58,3),(3.01,.26,3),(3.1,.093,2),(3.22,.037,2)],12)
+        for i in range(8):
+            a=tau*i/8
+            self.cable_run([(r*cos(a),.82+r*sin(a),h) for r,h in
+                            ((.7,1.75),(.57,2.26),(.93,2.51))],.059,1)
+            self.cable_run([(r*cos(a),.82+r*sin(a),h) for r,h in
+                            ((.89,2.56),(.61,2.86),(.24,3.05))],.036,2,5)
+
+    def build(self):
+        self.bracket()
+        getattr(self,self.world)()
+        model=self.object(self.world+'-lantern')
+        finish_surface(model,reach=.38)
+        folder=MODELS/'scenery'
+        export_model(model,2200,folder)
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder/(model.name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    for world in args or PALETTES:
+        reset_scene()
+        Lantern(world).build()

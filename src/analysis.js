@@ -16,6 +16,18 @@ export function compareSpectrum(required,received){
  received&=7;
  return {required,received,correct:received===required,missing:required&~received,unexpected:received&~required};
 }
+
+// Keep the level's ordering within both groups. An unlit dark receiver
+// has no entry in the simulation's Map, but already meets its objective.
+export function receiverOrder(pieces,result){
+ const pending=[],matched=[];
+ for(const p of pieces){
+  if(p.type!=='target'||p.inTray)continue;
+  const light=result?.received.get(p.id)??0;
+  (light===p.color?matched:pending).push(p);
+ }
+ return pending.concat(matched);
+}
 const cell=(x,y)=>x+','+y;
 const wrap=n=>(n+8)%8;
 

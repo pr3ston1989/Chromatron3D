@@ -1,8 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trace} from '../src/optics.js';
-import {inspectLight,colorName,channels,receiverInputs} from '../src/analysis.js';
+import {inspectLight,colorName,channels,receiverInputs,receiverOrder} from '../src/analysis.js';
 const p=(id,type,x,y,rot=0,color=0)=>({id,type,x,y,rot,color});
+test('receiver review starts with mismatches, including unwanted light on a dark crystal',()=>{
+ const dark=p(1,'target',7,4),red=p(2,'target',7,7,0,1),green=p(3,'target',9,7,0,2);
+ const laser=p(4,'laser',0,7,2,1),unlit=p(5,'target',12,9,0,7);
+ const pieces=[dark,red,laser,green,unlit];
+ assert.deepEqual(receiverOrder(pieces,trace(pieces)),[green,unlit,dark,red]);
+ laser.y=4;
+ assert.deepEqual(receiverOrder(pieces,trace(pieces)),[dark,red,green,unlit]);
+ assert.deepEqual(pieces,[dark,red,laser,green,unlit]);
+ assert.deepEqual(receiverOrder([laser],trace([laser])),[]);
+});
 test('receiver separates opposing inputs and prioritizes the unwanted channel',()=>{
  const target=p(2,'target',7,7,0,1),left=p(1,'laser',0,7,2,1),right=p(3,'laser',13,7,6,6);
  const pieces=[left,target,right,p(4,'target',10,7,0,7),p(5,'occupiedSquare',3,7),

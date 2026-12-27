@@ -15,14 +15,46 @@ export function createPathMarkers(THREE,parent,vec){
    depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
  }
  const dark=ink(0x0b1630),light=ink(0xffde90);
- function ring(inner,outer,material,order){
-  const mesh=new THREE.Mesh(new THREE.RingGeometry(inner,outer,48),material);
+ // One reusable pair of reticles. The four short outer arcs remain legible
+ // in overhead mode without painting a solid disc over the crystal.
+ const plate=new THREE.PlaneGeometry(1.42,1.42);
+ function reticle(source){
+  const material=new THREE.ShaderMaterial({
+   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
+   uniforms:{tint:{value:new THREE.Color(0x82eaff)},source:{value:source}},
+   vertexShader:`
+    varying vec2 point;
+    void main(){
+     point=uv*2.-1.;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+   fragmentShader:`
+    uniform bool source;
+    uniform vec3 tint;
+    varying vec2 point;
+    void main(){
+     float r=length(point);
+     float aa=clamp(.65*fwidth(r),.014,.09);
+     float axis=min(abs(point.x),abs(point.y));
+     float sector=1.-smoothstep(.20-aa,.20+aa,axis);
+     float d=abs(r-.795);
+     float rim=1.-smoothstep(.108-aa,.108+aa,d);
+     float core=1.-smoothstep(.052-aa,.052+aa,d);
+     float tick=sector*(1.-smoothstep(.068-aa,.068+aa,abs(r-.926)));
+     float coverage=source?sector:1.;
+     float haze=exp(-19.*d)*.5;
+     vec3 col=mix(vec3(.003,.009,.027),tint,core);
+     gl_FragColor=vec4(mix(col,vec3(1.),tick),max(tick,coverage*max(rim*.97,haze)));
+     #include <colorspace_fragment>
+    }`
+  });
+  const mesh=new THREE.Mesh(plate,material);
   mesh.rotation.x=-Math.PI/2;
-  mesh.renderOrder=order;
+  mesh.renderOrder=source?20:21;
   root.add(mesh);
   return mesh;
  }
- const rim=ring(.47,.63,dark,21),focus=ring(.51,.59,light,22);
+ const origin=reticle(true),focus=reticle(false);
  const shape=new THREE.Shape();
  shape.moveTo(-.15,.25);
  shape.lineTo(.14,0);
@@ -41,13 +73,15 @@ export function createPathMarkers(THREE,parent,vec){
  });
  const stamp=new THREE.Object3D();
  stamp.rotation.x=-Math.PI/2;
- return function mark(target,source){
+ return function mark(target,source,matched){
   root.visible=!!target;
   if(!target)return;
-  rim.position.copy(vec(target.x,target.y,.085));
-  focus.position.copy(rim.position);
+  focus.position.copy(vec(target.x,target.y,.085));
+  focus.material.uniforms.tint.value.setHex(matched?0x5effc3:0xffc457);
+  origin.visible=!!source;
   line.visible=!!source;
   if(!source)return;
+  origin.position.copy(vec(source.x,source.y,.085));
   const start=vec(source.x,source.y,.78),end=vec(target.x,target.y,.78);
   const length=start.distanceTo(end);
   line.position.copy(start);
@@ -66,7 +100,7 @@ export function createPathMarkers(THREE,parent,vec){
  };
 }
 
-export function createReceiverPath(THREE,parent,vec,nextReceiver){
+export function createReceiverPath(THREE,parent,vec,navigation){
  const mark=createPathMarkers(THREE,parent,vec);
  const row=document.createElement('div'),detail=document.createElement('div');
  const mask=document.createElement('strong'),source=document.createElement('span');
@@ -79,12 +113,12 @@ export function createReceiverPath(THREE,parent,vec,nextReceiver){
  detail.setAttribute('aria-atomic','true');
  detail.append(mask,source);
  row.append(detail,next);
- nextReceiver.before(row);
+ navigation.before(row);
 
  let target=null,rays=[],index=0,lang;
  function render(){
   const ray=rays[index];
-  mark(target,ray?.source);
+  mark(target,ray?.source,target&&(lastResult?.received.get(target.id)??0)===target.color);
   row.hidden=!ray;
   if(!ray)return;
   const en=lang==='en',part=ray.source;

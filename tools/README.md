@@ -126,6 +126,24 @@ eksport GLB i podgląd PNG.
 & 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --python-exit-code 1 -P tools/blender/assets/sanctuary-calibration.py
 ```
 
+### Oświetlenie podpór
+
+Modele `assets/models/scenery/<biom>-lantern.{blend,glb}` mają punkt mocowania
+3,50 m pod powierzchnią gry i 10,65 m od środka. Każda strona korzysta z tej
+samej siatki. Trzy warstwy obudowy, materiał dekoracyjny i źródło światła
+zajmują łącznie pięć wywołań rysowania na planszę. Rytm świecenia i odbicia
+na konstrukcji ustala `src/gallery-light.js`.
+
+```powershell
+& 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --python-exit-code 1 -P tools/blender/assets/pier-lanterns.py
+```
+
+Budżet pojedynczego modelu wynosi 2200 trójkątów. Skaner ma 1020,
+kabestany 1196, latarnia polarna 1130, tygiel 1224, kolektor 1452,
+kryształy 1208, kolonia głębinowa 1696, a kapliczka 1128.
+
+### Obiekty w ruchu
+
 W Ogrodzie Heliostatów lata szybowiec `ambient-survey-glider` (936 trójkątów).
 Laboratorium Polarne ma własny samolot pomiarowy `ambient-polar-mapper` (844),
 a nad Sanktuarium Soczewek przelatuje `ambient-meridian-aerostat` (1276).

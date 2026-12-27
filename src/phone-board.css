@@ -41,7 +41,8 @@
  #receiver-diagnosis {grid-area:3 / 1 / 4 / -1;margin:0}
  #app #receiver-path:not([hidden]) {grid-row:4;margin:0;padding-top:3px}
  #app #receiver-card #receiver-path-next {min-height:44px}
- #receiver-next {grid-area:2 / 2;max-width:108px}
+ #receiver-nav {grid-area:2 / 2}
+ #receiver-index {display:none}
  #app #receiver-card button {min-width:44px;min-height:44px;border-radius:6px}
  #app:has(#receiver-card:not([hidden])) .optic-workbench {display:none}
  #app #phone-tools #keyboard-board-button,#app #phone-tools #board-focus {display:none!important}
@@ -236,7 +237,8 @@
  #app.game-hud #receiver-path:not([hidden]) {gap:4px;padding-top:1px}
  #app.game-hud #receiver-path-next {padding:2px 4px}
  #app.game-hud #receiver-path span {font-size:10px}
- #app.game-hud #receiver-next {grid-area:5 / 1 / 6 / -1;max-width:none}
+ #app.game-hud #receiver-nav {grid-area:5 / 1 / 6 / -1}
+ #app.game-hud #receiver-index {display:inline}
  #app.game-hud .coach:not(.hidden) {inset:auto auto calc(var(--dock-raised) + 6px) max(8px,env(safe-area-inset-left));width:var(--phone-rail)}
  #app.game-hud .coach-copy p {display:none}
  #app.game-hud:has(.coach:not(.hidden)) .mission h1::after {display:none}

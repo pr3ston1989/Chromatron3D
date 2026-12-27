@@ -159,7 +159,7 @@ test('the phone atlas keeps the next puzzle visible across a campaign sector bou
  await atlas.locator('#campaign-demo').tap();
  await expect(grid.locator('button')).toHaveCount(8);
  await atlas.locator('#campaign-master').tap();
- await expect(grid.locator('button')).toHaveCount(37);
+ await expect(grid.locator('button')).toHaveCount(42);
  await expect(grid.locator('button').first()).toBeInViewport({ratio:.98});
  await grid.locator('button').last().scrollIntoViewIfNeeded();
  await expect(grid.locator('button').last()).toBeInViewport({ratio:.98});
@@ -662,7 +662,8 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  },[x,y]);
  await expect.poll(()=>visibleLayout(6,6)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('telefon-rezonator-kolory.png')});
- for(const button of [close,next]){
+ const previous=page.locator('#receiver-prev');
+ for(const button of [close,previous,next]){
   await expect(button).toBeInViewport({ratio:1});
   const {width,height}=await button.boundingBox();
   expect(Math.min(width,height)).toBeGreaterThanOrEqual(44);
@@ -680,6 +681,9 @@ test('the phone receiver panel leaves the inspected cell visible and brings the 
  await expect(diagnosis).toHaveText('Zgodny kolor');
  await expect(card.locator('#receiver-path strong')).toHaveText('Wiązka R');
  await expect.poll(()=>visibleLayout(5,10)).toBe(true);
+ await previous.tap();
+ await expect(page.locator('#receiver-name')).toHaveText(/13, 13$/);
+ await expect.poll(()=>visibleLayout(13,13)).toBe(true);
  await close.tap();
  await expect(card).toBeHidden();
  await expect(page.locator('.board-symbol[data-optic-type=target].selected')).toHaveCount(0);

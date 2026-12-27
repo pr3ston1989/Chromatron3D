@@ -17,7 +17,7 @@ import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
 import {createSoundscape} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
-import {inspectLight,colorName,channels,compareSpectrum} from './analysis.js';
+import {inspectLight,colorName,channels,compareSpectrum,receiverOrder} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
@@ -355,7 +355,7 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
-const showReceiverPath=createReceiverPath(THREE,world,vec,$('receiver-next'));
+const showReceiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -1147,7 +1147,9 @@ function refreshReceiver(){
  const part=pieces.find(piece=>piece.id===inspectedReceiver);
  if(!part){closeReceiver();return}
  $('receiver-name').textContent=t(language,'spectralTarget')+' · '+cellAddress(part);
- $('receiver-next').hidden=!pieces.some(piece=>piece.type==='target'&&piece!==part);
+ const targets=receiverOrder(pieces,currentResult);
+ $('receiver-nav').hidden=targets.length<2;
+ $('receiver-index').textContent=(targets.indexOf(part)+1)+' / '+targets.length;
  const {required,received,correct,missing,unexpected}=compareSpectrum(part.color,currentResult?.received.get(part.id));
  for(const [id,mask] of [['receiver-required',required],['receiver-actual',received]]){
   $(id).textContent=mask?colorName(mask,language):t(language,'analysisNoLight');
@@ -1160,6 +1162,7 @@ function refreshReceiver(){
  const message=correct?t(language,'receiverMatched'):differences.join(' · ');
  if(diagnosis.textContent!==message)diagnosis.textContent=message;
  diagnosis.classList.toggle('matched',correct);
+ $('receiver-card').classList.toggle('matched',correct);
  showReceiverPath(part,pieces,currentResult,language);
 }
 function inspectReceiver(part){
@@ -2210,12 +2213,23 @@ function openSettings({currentTarget:button}){
 $('orbital-settings').onclick=openSettings;
 $('receiver-toggle').onclick=()=>{
   if(inspectedReceiver){closeReceiver(true);return}
-  inspectReceiver(pieces.find(p=>p.type==='target'&&currentResult?.received.get(p.id)!==p.color)??pieces.find(p=>p.type==='target'));
+  inspectReceiver(receiverOrder(pieces,currentResult)[0]);
 };
-$('receiver-next').onclick=()=>{
- const targets=pieces.filter(p=>p.type==='target');
- inspectReceiver(targets[(targets.findIndex(p=>p.id===inspectedReceiver)+1)%targets.length]);
-};
+function stepReceiver(delta){
+ const targets=receiverOrder(pieces,currentResult);
+ if(targets.length<2)return;
+ const i=targets.findIndex(p=>p.id===inspectedReceiver);
+ inspectReceiver(targets[(i+delta+targets.length)%targets.length]);
+}
+$('receiver-next').onclick=()=>stepReceiver(1);
+$('receiver-prev').onclick=()=>stepReceiver(-1);
+$('receiver-card').addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+ event.preventDefault();
+ event.stopPropagation();
+ stepReceiver(event.key==='ArrowLeft'?-1:1);
+});
 $('receiver-close').onclick=()=>closeReceiver(true);
 $('menu-play').onclick=playFromMainMenu;
 $('menu-campaign').onclick=()=>openLevelAtlas($('menu-campaign'));

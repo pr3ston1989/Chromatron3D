@@ -17,8 +17,8 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('thirty-seven hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,37);
+test('forty-two hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,42);
  assert.equal(new Set(MASTER_WORLDS).size,8);
  assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
  assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
@@ -53,7 +53,7 @@ test('a later clue appears only after the relevant route is live',()=>{
    [0,1,2,3,4,5,6,7],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3],[0,1,2,3,4,5,6],
    [0,1,2,3,4,5,6,7],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9],
    [0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7],
-   ...[8,12,8,8,8].map(n=>Array.from({length:n},(_,k)=>k))
+   ...[8,12,8,8,8,10,10,10,10,11].map(n=>Array.from({length:n},(_,k)=>k))
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -222,6 +222,39 @@ test('33–37 recombine white, share six tunnels, branch pairs, recirculate colo
  assert.deepEqual(colours(stars,9,7,10,7),[1]);
  assert.deepEqual(colours(stars,11,7,12,6),[1,2,4]);
  assert.deepEqual(colours(stars,8,12,8,13),[4]);
+});
+
+test('38–42 use three keys, staggered shifts, prism re-entry, black by inversion and a two-way duet',()=>{
+ const [keys,echo,loop,port,duet]=MASTER_LEVELS.slice(37,42).map(level=>{
+  assert.equal(level.solution.length,13);
+  const {result}=verifyPuzzleSolution(level,level.solution);
+  assert.equal(result.total,24);
+  return result;
+ });
+ const mask=(r,x,y,nx,ny)=>r.segments.filter(s=>s.x===x&&s.y===y&&s.nx===nx&&s.ny===ny)
+  .reduce((a,s)=>a|s.color,0);
+ assert.equal(mask(keys,7,5,7,6),4);
+ assert.equal(mask(keys,4,9,5,9),2);
+ assert.equal(mask(keys,10,9,9,9),1);
+ assert.equal(echo.entangledPairs,1);
+ assert.equal(mask(echo,9,4,10,3),1);
+ assert.equal(mask(echo,9,4,8,5),2);
+ const race=MASTER_LEVELS[38];
+ // A single reverse shift used to substitute for two simultaneous shifts.
+ const shortcut=race.solution.filter(p=>p.x!==7||p.y!==10)
+  .map(p=>p.x===7&&p.y===5?{...p,rot:2}:p);
+ assert.equal(verifyPuzzleSolution(race,shortcut).valid,false);
+ assert.equal(mask(loop,7,7,7,8),3);
+ assert.equal(mask(loop,7,7,6,8),4);
+ assert.equal(mask(loop,7,13,6,13),7);
+ assert.equal(mask(port,10,5,11,5),7);
+ assert.equal(mask(port,11,5,12,5),0);
+ assert.equal(mask(port,11,5,11,6),1);
+ assert.equal(mask(port,8,9,7,9),6);
+ assert.equal(mask(duet,6,6,7,6),4);
+ assert.equal(mask(duet,7,6,6,6),2);
+ assert.equal(mask(duet,10,6,9,5),4);
+ assert.equal(mask(duet,2,6,3,7),2);
 });
 
 test('a trade-off on White bridge explains both crystals only at the verified step',()=>{

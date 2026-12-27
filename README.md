@@ -10,7 +10,7 @@ The remake’s own source code is available under the [MIT License](LICENSE). Ga
 
 Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
 
-This independent remake includes eight tutorials and [thirty-seven hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 37** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
+This independent remake includes eight tutorials and [forty-two hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 42** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
@@ -60,10 +60,21 @@ The game opens on the title screen. **Play** starts the selected campaign, and
 Campaign boards and the Kepler benchmark share the same gameplay header and
 equipment rail. Campaign navigation sits in the header. Select a receiver or
 open its information button to inspect the required and incoming colours.
-Gold arrows trace the selected incoming beam from the last instrument to the
+On a laptop, select the instrument name above the rotation controls to
+expand or collapse its description without moving the buttons.
+The information button checks unmet goals first, then matched receivers.
+Use the two chevrons to browse in either direction, or press Left or Right
+while a control inside the card has focus. A gold ring marks an unmet goal
+and a mint ring confirms a match, including a correctly dark crystal.
+Cyan brackets mark the source. Gold arrows trace the beam to the
 receiver. If several beams arrive, use the numbered arrow to cycle through
 them. A beam adding an unwanted channel appears first. This view describes
 the current layout and costs no hint credits.
+
+The browser and Windows client share local Latin and extended Latin fonts
+in `public/fonts`. The accompanying OFL licenses cover the fonts. Refresh
+those files with `node desktop/sync-fonts.mjs` after updating Fontsource
+in the desktop dependencies.
 
 ## Controls
 
@@ -190,7 +201,7 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
   The verified third hint uses the same calculation. The active counter still
   describes the committed layout until the move is played.
   The preview never places a piece, spends credits or changes the undo history.
-- **Campaigns:** eight tutorials, thirty-seven expert trials and four optional local imports of 50 puzzles each.
+- **Campaigns:** eight tutorials, forty-two expert trials and four optional local imports of 50 puzzles each.
 
 ## Board focus and smoother camera
 

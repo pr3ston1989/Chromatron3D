@@ -115,9 +115,57 @@ const reflectedRail=`
  }
 `;
 
+// Local coordinates are relative to the centre of the dish / lantern.
+// The housing and the nearby sill use the same light cycle.
+const lanternProfiles={
+ observatory:['.14,.72,1.', '2.51','1.-smoothstep(.0,.45,abs(dot(q,vec2(cos(t),sin(t)))))'],
+ shipyard:['1.,.43,.08', '2.43','.5+.5*sin(2.8*t+3.1*q.x)'],
+ heliostat:['1.,.62,.13', '2.24','.6+.4*sin(1.7*t+3.*length(q))'],
+ frost:['1.,.53,.17', '2.18','.5+.5*cos(1.32*t)'],
+ abyss:['.04,1.,.72', '2.58','.5+.5*cos(4.3*length(q)-2.15*t)'],
+ forge:['1.,.18,.012', '2.52','.51+.28*sin(3.71*t+5.*q.x)+.21*cos(7.23*t-4.*q.y)'],
+ grotto:['.08,.72,1.', '2.28','.5+.5*cos(3.2*q.x-1.6*t)'],
+ sanctuary:['1.,.49,.12', '2.14','.66+.34*sin(1.23*t+.67*cos(t*2.7))']
+};
+
+function lightLantern(material,world,clock){
+ const [colour,height,cycle]=lanternProfiles[world];
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ const luminous=material.name.endsWith(' 4');
+ const drift=world==='abyss'?'.088':world==='heliostat'?'.029':null;
+ material.customProgramCacheKey=()=>key+'|pier-light-'+world+(luminous?'-core':'');
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.lanternTime=clock;
+  const header='uniform float lanternTime; varying vec3 fittingP;\n';
+  shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   fittingP=position-vec3(0.,0.,.82);
+   ${drift?`transformed.x+=${drift}*smoothstep(1.77,3.,position.y)*
+    sin(1.42*lanternTime+1.5*position.z+.72*position.x);`:''}`);
+  shader.fragmentShader=reflectedRail+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   {
+    float t=lanternTime;
+    vec2 q=fittingP.xz;
+    float energy=${cycle};
+    vec3 glow=vec3(${colour});
+    vec3 v=fittingP-vec3(0.,${height},0.);
+    float pool=1./(1.+2.4*dot(v,v));
+    vec3 eye=normalize(vViewPosition);
+    float rim=1.-clamp(dot(normal,eye),0.,1.);
+    outgoingLight+=glow*pool*(.105+.25*energy+.26*rim*rim);
+    outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,pool*energy);
+    ${luminous?'outgoingLight+=totalEmissiveRadiance*(.72*energy-.32);':''}
+   }
+   #include <opaque_fragment>`);
+ };
+}
+
 export function lightGallery(material,world,clock){
+ if(material.name.startsWith('Lantern '))return lightLantern(material,world,clock);
  if(material.name.startsWith('Corbel '))return finishCorbel(material,world,clock);
  const {colour,opening}=profiles[world];
+ const [lamp,height,cycle]=lanternProfiles[world];
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const lit=material.name===world+' Light';
  material.customProgramCacheKey=()=>key+'|gallery-'+world+(lit?'-lit':'');
@@ -141,6 +189,9 @@ export function lightGallery(material,world,clock){
     outgoingLight+=vec3(.07,.133,.21)*edge*edge*lip*(.32+metalnessFactor);
     outgoingLight+=reflectedRail(normal,normalize(vViewPosition),metalnessFactor,roughnessFactor,tint,source)*lip;
     outgoingLight+=tint*source*(.085+.26*lip);
+    vec2 q=vec2(galleryPosition.x,galleryPosition.z-11.47);
+    float distance2=dot(q,q)+(y+3.50-${height})*(y+3.50-${height});
+    outgoingLight+=vec3(${lamp})*exp(-.39*distance2)*(.09+.16*(${cycle}));
     ${lit?'outgoingLight+=totalEmissiveRadiance*(source*.57-.14);':''}
    }
    #include <opaque_fragment>`);

@@ -97,17 +97,24 @@
 }
 .game-hud #receiver-toggle:is(:hover,[aria-expanded=true]) {background:#1c3a51;border-color:#8de6f5}
 #receiver-card {
+ --status:#ffc457;
  position:absolute;z-index:4;right:var(--inset);top:calc(var(--receiver-top) + 51px);width:min(220px,75vw);
- padding:11px 14px;border:1px solid #6387a9;border-radius:9px;background:#0c1b2bf5;color:#ebf4ff;
- font:500 12px/1.4 var(--pilot-font);box-shadow:0 8px 24px #030a1238;
+ padding:9px 12px;border:1px solid #6784a4;border-radius:13px;
+ background:linear-gradient(125deg,#18334ef7,#081525f7 74%);color:#ebf4ff;
+ font:500 12px/1.4 var(--pilot-font);box-shadow:inset 0 2px var(--status),0 8px 26px #030a125c;
 }
+#receiver-card.matched {--status:#5effc3}
 #receiver-card header,#receiver-card dl {display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}
-#receiver-card header strong {font-size:13px}
-#receiver-card dl {margin:6px 0 10px}
+#receiver-card header strong {font-size:13px;letter-spacing:.025em}
+#receiver-card dl {margin:5px 0 8px}
 #receiver-card dt {color:#aebfd2}
-#receiver-card dd {display:flex;align-items:center;gap:6px;margin:0}
-#receiver-card dd::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--signal)}
-#receiver-diagnosis {margin:0 0 8px;padding:4px 7px;border-radius:4px;background:#332b29;color:#ffddac;font-weight:650}
+#receiver-card dd {display:flex;align-items:center;gap:7px;margin:0;font-weight:650}
+#receiver-card dd::before {
+ content:"";width:10px;height:10px;flex:none;transform:rotate(45deg);border-radius:2px;
+ background:linear-gradient(135deg,#fff7,transparent 48%,#10113544 52%),var(--signal);
+ box-shadow:inset 0 0 0 1px #fff4,0 0 7px color-mix(in srgb,var(--signal),transparent 52%);
+}
+#receiver-diagnosis {margin:0 0 6px;padding:4px 7px;border-radius:5px;background:#332b29;color:#ffddac;font-weight:650}
 #receiver-diagnosis.matched {background:#143631;color:#b1f5da}
 #receiver-path:not([hidden]) {
  display:flex;align-items:center;justify-content:space-between;gap:6px;grid-column:1 / -1;
@@ -121,7 +128,12 @@
 }
 #receiver-path span {margin-top:2px;color:#e3efff;font-size:11px;letter-spacing:.025em}
 #receiver-card #receiver-path-next {flex:none;min-width:44px;min-height:36px;font-weight:650;white-space:nowrap}
-#receiver-card button {color:#d1e3f3;background:#182e43;border:1px solid #3d5971;border-radius:4px;padding:5px 9px}
+#receiver-card button {color:#d1e3f3;background:#182e43;border:1px solid #3d5971;border-radius:7px;padding:5px 9px}
+#receiver-card button:hover {border-color:#82eaff;background:#224962;color:white}
+#receiver-card #receiver-close {font:20px/1 system-ui;padding:4px 8px}
+#receiver-nav:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#receiver-nav button {min-width:44px;min-height:34px;padding:0 9px;font:24px/1 system-ui}
+#receiver-index {font-variant-numeric:tabular-nums;color:#c5d9ec;font-weight:650}
 .game-hud .pilot-control:focus-visible,#receiver-card button:focus-visible {outline:2px solid #a4e9ff}
 @media (max-width:700px) and (pointer:fine), (max-width:700px) and (orientation:landscape){
  #app.game-hud {--dock-raised:77px}
@@ -187,4 +199,67 @@
 }
 @media (min-width:701px) and (min-height:501px) {
  #app.game-hud .game-dock {min-height:73px}
+}
+
+/* Keep the lower corner of the isometric grid playable. On desktop the
+   instrument name expands its manual above the controls, so the turn
+   buttons stay at the same mouse position. Leave the coach its own space. */
+@media (min-width:961px) and (orientation:landscape) {
+ #app.game-hud #play-surface .optic-workbench {
+  display:flex;flex-direction:column;gap:6px;bottom:calc(var(--dock-raised) + 10px);
+  width:clamp(282px,23vw,324px);
+ }
+ #app.game-hud #play-surface:not(:has(.board-keyboard.active,.coach:not(.hidden))) .optic-workbench {
+  left:clamp(12px,1.65vw,32px);right:auto;transform:none;
+ }
+ #app .optic-workbench :is(.transform-tools,.optic-info) {
+  border:1px solid #7698bd99;border-radius:12px;background:linear-gradient(120deg,#162d46f7,#081524fa);
+  box-shadow:inset 0 1px #98def72b,0 6px 22px #03081652;padding:6px 9px;margin:0;
+ }
+ #app .optic-workbench .optic-info {display:none}
+ #app .optic-workbench:has(#phone-optic-note[aria-expanded=true]) .optic-info:not(.hidden) {
+  display:block;order:-1;max-height:min(20vh,146px);padding:10px 12px;
+  font:500 13px/1.45 var(--pilot-font);color:#e1efff;overscroll-behavior:contain;
+ }
+ #app .optic-workbench .transform-heading {display:flex;flex-wrap:wrap;gap:2px 6px;margin-bottom:5px}
+ #app .optic-workbench .transform-caption {display:none}
+ #app .optic-workbench:has(#relocate:is([hidden],[aria-pressed=true])) .transform-caption {
+  display:block;order:3;flex:0 0 100%;font:650 10px/1.35 var(--pilot-font);color:#ffdc95;
+ }
+ #app #phone-optic-note {
+  display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:28px;padding:2px 3px;
+  color:#e7f2ff;background:none;border:0;text-align:left;letter-spacing:.025em;
+  font:700 13px/1.1 var(--pilot-font);cursor:pointer;
+ }
+ #app #phone-optic-note:hover {color:#8ce8ff}
+ #app #phone-optic-note::after {
+  content:'';width:6px;height:6px;border:solid #99dff7;border-width:2px 2px 0 0;
+  transform:translateY(2px) rotate(-45deg);
+ }
+ #app #phone-optic-note[aria-expanded=true]::after {transform:translateY(-2px) rotate(135deg)}
+ #app #rotation-angle {
+  padding:3px 7px;border-radius:6px;background:#081523;color:#9ceaff;
+  font:700 14px/1.1 var(--pilot-font);font-variant-numeric:tabular-nums;
+ }
+ #app .optic-workbench .transform-controls {display:flex;gap:4px}
+ #app .optic-workbench .transform-controls button {
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  min-height:38px;flex:1;min-width:39px;border-radius:7px;
+  font:600 19px/1 var(--pilot-font);letter-spacing:0;padding:2px;background:#192f47;
+  border-color:#7499bc70;box-shadow:inset 0 1px #89b5d71c;
+ }
+ #app .optic-workbench .transform-controls :is(#relocate,#return-tray) {
+  flex:1.55;min-width:0;font:650 11px/1.15 var(--pilot-font);white-space:normal;
+ }
+ #app .optic-workbench .transform-controls #cancel-selection {flex:0 0 34px;min-width:34px}
+ #app .optic-workbench .transform-controls :is(button[hidden],#return-tray:disabled),
+ #app #return-tray span:first-child {display:none}
+ #app #return-tray .phone-stow {display:inline;color:inherit;font:inherit;opacity:1;letter-spacing:0;text-transform:uppercase}
+ #app .optic-workbench .transform-controls kbd {
+  display:inline;padding:0;border:0;background:none;color:#a6c5dc;font:600 10px var(--pilot-font);
+ }
+ #app .optic-workbench .transform-controls button:is(:hover,[aria-pressed=true]) {
+  background:#214e67;border-color:#76d5fa;color:#e9fcff;
+ }
+ #app .optic-workbench .beam-guide-legend {font-size:9px;padding:7px 3px 2px;letter-spacing:.03em}
 }

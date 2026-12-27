@@ -328,6 +328,37 @@ test('all eight corner fittings are seated under the chamfer, lit and instanced 
  }
 });
 
+test('pier lanterns sit inside the sill, light the facing and stay below the playing surface',async()=>{
+ const loader={loadAsync:async url=>({scene:await loadScenery([url.split('/').at(-1).slice(0,-4)])})};
+ for(const {id} of CAMPAIGN_WORLDS){
+  const asset=await loadPierGallery(loader,id);
+  const root=new THREE.Group(),clock={value:0};
+  mountServiceRing(THREE,root,asset,galleryBase(id));
+  root.updateMatrixWorld(true);
+  const parts=root.children.filter(m=>m.material.name.startsWith('Lantern '));
+  assert.equal(parts.length,5,id);
+  assert.ok(parts.some(m=>m.material.emissive.getHex()>0),id);
+  assert.ok(parts.reduce((sum,m)=>sum+m.geometry.index.count/3,0)<=2200,id);
+  const bounds=new Box3(),matrix=new THREE.Matrix4();
+  for(const node of parts){
+   assert.equal(node.count,4);
+   assert.ok(node.geometry.attributes.color&&node.geometry.attributes.uv);
+   node.getMatrixAt(0,matrix);
+   node.geometry.computeBoundingBox();
+   bounds.union(node.geometry.boundingBox.clone().applyMatrix4(matrix.premultiply(node.matrixWorld)));
+   lightGallery(node.material,id,clock);
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   node.material.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.lanternTime,clock);
+   assert.match(shader.fragmentShader,/reflectedRail/);
+   assert.doesNotMatch(shader.fragmentShader,/undefined|NaN/);
+  }
+  assert.ok(bounds.max.y<-.2&&Math.abs(bounds.min.y+3.5)<.001,id+' clearance');
+  assert.ok(bounds.min.z<9.5&&bounds.max.z>12&&bounds.max.z<13,id+' mounting depth');
+  assert.ok(bounds.min.x>-2.25&&bounds.max.x<2.25,id+' clear of adjacent couplers');
+ }
+});
+
 test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS){
   const asset=id+'-gallery';
