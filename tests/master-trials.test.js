@@ -17,8 +17,8 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('thirty-two hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,32);
+test('thirty-seven hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,37);
  assert.equal(new Set(MASTER_WORLDS).size,8);
  assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
  assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
@@ -52,7 +52,8 @@ test('a later clue appears only after the relevant route is live',()=>{
    [0,1,5],[0,1,2,3,4,8],[0,1,2,3],[0,1,2,3,4,5],[0,1,2,3,4,5,6],
    [0,1,2,3,4,5,6,7],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3],[0,1,2,3,4,5,6],
    [0,1,2,3,4,5,6,7],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9],
-   [0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7]
+   [0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7],
+   ...[8,12,8,8,8].map(n=>Array.from({length:n},(_,k)=>k))
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -194,6 +195,33 @@ test('trials 28–32 preserve the fourth axis, portal delay, mirror backs, gate 
   if(x===7&&y===7)continue;
   assert.deepEqual(rays(burst,7,7,x,y),x===7||y===7?[2,4]:[1]);
  }
+});
+
+test('33–37 recombine white, share six tunnels, branch pairs, recirculate colour and couple starbursts',()=>{
+ const [white,square,pairs,loop,stars]=MASTER_LEVELS.slice(32,37).map(l=>{
+  assert.ok(l.solution.length>=12);
+  const {result}=verifyPuzzleSolution(l,l.solution);
+  assert.ok(result.total>=21);
+  return result;
+ });
+ const out=(r,x,y)=>r.segments.filter(s=>s.x===x&&s.y===y);
+ const colours=(r,x,y,nx,ny)=>out(r,x,y).filter(s=>s.nx===nx&&s.ny===ny).map(s=>s.color).sort();
+ assert.deepEqual(colours(white,11,7,12,7),[1,2,4]);
+ for(const x of [4,6])assert.deepEqual(colours(white,5,2,x,2),[4]);
+ for(const x of [3,11])for(const y of [3,11]){
+  assert.deepEqual(new Set(out(square,x,y).map(s=>[s.nx===x,s.ny===y].join())),
+   new Set(['true,false','false,true','false,false']));
+ }
+ assert.equal(pairs.entangledPairs,3);
+ assert.deepEqual(colours(pairs,5,3,4,3),[4]);
+ assert.deepEqual(colours(pairs,10,11,11,11),[1]);
+ assert.deepEqual(colours(loop,7,11,7,12),[4]);
+ assert.deepEqual(colours(loop,7,4,6,4),[2]);
+ assert.deepEqual(colours(loop,7,4,8,4),[1]);
+ assert.deepEqual(colours(stars,5,7,4,7),[2]);
+ assert.deepEqual(colours(stars,9,7,10,7),[1]);
+ assert.deepEqual(colours(stars,11,7,12,6),[1,2,4]);
+ assert.deepEqual(colours(stars,8,12,8,13),[4]);
 });
 
 test('a trade-off on White bridge explains both crystals only at the verified step',()=>{

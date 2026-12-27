@@ -100,6 +100,21 @@ export function galleryLamp(world){
  return 'vec4('+lamps.map(v=>v.toFixed(2)).join(',')+'),vec3('+colour+')';
 }
 
+// A broad sky reflection above a darker horizon, and a narrow reflection
+// of the lamp rail below it. Keep the lobes in world space while orbiting.
+// Evaluate on the piers and their corner fittings, never on a playing tile.
+const reflectedRail=`
+ vec3 reflectedRail(vec3 n,vec3 eye,float metal,float roughness,vec3 lamps,float energy){
+  vec3 ray=(vec4(reflect(-eye,n),0.)*viewMatrix).xyz;
+  float height=ray.y+.09*ray.x-.06*ray.z;
+  float width=.08+.27*roughness;
+  float sky=1.-smoothstep(.0,width+.14,abs(height-.27));
+  float rail=1.-smoothstep(.0,width,abs(height+.18));
+  float strength=(.14+.86*metal)*(1.-.78*roughness);
+  return strength*(vec3(.18,.28,.44)*sky+lamps*rail*energy*.65);
+ }
+`;
+
 export function lightGallery(material,world,clock){
  if(material.name.startsWith('Corbel '))return finishCorbel(material,world,clock);
  const {colour,opening}=profiles[world];
@@ -111,7 +126,7 @@ export function lightGallery(material,world,clock){
   shader.uniforms.galleryClock=clock;
   shader.vertexShader='varying vec3 galleryPosition;\n'+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n galleryPosition=position;');
-  shader.fragmentShader='varying vec3 galleryPosition; uniform float galleryClock;\n'+shader.fragmentShader.replace(
+  shader.fragmentShader=reflectedRail+'varying vec3 galleryPosition; uniform float galleryClock;\n'+shader.fragmentShader.replace(
    '#include <opaque_fragment>',`
    {
     float t=galleryClock;
@@ -124,6 +139,7 @@ export function lightGallery(material,world,clock){
     float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     // Recesses keep their baked shadow. Catch the sky on polished edges.
     outgoingLight+=vec3(.07,.133,.21)*edge*edge*lip*(.32+metalnessFactor);
+    outgoingLight+=reflectedRail(normal,normalize(vViewPosition),metalnessFactor,roughnessFactor,tint,source)*lip;
     outgoingLight+=tint*source*(.085+.26*lip);
     ${lit?'outgoingLight+=totalEmissiveRadiance*(source*.57-.14);':''}
    }
@@ -162,13 +178,14 @@ function finishCorbel(material,world,clock){
     float wave=.6*sin(corbelTime*1.7+position.z)+.4*sin(corbelTime*.72+position.x*1.6);
     transformed.x+=.088*stem*stem*wave;
    }`:''}`);
-  shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader=reflectedRail+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
     float x=fitting.x, y=fitting.y, z=fitting.z, t=corbelTime;
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     float spill=exp(-3.85*abs(${distance}))*smoothstep(-.4,.75,z);
     float pulse=${pulse};
     outgoingLight+=vec3(${colour})*spill*(.093+.154*pulse);
+    outgoingLight+=reflectedRail(normal,normalize(vViewPosition),metalnessFactor,roughnessFactor,vec3(${colour}),spill*pulse);
     outgoingLight+=vec3(.11,.155,.235)*rim*rim*(.31+metalnessFactor);
     ${beacon?'outgoingLight+=totalEmissiveRadiance*(.54*pulse-.29);':''}
    }

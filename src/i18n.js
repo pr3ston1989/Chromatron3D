@@ -1,7 +1,7 @@
 export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
-    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 32',
+    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 37',
     phoneStow:'Odłóż',phoneOpticInfo:'{name}. Opis działania',
     phoneGoal:'Cel',phoneGoalLabel:'Cel poziomu',
     phoneOverview:'Mapa zagadki. Dotknij miejsca, aby przesunąć tam widok.',
@@ -79,7 +79,7 @@ const strings = {
     typeLaser:'LASER',typeMirror:'LUSTRO',typeFilter:'FILTR',typeSplitter:'ROZDZIELACZ',typePrism:'PRYZMAT',typeTarget:'REZONATOR',typeBender:'ZAKRZYWIACZ',typeDoppler:'DOPPLER',typeTangler:'SPLĄTYWACZ',typeWall:'BARIERA',typeConduit:'KANAŁ',typeTeleporter:'TELEPORTER'
   },
   en:{
-    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 32',
+    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 37',
     phoneStow:'Stow',phoneOpticInfo:'{name}. How it works',
     phoneGoal:'Goal',phoneGoalLabel:'Level goal',
     phoneOverview:'Puzzle map. Tap a location to centre the view there.',

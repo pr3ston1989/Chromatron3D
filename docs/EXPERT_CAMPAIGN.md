@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 32** tab opens thirty-two hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 37** tab opens thirty-seven hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–32
+### Trials 6–37
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -41,6 +41,11 @@ Imported packs continue to use their full fingerprint.
 | 30 | Martwe pola / Blind spots | Orbital Shipyard | 21 | 13 |
 | 31 | Przypływ / Flood tide | Abyssal Optics | 20 | 12 |
 | 32 | Ósmy promień / Eighth ray | Crystal Grotto | 22 | 13 |
+| 33 | Trzy pryzmaty / Three prisms | Heliostat Garden | 21 | 13 |
+| 34 | Cztery śluzy / Four locks | Orbital Shipyard | 24 | 13 |
+| 35 | Splątane pary / Tangled pairs | Lens Sanctuary | 24 | 13 |
+| 36 | Wspólny ton / Common tone | Forge | 21 | 13 |
+| 37 | Dwa serca / Two hearts | Crystal Grotto | 24 | 12 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -72,6 +77,11 @@ Imported packs continue to use their full fingerprint.
 - **Blind spots** shields two dark targets with the backs of working mirrors. Two prisms send green towards opposite ends of a shared track through a Doppler.
 - **Flood tide** starts the ordinary gate on yellow. Blue from its own circuit returns to a splitter and feeds both gates. The first now emits white, the second keeps red.
 - **Eighth ray** feeds both upper diagonals of the burst back through a shared Doppler. Opposite shifts activate the four axial rays with cyan.
+- **Three prisms** separates white, recombines the components in a second prism and splits them again. A Doppler converts two opposing rays to blue.
+- **Four locks** uses four portals for six spans of a square. Each portal transmits light along both sides and one diagonal, keeping the six central crystals dark.
+- **Tangled pairs** splits the first pair into two further entanglements. The outer arms return through two complementors and a shared bend.
+- **Common tone** feeds two shifted copies of yellow to the same gate. A shared complementor recirculates the spare light to the sources.
+- **Two hearts** couples two fixed starbursts. Filtered green returns horizontally through portals, enabling a second route that feeds cyan down from above.
 
 </details>
 
@@ -99,6 +109,10 @@ Existing saves with trial 22 completed or skipped unlock trial 23.
 For trials 28–32 the audit examined 26,536,204 layouts including repeated paths.
 Use `node scripts/audit-master-trials.mjs 28 29 30 31 32` to check the same search space.
 The portal timing and feedback tests also check individual segments in the reference solutions.
+
+For trials 33–37 the audit examined 23,072,220 layouts including repeated paths.
+Use `node scripts/audit-master-trials.mjs 33 34 35 36 37` to rerun it.
+Completing or skipping trial 32 in an existing save unlocks trial 33.
 
 ### Landmark sources
 

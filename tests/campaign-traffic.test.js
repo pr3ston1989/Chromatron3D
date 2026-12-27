@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
-import {createCampaignTraffic,trafficProgress} from '../src/campaign-traffic.js';
+import {createCampaignTraffic,trafficProgress,stationFlights} from '../src/campaign-traffic.js';
+import {createGroundContact} from '../src/scree.js';
 
 test('background flybys leave a quiet interval and rail traffic parks in reduced motion',()=>{
  const flight={period:30,duration:10,offset:2};
@@ -20,19 +21,40 @@ test('background flybys leave a quiet interval and rail traffic parks in reduced
 
 test('all campaign traffic models load and remain below the active puzzle during their entire route',async()=>{
  const loader=new GLTFLoader();
- const expected=['heliostat','grotto','frost','forge','abyss','sanctuary'];
- const definitions=CAMPAIGN_WORLDS.filter(world=>world.traffic);
+ const expected=['heliostat','grotto','frost','forge','abyss','sanctuary','observatory','shipyard'];
+ const definitions=CAMPAIGN_WORLDS.filter(world=>world.traffic).concat(
+  Object.entries(stationFlights).map(([id,traffic])=>({id,traffic})));
  assert.deepEqual(definitions.map(world=>world.id),expected);
  assert.equal(new Set(definitions.map(world=>world.traffic.model)).size,expected.length);
  for(const {id,traffic} of definitions){
   const source=await readFile(new URL('../assets/models/scenery/'+traffic.model+'.glb',import.meta.url));
   const asset=await loader.parseAsync(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'');
   const animated=createCampaignTraffic(THREE,asset.scene,traffic);
+  const casts=['heliostat','frost','sanctuary'].includes(id);
+  assert.equal(Boolean(animated.shadow),casts);
+  if(casts){
+   const terrain=new THREE.MeshStandardMaterial();
+   const api={...THREE,TextureLoader:class{load(){}}};
+   createGroundContact(api,id,animated.shadow)(terrain,id+'-terrain','ground');
+   const shader={uniforms:{}};
+   terrain.onBeforeCompile(shader);
+   assert.equal(terrain.defines.FLIGHT_SHADOW,1);
+   assert.equal(shader.uniforms.flightCentre,animated.shadow.flightCentre);
+  }
   assert.ok(animated.root.children.length>0,id+' has a modeled actor');
   const child=animated.root.children[0],first=new THREE.Matrix4(),next=new THREE.Matrix4();
+  const shaders=animated.root.children.map(mesh=>{
+   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+   mesh.material.onBeforeCompile(shader);
+   assert.match(shader.fragmentShader,/inverseTransformDirection/);
+   assert.equal(shader.uniforms.skylight.value.getHex(),traffic.glint);
+   return shader;
+  });
   animated.update(1,false);child.getMatrixAt(0,first);
   animated.update(3,false);child.getMatrixAt(0,next);
+  if(casts)assert.ok(animated.shadow.flightCentre.value.w>0);
   assert.notDeepEqual(first.toArray(),next.toArray(),id+' moves');
+  for(const shader of shaders)assert.equal(shader.uniforms.poseTime.value,3);
   const sampled=new THREE.Box3();
   for(let t=0;t<traffic.period;t+=.5){
    animated.update(t,false);
@@ -47,6 +69,8 @@ test('all campaign traffic models load and remain below the active puzzle during
    }
   }
   animated.update(9,true);
+  if(casts)assert.equal(animated.shadow.flightCentre.value.w,0);
+  for(const shader of shaders)assert.equal(shader.uniforms.poseTime.value,0);
   assert.equal(animated.root.visible,Boolean(traffic.shuttle));
   if(traffic.shuttle){
    child.getMatrixAt(0,first);

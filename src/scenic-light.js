@@ -61,6 +61,11 @@ export const scenicLight=`
  uniform sampler2D toeSheet;
  uniform float toeReady;
  uniform vec3 depositTint;
+ #ifdef FLIGHT_SHADOW
+  uniform vec4 flightCentre;
+  uniform vec4 flightAxis;
+  uniform vec2 flightSun;
+ #endif
  #endif
  vec3 groundEdge(vec3 rgb,vec3 p,vec3 n){
   #ifdef TERRAIN_CONTACT
@@ -83,6 +88,21 @@ export const scenicLight=`
    vec3 tint=depositTint*(.09+.91*sqrt(max(luma,0.)/depositLight))*(1.+.13*grit);
    rgb=mix(rgb,tint,.55*wash*inside);
    rgb*=1.-inside*(.38*contact+.09*wash);
+   // Project an elongated body and its crossbar down the survey light
+   // vector. Only the three large aircraft reach the terrain. No depth pass.
+   #ifdef FLIGHT_SHADOW
+    float drop=flightCentre.y-p.y;
+    if(cinematicVolume && flightCentre.w>.0 && drop>.0){
+     vec2 offset=p.xz+drop*flightSun-flightCentre.xz;
+     vec2 d=vec2(dot(offset,vec2(flightAxis.y,-flightAxis.x)),dot(offset,flightAxis.xy));
+     vec2 size=flightAxis.zw;
+     float blur=.35+.095*drop;
+     vec2 wing=d/(size*vec2(1.,.34)+blur);
+     vec2 hull=d/(size*vec2(.33,1.)+blur);
+     float shade=1.-smoothstep(.05,1.,min(dot(hull,hull),dot(wing,wing)));
+     rgb*=1.-.39*flightCentre.w*shade*max(n.y,0.)/(1.+.085*drop);
+    }
+   #endif
    rgb+=galleryBounce(p,n,GALLERY_LAMP)*(.14+.24*min(luma,1.))*(1.-.52*contact);
   #endif
   return rgb;

@@ -664,6 +664,121 @@ const trials=[
         'Use a dual reflector to send red right into the burst. Join its upper diagonals with two benders. Put a Doppler on the right diagonal so light traverses it in both directions.'),
    text('Wyślij zieleń z bramki w prawo drugim lustrem dwustronnym. To samo lustro ma zagiąć w dół turkus z lewego dolnego rogu. Na prawej przekątnej zmień czerwień w zieleń i dopiero potem w magentę.',
         'Use the second dual reflector to send the green output right and turn cyan from the lower left downward. On the right diagonal shift red to green before complementing it to magenta.')
+  ]),
+ trial(text('Trzy pryzmaty','Three prisms'),
+  text('Poprowadź trzy barwy osobnymi drogami. Za zakrętem znów potrzebujesz bieli.',
+       'Take three colours along separate paths. Around the bend you need white again.'),'heliostat',5,[
+   laser(0,7,2,7),
+   goal(4,2,6),goal(4,3,6),goal(5,4,6),goal(6,3,5),goal(6,4,5),
+   goal(2,5,4),goal(5,5,4),goal(8,5,7),goal(12,5,7),goal(13,6,7),
+   goal(12,7,7),goal(9,7,4),goal(5,7,4),goal(11,8,1),goal(10,8,2),
+   goal(5,9,2),goal(7,13,1),goal(11,12,1),goal(3,12,1),goal(9,10,2),
+   goal(8,11,2)
+  ],[
+   ['prism',3,7,0],['mirror',3,13,3],['mirror',11,13,1],
+   ['bender',7,11,3],['mirror',9,11,1],['bender',9,9,5],
+   ['prism',11,7,1],['mirror',13,7,1],['mirror',13,5,7],
+   ['prism',6,5,4],['bender',3,2,5],['dualReflector',6,2,3],
+   ['doppler',5,2,0]
+  ],[
+   text('Od prawego białego kryształu spójrz w lewo. Jak musiałyby wpadać trzy barwy do pryzmatu, gdyby światło biegło wstecz?',
+        'Look left from the white crystal on the right. Imagine running the prism in reverse. Where should its three colours enter?'),
+   text('Niebieski biegnie prosto. Czerwony ma wrócić z dołu, a zielony wejść skosem między nimi. Zostaw dla zieleni dwa zakręty po 45°.',
+        'Keep blue straight. Bring red up from below and green in diagonally between them. Save two 45° bends for green.'),
+   text('Na górze cyjanowi i magencie brakuje niebieskiego. Zawróć ku sobie zieleń i czerwień z trzeciego pryzmatu. Niech miną się w jednym dopplerze.',
+        'Cyan and magenta both need blue at the top. Turn green and red from the third prism towards each other and let them cross in one Doppler.')
+  ]),
+ trial(text('Cztery śluzy','Four locks'),
+  text('Sześć ciemnych kryształów przecina drogę czterem laserom. Zachowaj ciemność w środku.',
+       'Six dark crystals block four lasers. Keep the centre dark.'),'shipyard',5,[
+   laser(0,3,2,1),laser(11,0,4,4),laser(14,11,6,2),
+   laser(3,14,0,1),
+   goal(1,6,5),goal(1,8,6),goal(2,2,5),goal(2,3,5),goal(2,11,6),
+   goal(2,12,5),goal(3,12,5),goal(5,13,5),goal(10,13,5),goal(11,12,5),
+   goal(12,12,5),goal(13,11,7),goal(13,6,5),goal(12,3,5),goal(12,2,5),
+   goal(11,2,5),goal(8,1,5),goal(3,2,5),goal(7,3,0),goal(7,11,0),
+   goal(3,7,0),goal(11,7,0),goal(6,6,0),goal(9,5,0)
+  ],[
+   ['mobileTeleporter',3,3,0],['mobileTeleporter',11,3,0],['mobileTeleporter',3,11,0],
+   ['mobileTeleporter',11,11,0],['mirror',13,3,7],['mirror',11,13,1],
+   ['mirror',1,11,3],['mirror',3,1,5],['bender',13,13,2],
+   ['bender',1,13,4],['quadBender',1,1,2],['quadBender',13,1,0],
+   ['doppler',1,7,6]
+  ],[
+   text('Wyobraź sobie kwadrat. Ciemne kryształy leżą na jego bokach i przekątnych. Jak przeskoczyć wszystkie sześć odcinków czterema portalami?',
+        'Imagine a square. Dark crystals mark its sides and diagonals. How can four portals bypass all six spans?'),
+   text('Przy każdym wierzchołku potrzebne są trzy kierunki. Na zewnątrz kwadratu lustra zawracają światło na boki, a zakrzywiacze na przekątne.',
+        'Each corner needs three directions. Outside the square use mirrors to return light to the sides and benders to feed the diagonals.'),
+   text('Porównaj cyjan i magentę po lewej. Oba potrzebują niebieskiego. Przesuń ku niemu czerwień i zieleń z przeciwnych stron tego samego dopplera.',
+        'Compare cyan and magenta on the left. Both need blue. Shift red and green towards blue from opposite ends of the same Doppler.')
+  ]),
+ trial(text('Splątane pary','Tangled pairs'),
+  text('Z jednego źródła utwórz trzy pary wiązek. Każda para ma własny rytm zmian.',
+       'Build three pairs of beams from a single source. Each pair has its own rhythm of colour changes.'),'sanctuary',5,[
+   laser(0,7,2,1),
+   goal(7,4,2),goal(7,6,5),goal(7,8,7),goal(7,9,1),goal(7,10,4),
+   goal(4,3,4),goal(6,3,2),goal(9,3,2),goal(10,3,5),goal(12,7,1),
+   goal(10,5,1),goal(11,2,5),goal(13,0,5),goal(2,7,5),goal(3,7,7),
+   goal(3,3,6),goal(3,11,6),goal(4,9,2),goal(6,7,5),goal(4,11,6),
+   goal(6,12,4),goal(13,12,4),goal(9,11,4),goal(11,11,1)
+  ],[
+   ['tangler',7,7,0],['doppler',7,5,6],['tangler',7,3,6],
+   ['tangler',7,11,2],['doppler',5,3,4],['doppler',10,11,0],
+   ['mirror',2,3,5],['mirror',12,11,1],['bender',12,3,0],
+   ['bender',2,11,4],['complementor',5,8,1],['complementor',9,6,1],
+   ['quadBender',3,12,3]
+  ],[
+   text('Zacznij na środkowej kolumnie. Zmień kolor tylko nad źródłem rozgałęzienia i obserwuj, gdzie zmienia się dolna wiązka.',
+        'Start on the middle column. Shift only the upper branch and watch where the lower beam changes too.'),
+   text('Rozdziel zieleń i błękit w dwóch kolejnych splątaniach. Sprawdź zmianę barwy na lewym ramieniu górnej pary i prawym dolnej.',
+        'Split green and blue into two new pairs. Shift the left arm of the upper pair and the right arm of the lower one.'),
+   text('Zachowaj zewnętrzne piony. Zagnij ich końce na przecinające się przekątne. Dopełnienie zieleni da magentę, a czerwieni cyjan.',
+        'Keep the outer verticals. Bend their ends onto crossing diagonals. Complement green for magenta and red for cyan.')
+  ]),
+ trial(text('Wspólny ton','Common tone'),
+  text('Na dole zostaw tylko wspólną barwę obu wiązek. U góry oba lasery mają świecić na żółto.',
+       'Keep only the shared colour below. Both laser paths must turn yellow above.'),'forge',5,[
+   laser(0,1,2,1),laser(14,1,6,2),
+   goal(1,1,3),goal(4,2,3),goal(6,4,7),goal(8,4,7),goal(10,2,3),
+   goal(13,1,3),goal(3,4,6),goal(11,4,5),goal(6,6,3),goal(8,6,3),
+   goal(0,4,2),goal(14,4,1),goal(2,8,6),goal(12,8,5),goal(5,9,6),
+   goal(9,9,5),goal(6,10,6),goal(8,10,5),goal(3,9,6),goal(11,9,5),
+   goal(7,13,4)
+  ],[
+   ['bender',3,1,7],['bender',11,1,6],['splitter',7,5,0],
+   ['splitter',4,8,0],['splitter',10,8,0],['logicGate',7,11,4],
+   ['doppler',5,7,3],['doppler',9,7,5],['bender',2,10,3],
+   ['bender',12,10,2],['mirror',2,4,5],['mirror',12,4,7],
+   ['complementor',7,4,0]
+  ],[
+   text('Zacznij od niebieskiego kryształu na dole. Którą składową mają wspólną cyjan i magenta? To zadanie dla bramki.',
+        'Start at the blue crystal below. Which channel do cyan and magenta share? Use a gate to isolate it.'),
+   text('Nie rozdzielaj źródeł od razu. Spotkaj je na jednym rozdzielaczu. Dwie kopie żółci przesuń w przeciwnych kierunkach.',
+        'Bring the sources to a single splitter first. Shift the two copies of yellow in opposite directions.'),
+   text('Bramka ma już błękit. Zewnętrznymi torami skieruj pozostałe kopie na jeden dopełniacz nad rozdzielaczem. Wrócą jako czerwień i zieleń.',
+        'The gate has blue. Route the spare copies up the outer paths to one complementor above the splitter. They return as red and green.')
+  ]),
+ trial(text('Dwa serca','Two hearts'),
+  text('Połącz dwa rozbłyski bez zapalania środka. Każdy z nich ma zasilić drugi.',
+       'Link two starbursts without lighting the centre. Each must power the other.'),'grotto',5,[
+   laser(3,14,0,1),fixed('starburst',3,7),fixed('starburst',11,7),
+   goal(7,7,0),goal(3,1,1),goal(0,7,1),goal(1,5,3),goal(2,8,3),
+   goal(4,6,3),goal(4,8,3),goal(3,4,3),goal(6,4,6),goal(8,4,6),
+   goal(10,4,6),goal(11,5,6),goal(10,6,7),goal(12,7,2),goal(13,5,7),
+   goal(14,10,7),goal(4,7,3),goal(10,7,3),goal(9,9,7),goal(7,11,7),
+   goal(9,11,5),goal(8,14,4),goal(1,9,3),goal(5,13,7)
+  ],[
+   ['doppler',5,5,7],['mirror',7,3,6],['multiFilter',9,5,2],
+   ['mobileTeleporter',9,7,0],['mobileTeleporter',5,7,0],['complementor',6,10,1],
+   ['complementor',11,8,0],['bender',11,9,1],['primaryLogicGate',8,12,4],
+   ['bender',0,4,5],['mirror',11,4,7],['doppler',4,4,0]
+  ],[
+   text('Przyjrzyj się osiom i przekątnym obu rozbłysków. Wejście po skosie zasila osie, a wejście z boku zasila przekątne.',
+        'Compare the axes and diagonals of each starburst. A diagonal input feeds the axes. An axial input feeds the diagonals.'),
+   text('Z lewej przekątnej doprowadź do prawego rozbłysku tylko zieleń. Wróć z nią poziomo przez dwa portale po obu stronach ciemnego kryształu.',
+        'From the left diagonal feed only green into the right starburst. Return horizontally through two portals flanking the dark crystal.'),
+   text('Teraz górną lewą przekątną biegnie żółć. Przesuń ją do cyjanu i skieruj z góry w prawy rozbłysk. Na dole dopełnij żółć i zieleń przed bramką.',
+        'Yellow now leaves on the upper left diagonal. Shift it to cyan and feed the right starburst from above. Below, complement yellow and green before the gate.')
   ])
 ];
 
@@ -716,7 +831,12 @@ export function masterClue(level,pieces,result,step){
   ()=>light(13,6)===2&&light(13,7)===4&&light(11,10)===2&&light(8,13)!==7,
   ()=>light(7,5)===2&&light(2,10)===1&&light(11,12)===2&&light(1,11)===4,
   ()=>light(7,14)===1&&light(3,4)===4&&light(9,7)===3,
-  ()=>light(7,0)===6&&light(4,7)===7&&light(9,12)===2&&(light(13,13)!==7||light(9,14)!==6)
+  ()=>light(7,0)===6&&light(4,7)===7&&light(9,12)===2&&(light(13,13)!==7||light(9,14)!==6),
+  ()=>light(12,7)===7&&light(9,7)===4&&light(10,8)===2&&(light(4,3)!==6||light(6,3)!==5),
+  ()=>light(8,1)===5&&light(5,13)===5&&light(3,12)===5&&(light(1,6)!==5||light(1,8)!==6),
+  ()=>light(4,3)===4&&light(11,11)===1&&light(2,7)===5&&(light(11,2)!==5||light(3,3)!==6),
+  ()=>light(7,13)===4&&light(5,9)===6&&light(9,9)===5&&(light(1,1)!==3||light(13,1)!==3),
+  ()=>light(1,5)===3&&light(12,7)===2&&!light(7,7)&&(light(13,5)!==7||light(8,14)!==4)
  ];
  return ready[index]()?level.hints[2]:null;
 }

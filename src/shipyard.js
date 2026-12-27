@@ -7,7 +7,7 @@ import {lightGallery} from './gallery-light.js';
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createScenicDrift} from './scenic-drift.js';
-import {createCampaignTraffic} from './campaign-traffic.js';
+import {createCampaignTraffic,stationFlights} from './campaign-traffic.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from './shipyard-slipway.js';
 import {dryDockRailEnds,galleryBase,loadPierGallery,loadStationGallery,manifoldUrl,mountEdgeMachine,mountServiceRing,placeStationGallery,reelUrl} from './station-gallery.js';
 
@@ -19,7 +19,7 @@ const fendersUrl=new URL('../assets/models/scenery/shipyard-fenders.glb',import.
 const tankUrl=new URL('../assets/models/scenery/shipyard-tank-cradle.glb',import.meta.url).href;
 const tugUrl=new URL('../assets/models/scenery/shipyard-cargo-tug.glb',import.meta.url).href;
 const serviceArmUrl=new URL('../assets/models/scenery/shipyard-service-arm.glb',import.meta.url).href;
-const gliderUrl=new URL('../assets/models/scenery/ambient-survey-glider.glb',import.meta.url).href;
+const courierUrl=new URL('../assets/models/scenery/ambient-quay-courier.glb',import.meta.url).href;
 
 /** One cached decorative layer, loaded atomically while the regular stage remains playable. */
 export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
@@ -41,9 +41,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
-   gliderUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl].map(load);
+   courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL)])
-  .then(([platform,dock,scout,terminal,berth,tug,glider,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery,bays,rocks])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('shipyard'));
    mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
@@ -128,11 +128,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    }));
    scout.scale.setScalar(1.15);
    scout.rotation.y=-.34;
-   const courier=createCampaignTraffic(THREE,glider,{
-    model:'shipyard courier',period:34,duration:10,offset:4,scale:.86,
-    from:[19,-2.7,-28],to:[35,-2.1,-16],
-    palette:{'Survey glider body':0x375072,'Glider solar laminate':0x405677}
-   });
+   const courier=createCampaignTraffic(THREE,craft,stationFlights.shipyard);
    root.add(courier.root);
    mountOuterTrail(THREE,root,rocks,true);
    nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder};

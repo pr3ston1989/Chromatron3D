@@ -10,7 +10,7 @@ The remake’s own source code is available under the [MIT License](LICENSE). Ga
 
 Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
 
-This independent remake includes eight tutorials and [thirty-two hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 32** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
+This independent remake includes eight tutorials and [thirty-seven hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 37** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
@@ -190,7 +190,7 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
   The verified third hint uses the same calculation. The active counter still
   describes the committed layout until the move is played.
   The preview never places a piece, spends credits or changes the undo history.
-- **Campaigns:** eight tutorials, thirty-two expert trials and four optional local imports of 50 puzzles each.
+- **Campaigns:** eight tutorials, thirty-seven expert trials and four optional local imports of 50 puzzles each.
 
 ## Board focus and smoother camera
 

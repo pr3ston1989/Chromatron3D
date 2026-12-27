@@ -169,7 +169,6 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   const probe=createScenicProbe(THREE,definition.id);
-  const groundContact=createGroundContact(THREE,definition.id);
   record.scenicTime={value:0};
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
@@ -183,6 +182,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
    root.add(record.traffic.root);
   }
+  const groundContact=createGroundContact(THREE,definition.id,record.traffic?.shadow);
   record.platform=base.clone(true);
   record.platform.position.y=-3.768;
   mountVerge(THREE,root,kit);

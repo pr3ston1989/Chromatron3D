@@ -13,7 +13,7 @@ const sediment={
  forge:[.109,.057,.046],abyss:[.086,.199,.179],sanctuary:[.167,.092,.098]
 };
 
-export function createGroundContact(THREE,world){
+export function createGroundContact(THREE,world,flight){
  const sheet={value:null},ready={value:0},deposit={value:new THREE.Vector3(...sediment[world])};
  const url=new URL(`../assets/materials/${world}-contact.png`,import.meta.url);
  new THREE.TextureLoader().load(url.href,t=>{
@@ -28,11 +28,13 @@ export function createGroundContact(THREE,world){
   if(!ground&&!isBedrock(id,material.name)&&!id.endsWith('-scree'))return;
   material.defines={...material.defines,TERRAIN_CONTACT:1,GALLERY_LAMP:galleryLamp(world)};
   if(ground)material.defines.SOIL_RECEIVER=1;
+  if(flight)material.defines.FLIGHT_SHADOW=1;
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+(ground?'-soil':'-bedrock');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,{toeSheet:sheet,toeReady:ready,depositTint:deposit});
+   if(flight)Object.assign(shader.uniforms,flight);
   };
  };
 }

@@ -126,15 +126,19 @@ eksport GLB i podgląd PNG.
 & 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --python-exit-code 1 -P tools/blender/assets/sanctuary-calibration.py
 ```
 
-W Ogrodzie Heliostatów lata szybowiec `ambient-survey-glider` (504 trójkąty).
-Laboratorium Polarne ma własny samolot pomiarowy `ambient-polar-mapper` (486),
-a nad Sanktuarium Soczewek przelatuje `ambient-meridian-aerostat` (1012).
+W Ogrodzie Heliostatów lata szybowiec `ambient-survey-glider` (936 trójkątów).
+Laboratorium Polarne ma własny samolot pomiarowy `ambient-polar-mapper` (844),
+a nad Sanktuarium Soczewek przelatuje `ambient-meridian-aerostat` (1276).
 Źródła Blendera i eksporty GLB znajdują się w `assets/models/scenery`.
-W grocie ćmy `ambient-cavern-moth` (274) poruszają skrzydłami, a w głębinach
-ryby `ambient-pelagic-fish` (340) pracują ogonem. Poszczególne osobniki
-mają przesunięte fazy ruchu. W kuźni wagon `ambient-forge-hauler` (650)
+W grocie ćmy `ambient-cavern-moth` (386) poruszają skrzydłami, a w głębinach
+ryby `ambient-pelagic-fish` (508) pracują ogonem. Poszczególne osobniki
+mają przesunięte fazy ruchu. W kuźni wagon `ambient-forge-hauler` (874)
 jeździ po `forge-service-rail` (1124). Trasy i częstotliwość zdarzeń
-konfiguruje `src/campaign-worlds.js`.
+konfiguruje `src/campaign-worlds.js`. Osobne trasy sondy obserwatorium
+`ambient-relay-probe` (752) i kuriera stoczni `ambient-quay-courier` (620)
+są w `stationFlights` w `src/campaign-traffic.js`. Wszystkie osiem modeli
+można ponownie wyeksportować z `tools/blender/assets/biome-landmarks.py`,
+podając nazwy modeli po `--` w poleceniu Blendera.
 
 `shipyard-service-arm` ma 1684 trójkąty. Gra używa dwóch kopii modelu do
 połączenia bliskich terminali z platformą Stoczni.
