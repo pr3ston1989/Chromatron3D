@@ -53,6 +53,13 @@ const surfaces=`
 `;
 
 const accents={
+ reflector:`
+  // The moving dish samples a broad limb and a much narrower solar glint.
+  float lobe=dot(reflection,normalize(vec3(.29,.57,-.82)));
+  float band=exp(-11.*abs(reflection.y-.27*reflection.x-.23));
+  outgoingLight*=vec3(.69,.81,.94);
+  outgoingLight+=vec3(.085,.29,.46)*band+vec3(.84,.47,.21)*pow(max(0.,lobe),34.);
+ `,
  hull:`
   // Light leaking from five 1.06 m navigation windows on each fascia.
   float u=min(abs(p.x),abs(p.z));
@@ -141,7 +148,9 @@ export function finishObservatory({deck,dock,gate,station,beltGroup,dish}){
     m.emissiveIntensity*=1.24;
     return;
    }
-   if(/silicon|photovoltaic/.test(m.name)){
+   if(/^(Reflector enamel|Reflector facets|Dish polariser|Dish rhodium)$/.test(m.name)){
+    lightSurface(m,'reflector');
+   }else if(/silicon|photovoltaic/.test(m.name)){
     m.roughness=.39;
     m.metalness=.42;
     if(m.isMeshPhysicalMaterial)m.clearcoat=.20;

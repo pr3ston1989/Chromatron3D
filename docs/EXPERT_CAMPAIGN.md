@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 17** tab opens seventeen hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 22** tab opens twenty-two hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–17
+### Trials 6–22
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -26,6 +26,11 @@ Imported packs continue to use their full fingerprint.
 | 15 | Rozeta widmowa / Spectral rosette | Crystal Grotto | 18 | 11 |
 | 16 | Skok w ciszy / Silent crossing | Abyssal Optics | 18 | 11 |
 | 17 | Drugi wytop / Second smelt | Spectral Forge | 16 | 10 |
+| 18 | Bliźniacze orbity / Twin orbits | Prism Observatory | 17 | 10 |
+| 19 | Cień gnomonu / Gnomon’s shadow | Heliostat Garden | 16 | 10 |
+| 20 | Pod lodem / Under the ice | Polar Laboratory | 17 | 10 |
+| 21 | Lustrzany kanon / Mirror canon | Lens Sanctuary | 16 | 10 |
+| 22 | Suchy dok / Dry dock | Orbital Shipyard | 16 | 10 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -42,6 +47,11 @@ Imported packs continue to use their full fingerprint.
 - **Spectral rosette** sends opposed blue rays through one Doppler. Green from the top right completes the white receiver between two prisms.
 - **Silent crossing** uses a portal to skip a zero-channel receiver. Its position determines which crystal the other arm of an entangled pair reaches at the moment of a colour shift.
 - **Second smelt** feeds a two-channel result from an AND gate into a primary gate. The return loop completes two white crossings with different pairs of colours.
+- **Twin orbits** feeds two inputs into one splitter. Opposite shifts create yellow and cyan paths which cross each other twice.
+- **Gnomon’s shadow** filters all four arms of a white starburst. One of the green arms becomes magenta while the other crosses red twice.
+- **Under the ice** shares an exit between perpendicular rays. The diagonal must reach a third cell on the portal line without illuminating either dark receiver.
+- **Mirror canon** uses three timed colour shifts across two linked rays. The last Doppler changes the colour on a distant straight run.
+- **Dry dock** uses the complements of red and blue to recover a third green ray from the intersection of cyan and yellow.
 
 </details>
 
@@ -58,6 +68,10 @@ The search for trials 15–17 covered 3,535,516 layouts including repeated paths
 Run `node scripts/audit-master-trials.mjs 15 16 17` to reproduce it. The game
 keeps the existing progress key. A player who passed trial 14 can start 15.
 
+The same audit on trials 18–22 checked 3,010,314 layouts including repeated paths.
+Run `node scripts/audit-master-trials.mjs 18 19 20 21 22` to reproduce it.
+Passing or skipping trial 17 in a previous version unlocks trial 18.
+
 ### Landmark sources
 
 Rebuild both amethyst beds, the pressure dome and the casting line with
@@ -67,6 +81,22 @@ Editable scenes and runtime GLBs share `assets/models/scenery/`. The five
 models cost 3,930, 3,188, 5,460, 5,086 and 2,712 triangles respectively.
 The dome sweep, crystal reflections and induction coils use the existing
 scene clock, which stays at zero when motion is reduced.
+
+For trials 18–22 the same scenery is shared with the rest of each biome.
+Run these commands from the repository root with Blender 5.3.
+
+```sh
+blender -b -P tools/blender/assets/kepler-dock.py
+blender -b -P tools/blender/assets/station-edge-machinery.py -- --dish-only
+blender -b -P tools/blender/assets/biome-landmarks.py -- heliostat-optical-collector frost-optical-lab sanctuary-collimator --preview
+blender -b -P tools/blender/assets/sanctuary-highlands.py
+blender -b -P tools/blender/assets/shipyard-refit.py -- --refit-only
+```
+
+The dock is in `assets/models/benchmark/kepler-service-dock` (25,048 triangles).
+The other six assets are in `assets/models/scenery/` (2,828, 4,012, 5,104,
+4,084, 41,392 and 28,480 triangles in command order). Each includes a Blender
+source and a GLB. The moving parts retain the rigs and pivots used in the game.
 
 ## Archived generated campaign
 

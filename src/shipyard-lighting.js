@@ -65,6 +65,14 @@ export function lightShipyard(material,clock,torch){
      float belt=exp(-2.2*abs(radial-16.62)-3.*abs(p.y+4.49));
      outgoingLight+=vec3(.15,.55,1.)*sweep*belt;
     }
+    if(p.x>26.){
+     // Four pairs of lamps on the freighter's keel clamps in dock space.
+     vec3 berth=(p-vec3(33.2,-4.08,-2.4))/1.10;
+     float row=abs(berth.x);
+     float clampDist=min(abs(row-1.87),abs(row-5.50));
+     vec3 wash=vec3(clampDist,berth.y-1.84,abs(berth.z)-2.41);
+     outgoingLight+=vec3(.047,.23,.47)*exp(-1.37*dot(wash,wash));
+    }
     if(p.x>28.){
      vec3 arc=p-torchPoint;
      float power=abs(sin(yardTime*.62831853));

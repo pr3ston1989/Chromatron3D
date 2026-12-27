@@ -24,6 +24,36 @@ test('the Kepler belt has separated depth layers outside the patrol and play sur
  assert.ok(Math.max(...distances)-Math.min(...distances)>30);
 });
 
+test('both steerable dishes carry reflective petals and the freighter has four pairs of clamp lamps',async()=>{
+ for(const [id,part,finish,budget] of [
+  ['benchmark/kepler-service-dock','Tracking_reflector','Dish rhodium',26000],
+  ['scenery/observatory-feed-dish','Dish_azimuth','Reflector enamel',5400],
+  ['scenery/shipyard-refit','Freighter','Docking bay floodlights',30000]
+ ]){
+  const bytes=await readFile(new URL('../assets/models/'+id+'.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  let triangles=0;
+  scene.traverse(n=>{if(n.isMesh)triangles+=n.geometry.index.count/3});
+  assert.ok(triangles>0&&triangles<=budget,id);
+  const mesh=scene.getObjectByName(part).children.find(item=>item.material?.name===finish);
+  assert.ok(mesh,finish);
+  if(part!=='Freighter'){
+   assert.ok(mesh.material.metalness>.25&&mesh.material.roughness<.4);
+   continue;
+  }
+  assert.ok(mesh.material.emissive.getHex()>0);
+  const points=mesh.geometry.attributes.position;
+  for(const x of [-5.5,-1.87,1.87,5.5])for(const z of [-2.41,2.41]){
+   let lit=false;
+   for(let i=0;i<points.count;i++){
+    const p=new THREE.Vector3().fromBufferAttribute(points,i);
+    if(Math.abs(p.x-x)<.5&&Math.abs(p.y-1.84)<.1&&Math.abs(p.z-z)<.1)lit=true;
+   }
+   assert.ok(lit,'lit clamp at '+[x,z]);
+  }
+ }
+});
+
 test('the Blender tender leaves its real berth, clears the board and lands on the same apron',async()=>{
  const bytes=await readFile(new URL('../assets/models/benchmark/kepler-service-dock.glb',import.meta.url));
  const {scene:dock}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');

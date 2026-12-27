@@ -374,9 +374,9 @@ def heliostat_optical_collector():
     for side in (-1,1):
         x=2.06*side
         m.slab((x,.40),.74,.77,.89,.41,.27,m.stone)
-        m.pipe([(x,.39,1.16),(x*.92,.63,2.39),(x*.95,.53,3.77),(x*1.10,.42,4.45)],.36,m.body,8)
+        m.pipe([(x,.39,1.16),(x*.92,.63,2.39),(x*.95,1.08,3.77),(x*1.10,1.07,4.45)],.36,m.body,8)
         m.pipe([(x-.27*side,.46,1.31),(x*.79,1.04,2.34),(x*1.04,.84,3.88)],.112,brass,6)
-        m.pipe([(x*1.19,.42,4.45),(x*.95,.42,4.45)],.38,steel,10)
+        m.pipe([(x*1.26,1.07,4.45),(x*.76,1.07,4.45)],.29,steel,10)
         m.pipe([(x*.71,.93,1.11),(x*1.28,-.32,.74)],.138,brass,6)
         m.ring((x*1.03,-.05,2.05),.25,.51,.11,m.body,segments=10)
         m.pipe([(x*1.03,-.29,2.05),(x*1.03,-.08,2.05)],.24,steel,8)
@@ -395,13 +395,29 @@ def heliostat_optical_collector():
         for j,(r0,r1,d0,d1) in enumerate([(.28,.87,-.635,-.534),(.92,1.64,-.519,-.272),
                                           (1.70,2.35,-.255,.028)]):
             ring=[point(a,r0,d0),point(b,r0,d0),point(b,r1,d1),point(a,r1,d1)]
-            m.s.loft([[(x,y+.02,z-.012) for x,y,z in ring],ring],m.dark,
+            # Keep the front cap clear of the faceted backplate at every radius.
+            m.s.loft([ring,[(x,y-.054,z+.038) for x,y,z in ring]],patina,
                      [second_glass if (sector+j)%5==0 else glass])
-        m.pipe([point(a-.022,r,d) for d,r in [(-.63,.33),(-.52,.90),(-.26,1.68),(.08,2.49)]],.024,brass,4)
+        m.pipe([point(a-.022,r,d) for d,r in [(-.56,.33),(-.45,.90),(-.19,1.68),(.13,2.49)]],.036,brass,4)
         if sector%3==0:
             m.pipe([point(a,2.59,.07),point(a+.22,2.59,.07)],.035,m.signal,4)
-    m.pipe([(0,.74,4.24),(0,.05,4.69),(0,-1.08,5.12)],.161,steel,8)
-    m.pipe([(0,-1.04,5.10),(0,-1.25,5.18)],.112,m.signal,8)
+    # A heat receiver at the focus, suspended on three paired ribs.
+    # All rings use the reflector's own tilted coordinate system.
+    focus = paint("Solar furnace aperture", (1.,.50,.075),.17,.23,1.94)
+    def collar(profile, cap, bands):
+        m.s.loft([[point(i*tau/16,r,d) for i in range(16)] for d,r in profile],cap,bands)
+    collar([(-.74,.39),(-.49,.42),(-.37,.32),(-.34,.16)],m.dark,[brass,m.edge,steel])
+    collar([(1.12,.22),(1.23,.41),(1.31,.41),(1.34,.31),(1.61,.31),
+            (1.69,.36),(1.79,.27),(1.82,.20)],focus,[brass,m.edge,steel,patina,brass,m.edge,focus])
+    for arm in range(3):
+        a = arm*tau/3 + pi/2
+        for side in (-1,1):
+            m.pipe([point(a+side*.26,2.52,.05),point(a+side*.12,1.97,.45),
+                    point(a,.31,1.43)],.043,brass,5)
+        m.pipe([point(a-.12,1.97,.45),point(a+.12,1.97,.45)],.043,m.edge,5)
+    for i in range(12):
+        a = i*tau/12
+        m.pipe([point(a+j*tau/36,2.58,.12) for j in range(4)],.046,brass,5)
     for side in (-1,1):
         m.pipe([(side*1.97,.49,4.22),(side*.85,.92,2.41),(0,.65,1.28)],.095,brass,6)
     return m
@@ -511,6 +527,21 @@ def frost_optical_lab():
     m.pipe([(-3.45,1.02,4.08),(-3.45,1.02,4.54),(-3.24,1.03,4.78)],.053,m.body,5)
     m.pipe([(-3.24,1.03,4.78),(-3.24,1.03,4.91)],.056,m.signal,6)
     polar_telescope(m,enamel)
+    # Ice radar behind the heat exchanger. The segmented skirt protects
+    # the translucent pressure cap, with a heated slot between the two.
+    ice = paint("Polar radar shell",(.33,.56,.68),.16,.33,.13)
+    band = paint("Radar deicing strip",(.17,.65,1.),.3,.25,.91)
+    m.s.lathe([(1.45,-.86,z,r,r) for z,r in [
+        (4.06,.77),(4.17,.83),(4.24,.78),(4.28,.67),(4.43,.66),
+        (4.47,.71),(4.55,.71),(4.61,.68),(4.85,.61),(5.04,.43),(5.13,.22)]],
+        ice,12,bands=[m.stone,enamel,m.dark,band,m.stone,enamel,m.edge,ice,ice,ice])
+    for k in range(4):
+        a = k*tau/4+.37
+        m.pipe([(1.45+r*cos(a),-.86+r*sin(a),h)
+                for r,h in [(.75,4.22),(.68,4.47),(.66,4.65),(.44,5.04),(.16,5.13)]],.039,m.edge,4)
+    for side in (-1,1):
+        m.pipe([(1.45+side*.57,-.98,4.22),(1.45+side*1.03,-.98,4.22),
+                (1.45+side*1.25,-.60,4.22),(1.45+side*1.25,.04,4.25)],.065,enamel,5)
     # Tie the two downhill feet into the deck girder over the crevasse.
     for sign in (-1,1):
         m.pipe([(sign*3.51,1.83,-2.36),(sign*1.35,1.83,.88)],.16,m.body,6)
@@ -1232,6 +1263,22 @@ def sanctuary_collimator():
     face = [[(cos(i*tau/24)*r,y+r*sin(i*tau/24)*.19,center+r*sin(i*tau/24))
              for i in range(24)] for y,r in radii]
     m.s.loft(face,deep_glass,[deep_glass,bronze,deep_glass,lens_body,lens_body,lens_body])
+    # The reverse surface was a flat end cap in the campaign view.
+    # A second crown and inward-pointing vanes frame a convex rear element.
+    halo = paint("Collimator dichroic halo",(.085,.41,.54),.24,.19,.68)
+    m.ring((0,.57,center),1.85,2.17,.13,bronze,segments=16)
+    m.s.loft([[(r*cos(i*tau/32),d,center+r*sin(i*tau/32)) for i in range(32)]
+              for d,r in [(.24,1.76),(.53,1.91),(.69,1.83),(.78,1.71),(.94,1.30),
+                          (1.03,.86),(1.08,.42),(1.09,.13)]],
+             lens_body,[deep_glass,bronze,halo,lens_body,lens_body,lens_body,lens_body])
+    for i in range(12):
+        a = i*tau/12
+        def talon(angle,r,d):
+            return (r*cos(angle),d,center+r*sin(angle))
+        m.s.loft([[talon(a+u,r,d) for u,d in [(-w,y),(0,y+.105),(w,y),(0,y-.12)]]
+                  for r,w,y in [(2.39,.054,.48),(2.15,.095,.69),(1.83,.078,.85),
+                                (1.44 if i%3==0 else 1.65,.006,.96)]],bronze,[bronze,glyph,bronze])
+        m.pipe([talon(a+j*.055,2.29,.552) for j in range(2,8)],.026,halo,4)
     for i in range(12):
         a = i*tau/12
         m.pipe([(cos(a)*2.23,-.375,center+sin(a)*2.23),

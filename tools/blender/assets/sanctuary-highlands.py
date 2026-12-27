@@ -34,6 +34,7 @@ def build():
     roof = paint('Dome verdigris',(.029,.194,.197),.44,.44)
     gold = paint('Dome hammered bronze',(.50,.21,.057),.63,.37)
     lamp = paint('Sanctuary lantern glass',(.98,.34,.058),.1,.25,2.4)
+    aperture = paint('Transit scope sapphire',(.041,.35,.47),.29,.17,.81)
     cliff = paint('Highland shale',(.115,.108,.174),.03,.86)
     crag = paint('Highland chalk',(.33,.243,.23),.02,.92)
     grass = paint('Highland moss',(.092,.161,.102),.02,.88)
@@ -77,6 +78,16 @@ def build():
                 mesh.cable([(row[1][0],row[1][1],row[1][2],.053*s) for row in shell],gold,5)
         rail([(5.49,.47),(5.67,.47),(5.73,.19),(6.1,.23),(6.26,.17),(6.87,.038)],
              [gold,ink,lamp,gold,gold],8)
+        # Each meridian slit faces the shared optical bench. Seat the
+        # telescope inside the drum, in the same frame as the shutters.
+        ca,sa=cos(angle+pi/16),sin(angle+pi/16)
+        def objective(d,r,t):
+            u,v=r*cos(t),r*sin(t)
+            return (x+s*(d*ca-u*sa),-z-s*(d*sa+u*ca),y+s*(3.28+.245*d+v))
+        mesh.loft([[objective(d,r,i*tau/12) for i in range(12)] for d,r in [
+            (1.68,.42),(2.55,.47),(2.62,.39),(3.16,.38),(3.22,.47),
+            (3.40,.47),(3.49,.40),(3.49,.34),(3.41,.30),(3.46,.17)]],
+            aperture,[ink,gold,roof,gold,ink,gold,gold,ink,aperture])
 
     # A continuous walking surface over a succession of vaulted openings.
     def gallery(start,end,count,first,last):

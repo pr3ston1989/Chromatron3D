@@ -1496,7 +1496,7 @@ test('garden waterworks and sanctuary ruins use detailed Blender meshes and surf
  }
 });
 
-test('sonar, spectrometer and induction coils have lit surfaces under the deck and follow the scenic clock',async()=>{
+test('landmark lights use the scenic clock and stay outside the playable surface',async()=>{
  const api={...THREE,TextureLoader:class{
   load(url,ready){const map=new THREE.Texture();ready?.(map);return map}
  }};
@@ -1504,11 +1504,16 @@ test('sonar, spectrometer and induction coils have lit surfaces under the deck a
  for(const [level,id,name,light,pattern] of [
   [14,'grotto-survey','Spectrometer objective',createGrottoLighting,/float gleam=/],
   [15,'abyss-observatory','Bathyal sonar dome',createSeawater,/2\.6\*sweep/],
-  [16,'forge-casting-line','Foundry induction winding',createForgeLighting,/1\.4\*heat/]
+  [16,'forge-casting-line','Foundry induction winding',createForgeLighting,/1\.4\*heat/],
+  [18,'heliostat-optical-collector','Solar furnace aperture',createGardenLighting,/sunPulse/],
+  [19,'frost-optical-lab','Polar radar shell',createFrostLighting,/3\.1\*scan/],
+  [20,'sanctuary-collimator','Collimator dichroic halo',createSanctuaryLighting,/1\.85\*alignment/]
  ]){
   const asset=campaignWorld('master',level).models.find(([key])=>key===id);
   const root=await loadScenery(asset);
-  assert.ok(new Box3().setFromObject(root).max.y<-.6,id+' has clearance below the board');
+  // The polar lab shares its elevation with the last fixed stair tread.
+  const ceiling=id==='frost-optical-lab'?0:-.6;
+  assert.ok(new Box3().setFromObject(root).max.y<ceiling,id+' has clearance below the board');
   let finish;
   root.traverse(n=>{if(n.material?.name===name)finish=n.material});
   assert.ok(finish?.emissive.getHex()>0,name);

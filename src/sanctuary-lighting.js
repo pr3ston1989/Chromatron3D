@@ -82,6 +82,10 @@ const finishes={
   outgoingLight+=mix(vec3(.013,.031,.087),vec3(.04,.34,.38),sky)
                 +vec3(.35,.78,.92)*(streak*.56+rim)+vec3(.83,.38,.16)*sunline;
  `,
+ scope:`
+  float crescent=exp(-12.*abs(ray.y-.28*ray.x-.4));
+  outgoingLight+=vec3(.047,.48,.69)*(.31+rim)+vec3(.57,.74,.91)*crescent;
+ `,
  lens:`
   // Both glass shells share the collimator's optical axis in local space.
   vec2 disk=(glassPoint.xy-vec2(0.,4.09))/1.9;
@@ -125,6 +129,7 @@ function finishFor(name){
  if(name.startsWith('Talus '))return 'cliff';
  if(name==='Terrain · sanctuary')return 'ground';
  if(name==='Sanctuary lantern glass')return 'lamp';
+ if(name==='Transit scope sapphire')return 'scope';
  if(/Clepsydra (streams|pool|moonstone)/.test(name))return 'pool';
  if(/active lens|edge glass/.test(name))return 'lens';
  if(/prism facets|fractured filter/.test(name))return 'crystal';

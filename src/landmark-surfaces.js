@@ -150,6 +150,21 @@ const finishes={
   float skin=sin(travel+.56*sin(landmarkPoint.x*2.8+landmarkPoint.z*3.1));
   diffuseColor.rgb=mix(diffuseColor.rgb*.61,vec3(.67,.19,.025),smoothstep(.15,.86,skin));
  `,
+ 'Solar furnace aperture':`
+  float sunPulse=.82+.18*cos(landmarkTime*.78);
+ `,
+ 'Polar radar shell':`
+  vec3 shell=landmarkPoint-vec3(1.45,8.17,.86);
+  vec2 aim=vec2(cos(.93*landmarkTime),sin(.93*landmarkTime));
+  float scan=pow(max(0.,dot(aim,shell.xz)/max(.01,length(shell.xz))),9.);
+  float frost=smoothstep(.15,.55,shell.y);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.85,.93),frost*.69);
+ `,
+ 'Collimator dichroic halo':`
+  vec2 radius=landmarkPoint.xy-vec2(0.,4.09);
+  float arc=dot(normalize(radius),vec2(cos(landmarkTime*.32),sin(landmarkTime*.32)));
+  float alignment=pow(abs(arc),10.);
+ `,
  'Heliostat coated glass':`
   float glint=exp(-5.2*abs(landmarkPoint.y-.41*landmarkPoint.x-4.59-.13*sin(landmarkTime*.29)));
   diffuseColor.rgb*=.87+.13*smoothstep(-1.4,1.8,landmarkPoint.x);
@@ -460,6 +475,9 @@ export function applyLandmarkFinish(THREE,material,time){
    (channel?crustCells:'')+shader.fragmentShader.replace(
    '#include <color_fragment>','#include <color_fragment>\n'+finish);
   const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':
+   material.name==='Solar furnace aperture'?'sunPulse':
+   material.name==='Polar radar shell'?'.52+3.1*scan':
+   material.name==='Collimator dichroic halo'?'.64+1.85*alignment':
    material.name==='Foundry flowing metal'?'.30+1.22*heat':
    material.name==='Foundry induction winding'?'.24+1.4*heat':
    material.name==='Bathyal sonar dome'?'.31+2.6*sweep+.62*echo':

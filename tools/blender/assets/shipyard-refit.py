@@ -159,18 +159,41 @@ def build_vessel():
         ink,[orange,ivory,blue,ivory,orange,blue,steel,ivory,blue])
     hull([(-7.24,0,2.625,.39,.09),(-6.46,0,2.85,.56,.27),(-5.83,0,2.93,.63,.24)],
          glass,[glass,glass])
+    # Twin pressure frames around the flight deck. A single sill below
+    # each side window continues into the orange service stripe.
+    lamps=paint('Docking bay floodlights',(.36,.78,1.),.19,.24,2.18)
+    for x,w,h in [(-6.51,.56,3.126),(-5.85,.64,3.19)]:
+        m.cable([(x,u*w,h+v,.043) for u,v in
+                 [(-1,-.38),(-1,-.14),(-.64,0),(.64,0),(1,-.14),(1,-.38)]],steel,5)
+    tube(m,(-7.26,0,2.74),(-6.47,0,3.13),.04,ivory)
+    tube(m,(-6.47,0,3.13),(-5.83,0,3.19),.04,ivory)
     for s in (-1,1):
+        hull([(x,s*y,z,w,t) for x,y,z,w,t in [
+            (-7.68,.54,2.14,.11,.15),(-6.31,1.,2.16,.19,.28),
+            (-5.85,1.04,2.16,.21,.27),(-4.42,1.05,2.16,.16,.19),
+            (-4.2,1.05,2.16,.08,.14)]],ink,[steel,orange,blue,steel])
+        tube(m,(-7.73,s*.54,2.16),(-7.64,s*.54,2.16),.101,lamps,8)
+        for x in (-5.56,-5.24,-4.92,-4.60):
+            tube(m,(x,s*1.25,2.082),(x+.11,s*1.242,2.27),.057,steel,4)
         for j in range(4):
             x=-2.69+1.79*j
             hull([(u,s*.66,2.80,.48,t) for u,t in [(x-.81,.39),(x-.71,.69),(x+.71,.69),(x+.81,.39)]],
                  steel,[steel,ivory if j%2 else blue,steel])
             tube(m,(x-.54,s*.70,3.50),(x+.54,s*.70,3.50),.06,orange)
+            # Recessed paired locks and the tiedown strip on each cargo door.
+            pad(m,x,s*.66,3.486,.53,.26,.032,ink,steel)
+            for k in (-1,1):
+                pad(m,x+k*.37,s*.61,3.517,.067,.16,.047,orange)
+            tube(m,(x-.47,s*1.149,2.92),(x+.47,s*1.149,2.92),.044,amber,5)
         for j in range(7):
             x=-4.92+j*1.5
             tube(m,(x,s*1.13,2.2),(x+.63,s*1.13,2.2),.062,frost,5)
         for x in (-5.5,-1.87,1.87,5.5):
             tube(m,(x,2.15*s,1.17),(x,.66*s,1.69),.23,orange)
             pad(m,x,2.36*s,1.34,.73,.60,.27,ink,steel)
+            m.cable([(x,dy*s,z,.108) for dy,z in [(2.69,1.60),(2.25,1.95),
+                     (1.81,2.02),(1.49,1.66)]],blue,6)
+            tube(m,(x-.43,2.41*s,1.84),(x+.43,2.41*s,1.84),.064,lamps,5)
             tube(m,(x,1.55*s,3.77),(x,.81*s,4.69),.176,orange)
         for x in (-3.6,0,3.6):
             pad(m,x,s*2.43,.49,.98,.69,.32,blue,steel)
@@ -314,6 +337,7 @@ if __name__=='__main__':
     save('shipyard-refit',{'Transfer_ring':build_apron(),'Apron_lights':build_rim(),
          'Freighter':build_vessel(),'Radiator':build_array(),'Welding_head':build_head(),
          'Dispatch':build_dispatch()},30000)
-    reset_scene()
-    palette()
-    save('shipyard-tooling',build_tools(),3400,.10)
+    if '--refit-only' not in sys.argv:
+        reset_scene()
+        palette()
+        save('shipyard-tooling',build_tools(),3400,.10)

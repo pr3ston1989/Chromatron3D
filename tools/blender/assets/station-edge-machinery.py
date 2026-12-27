@@ -51,7 +51,28 @@ def build(antenna):
                  .047, copper, 6)
             if i%4 == 0:
                 tube(head, [(1.66*cos(a),1.66*sin(a),.57),(.14*cos(a),.14*sin(a),1.26)], .044, dark)
-        head.lathe([(0,0,z,r,r) for z,r in [(1.16,.19),(1.24,.23),(1.39,.14)]], copper, 12)
+        # A continuous signal path from the phased feed through the hub to
+        # the gimbal. Spaces between the ribs expose the dark back frame.
+        pilot = make_material("Receiver sapphire", "cyan", .22, .17, 1.65)
+        head.lathe([(0,0,z,r,r) for z,r in [
+            (-.14,.42),(.06,.41),(.10,.30),(.14,.28),(.16,.21)]],
+            pilot,16,bands=[hull,edge,copper,dark])
+        head.lathe([(0,0,z,r,r) for z,r in [
+            (1.01,.12),(1.07,.23),(1.17,.23),(1.22,.19),(1.24,.23),
+            (1.36,.23),(1.41,.19),(1.44,.14)]],pilot,16,
+            bands=[edge,hull,copper,pilot,hull,edge,copper])
+        for i in range(12):
+            a=tau*i/12
+            def at(u,r,h):
+                return (r*cos(a+u),r*sin(a+u),h)
+            # Bevelled segmented bumper, with alternate sockets for the stays.
+            head.loft([[at(u,r,h) for r,h in [(1.77,.49),(1.88,.55),(1.90,.64),
+                        (1.85,.70),(1.78,.67)]] for u in (.006,.26,.517)],dark,[hull,edge])
+            if i%2==0:
+                tube(head,[at(u,1.835,.703) for u in (.08,.26,.44)],.023,pilot,5)
+                tube(head,[at(0,.27,-.13),at(.24,1.13,.019),at(0,1.83,.52)],.058,hull,5)
+                tube(head,[at(0,1.31,.37),at(0,1.69,.55)],.075,copper,6)
+            tube(head,[at(u,.91,.171) for u in (.008,.26,.516)],.018,edge,4)
         name, part, pivot = "observatory-feed-dish", "Dish_azimuth", (0,-3.35,1.59)
     else:
         rubber = make_material("Umbilical jacket", "jade", .15, .55)
@@ -98,5 +119,5 @@ def build(antenna):
 
 
 if __name__ == "__main__":
-    for antenna in (True, False):
+    for antenna in ((True,) if "--dish-only" in sys.argv else (True, False)):
         build(antenna)

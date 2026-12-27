@@ -335,6 +335,13 @@ def survey_tender():
             drum(s,nacelle,[(x,.428,.365,-2.83),(x+.07,.439,.377,-2.83)],hull,[shadow],16)
         for x,r,material in [(-2.24,.26,shadow),(-2.255,.146,bronze),(-2.27,.092,blue)]:
             drum(s,nacelle,[(x+.02,r,r,-2.86),(x,r*.97,r*.97,-2.86)],material,[material],14)
+        # A flush inlet, a luminous lip and paired cooling fins on each pod.
+        drum(s,nacelle,[(-.69,.184,.167,-2.865),(-.59,.138,.121,-2.862),
+                        (-.575,.121,.11,-2.862)],shadow,[trim,blue],14)
+        for y in (-.13,.13):
+            girder(s,nacelle(-1.43,y,-2.49),nacelle(-1.06,y,-2.49),.076,.054,hull,trim)
+        girder(s,f(-1.82,side*1.67,-2.85),f(-1.37,side*1.71,-2.85),.059,.064,amber)
+        girder(s,f(.83,side*.33,-2.66),f(1.70,side*.23,-2.79),.054,.042,bronze)
         # Vertical stabilizers lean outboard at the rear.
         swept(s,[[f(x,side*y,z) for x,y,z in ring] for ring in [
             [(-1.99,1.31,-2.56),(-1.13,1.31,-2.53),(-1.10,1.40,-2.55),(-2.05,1.40,-2.58)],
@@ -350,6 +357,12 @@ def survey_tender():
            (2.22,1.91),(-2.28,1.91),(-2.72,1.43)]
     cut_panel(s,f,apron,-4.19,.40,steel,hull)
     for side in (-1,1):
+        # Landing threshold and recessed taxi lights, outside the two skids.
+        for x in (-2.03,-.94,.15,1.24):
+            girder(s,f(x,side*1.20,-3.775),f(x+.85,side*1.20,-3.775),.17,.045,hull,trim)
+            girder(s,f(x+.11,side*1.20,-3.743),f(x+.74,side*1.20,-3.743),.065,.024,blue)
+        for x in (1.84,2.18):
+            girder(s,f(x,side*.83,-3.76),f(x+.42,side*.27,-3.76),.10,.035,amber)
         girder(s,f(-2.26,side*1.41,-3.77),f(2.16,side*1.41,-3.77),.07,.034,pearl)
         girder(s,f(side*1.98,-1.84,-5.81),f(side*1.98,1.52,-4.16),.22,.28,hull,trim)
     save_part(s,"Cantilevered landing apron")
@@ -372,6 +385,8 @@ def tracking_dish():
     # one focus. The small open seams read against the dark back of the dish.
     def bowl(r,a,offset=0):
         return tuple(center+(tangent*cos(a)+second*sin(a))*r+axis*(.302*r*r+offset))
+    alloy = make_material("Dish rhodium", "titanium", .76, .23)
+    mica = make_material("Dish polariser", "steel", .67, .20)
     for i in range(12):
         angle=i*2*pi/12
         rings=[]
@@ -379,12 +394,22 @@ def tracking_dish():
             lo,hi=angle+.012,angle+2*pi/12-.012
             rings.append([bowl(r,a,depth) for a,depth in [
                 (lo,-.086),(lo,0),((lo+hi)*.5,0),(hi,0),(hi,-.086)]])
-        swept(s,rings,[trim,pearl if i%3 else steel,pearl if i%3 else steel,trim,hull])
+        surface = alloy if i%3 else mica
+        swept(s,rings,[trim,surface,surface,trim,hull])
+        # Sectional clamps rotate with the dish and terminate at the ribs.
+        swept(s,[[bowl(r,angle+u,h) for r,h in [
+            (1.38,-.11),(1.46,-.13),(1.49,-.05),(1.46,.019),(1.405,.033)]]
+                 for u in (.009,.257,.515)], [hull,steel,bronze,trim,hull])
+        if i%2==0:
+            s.cable([(*bowl(1.437,angle+u,.042),.027) for u in (.085,.255,.425)],blue,5)
+        s.cable([(*bowl(.87,angle+u,.028),.015) for u in (.01,.26,.51)],bronze,4)
         s.cable([(*bowl(r,angle,-.10),w) for r,w in [(.2,.075),(.80,.046),(1.42,.031)]],bronze,7)
         if i%4==0:
             girder(s,bowl(1.27,angle,.02),tuple(center+axis*1.35),.068,.065,trim)
-    s.cable([(*tuple(center+axis*d),r) for d,r in [(1.17,.13),(1.32,.18),(1.51,.09)]],bronze,12)
-    s.cable([(*tuple(center+axis*d),r) for d,r in [(1.49,.094),(1.54,.069)]],blue,10)
+    for z,r,h,mat in [(-.08,.245,.14,hull),(.052,.185,.054,blue),
+                      (1.12,.154,.225,bronze),(1.31,.184,.107,hull),
+                      (1.417,.157,.034,trim),(1.45,.124,.05,blue)]:
+        s.cable([(*tuple(center+axis*d),r) for d in (z,z+h)],mat,12)
     save_part(s,"Tracking reflector",center)
 
 

@@ -63,26 +63,25 @@ test('expert atlas offers the new trials in order after the former finale',async
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-graphics-quality','performance');
   localStorage.setItem('chromatron-start-campaign','master');
-  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:14},(_,i)=>i)));
-  localStorage.setItem('chromatron-reborn-level-zpwa0t','13');
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:17},(_,i)=>i)));
+  localStorage.setItem('chromatron-reborn-level-zpwa0t','16');
  });
  await page.setViewportSize({width:1093,height:614});
  await page.goto('/?play=1');
- await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[13].title.pl);
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[16].title.pl);
  await page.locator('#levels-button').click();
  const cards=page.locator('#level-grid button');
- await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(14);
- await expect(cards.nth(14)).toBeEnabled();
- await expect(cards.nth(15)).toBeDisabled();
- await expect(cards.nth(16)).toBeDisabled();
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(17);
+ await expect(cards.nth(17)).toBeEnabled();
+ for(let i=18;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
  await page.screenshot({path:testInfo.outputPath('expert-atlas.png')});
- await cards.nth(14).click();
- for(let i=14;i<17;i++){
+ await cards.nth(17).click();
+ for(let i=17;i<MASTER_LEVELS.length;i++){
   await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[i].title.pl);
   expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
    levelKey:'zpwa0t:'+i,verifiedSolution:true
   });
-  if(i<16){
+  if(i<MASTER_LEVELS.length-1){
    await page.locator('#hint').click();
    await page.locator('#skip-level').click();
   }
