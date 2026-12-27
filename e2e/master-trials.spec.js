@@ -14,7 +14,7 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.locator('#menu-campaign').click();
  await page.locator('#campaign-master').click();
  const cards=page.locator('#level-grid button');
- await expect(cards).toHaveCount(12);
+ await expect(cards).toHaveCount(14);
  for(const [i,level] of MASTER_LEVELS.entries()){
   await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
   await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));

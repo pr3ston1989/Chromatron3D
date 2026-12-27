@@ -24,7 +24,7 @@ for(let i=0;i<2;i++){
    const cards=page.locator('#level-grid button');
    const count=await cards.count();
    console.log(count,'expert cards');
-   assert.equal(count,12);
+   assert.equal(count,14);
    await cards.first().click();
    await page.waitForFunction(()=>window.chromatron.getVisualStats().beamSegments>0);
    await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible&&!document.querySelector('#scene[data-pending]'),null,{timeout:90000});
@@ -57,6 +57,7 @@ for(let i=0;i<2;i++){
    await page.waitForLoadState('networkidle');
    await page.screenshot({path:join(profile,'ultra.jpg'),quality:95});
    assert.equal(stats.effectiveQuality,'ultra');
+   assert.equal(stats.reliefSamples,28);
    assert.equal(stats.shadowResolution,3072);
    console.log('Ultra optics',stats.precisionModels,'internal width',stats.sceneWidth);
   }

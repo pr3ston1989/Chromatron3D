@@ -196,7 +196,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    function exact(instruction){
     const reason=editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
     return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason,
-     action:{kind,pieceId:part.id}};
+     forecast:lesson.forecast,action:{kind,pieceId:part.id}};
    }
    const pos='('+cellAddress(focus)+')';
    const lead=ray?(en?'Follow the '+colorName(ray.color,lang).toLowerCase()+' beam travelling '+heading(ray,lang)+'. ':

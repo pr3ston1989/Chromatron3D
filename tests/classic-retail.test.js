@@ -12,6 +12,22 @@ import {classicStrategy} from '../src/classic-strategies.js';
 import {classicTechnique} from '../src/classic-techniques.js';
 import {routeLesson} from '../src/classic-lessons.js';
 
+function checkForecast(before,forecast,pieces){
+ const after=trace(pieces);
+ if(before.truncated||after.truncated||before.unsupported.length||after.unsupported.length){
+  assert.equal(forecast,null);
+  return;
+ }
+ assert.equal(forecast.active,after.active);
+ const expected=[];
+ for(const p of pieces.filter(p=>p.type==='target')){
+  const wasCorrect=(before.received.get(p.id)??0)===p.color;
+  const isCorrect=(after.received.get(p.id)??0)===p.color;
+  if(wasCorrect!==isCorrect)expected.push([p.x,p.y,isCorrect]);
+ }
+ assert.deepEqual(forecast.changes.map(p=>[p.x,p.y,p.gain]),expected);
+}
+
 // Exercise the public instructions without looking up their destinations
 // in the winning layout. Five reproducible drafts per puzzle include
 // misplaced tools, different angles and occupied destinations.
@@ -28,7 +44,8 @@ function checkDrafts(level,seed){
    if(!at(x,y))Object.assign(p,{x,y,inTray:false,rot:random(8)});
   }
   for(let turn=0;turn<90&&!trace(pieces).won;turn++){
-   const hint=contextualHint(level,pieces,3,'pl',level.solution);
+   const before=trace(pieces);
+   const hint=contextualHint(level,pieces,3,'pl',level.solution,before);
    const {focus,preview,instruction,verified}=hint;
    const picked=pieces.find(p=>p.id===guideCue(hint,null,false).pick);
    assert.ok(picked,'The exact guide must select a live instrument');
@@ -39,6 +56,7 @@ function checkDrafts(level,seed){
     assert.equal(picked,at(x,y));
     assert.equal(guideCue(hint,picked,false).control,'return-tray');
     at(x,y).inTray=true;
+    checkForecast(before,hint.forecast,pieces);
     continue;
    }
    const from=instruction.match(/z pola \((\d+), (\d+)\)/);
@@ -50,6 +68,7 @@ function checkDrafts(level,seed){
    if(from)assert.equal(guideCue(hint,picked,false).control,'relocate');
    assert.ok(!at(x,y)||at(x,y)===part);
    Object.assign(part,{x,y,rot:preview.rot,inTray:false});
+   checkForecast(before,hint.forecast,pieces);
   }
   assert.ok(trace(pieces).won,'Guide stalled on draft '+trial+' of '+level.sourceGame+'/'+level.sourceIndex);
  }
@@ -111,6 +130,8 @@ for(const game of [1,2,3,4]){
      assert.notEqual(observation.body,experiment.body);
      assert.doesNotMatch(observation.body+experiment.body,/\(\d+, \d+\)|\d+°|undefined|NaN|\btype[A-Z]/);
      assert.equal(experiment.preview,undefined);
+     assert.equal(observation.forecast,undefined);
+     assert.equal(experiment.forecast,undefined);
      assert.equal(observation.action,undefined);
      assert.equal(experiment.action,undefined);
      if(experiment.focus)assert.deepEqual(experiment.focus,exact.focus);
@@ -138,7 +159,9 @@ for(const game of [1,2,3,4]){
     // Interchangeable optics may have different cosmetic tints. Check
     // against the available copy, including the actual filter channel.
     assert.deepEqual(exact.preview,{type:part.type,color:part.color,rot:move.rot,x,y});
+    const before=trace(pieces);
     Object.assign(part,{x,y,rot:move.rot,inTray:false});
+    checkForecast(before,exact.forecast,pieces);
    }
    const final=trace(pieces);
    assert.ok(final.won,'Exact hints do not reach a win '+game+':'+(slot+1));

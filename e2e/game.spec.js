@@ -182,6 +182,40 @@ test('verified tray guide highlights the part and counts down rotations without 
  expect(state.result.won).toBe(false);
 });
 
+test('receiver preview follows tray rotation without playing a move',async({page},testInfo)=>{
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('console',m=>{if(/Shader Error|INVALID_OPERATION/.test(m.text()))errors.push(m.text())});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.locator('#inventory button').filter({hasText:'LUSTRO'}).click();
+ const preview=()=>page.evaluate(()=>window.chromatron.getVisualStats().receiverChanges);
+ const hover=async(x,y)=>{
+  const point=await page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+  await page.mouse.move(point.x,point.y);
+ };
+ await hover(7,7);
+ expect(await preview()).toBe(0);
+ await page.keyboard.press('e');
+ await expect.poll(preview).toBe(1);
+ await expect(page.locator('#optic-tooltip')).toContainText('Po ruchu 1/1');
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await hover(7,3);
+  await expect.poll(preview).toBe(0);
+  await hover(7,7);
+  await expect.poll(preview).toBe(1);
+ }
+ await page.screenshot({path:testInfo.outputPath('preview.png')});
+ await page.keyboard.press('q');
+ await expect.poll(preview).toBe(0);
+ await expect(page.locator('#optic-tooltip')).not.toContainText('Po ruchu');
+ const state=await page.evaluate(()=>window.chromatron.getState());
+ expect(state.pieces.find(p=>p.type==='mirror').inTray).toBe(true);
+ expect(state.result.active).toBe(0);
+ expect(errors).toEqual([]);
+});
+
 test('first puzzle teaches the three interactions and can be solved using the UI',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?play=1');

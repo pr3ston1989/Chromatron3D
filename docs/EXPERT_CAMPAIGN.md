@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 12** tab opens twelve hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 14** tab opens fourteen hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–12
+### Trials 6–14
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -21,6 +21,8 @@ Imported packs continue to use their full fingerprint.
 | 10 | Podwójny splot / Double helix | Abyssal Optics | 12 | 11 |
 | 11 | Biały most / White bridge | Lens Sanctuary | 13 | 10 |
 | 12 | Dwa echa / Twin echoes | Forge | 17 | 11 |
+| 13 | Powrót czerwieni / Red returns | Polar Laboratory | 16 | 12 |
+| 14 | Cztery przeloty / Four passes | Heliostat Garden | 18 | 10 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -32,6 +34,8 @@ Imported packs continue to use their full fingerprint.
 - **Double helix** extracts the shared channel of two entangled mixtures. This powers a second pair whose two returns each complete two white receivers.
 - **White bridge** runs a prism in reverse to assemble white light, then splits the combined beam.
 - **Twin echoes** links two starbursts through a Doppler shift. Selective filters keep returning channels out of the wrong loop.
+- **Red returns** recovers the common red channel from yellow and magenta. Both arms of an entangled pair must survive the return trip.
+- **Four passes** revisits a central four-way bender from all four sides. Three loops change the colour and direction before each return.
 
 </details>
 

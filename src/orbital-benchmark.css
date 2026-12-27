@@ -40,6 +40,17 @@
  border:0;background:none;visibility:visible;overflow:visible;
 }
 #app.game-hud .mission-copy {visibility:visible;display:block;width:min(26vw,320px);flex:none}
+/* Fade towards the playfield instead of covering the scenery with a panel.
+   The phone layout already gives its title an opaque header. */
+@media (min-width:961px) and (min-height:501px) {
+ #app.game-hud .mission-copy {position:relative;isolation:isolate}
+ #app.game-hud .mission-copy::before {
+  content:"";position:absolute;inset:-24px -24% -44% calc(-1 * var(--inset));z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse 99% 98% at 0% 12%,#061329cc 5%,#09183093 52%,transparent 100%);
+ }
+ #app.game-hud .mission-location #level-pack-label {color:#d1edff;text-shadow:0 1px 5px #07182c}
+}
 .game-hud .mission-location {font:600 10px/1.3 var(--pilot-font);letter-spacing:.15em;color:#aad6ef}
 .game-hud .mission-location #level-pack-label {padding:0;border:0;color:#b2d8ee}
 #app.game-hud .mission h1 {font:600 clamp(23px,2.55vw,44px)/1.13 var(--pilot-font);letter-spacing:-.045em;color:#f2f6ff;margin:6px 0 9px}

@@ -2173,7 +2173,7 @@ test('the polar instruments and core bridge sit on the ice below a clear glider 
  const {models,traffic}=campaignWorld('demo',3);
  const loader=new GLTFLoader();
  const landmarks={
-  'frost-optical-lab':[3200,'Heated polar glazing'],
+  'frost-optical-lab':[5200,'Heated polar glazing'],
   'frost-radiometer':[2400,'Radiometer optical panels'],
   'frost-core-bridge':[2600,'Frosted sampling core'],
   'frost-icefall':[2400,'Glacier clear fracture'],
@@ -2196,6 +2196,8 @@ test('the polar instruments and core bridge sit on the ice below a clear glider 
   });
   assert.ok(triangles>0&&triangles<=budget,id);
   assert.ok(finished,id+' retains its modeled material');
+  if(id==='frost-optical-lab')assert.ok(
+   scene.getObjectsByProperty('isMesh',true).some(mesh=>mesh.material.name==='Polar survey objective'));
   assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
   assert.ok(Math.abs(new Box3().setFromObject(scene).min.y)<1e-5,id+' has a Y-up base');
   originals.set(id,scene);

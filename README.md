@@ -10,7 +10,7 @@ The remake’s own source code is available under the [MIT License](LICENSE). Ga
 
 Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
 
-This independent remake includes eight tutorials and [twelve hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 12** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
+This independent remake includes eight tutorials and [fourteen hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 14** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
@@ -176,7 +176,14 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
 - **Adaptive optical light budgets:** the Performance, Balanced, Cinematic and Ultra
   presets now scale real dynamic point lights as well as pixel ratio, bloom
   and genuine planar mirror reflections.
-- **Campaigns:** eight tutorials, twelve expert trials and four optional local imports of 50 puzzles each.
+- **Contact lighting:** Cinematic and Ultra use the scene depth at half resolution
+  for soft contact shadows and local colour bleed (16 and 28 samples respectively).
+  Performance and Balanced skip this pass and release its extra buffers.
+- **Move preview:** hover or drag an instrument onto a free cell, or move the keyboard
+  cursor while carrying it. A mint plus marks a newly satisfied receiver and an amber
+  minus marks a lost connection. The verified third hint uses the same calculation.
+  The preview never places a piece, spends credits or changes the undo history.
+- **Campaigns:** eight tutorials, fourteen expert trials and four optional local imports of 50 puzzles each.
 
 ## Board focus and smoother camera
 

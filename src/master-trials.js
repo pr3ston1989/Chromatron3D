@@ -238,6 +238,45 @@ const trials=[
         'Link both bursts through the same two-sided mirror. A second, straight route will appear between them.'),
    text('Z prawego rozbłysku wyślij górą błękit, a dołem czerwień. Dopełniacze powinny zmienić je w żółć i turkus dopiero po skręcie w lewo.',
         'Filter the right burst to blue above and red below. Change them to yellow and cyan with the complementors only after turning left.')
+  ]),
+ trial(text('Powrót czerwieni','Red returns'),
+  text('Rozdziel czerwień na dwa inne kolory. Odzyskaj ją za przegrodą i wróć do obu torów.',
+       'Turn red into two different colours. Recover it beyond the barrier and return to both paths.'),'frost',5,[
+   laser(0,7,2,1),fixed('wall',7,7),fixed('wall',7,6),fixed('wall',7,8),
+   goal(4,6,1),goal(4,8,1),goal(4,2,4),goal(4,12,2),
+   goal(4,3,5),goal(6,3,5),goal(8,5,3),goal(8,9,5),
+   goal(6,11,6),goal(4,11,6),goal(11,7,1),goal(12,5,1),
+   goal(1,3,1),goal(14,8,1),goal(10,11,4),goal(1,11,4)
+  ],[
+   ['tangler',4,7,0],['doppler',4,5,2],['bender',4,1,6],['bender',4,13,3],
+   ['complementor',7,4,1],['complementor',7,10,1],['primaryLogicGate',10,7,2],
+   ['splitter',12,7,1],['mirror',12,3,7],['mirror',14,7,7],['doppler',14,9,6],['mirror',14,11,1]
+  ],[
+   text('Za przegrodą bramka potrzebuje pary barw o jednej wspólnej składowej. Który kolor łączy żółć z magentą?',
+        'The gate beyond the barrier needs two colours with just one component in common. Which channel do yellow and magenta share?'),
+   text('Ustaw splątane ramiona pionowo. Poczekaj ze zmianą koloru, aż oba miną pierwsze czerwone kryształy. Jeden Doppler wystarczy na obie strony.',
+        'Send the linked arms vertically. Wait until both have crossed the first red crystals. One Doppler can shift both arms.'),
+   text('Po wyjściu z bramki wyślij czerwień z powrotem górą. Drugą kopię zmień w błękit i poprowadź w lewo przez oba turkusowe cele.',
+        'Return red across the upper row after the gate. Shift the second copy to blue and carry it left through both cyan targets.')
+  ]),
+ trial(text('Cztery przeloty','Four passes'),
+  text('Jedna wiązka i cztery różne wyjścia z tego samego pola. Każdy powrót zmienia dalszą drogę.',
+       'One beam takes four different exits from the same tile. Each return changes the route ahead.'),'heliostat',5,[
+   laser(0,7,2,1),goal(3,7,1),goal(5,5,1),goal(2,2,1),goal(3,1,1),
+   goal(6,1,2),goal(7,4,2),goal(6,8,2),goal(4,10,2),goal(4,11,2),
+   goal(6,11,4),goal(7,9,4),goal(9,5,4),goal(11,3,4),goal(12,3,4),
+   goal(12,6,3),goal(10,7,3),goal(9,9,3),goal(13,13,3)
+  ],[
+   ['quadBender',7,7,1],['bender',1,1,5],['doppler',4,1,0],['mirror',7,1,7],
+   ['bender',3,11,4],['doppler',5,11,0],['mirror',7,11,1],
+   ['bender',12,2,7],['complementor',12,4,0],['mirror',12,7,1]
+  ],[
+   text('Znajdź pole, z którego widać wszystkie cztery przekątne z kryształami. Który przyrząd może obsłużyć je bez dzielenia wiązki?',
+        'Find the tile shared by all four crystal diagonals. Which device can serve them without splitting the beam?'),
+   text('Wyślij czerwień w lewy górny róg. Zmień ją w zieleń na poziomym odcinku i wróć do środka od góry. Kolejna pętla wraca od dołu.',
+        'Send red to the upper left. Shift to green on the horizontal stretch and return to the centre from above. The next loop returns from below.'),
+   text('Na prawej krawędzi błękit ma zmienić się w żółć. Użyj brakujących składowych bieli i wróć do środka poziomo, bez kolejnego obrotu urządzenia w centrum.',
+        'Blue must turn yellow on the right. Use the missing components of white and return horizontally without rotating the centre again.')
   ])
 ];
 
@@ -270,7 +309,9 @@ export function masterClue(level,pieces,result,step){
   ()=>light(9,9)===5&&light(11,5)===1&&light(3,7)!==7,
   ()=>light(7,10)===4&&(light(3,5)!==7||light(11,5)!==7),
   ()=>light(7,8)===7&&light(3,8)===4&&(light(11,4)!==5||light(11,5)!==6),
-  ()=>light(5,7)===7&&light(9,6)===7&&(light(2,1)!==3||light(3,12)!==6)
+  ()=>light(5,7)===7&&light(9,6)===7&&(light(2,1)!==3||light(3,12)!==6),
+  ()=>light(11,7)===1&&light(8,5)===3&&light(8,9)===5&&(light(4,3)!==5||light(4,11)!==6),
+  ()=>light(7,4)===2&&light(7,9)===4&&light(9,5)===4&&light(13,13)!==3
  ];
  return ready[index]()?level.hints[2]:null;
 }

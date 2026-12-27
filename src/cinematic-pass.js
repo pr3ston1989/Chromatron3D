@@ -13,6 +13,7 @@
  */
 
 import {volumeSwitch} from './scenic-light.js';
+import {resolveRelief} from './scene-relief.js';
 
 const BIOME_TINTS = {
   heliostat: {r: 1.055, g: 1.014, b: .971},
@@ -68,6 +69,7 @@ export function createCinematicPass(THREE, ShaderPass) {
       }
     `,
     fragmentShader: `
+      ${resolveRelief}
       uniform sampler2D tDiffuse;
       uniform float uTime;
       uniform vec3 uTint;
@@ -85,6 +87,9 @@ export function createCinematicPass(THREE, ShaderPass) {
       void main() {
         vec4 texel = texture2D(tDiffuse, vUv);
         vec3 color = texel.rgb;
+        #ifdef SCENE_RELIEF
+          color = shadeRecesses(color, vUv);
+        #endif
 
         // ── Exposure ──
         color *= uExposure;

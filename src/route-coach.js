@@ -4,6 +4,7 @@ import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {routeLesson} from './classic-lessons.js';
 import {t} from './i18n.js';
 import {cellAddress} from './hint-controls.js';
+import {receiverChanges} from './move-preview.js';
 
 const sameCell=(a,b)=>a.x===b.x&&a.y===b.y;
 const directions={
@@ -102,8 +103,9 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
  const missing=solved.segments.find(r=>incoming(r)&&!actual.segments.some(l=>incoming(l)&&l.x===r.x&&l.y===r.y&&l.color===r.color));
  const targets=pieces.filter(p=>p.type==='target'&&!p.inTray);
  const received=(result,p)=>result.received.get(p.id)??0;
- const gained=safe&&targets.find(p=>received(actual,p)!==p.color&&received(projected,p)===p.color);
- const lost=safe&&targets.find(p=>received(actual,p)===p.color&&received(projected,p)!==p.color);
+ const forecast=receiverChanges(pieces,actual,projected);
+ const gained=forecast?.changes.find(change=>change.gain);
+ const lost=forecast?.changes.find(change=>!change.gain);
  // A future destination is safe to point out only along a continuous
  // straight run in the winning trace. Never attribute a crossing to it.
  let downstream=null,link=null;
@@ -191,7 +193,9 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
   // Describe a verified trade-off, even when the active count stays flat.
   const where='('+cellAddress(lost)+')',after=received(projected,lost);
   const recovery=lost.color&~after,excess=after&~lost.color;
-  const fix=excess?say('trzeba będzie odprowadzić nadmiar światła „'+colorName(excess,lang)+'”',
+  const fix=excess&&recovery?say('trzeba będzie odprowadzić światło „'+colorName(excess,lang)+'” i przywrócić „'+colorName(recovery,lang)+'”',
+    'you will need to divert the extra '+color(excess)+' light and restore '+color(recovery)+' light'):
+    excess?say('trzeba będzie odprowadzić nadmiar światła „'+colorName(excess,lang)+'”',
     'you will need to divert the extra '+color(excess)+' light'):
     say('trzeba będzie przywrócić światło „'+colorName(recovery,lang)+'”',
      'you will need to restore '+color(recovery)+' light');
@@ -216,5 +220,5 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
  else if(part.type==='filter'&&kind==='place')objective=say(
   'Która odnoga ma zachować tylko jedną składową ('+color(part.color)+')?',
   'Which branch needs just one component ('+color(part.color)+')?');
- return {beam,crystal,observe:[objective,task].filter(Boolean).join(' '),experiment:remove?'':tactic,check,reason};
+ return {beam,crystal,forecast,observe:[objective,task].filter(Boolean).join(' '),experiment:remove?'':tactic,check,reason};
 }

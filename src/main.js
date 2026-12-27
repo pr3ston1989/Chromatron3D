@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {SceneRelief} from './scene-relief.js';
+import {createMovePreview,previewLabel} from './move-preview.js';
+import {createReceiverBadges} from './receiver-badges.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -122,6 +125,8 @@ const bloomPass=new UnrealBloomPass(new THREE.Vector2(1,1),graphicsProfile.bloom
 composer.addPass(bloomPass);
 // Cinematic color grading: per-biome tint, vignette, saturation, film grain
 const cinematic=createCinematicPass(THREE,ShaderPass);
+const relief=new SceneRelief(camera,cinematic.pass);
+composer.addPass(relief);
 composer.addPass(cinematic.pass);
 // WebGL's canvas antialias flag does not smooth postprocessed render targets.
 // Use native postprocessing AA: inexpensive FXAA for laptops, SMAA for HQ.
@@ -1319,7 +1324,7 @@ function rotate(dir){
  selected.rot=(selected.rot+dir+8)%8;
  if(selected.inTray){
   // Preview the new angle immediately without rebuilding board meshes.
-  if(previewModel)previewModel.rotation.y=-selected.rot*Math.PI/4;
+  refreshTurnPreview();
   syncTransformTools();
   persistDraft();
   beep(540,.045);
@@ -1330,6 +1335,7 @@ function rotate(dir){
  // The shader ribbons follow logical physics immediately while the visual
  // optic smoothly settles into its next 45-degree detent.
  rebuildBeams();
+ refreshTurnPreview();
  syncTargetGlow();
  rebuildSelectionGuides();
  renderAnalyzer();updateCoach();syncTransformTools();
@@ -1657,6 +1663,7 @@ function applyGraphicsQuality(){
  syncSceneShadows();
  graphicsProfile=profileFor(graphicsMode,autoLevel);
  cinematic.setQuality(sceneryQuality());
+ relief.setQuality(graphicsMode,composer.renderTarget2);
  bloomPass.strength=graphicsProfile.bloomStrength*.48;
  bloomPass.enabled=graphicsProfile.bloomStrength>0&&(graphicsMode==='auto'?autoLevel:graphicsMode)!=='performance';
  fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
@@ -1726,6 +1733,11 @@ function nearbyTouchPiece(clientX,clientY){
  return null;
 }
 const previewMat=new THREE.MeshBasicMaterial({color:0x69e6ff,transparent:true,opacity:.25,depthWrite:false,depthTest:false});
+const previewMove=createMovePreview();
+const showReceiverBadges=createReceiverBadges(world,vec,T);
+let placementForecast=null,keyboardForecast=null,guideForecast=null,previewCell=null;
+const activeForecast=()=>placementPreview.visible?placementForecast:
+ keyboardCursor.visible&&placingByCell()?keyboardForecast:guideForecast;
 const placementPreview=mesh(new THREE.BoxGeometry(T*.90,.025,T*.90),previewMat,world);
 placementPreview.visible=false;placementPreview.renderOrder=18;
 const previewEdgeMat=new THREE.LineBasicMaterial({color:0x8ce9ff,depthTest:false});
@@ -1752,12 +1764,21 @@ function updatePlacementPreview(e){
  const dest=cellAt(e.clientX,e.clientY,draggedPiece?down?.offset:null);
  if(!dest){placementPreview.visible=false;return}
  const {x,y}=dest;
- const occupied=pieces.some(p=>!p.inTray&&p!==piece&&p.x===x&&p.y===y);
+ const occupied=!isFreeCell(pieces,piece,x,y);
+ previewCell={x,y,clientX:e.clientX,clientY:e.clientY};
+ placementForecast=occupied?null:previewMove(pieces,currentResult,piece,x,y);
  previewMat.color.setHex(occupied?0xff728c:0x72eac1);
  previewEdgeMat.color.setHex(occupied?0xff728c:0xa8f9d3);
  placementPreview.position.copy(vec(x,y,.075));
  previewInstrument(piece);
  placementPreview.visible=true;
+}
+function refreshTurnPreview(){
+ if(!placementPreview.visible||previewPiece!==selected)return;
+ const {x,y}=previewCell;
+ placementForecast=previewMove(pieces,currentResult,selected,x,y);
+ previewInstrument(selected);
+ if(!down&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(previewCell);
 }
 function hideOpticTooltip(){$('optic-tooltip').classList.add('hidden')}
 function positionOpticTooltip(x,y){
@@ -1787,6 +1808,8 @@ function showOpticTooltip(e,hovered){
   if(cell){
    blocked=!isFreeCell(pieces,selected,cell.x,cell.y);
    message=t(language,blocked?'tipOccupied':relocation?'tipRelocate':'tipPlace');
+   const label=!blocked&&placementPreview.visible&&previewLabel(placementForecast,language);
+   if(label)message+='\n'+label;
   }
  }else if(hovered?.piece){
   const p=hovered.piece;
@@ -1900,7 +1923,9 @@ function refreshKeyboardCursor(){
  let content=part?t(language,'type'+part.type[0].toUpperCase()+part.type.slice(1)):t(language,'boardEmpty');
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
- const status=t(language,'boardCell',{x,y,content})+(action?' · '+t(language,action):'');
+ keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
+ const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
+  previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
 }
 function focusKeyboardBoard(){
@@ -2539,6 +2564,7 @@ function renderFrame(time){
  for(const p of componentGroup.children)for(const c of p.children)if(c.userData.spin)c.rotation.y=debugFrozen?0:(time-start)*.001;
  if(hintMarker.visible)hintMarker.scale.setScalar(still?1:1+.07*Math.sin(animationTime*.006));
  hintVisuals.update(animationTime,still);
+ showReceiverBadges(activeForecast());
  selectionReticle.update(animationTime,still);
  if(laserVisuals)laserVisuals.update(animationTime*.001);
  if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
@@ -2568,6 +2594,7 @@ function renderFrame(time){
   }
  }
  if(debugEnabled)renderer.info.reset();
+ relief.prepare(composer);
  composer.render();
  if($('scene').hasAttribute('data-pending'))delete $('scene').dataset.pending;
  // The DOM overlay and WebGL frame must publish the same camera projection.
@@ -2589,7 +2616,10 @@ function pickGuidedPiece({kind,pieceId},focus){
 }
 function showHintGuide(hint,reveal=false){
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
- const body=(guidedStage===3?hint?.instruction:hint?.body)??'';
+ const exact=guidedStage===3&&hint?.verified&&hint.instruction;
+ guideForecast=exact?hint.forecast:null;
+ const body=guidedStage===3?(exact?[hint.instruction,hint.reason,previewLabel(guideForecast,language)]
+  .filter(Boolean).join(' '):''):(hint?.body??'');
  const focus=body?(hint.focus??hint.area??hint.crystal):null;
  const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
  guidedFocus=focus;
@@ -2693,7 +2723,7 @@ if(!startsInGame)openMainMenu();
 window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
- getVisualStats:()=>({shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
+ getVisualStats:()=>({receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},
  inspectPointer(clientX,clientY){

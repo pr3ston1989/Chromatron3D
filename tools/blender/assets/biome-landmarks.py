@@ -510,7 +510,58 @@ def frost_optical_lab():
         m.slab((x,1.46),.14,.39,4.03,.15,.069,m.stone,cap=m.body)
     m.pipe([(-3.45,1.02,4.08),(-3.45,1.02,4.54),(-3.24,1.03,4.78)],.053,m.body,5)
     m.pipe([(-3.24,1.03,4.78),(-3.24,1.03,4.91)],.056,m.signal,6)
+    polar_telescope(m,enamel)
+    # Tie the two downhill feet into the deck girder over the crevasse.
+    for sign in (-1,1):
+        m.pipe([(sign*3.51,1.83,-2.36),(sign*1.35,1.83,.88)],.16,m.body,6)
+        m.pipe([(sign*3.51,1.83,-2.54),(sign*3.51,1.83,-2.11)],.36,enamel,8)
+    m.pipe([(-3.51,1.83,.62),(3.51,1.83,.62)],.28,m.stone,8)
     return m
+
+
+def polar_telescope(m,enamel):
+    """Two-axis survey instrument with a recessed coated objective and insulated focus motor."""
+    lens = paint("Polar survey objective",(.016,.256,.43),.34,.14,.56)
+    glint = paint("Polar objective coating",(.118,.49,.59),.31,.16,.43)
+    # Keep the instrument sighted across the ice, clear of the board even
+    # when the camera orbits down to its lowest permitted elevation.
+    axis = Vector((-.40,.85,.074)).normalized()
+    side = Vector((axis.y,-axis.x,0)).normalized()
+    up = side.cross(axis)
+    origin = Vector((-1.44,.02,4.76))
+    scale = .70
+    def point(a,s=0,h=0):
+        return origin+scale*(a*axis+s*side+h*up)
+    def drum(profile,finishes,n=16):
+        m.s.loft([[tuple(point(a,r*cos(tau*i/n),-r*sin(tau*i/n))) for i in range(n)]
+                  for a,r in profile],m.dark,finishes)
+
+    # Azimuth drive, dark slip joint, then the slewing platform.
+    m.s.lathe([(origin.x,origin.y,z,r*scale,r*scale) for z,r in
+              [(4.07,1.19),(4.13,1.19),(4.17,1.04),(4.19,.94),(4.22,.94),(4.23,1.06),(4.26,1.02)]],
+              m.dark,16,bands=[m.stone,m.edge,enamel,m.dark,m.body,m.edge])
+    for sign in (-1,1):
+        # Tapered cheeks pivot outside the barrel, clear of the cooling collar.
+        def cheek(h,w):
+            return [tuple(origin+scale*(sign*side*.68+Vector((0,0,h))+
+                          side*u+Vector((side.y,-side.x,0))*v))
+                    for u,v in [(-.14,-w),(-.14,w),(.14,w),(.14,-w)]]
+        m.s.loft([cheek(-.87,.50),cheek(-.76,.46),cheek(.08,.27),cheek(.23,.18)],
+                 m.dark,[m.stone,m.body,m.edge])
+        m.pipe([point(0,sign*.46),point(0,sign*.88)],.29*scale,m.dark,12)
+        m.pipe([point(0,sign*.86),point(0,sign*.93)],.24*scale,enamel,12)
+        m.pipe([point(0,sign*.93),point(0,sign*.97)],.14*scale,m.edge,8)
+    drum([(-1.26,.26),(-1.19,.34),(-.95,.34),(-.88,.45),(-.78,.45),
+          (-.74,.50),(-.56,.50),(-.50,.46),(.27,.46),(.35,.52),(.54,.52),
+          (.59,.57),(.70,.57),(.74,.53),(1.24,.55),(1.32,.60),(1.44,.60),
+          (1.48,.57),(1.48,.49),(1.42,.46),(1.23,.44),(1.21,.38),(1.27,.31),(1.30,.16)],
+         [m.edge,m.dark,m.body,enamel,m.dark,m.edge,m.stone,m.body,m.edge,m.stone,
+          m.body,enamel,m.edge,m.body,m.stone,m.edge,m.body,m.edge,m.dark,m.stone,
+          m.glass,glint,lens])
+    for angle in (.35,.84,1.33,1.82,2.31,2.80):
+        m.pipe([point(a,.54*cos(angle),.54*sin(angle)) for a in (.74,1.28)],.038*scale,m.edge,5)
+    m.pipe([point(-.98,0,.32),point(-.82,0,.61),point(.32,0,.61),point(.53,0,.47)],.066*scale,m.dark,6)
+    m.pipe([point(-.79,0,.61),point(-.28,0,.61)],.105*scale,enamel,8)
 
 
 def frost_icefall():
@@ -2043,7 +2094,7 @@ BUILDERS = {
 
 LANDMARK_BUDGETS = {
     "abyss-observatory": 3900, "abyss-vent-reef": 3300, "abyss-survey-rov": 1200, "abyss-rov-berth": 2350,
-    "frost-optical-lab": 3200, "frost-icefall": 2400, "frost-calved-shelf": 1750, "frost-ridge": 480,
+    "frost-optical-lab": 5200, "frost-icefall": 2400, "frost-calved-shelf": 1750, "frost-ridge": 480,
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
     "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600,
