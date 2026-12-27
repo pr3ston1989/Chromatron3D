@@ -293,4 +293,6 @@ Modele 22 przyrządów można obejrzeć i edytować w [katalogu Blendera](art/In
 
 Gdy przyrządy zajmują więcej miejsca, zasobnik pokazuje strzałki przewijania. Na ekranie dotykowym przesuń palcem w bok, aby przejrzeć przyrządy, lub zacznij przeciąganie w górę, aby podnieść wybrany przyrząd.
 
+Podczas ustawiania przyrządu podświetlają się rząd i kolumna wskazanego pola. Turkusowe narożniki oznaczają wolne miejsce. Na zajętym polu widać czerwone narożniki i krzyżyk u podstawy urządzenia. Możesz też wybrać przyrząd, nacisnąć **G**, wskazać pole strzałkami i zatwierdzić ruch klawiszem **Enter**.
+
 Widok z góry (**C**) pokazuje symbole przyrządów. Lustro oznacza ukośna kreska, a rozdzielacz rozwidlenie. Symbole można wyłączyć w ustawieniach z menu gry.

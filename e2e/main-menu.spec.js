@@ -249,7 +249,10 @@ test('keyboard navigation selects tray and board optics and places and moves the
  await expect(cell).toContainText('Pole (7, 7)');
  await page.keyboard.press('ArrowDown');
  await expect(cell).toContainText('Pole (7, 8)');
+ const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
+ expect(await target()).toMatchObject({x:7,y:8,occupied:false});
  await page.keyboard.press('Enter');
+ expect(await target()).toBeNull();
  await expect(cell).toContainText('LUSTRO');
  await page.keyboard.press('e');
  await expect(page.locator('#rotation-angle')).toHaveText('045°');

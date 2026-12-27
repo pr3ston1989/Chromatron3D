@@ -470,7 +470,10 @@ test('dragging an unselected phone optic leaves the bottom row available until r
  await expect(tools).toBeHidden();
  await startDrag();
  await expect(tools).toBeHidden({timeout:2000});
+ const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
+ await expect.poll(target).toMatchObject({x:7,y:14,occupied:false});
  await send('touchCancel');
+ await expect.poll(target).toBeNull();
  expect((await state()).selectedId).toBeNull();
  expect(await mirror()).toMatchObject({x:7,y:8});
 

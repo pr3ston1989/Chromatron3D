@@ -10,21 +10,33 @@ export function trafficProgress(seconds,{period,duration,offset=0,shuttle=false}
 // One program per articulation. The skylight and phase are shared across
 // all materials of a flight, including the separate lamp and canopy meshes.
 function lightTraffic(material,motion,poseTime,skylight){
- const animate=motion==='flutter'?`
-   float beat=sin(poseTime*10.0+flightPhase);
-   float wing=smoothstep(.10,.82,abs(position.x));
-   transformed.y+=abs(position.x)*wing*beat*.40;
-   transformed.x*=1.-wing*.10*beat*beat;
+ // Bend lighting normals with the fins. Keep the two wings attached to
+ // the thorax and delay the trailing lobes relative to the leading edge.
+ const joint=motion==='flutter'?`
+   float phase=poseTime*8.6+float(gl_InstanceID)*2.39996+.58*position.z;
+   float angle=sign(position.x)*smoothstep(.06,.32,abs(position.x))*
+     (.55*sin(phase)+.12*sin(2.*phase));
+   mat2 wing=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+   objectNormal.xy=wing*objectNormal.xy;
  `:motion==='swim'?`
-   float tail=smoothstep(-.30,1.35,-position.z);
-   transformed.x+=.22*tail*tail*sin(poseTime*5.7+position.z*2.9+flightPhase);
+   float phase=poseTime*5.7+float(gl_InstanceID)*2.39996+position.z*2.9;
+   float k=clamp((.30-position.z)/1.65,0.,1.);
+   float tail=k*k*(3.-2.*k);
+   float slope=.27*(tail*2.9*cos(phase)-6.*k*(1.-k)/1.65*sin(phase));
+   objectNormal.z-=objectNormal.x*slope;
  `:'';
+ const animate=motion==='flutter'?`
+   vec2 hinge=vec2(sign(position.x)*.06,.14);
+   transformed.xy=hinge+wing*(position.xy-hinge);
+ `:motion==='swim'?'transformed.x+=.27*tail*sin(phase);':'';
  material.customProgramCacheKey=()=>'flight-'+(motion??'rigid');
  material.onBeforeCompile=shader=>{
   shader.uniforms.poseTime=poseTime;
   shader.uniforms.skylight=skylight;
   const shared='uniform float poseTime; varying float flightPhase;\n';
-  shader.vertexShader=shared+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=shared+shader.vertexShader
+   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+joint)
+   .replace('#include <begin_vertex>',`
    #include <begin_vertex>
    flightPhase=float(gl_InstanceID)*2.39996;
    ${animate}`);
@@ -37,6 +49,10 @@ function lightTraffic(material,motion,poseTime,skylight){
     float pulse=.5+.5*sin(poseTime*2.6+flightPhase);
     outgoingLight+=skylight*(.23*rim*rim+.34*horizon*(1.-roughnessFactor)*metalnessFactor);
     outgoingLight+=totalEmissiveRadiance*(.67*pulse-.12);
+    ${motion==='flutter'||motion==='swim'?`
+    float sheen=pow(rim,2.)*(.52+.22*sin(flightPhase));
+    outgoingLight+=skylight*sheen*vec3(.62,.95,1.);
+    `:''}
    }
    #include <opaque_fragment>`);
  };
@@ -56,7 +72,7 @@ export function createCampaignTraffic(THREE,source,spec){
  const direction=to.clone().sub(from).normalize();
  const side=new THREE.Vector3(direction.z,0,-direction.x);
  const heading=spec.heading??Math.atan2(direction.x,direction.z);
- const dummy=new THREE.Object3D(),matrix=new THREE.Matrix4();
+ const dummy=new THREE.Object3D(),matrix=new THREE.Matrix4(),spin=new THREE.Matrix4();
  source.updateMatrixWorld(true);
  source.traverse(node=>{
   if(!node.isMesh)return;
@@ -75,7 +91,9 @@ export function createCampaignTraffic(THREE,source,spec){
   // without rebuilding a bounding sphere on each animation frame.
   mesh.boundingSphere=new THREE.Sphere(from.clone().lerp(to,.5),from.distanceTo(to)*.5+8);
   root.add(mesh);
-  parts.push({mesh,base:node.matrixWorld.clone()});
+  const rotor=node.name==='Rotor_L'?-1:node.name==='Rotor_R'?1:0;
+  if(rotor)mesh.name=node.name;
+  parts.push({mesh,base:node.matrixWorld.clone(),rotor});
  });
  function update(time,still){
   poseTime.value=still?0:time;
@@ -90,8 +108,13 @@ export function createCampaignTraffic(THREE,source,spec){
    const offset=count>1?(i-(count-1)*.5):0;
    const t=spec.shuttle?0:time*(spec.swayRate??1);
    dummy.position.lerpVectors(from,to,progress);
-   dummy.position.addScaledVector(direction,offset*.93);
-   dummy.position.addScaledVector(side,Math.sin(phase)*.98+.34*Math.sin(t*.72+phase));
+   const school=spec.motion==='swim',flutter=spec.motion==='flutter';
+   // Let the shoal spread across the current. Moths drift independently
+   // along the crystal shelf, with a shallower, faster secondary bob.
+   dummy.position.addScaledVector(direction,offset*(flutter?1.39:1.04));
+   dummy.position.addScaledVector(side,Math.sin(phase)*(school?1.52:flutter?1.36:.98)+.34*Math.sin(t*.72+phase));
+   if(school)dummy.position.y+=.31*Math.sin(t*.69+phase*.6);
+   if(flutter)dummy.position.y+=.21*Math.sin(t*3.1+phase);
    if(!spec.shuttle)dummy.position.y+=.29*Math.sin(t*1.36+phase)+offset*.18;
    // Bank into the turn. Keep the nose aligned with the lateral velocity.
    const course=t*.72+phase;
@@ -108,7 +131,11 @@ export function createCampaignTraffic(THREE,source,spec){
      spec.shadow.span*dummy.scale.x,spec.shadow.length*dummy.scale.x);
    }
    dummy.updateMatrix();
-   for(const {mesh,base} of parts)mesh.setMatrixAt(i,matrix.multiplyMatrices(dummy.matrix,base));
+   for(const {mesh,base,rotor} of parts){
+    matrix.multiplyMatrices(dummy.matrix,base);
+    if(rotor)matrix.multiply(spin.makeRotationZ(rotor*poseTime.value*spec.rotorSpeed));
+    mesh.setMatrixAt(i,matrix);
+   }
   }
   for(const {mesh} of parts)mesh.instanceMatrix.needsUpdate=true;
  }
@@ -118,8 +145,8 @@ export function createCampaignTraffic(THREE,source,spec){
 }
 
 export const stationFlights={
- observatory:{model:'ambient-relay-probe',period:39,duration:14,offset:6,scale:.78,
+ observatory:{model:'ambient-relay-probe',period:39,duration:14,offset:6,scale:1.07,
   from:[9,-4.4,-24],to:[30,-3.6,-14],swayRate:.33,bank:.23,glint:0x96d5ff},
- shipyard:{model:'ambient-quay-courier',period:34,duration:10,offset:4,scale:.91,
-  from:[19,-3.35,-28],to:[35,-3.20,-16],swayRate:.66,bank:.24,glint:0xffb477}
+ shipyard:{model:'ambient-quay-courier',period:34,duration:10,offset:4,scale:1.16,
+  from:[19,-4.05,-28],to:[35,-3.90,-16],swayRate:.66,bank:.24,glint:0xffb477}
 };

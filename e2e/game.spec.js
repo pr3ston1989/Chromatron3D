@@ -205,13 +205,16 @@ test('receiver preview follows tray rotation without playing a move',async({page
  await page.keyboard.press('e');
  await expect.poll(preview).toBe(1);
  await expect(page.locator('#optic-tooltip')).toContainText('Po ruchu 1/1');
+ const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
  for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
   await page.setViewportSize({width,height});
   await hover(7,3);
   await expect.poll(preview).toBe(0);
+  await expect.poll(target).toEqual({x:7,y:3,occupied:true,modelVisible:false});
   expect(await path()).toEqual([0,0]);
   await hover(7,7);
   await expect.poll(preview).toBe(1);
+  await expect.poll(target).toEqual({x:7,y:7,occupied:false,modelVisible:true});
   expect(await path()).toEqual([1,8]);
  }
  await page.screenshot({path:testInfo.outputPath('preview.png')});
@@ -222,6 +225,19 @@ test('receiver preview follows tray rotation without playing a move',async({page
  await page.keyboard.press('q');
  await expect.poll(preview).toBe(0);
  await expect(page.locator('#optic-tooltip')).not.toContainText('Po ruchu');
+ // On a stationary pointer Shift+wheel must update the prospective cell
+ // just as a subsequent click at those same coordinates would.
+ const point=await page.evaluate(()=>window.chromatron.projectCell(7,3));
+ await page.mouse.move(point.x,point.y);
+ await page.keyboard.down('Shift');
+ await page.mouse.wheel(0,-620);
+ await page.keyboard.up('Shift');
+ const underPointer=()=>page.evaluate(({x,y})=>window.chromatron.inspectPointer(x,y).cell,point);
+ await expect.poll(underPointer).not.toMatchObject({x:7,y:3});
+ await expect.poll(target).toMatchObject(await underPointer());
+ await page.keyboard.press('g');
+ await expect.poll(target).toMatchObject({x:7,y:7,occupied:false});
+ await expect(page.locator('#optic-tooltip')).toBeHidden();
  const state=await page.evaluate(()=>window.chromatron.getState());
  expect(state.pieces.find(p=>p.type==='mirror').inTray).toBe(true);
  expect(state.result.active).toBe(0);

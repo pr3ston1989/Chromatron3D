@@ -51,6 +51,7 @@ import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
 import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
 import {createSelectionReticle} from './selection-reticle.js';
+import {createPlacementGuide} from './placement-guide.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
@@ -98,6 +99,7 @@ const phoneBoard=window.matchMedia(`${touchPortrait}, ${touchLandscape}`);
 const closePhoneGoal=mountPhoneControls(phoneBoard);
 const defaultZoom=44,defaultYaw=-.80;
 let yaw=defaultYaw,pitch=.86,zoomLastFrame=0;
+let projectionChanged=false;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
 const overheadZoom={current:defaultZoom,target:defaultZoom};
 let boardFocus=false;
@@ -1576,6 +1578,7 @@ function updateCamera(){
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight);
  const overhead=overheadBlend===1;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
+ projectionChanged=true;
  boardOverlayDirty=true;
 }
 function refreshOverheadLayout(reveal){
@@ -1749,18 +1752,18 @@ function nearbyTouchPiece(clientX,clientY){
  }
  return null;
 }
-const previewMat=new THREE.MeshBasicMaterial({color:0x69e6ff,transparent:true,opacity:.25,depthWrite:false,depthTest:false});
+const placementGuide=createPlacementGuide(THREE,world,GRID,T);
 const previewMove=createMovePreview();
 const showProjectedPath=createForecastRibbons(world,vec,COLORS);
 const showReceiverBadges=createReceiverBadges(world,vec,T);
 let placementForecast=null,keyboardForecast=null,guideForecast=null,previewCell=null;
 const activeForecast=()=>controlForecast??(placementPreview.visible?placementForecast:
  keyboardCursor.visible&&placingByCell()?keyboardForecast:guideForecast);
-const placementPreview=mesh(new THREE.BoxGeometry(T*.90,.025,T*.90),previewMat,world);
-placementPreview.visible=false;placementPreview.renderOrder=18;
-const previewEdgeMat=new THREE.LineBasicMaterial({color:0x8ce9ff,depthTest:false});
-const previewEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(T*.92,.04,T*.92)),previewEdgeMat);
-placementPreview.add(previewEdge);
+const placementPreview=new THREE.Group();
+placementPreview.visible=false;
+world.add(placementPreview);
+let keyboardTarget=null;
+const placementTarget=()=>placementPreview.visible?previewCell:keyboardCursor.visible?keyboardTarget:null;
 let previewModel=null,previewPiece=null;
 function previewInstrument(piece){
  if(previewPiece!==piece||!previewModel){
@@ -1772,7 +1775,11 @@ function previewInstrument(piece){
    placementPreview.add(previewModel);
   }
  }
- if(previewModel)previewModel.rotation.y=-piece.rot*Math.PI/4;
+ if(previewModel){
+  previewModel.rotation.y=-piece.rot*Math.PI/4;
+  // Leave the actual instrument visible on blocked cells and at the pickup point.
+  previewModel.visible=!previewCell.occupied&&(piece.inTray||piece.x!==previewCell.x||piece.y!==previewCell.y);
+ }
 }
 
 const placingByCell=()=>Boolean(selected&&(selected.inTray?placementMode:relocation));
@@ -1783,13 +1790,21 @@ function updatePlacementPreview(e){
  if(!dest){placementPreview.visible=false;return}
  const {x,y}=dest;
  const occupied=!isFreeCell(pieces,piece,x,y);
- previewCell={x,y,clientX:e.clientX,clientY:e.clientY};
+ previewCell={x,y,occupied,clientX:e.clientX,clientY:e.clientY};
  placementForecast=occupied?null:previewMove(pieces,currentResult,piece,x,y);
- previewMat.color.setHex(occupied?0xff728c:0x72eac1);
- previewEdgeMat.color.setHex(occupied?0xff728c:0xa8f9d3);
  placementPreview.position.copy(vec(x,y,.075));
  previewInstrument(piece);
  placementPreview.visible=true;
+}
+// Reproject the last pointer after a zoom, resize or view change, before
+// drawing the forecast. Keyboard focus stays attached to its logical tile.
+function refreshPointerProjection(){
+ if(!projectionChanged)return;
+ projectionChanged=false;
+ if(!placementPreview.visible)return;
+ const pointer=previewCell;
+ updatePlacementPreview(pointer);
+ if(!down&&!trayGesture&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(pointer);
 }
 function refreshTurnPreview(){
  if(!placementPreview.visible||previewPiece!==selected)return;
@@ -1927,6 +1942,7 @@ const keyboardCursor=new THREE.LineLoop(hoverOutline.geometry,
 keyboardCursor.visible=false;keyboardCursor.renderOrder=19;world.add(keyboardCursor);
 let keyboardCell={x:HALF,y:HALF};
 function setKeyboardCursor(visible){
+ if(visible){placementPreview.visible=false;hideOpticTooltip();setHoverGlow(null)}
  keyboardCursor.visible=visible;
  $('board-keyboard').classList.toggle('active',visible);
  refreshKeyboardCursor();
@@ -1942,9 +1958,10 @@ function refreshKeyboardCursor(){
  let content=part?t(language,'type'+part.type[0].toUpperCase()+part.type.slice(1)):t(language,'boardEmpty');
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
+ keyboardTarget=action?{x,y,occupied:!isFreeCell(pieces,selected,x,y)}:null;
  keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
-  previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
+  keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
 }
 function focusKeyboardBoard(){
@@ -1997,6 +2014,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  }
  if(!e.isPrimary||down&&e.pointerId!==down.id)return;
  if(!down){
+  if(keyboardCursor.visible)setKeyboardCursor(false);
   updatePlacementPreview(e);
   const hovered=hit(e.clientX,e.clientY);
   renderer.domElement.style.cursor=placingByCell()?'crosshair':hovered?.piece&&movable.has(hovered.piece.type)?'grab':'default';
@@ -2644,6 +2662,7 @@ function renderFrame(time){
  for(const p of componentGroup.children)for(const c of p.children)if(c.userData.spin)c.rotation.y=debugFrozen?0:(time-start)*.001;
  if(hintMarker.visible)hintMarker.scale.setScalar(still?1:1+.07*Math.sin(animationTime*.006));
  hintVisuals.update(animationTime,still);
+ refreshPointerProjection();
  const forecast=activeForecast();
  const path=forecast?.path??null;
  lightContacts(path??currentResult);
@@ -2651,6 +2670,7 @@ function renderFrame(time){
  showProjectedPath(path,still?0:time*.001);
  laserVisuals?.preview(path);
  guideGroup.visible=!path;
+ placementGuide.setCell(placementTarget());
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
  if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
@@ -2810,6 +2830,8 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({projectedSpans:activeForecast()?.path?.spans.length??0,
+  placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
+   modelVisible:Boolean(placementPreview.visible&&previewModel?.visible)},
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},

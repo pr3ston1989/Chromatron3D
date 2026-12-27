@@ -144,19 +144,28 @@ kryształy 1208, kolonia głębinowa 1696, a kapliczka 1128.
 
 ### Obiekty w ruchu
 
-W Ogrodzie Heliostatów lata szybowiec `ambient-survey-glider` (936 trójkątów).
-Laboratorium Polarne ma własny samolot pomiarowy `ambient-polar-mapper` (844),
-a nad Sanktuarium Soczewek przelatuje `ambient-meridian-aerostat` (1276).
 Źródła Blendera i eksporty GLB znajdują się w `assets/models/scenery`.
-W grocie ćmy `ambient-cavern-moth` (386) poruszają skrzydłami, a w głębinach
-ryby `ambient-pelagic-fish` (508) pracują ogonem. Poszczególne osobniki
-mają przesunięte fazy ruchu. W kuźni wagon `ambient-forge-hauler` (874)
-jeździ po `forge-service-rail` (1124). Trasy i częstotliwość zdarzeń
-konfiguruje `src/campaign-worlds.js`. Osobne trasy sondy obserwatorium
-`ambient-relay-probe` (752) i kuriera stoczni `ambient-quay-courier` (620)
-są w `stationFlights` w `src/campaign-traffic.js`. Wszystkie osiem modeli
-można ponownie wyeksportować z `tools/blender/assets/biome-landmarks.py`,
-podając nazwy modeli po `--` w poleceniu Blendera.
+Skrypt `tools/blender/assets/biome-landmarks.py` przyjmuje nazwy modeli
+po `--` w poleceniu Blendera. Liczby obejmują ruchome części jednej instancji.
+
+| Biom | Model | Trójkąty | Limit |
+|---|---|---:|---:|
+| Ogród heliostatów | `ambient-survey-glider` | 1424 | 1600 |
+| Laboratorium polarne | `ambient-polar-mapper` | 1260 | 1500 |
+| Sanktuarium soczewek | `ambient-meridian-aerostat` | 1760 | 2100 |
+| Kryształowa grota | `ambient-cavern-moth` | 558 | 600 |
+| Optyka głębinowa | `ambient-pelagic-fish` | 696 | 800 |
+| Kuźnia widmowa | `ambient-forge-hauler` | 1462 | 1600 |
+| Obserwatorium pryzmatyczne | `ambient-relay-probe` | 1304 | 1500 |
+| Stocznia orbitalna | `ambient-quay-courier` | 1304 | 1500 |
+
+W samolocie i sterowcu zachowaj lokalne osie piast `Rotor_L` i `Rotor_R`.
+Oba śmigła obracają się w przeciwnych kierunkach wokół lokalnej osi Z po
+eksporcie do glTF. Parametr `rotorSpeed` podaje prędkość w radianach na sekundę.
+Shader dla ciem i ryb przelicza kierunek normalnych wraz z ruchem skrzydeł
+i ogona. Trasy sześciu biomów konfiguruje `src/campaign-worlds.js`, a dwóch
+stacji orbitalnych obiekt `stationFlights` w `src/campaign-traffic.js`.
+Przy ograniczeniu ruchu przeloty i ławica znikają, a wagon stoi przy torze.
 
 `shipyard-service-arm` ma 1684 trójkąty. Gra używa dwóch kopii modelu do
 połączenia bliskich terminali z platformą Stoczni.

@@ -30,6 +30,31 @@ test('all campaign traffic models load and remain below the active puzzle during
   const source=await readFile(new URL('../assets/models/scenery/'+traffic.model+'.glb',import.meta.url));
   const asset=await loader.parseAsync(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'');
   const animated=createCampaignTraffic(THREE,asset.scene,traffic);
+  const rotors=animated.root.children.filter(part=>part.name.startsWith('Rotor_'));
+  const powered=id==='frost'||id==='sanctuary';
+  assert.equal(rotors.length,powered?2:0,id+' engine count');
+  if(powered){
+   // Remove the changing fuselage pose so a rigid propeller cannot pass.
+   const fuselage=animated.root.children.find(part=>!part.name.startsWith('Rotor_'));
+   const localPoses=time=>{
+    animated.update(time,false);
+    const body=new THREE.Matrix4();
+    fuselage.getMatrixAt(0,body);
+    body.invert();
+    return rotors.map(rotor=>{
+     const pose=new THREE.Matrix4();
+     rotor.getMatrixAt(0,pose);
+     return pose.premultiply(body);
+    });
+   };
+   const a=localPoses(0),b=localPoses(.1);
+   for(let i=0;i<2;i++){
+    const hub=m=>new THREE.Vector3().setFromMatrixPosition(m);
+    assert.ok(hub(a[i]).distanceTo(hub(b[i]))<1e-4);
+    assert.ok(Math.abs(b[i].elements[1])>.5);
+   }
+   assert.ok(b[0].elements[1]*b[1].elements[1]<0,'counter-rotating pair');
+  }
   const casts=['heliostat','frost','sanctuary'].includes(id);
   assert.equal(Boolean(animated.shadow),casts);
   if(casts){
@@ -44,8 +69,9 @@ test('all campaign traffic models load and remain below the active puzzle during
   assert.ok(animated.root.children.length>0,id+' has a modeled actor');
   const child=animated.root.children[0],first=new THREE.Matrix4(),next=new THREE.Matrix4();
   const shaders=animated.root.children.map(mesh=>{
-   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+   const shader={uniforms:{},vertexShader:'#include <beginnormal_vertex>\n#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
    mesh.material.onBeforeCompile(shader);
+   if(traffic.motion)assert.match(shader.vertexShader,/objectNormal\./);
    assert.match(shader.fragmentShader,/inverseTransformDirection/);
    assert.equal(shader.uniforms.skylight.value.getHex(),traffic.glint);
    return shader;
