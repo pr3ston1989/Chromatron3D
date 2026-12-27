@@ -5,6 +5,39 @@ import {packFingerprint} from '../src/hint-economy.js';
 
 test.use({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 
+test('holding a turn on a phone previews the ray and touch cancellation preserves the angle',async({page},testInfo)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+ });
+ await page.goto('/?play=1');
+ await page.locator('#inventory [data-slot=mirror]').tap();
+ const point=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.touchscreen.tap(point.x,point.y);
+ const touch=await page.context().newCDPSession(page);
+ const angle=page.locator('#rotation-angle'),control=page.locator('#control-preview');
+ const button=page.locator('#turn-right');
+ for(const [width,height] of [[390,844],[568,320]]){
+  await page.setViewportSize({width,height});
+  await expect(button).toBeInViewport({ratio:.98});
+  const b=await button.boundingBox();
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:b.x+b.width/2,y:b.y+b.height/2}]});
+  await expect(control).toContainText('045° · Po ruchu 1/1');
+  await expect(angle).toHaveText('000°');
+  await expect(control).toBeInViewport({ratio:.99});
+  expect(await page.evaluate(()=>window.chromatron.getVisualStats().projectedSpans)).toBe(2);
+  await page.screenshot({path:testInfo.outputPath('hold-'+width+'.png')});
+  await touch.send('Input.dispatchTouchEvent',{type:width===390?'touchEnd':'touchCancel',touchPoints:[]});
+  await expect(control).toBeEmpty();
+  await expect(angle).toHaveText('000°');
+  expect(await page.evaluate(()=>window.chromatron.getVisualStats().projectedSpans)).toBe(0);
+ }
+ await button.tap();
+ await expect(page.locator('#win')).toBeVisible();
+});
+
 test('the landscape phone frames the playable board beside touch tools',async({page},testInfo)=>{
  test.setTimeout(100000);
  await page.setViewportSize({width:568,height:320});

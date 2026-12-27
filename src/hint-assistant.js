@@ -170,7 +170,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    const {part,x,y,rot,kind}=action,focus={x,y},name=label(part,lang);
    const entry=level.sourceGame&&classicTechnique(level,solution);
    const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry:plan.moves===solution?entry:null,
-    remaining:plan.remaining,moves:plan.moves});
+    remaining:plan.remaining,moves:plan.moves,showPath:step===3});
    const visual={beam:lesson.beam,crystal:lesson.crystal};
    const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};
    if(authored)return {...reply(authored,true,step===1?null:focus),...visual};

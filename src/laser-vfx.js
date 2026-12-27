@@ -1,5 +1,6 @@
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
+import {edgeId,spanCoverage} from './beam-forecast.js';
 import {DX,DY} from './optics.js';
 import ports from './optic-ports.json' with {type:'json'};
 const flareTextureCache=new WeakMap();
@@ -91,7 +92,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   return materials.get(key);
  }
  const flareTexture=getLaserFlareTexture(THREE);
- function flare(x,y,color,scale,opacity=.48,at=point(x,y,.78)){
+ function flare(x,y,color,scale,opacity=.48,at=point(x,y,.78),impact=null){
   const m=new THREE.SpriteMaterial({
    map:flareTexture,color:new THREE.Color(palette[color]),transparent:true,
    depthWrite:false,depthTest:true,toneMapped:false,opacity,blending:THREE.AdditiveBlending
@@ -99,7 +100,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const sprite=new THREE.Sprite(m);
   sprite.position.copy(at);
   sprite.scale.setScalar(scale);sprite.renderOrder=12;parent.add(sprite);
-  flicker.push({sprite,scale});
+  flicker.push({sprite,scale,impact});
  }
  // Shader ribbons are assembled in shared GPU buffers instead of
  // allocating one mesh per ray segment. Color/layer still define materials.
@@ -129,12 +130,15 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const dir=DX.findIndex((dx,i)=>dx===Math.sign(s.nx-s.x)&&DY[i]===Math.sign(s.ny-s.y));
   const first=contact(s.x,s.y,dir),last=contact(s.nx,s.ny,(dir+4)%8);
   const glass=[first?.glass,last?.glass];
-  beamBatcher.addRibbon(a,b,.246,'camera',material(s.color,'filament'),9,glass);
-  beamBatcher.addRibbon(a,b,.89,'camera',material(s.color,'halo'),8,glass);
+  const start=point(s.x,s.y,.78),end=point(s.nx,s.ny,.78);
+  const tile=start.distanceTo(end)/Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y));
+  const coverage=spanCoverage(s,start.distanceTo(a)/tile,end.distanceTo(b)/tile);
+  beamBatcher.addRibbon(a,b,.246,'camera',material(s.color,'filament'),9,glass,coverage);
+  beamBatcher.addRibbon(a,b,.89,'camera',material(s.color,'halo'),8,glass,coverage);
   // This light is on the deck plane. Parallax separates it from the
   // suspended filament as the player lowers the camera.
   a.y=b.y=.037;
-  beamBatcher.addRibbon(a,b,1.33,'horizontal',material(s.color,'floor'),5,[first?.foot,last?.foot]);
+  beamBatcher.addRibbon(a,b,1.33,'horizontal',material(s.color,'floor'),5,[first?.foot,last?.foot],coverage);
  }
  const laserGeometryStats=beamBatcher.flush();
 
@@ -235,7 +239,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const beamDir=new THREE.Vector3(hit.nx-hit.x,0,hit.ny-hit.y).normalize();
   impactPoints.push({pos:impactPos,dir:beamDir,color:hit.color});
   // Keep the contact on the collector legible; the field itself lights up.
-  flare(hit.nx,hit.ny,hit.color,.55,.37);
+  flare(hit.nx,hit.ny,hit.color,.55,.37,impactPos,edgeId(hit.x,hit.y,hit.nx,hit.ny));
   // Budget-limited point light per impact
   if(lightBudget<maxOpticLights){
    lightBudget++;
@@ -271,8 +275,9 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const reach=(dir.x && dir.z) ? .568 : .473;
   const pos=point(nx,ny,.78).addScaledVector(dir,-reach);
   impactPoints.push({pos,dir,color});
-  flare(nx,ny,color,.82,.76,pos);
-  flare(nx,ny,color,1.82,.21,pos);
+  const key=edgeId(x,y,nx,ny);
+  flare(nx,ny,color,.82,.76,pos,key);
+  flare(nx,ny,color,1.82,.21,pos,key);
   if(lightBudget<maxOpticLights){
    lightBudget++;
    const l=new THREE.PointLight(new THREE.Color(palette[color]),3.4,3.2,2);
@@ -373,8 +378,17 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point);
   laserGeometryStats.drawCalls++;
  }
+ let activePath=null;
  return {
   geometryStats:laserGeometryStats,
+  preview(path){
+   if(activePath===path)return;
+   activePath=path;
+   beamBatcher.dimEdges(path?.dim);
+   if(photons)photons.visible=!path;
+   if(sparks)sparks.visible=!path;
+   for(const f of flicker)if(f.impact!==null)f.sprite.visible=!path?.dim.has(f.impact);
+  },
   dynamicLightCount:parent.children.filter(x=>x.isPointLight).length,
   update(seconds){
    if(photons)photons.material.uniforms.uTime.value=seconds;

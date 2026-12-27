@@ -33,20 +33,26 @@ export function beamSpans(segments, positions, directed=false){
 }
 
 const flatVertex=`
+ attribute vec2 route;
+ varying vec2 interval;
  attribute vec2 portDistance;
  varying vec2 focus;
  varying vec2 vUv;
  void main(){
+  interval=route;
   focus=portDistance;
   vUv=uv;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`;
 const facingVertex=`
+ attribute vec2 route;
+ varying vec2 interval;
  attribute vec2 portDistance;
  varying vec2 focus;
  attribute vec4 beamAxis;
  varying vec2 vUv;
  void main(){
+  interval=route;
   vUv=uv;
   vec4 eye=modelViewMatrix*vec4(position,1.);
   vec3 axis=normalize(mat3(modelViewMatrix)*beamAxis.xyz);
@@ -58,7 +64,16 @@ const facingVertex=`
 
 // Integrate the filament over the approximate pixel footprint. A thin,
 // high-radiance centre and a broader coloured sheath survive minification.
+const previewFade=`
+ varying vec2 interval;
+ float liveIntensity(){
+  if(interval.y<.5)return 1.;
+  int mask=int(interval.y+.5);
+  return ((mask >> int(clamp(interval.x,0.,15.))) & 1)==0?1.:.09;
+ }
+`;
 const filament=`
+ ${previewFade}
  uniform vec3 uColor;
  varying vec2 vUv;
  varying vec2 focus;
@@ -80,9 +95,10 @@ const filament=`
   float glint=exp(-116.*z*z-2.7*r*r);
   radiance+=vec3(.88)*glint;
   opacity=max(opacity,glint);
-  gl_FragColor=vec4(radiance,opacity);
+  gl_FragColor=vec4(radiance,opacity*liveIntensity());
  }`;
 const scatter=`
+ ${previewFade}
  uniform vec3 uColor;
  uniform float uStrength;
  varying vec2 vUv;
@@ -96,14 +112,14 @@ const scatter=`
    // as the diffuse light on the plates. No light across a blocked port.
    float fan=exp(-6.*z*z-3.1*r*r)*(1.-smoothstep(.72,1.,abs(r)));
    float lip=exp(-55.*z*z-10.*r*r);
-   gl_FragColor=vec4(uColor,uStrength*(light+.57*fan+.59*lip));
+   gl_FragColor=vec4(uColor,uStrength*liveIntensity()*(light+.57*fan+.59*lip));
   #else
    // Only the contacting half-ray lights this face. The opposite side
    // of a filter therefore shows the transmitted colour independently.
    float halo=exp(-25.*z*z-4.9*r*r);
    float spot=exp(-125.*z*z-14.*r*r);
    vec3 energy=uColor*uStrength*(light+.77*halo)+vec3(.69)*spot;
-   gl_FragColor=vec4(energy,1.);
+   gl_FragColor=vec4(energy,liveIntensity());
   #endif
  }`;
 

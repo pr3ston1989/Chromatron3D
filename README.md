@@ -78,6 +78,10 @@ view** button switches back to the orbital camera.
 - **Click** a movable optic on the board to select it. Clicking the same optic again does not rotate it.
 - **Click a tray optic**, then click an empty tile to place it. After placement it remains selected for rotation, but no longer follows empty-board clicks.
 - **Q / E** or the visible **↶ / ↷ buttons** rotate the selected optic 45° in opposite directions.
+- **Preview a turn** by hovering over a rotation button or moving keyboard focus to it.
+  On touchscreens hold the arrow to inspect the path and release to cancel.
+  A short tap rotates the instrument.
+  The return-to-tray button also previews the effect of removing the selected instrument.
 - **G** or the keyboard icon focuses the board. **Arrows** move the tile cursor, **Enter** selects or places an optic, and **Space** starts moving a selected optic.
 - **Drag a placed optic** to move it; drag empty board space to orbit. **Mouse wheel** rotates the selected optic; **Shift + wheel** zooms (or just wheel when none selected). **Right-click** turns the pointed movable optic 45° clockwise, on the board or in the tray. With a tray optic ready to place, right-click a free tile to rotate its preview. **Escape** cancels selection.
 - On a touch screen, spread or pinch two fingers over the board to zoom. For tap placement, the optic is committed when you lift your finger.
@@ -180,8 +184,11 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
   for soft contact shadows and local colour bleed (16 and 28 samples respectively).
   Performance and Balanced skip this pass and release its extra buffers.
 - **Move preview:** hover or drag an instrument onto a free cell, or move the keyboard
-  cursor while carrying it. A mint plus marks a newly satisfied receiver and an amber
-  minus marks a lost connection. The verified third hint uses the same calculation.
+  cursor while carrying it. Arrows mark projected light, including reversals and
+  split beams. A fading line marks a path that would disappear. A mint plus marks
+  a newly satisfied receiver and an amber minus marks a lost connection.
+  The verified third hint uses the same calculation. The active counter still
+  describes the committed layout until the move is played.
   The preview never places a piece, spends credits or changes the undo history.
 - **Campaigns:** eight tutorials, fourteen expert trials and four optional local imports of 50 puzzles each.
 

@@ -196,6 +196,12 @@ test('receiver preview follows tray rotation without playing a move',async({page
  };
  await hover(7,7);
  expect(await preview()).toBe(0);
+ await expect(page.locator('#optic-tooltip')).toContainText('Wiązka wróci po tym samym torze');
+ const path=()=>page.evaluate(()=>{
+  const {projectedSpans,dimmedEdges}=window.chromatron.getVisualStats();
+  return [projectedSpans,dimmedEdges];
+ });
+ expect(await path()).toEqual([1,13]);
  await page.keyboard.press('e');
  await expect.poll(preview).toBe(1);
  await expect(page.locator('#optic-tooltip')).toContainText('Po ruchu 1/1');
@@ -203,10 +209,16 @@ test('receiver preview follows tray rotation without playing a move',async({page
   await page.setViewportSize({width,height});
   await hover(7,3);
   await expect.poll(preview).toBe(0);
+  expect(await path()).toEqual([0,0]);
   await hover(7,7);
   await expect.poll(preview).toBe(1);
+  expect(await path()).toEqual([1,8]);
  }
  await page.screenshot({path:testInfo.outputPath('preview.png')});
+ await page.keyboard.press('e');
+ await expect(page.locator('#optic-tooltip')).toContainText('Wiązka zatrzyma się tutaj');
+ expect(await path()).toEqual([0,8]);
+ await page.keyboard.press('q');
  await page.keyboard.press('q');
  await expect.poll(preview).toBe(0);
  await expect(page.locator('#optic-tooltip')).not.toContainText('Po ruchu');
@@ -214,6 +226,42 @@ test('receiver preview follows tray rotation without playing a move',async({page
  expect(state.pieces.find(p=>p.type==='mirror').inTray).toBe(true);
  expect(state.result.active).toBe(0);
  expect(errors).toEqual([]);
+});
+
+test('turn and stow previews respect the actual beam, wallet and undo stack',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.locator('#inventory [data-slot=mirror]').click();
+ const cell=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.mouse.click(cell.x,cell.y);
+ const read=()=>page.evaluate(()=>[window.chromatron.getState(),window.chromatron.getPuzzleTools()]);
+ const initial=await read();
+ const control=page.locator('#control-preview');
+ const path=()=>page.evaluate(()=>window.chromatron.getVisualStats().projectedSpans);
+ const contacts=()=>page.evaluate(()=>window.chromatron.getVisualStats().absorberStructure.litContacts);
+ await expect.poll(contacts).toBe(0);
+ await page.locator('#turn-right').hover();
+ await expect(control).toContainText('045° · Po ruchu 1/1');
+ await expect.poll(contacts).toBe(1);
+ // The old return ray disappears. The incoming leg is now one-way,
+ // and a second span runs from the mirror to the top collector.
+ expect(await path()).toBe(2);
+ expect(await read()).toEqual(initial);
+ await page.mouse.move(1,1);
+ await expect.poll(contacts).toBe(0);
+ expect(await path()).toBe(0);
+ await page.locator('#return-tray').hover();
+ await expect(control).toContainText('Odłóż');
+ expect(await path()).toBe(1);
+ await page.mouse.move(1,1);
+ await page.keyboard.press('Tab');
+ await page.locator('#turn-right').focus();
+ await expect(control).toContainText('045°');
+ await page.keyboard.press('Tab');
+ await expect(control).toBeEmpty();
+ expect(await read()).toEqual(initial);
+ await page.locator('#undo').click();
+ expect((await read())[0].pieces.find(p=>p.type==='mirror').inTray).toBe(true);
 });
 
 test('first puzzle teaches the three interactions and can be solved using the UI',async({page})=>{

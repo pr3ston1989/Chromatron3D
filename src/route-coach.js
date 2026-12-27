@@ -4,7 +4,7 @@ import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {routeLesson} from './classic-lessons.js';
 import {t} from './i18n.js';
 import {cellAddress} from './hint-controls.js';
-import {receiverChanges} from './move-preview.js';
+import {receiverChanges,moveForecast} from './move-preview.js';
 
 const sameCell=(a,b)=>a.x===b.x&&a.y===b.y;
 const directions={
@@ -89,7 +89,7 @@ function incidentRun(pieces,actual,ray){
  return {x,y,nx,ny,color:ray.color};
 }
 
-export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,remaining,moves}){
+export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,remaining,moves,showPath}){
  const en=lang==='en',say=(pl,eng)=>en?eng:pl;
  const {x,y,part,kind,rot}=action;
  const remove=kind==='remove';
@@ -103,7 +103,7 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
  const missing=solved.segments.find(r=>incoming(r)&&!actual.segments.some(l=>incoming(l)&&l.x===r.x&&l.y===r.y&&l.color===r.color));
  const targets=pieces.filter(p=>p.type==='target'&&!p.inTray);
  const received=(result,p)=>result.received.get(p.id)??0;
- const forecast=receiverChanges(pieces,actual,projected);
+ const forecast=(showPath?moveForecast:receiverChanges)(pieces,actual,projected);
  const gained=forecast?.changes.find(change=>change.gain);
  const lost=forecast?.changes.find(change=>!change.gain);
  // A future destination is safe to point out only along a continuous

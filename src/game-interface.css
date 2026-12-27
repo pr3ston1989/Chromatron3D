@@ -315,7 +315,13 @@
   box-shadow: 0 9px 18px #080b13a6;
   pointer-events: auto;
 }
-.transform-heading { margin-bottom: 5px; align-items: center; }
+.transform-heading { margin-bottom: 5px; align-items: center; position: relative; }
+#control-preview:empty {display:none}
+#control-preview:not(:empty) {
+ position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;
+ color:#b5efff;background:#10293e;box-shadow:0 0 0 2px #10293e;border-radius:3px;
+ font:650 11px/1.1 var(--body);font-variant-numeric:tabular-nums;pointer-events:none;
+}
 .rotation-angle { min-width: auto; color: var(--world); background: none; border: 0; margin: 0; padding: 0; }
 .transform-controls { display: flex; align-items: stretch; gap: 4px; }
 .transform-controls button { flex: 1; padding: 5px; font-size: 14px; white-space: nowrap; }

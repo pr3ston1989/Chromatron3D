@@ -1,5 +1,6 @@
 import {trace} from './optics.js';
 import {isFreeCell} from './interaction-model.js';
+import {changedPath} from './beam-forecast.js';
 
 // Only transitions across the exact required spectrum count. A dark target
 // gaining any light is a loss, even though its received mask increases.
@@ -19,22 +20,48 @@ export function receiverChanges(pieces,before,after){
 }
 
 export function previewLabel(result,lang){
- if(!result?.changes.length)return '';
+ if(!result?.changes.length){
+  if(result?.blocked)return lang==='en'?'Beam stops here':'Wiązka zatrzyma się tutaj';
+  if(result?.returns)return lang==='en'?'Beam reflects straight back':'Wiązka wróci po tym samym torze';
+  return '';
+ }
  const {active,total,gained,lost}=result;
  return (lang==='en'?'After move':'Po ruchu')+' '+active+'/'+total+'  ('+
   [gained&&'+'+gained,lost&&'−'+lost].filter(Boolean).join(', ')+')';
+}
+
+export function moveForecast(pieces,before,after,placed){
+ const result=receiverChanges(pieces,before,after);
+ if(!result)return null;
+ result.path=changedPath(before,after);
+ if(result.path){
+  // The lens and perimeter shaders must follow the same projected rays.
+  result.path.segments=after.segments;
+  result.path.boundaryHits=after.boundaryHits;
+ }
+ if(placed&&placed.type!=='mobileTeleporter'){
+  const outgoing=s=>s.x===placed.x&&s.y===placed.y;
+  const incoming=after.segments.filter(s=>s.nx===placed.x&&s.ny===placed.y);
+  result.blocked=!!incoming.length&&!after.segments.some(outgoing)&&!after.boundaryHits.some(outgoing);
+  if(placed.type==='mirror'||placed.type==='dualReflector'){
+   result.returns=incoming.length===1&&after.segments.some(s=>outgoing(s)&&
+    s.nx===incoming[0].x&&s.ny===incoming[0].y&&s.color===incoming[0].color);
+  }
+ }
+ return result;
 }
 
 // Pointer events are often more frequent than frames. trace() returns a
 // new result after every committed board edit, including undo and redo.
 export function createMovePreview(){
  let last;
- return function preview(pieces,actual,piece,x,y){
-  if(last&&actual===last.actual&&piece===last.piece&&x===last.x&&y===last.y&&piece.rot===last.rot)
+ return function preview(pieces,actual,piece,x,y,rot=piece.rot){
+  if(last&&actual===last.actual&&piece===last.piece&&x===last.x&&y===last.y&&rot===last.rot)
    return last.result;
   if(!actual||!pieces.includes(piece)||!isFreeCell(pieces,piece,x,y))return null;
-  const result=receiverChanges(pieces,actual,trace(pieces.map(p=>p===piece?{...p,x,y,inTray:false}:p)));
-  last={actual,piece,x,y,rot:piece.rot,result};
+  const placed={...piece,x,y,rot,inTray:false};
+  const result=moveForecast(pieces,actual,trace(pieces.map(p=>p===piece?placed:p)),placed);
+  last={actual,piece,x,y,rot,result};
   return result;
  };
 }

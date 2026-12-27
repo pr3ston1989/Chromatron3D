@@ -11,6 +11,7 @@ import {guideCue} from '../src/hint-controls.js';
 import {classicStrategy} from '../src/classic-strategies.js';
 import {classicTechnique} from '../src/classic-techniques.js';
 import {routeLesson} from '../src/classic-lessons.js';
+import {assertLightPath} from './assert-light-path.js';
 
 function checkForecast(before,forecast,pieces){
  const after=trace(pieces);
@@ -18,7 +19,7 @@ function checkForecast(before,forecast,pieces){
   assert.equal(forecast,null);
   return;
  }
- assert.equal(forecast.active,after.active);
+ assertLightPath(before,forecast,after);
  const expected=[];
  for(const p of pieces.filter(p=>p.type==='target')){
   const wasCorrect=(before.received.get(p.id)??0)===p.color;
