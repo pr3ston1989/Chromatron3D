@@ -24,6 +24,10 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
   await page.setViewportSize({width,height});
   await expect(page.locator('#campaign-master')).toBeInViewport({ratio:.98});
   for(const card of await cards.all())await expect(card).toBeInViewport({ratio:.98});
+  await page.evaluate(()=>document.fonts.ready);
+  const clipped=await cards.locator('strong').evaluateAll(titles=>titles.filter(
+   t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.textContent));
+  expect(clipped,'expert titles at '+width+' × '+height).toEqual([]);
  }
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[0].title.pl);
@@ -63,20 +67,20 @@ test('expert atlas offers the new trials in order after the former finale',async
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-graphics-quality','performance');
   localStorage.setItem('chromatron-start-campaign','master');
-  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:22},(_,i)=>i)));
-  localStorage.setItem('chromatron-reborn-level-zpwa0t','21');
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:27},(_,i)=>i)));
+  localStorage.setItem('chromatron-reborn-level-zpwa0t','26');
  });
  await page.setViewportSize({width:1093,height:614});
  await page.goto('/?play=1');
- await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[21].title.pl);
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[26].title.pl);
  await page.locator('#levels-button').click();
  const cards=page.locator('#level-grid button');
- await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(22);
- await expect(cards.nth(22)).toBeEnabled();
- for(let i=23;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(27);
+ await expect(cards.nth(27)).toBeEnabled();
+ for(let i=28;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
  await page.screenshot({path:testInfo.outputPath('expert-atlas.png')});
- await cards.nth(22).click();
- for(let i=22;i<MASTER_LEVELS.length;i++){
+ await cards.nth(27).click();
+ for(let i=27;i<MASTER_LEVELS.length;i++){
   await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[i].title.pl);
   expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
    levelKey:'zpwa0t:'+i,verifiedSolution:true

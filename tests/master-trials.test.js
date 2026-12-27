@@ -17,8 +17,8 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('twenty-seven hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,27);
+test('thirty-two hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,32);
  assert.equal(new Set(MASTER_WORLDS).size,8);
  assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
  assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
@@ -50,7 +50,9 @@ test('a later clue appears only after the relevant route is live',()=>{
    [0,1,2,3,4],[0,1],[0,1,2,3,4,5,6],[0,1,2,3,4,5,6],
    [0,1,2],[0,1,2,3,4,5],[0,1,2,3],
    [0,1,5],[0,1,2,3,4,8],[0,1,2,3],[0,1,2,3,4,5],[0,1,2,3,4,5,6],
-   [0,1,2,3,4,5,6,7],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3],[0,1,2,3,4,5,6]
+   [0,1,2,3,4,5,6,7],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3],[0,1,2,3,4,5,6],
+   [0,1,2,3,4,5,6,7],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9],
+   [0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7]
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -163,6 +165,35 @@ test('trials 23–27 require three pairings, a bidirectional tunnel, two returns
  assert.equal(mask(bond,7,3,6,3),3);
  assert.equal(mask(choir,7,5,7,6),2);
  assert.equal(mask(choir,7,6,8,6),2);
+});
+
+test('trials 28–32 preserve the fourth axis, portal delay, mirror backs, gate feedback and eight spokes',()=>{
+ const [axes,delay,blind,tide,burst]=MASTER_LEVELS.slice(27,32).map(l=>{
+  assert.ok(l.solution.length>=12);
+  const {result}=verifyPuzzleSolution(l,l.solution);
+  assert.ok(result.total>=20);
+  return result;
+ });
+ const rays=(r,x,y,nx,ny)=>r.segments.filter(s=>s.x===x&&s.y===y&&s.nx===nx&&s.ny===ny)
+  .map(s=>s.color).sort();
+ assert.deepEqual([[8,7],[8,6],[7,8],[6,6]].map(p=>rays(axes,7,7,...p)),[[1],[2],[4],[6]]);
+ assert.deepEqual(rays(delay,6,13,7,13),[4]);
+ assert.deepEqual(rays(delay,13,6,13,7),[4]);
+ const level=MASTER_LEVELS[28];
+ const earlier=level.solution.map(s=>s.x===9&&s.y===1?{...s,x:8}:s);
+ assert.ok(!verifyPuzzleSolution(level,earlier).valid,'the portal span controls the remote colour change');
+ for(const x of [4,10]){
+  assert.equal(blind.segments.filter(s=>s.nx===x&&s.ny===4).length,3);
+  assert.equal(blind.segments.filter(s=>s.x===x&&s.y===4).length,1);
+ }
+ assert.deepEqual(rays(blind,7,13,6,13),[2]);
+ assert.deepEqual(rays(blind,7,13,8,13),[4]);
+ assert.deepEqual(rays(tide,7,7,8,7),[3,4]);
+ assert.deepEqual(rays(tide,7,13,7,14),[1]);
+ for(let x=6;x<=8;x++)for(let y=6;y<=8;y++){
+  if(x===7&&y===7)continue;
+  assert.deepEqual(rays(burst,7,7,x,y),x===7||y===7?[2,4]:[1]);
+ }
 });
 
 test('a trade-off on White bridge explains both crystals only at the verified step',()=>{

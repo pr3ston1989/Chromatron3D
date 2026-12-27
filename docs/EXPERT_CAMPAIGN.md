@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 27** tab opens twenty-seven hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 32** tab opens thirty-two hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–27
+### Trials 6–32
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -36,6 +36,11 @@ Imported packs continue to use their full fingerprint.
 | 25 | Drugi obieg / Second circuit | Forge | 17 | 12 |
 | 26 | Zerwana więź / Broken bond | Heliostat Garden | 17 | 11 |
 | 27 | Katedra światła / Cathedral of light | Lens Sanctuary | 17 | 12 |
+| 28 | Czwarta oś / Fourth axis | Prism Observatory | 20 | 13 |
+| 29 | Linia opóźnienia / Delay line | Polar Laboratory | 20 | 13 |
+| 30 | Martwe pola / Blind spots | Orbital Shipyard | 21 | 13 |
+| 31 | Przypływ / Flood tide | Abyssal Optics | 20 | 12 |
+| 32 | Ósmy promień / Eighth ray | Crystal Grotto | 22 | 13 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -62,6 +67,11 @@ Imported packs continue to use their full fingerprint.
 - **Second circuit** returns two beams to one prism on different diagonals. The lower bender also helps build white at the magenta input.
 - **Broken bond** breaks the link between the two Doppler shifts so only one beam changes on the second pass.
 - **Cathedral of light** uses two pairs of filtered spokes. The complements of their red and blue outputs supply a final green gate.
+- **Fourth axis** needs four passes through the same multi-filter. The fourth axis returns cyan intact to the opposite corner.
+- **Delay line** uses portal separation to place the colour change on the remote path between adjacent receivers. A second Doppler sets up a shared bend.
+- **Blind spots** shields two dark targets with the backs of working mirrors. Two prisms send green towards opposite ends of a shared track through a Doppler.
+- **Flood tide** starts the ordinary gate on yellow. Blue from its own circuit returns to a splitter and feeds both gates. The first now emits white, the second keeps red.
+- **Eighth ray** feeds both upper diagonals of the burst back through a shared Doppler. Opposite shifts activate the four axial rays with cyan.
 
 </details>
 
@@ -86,7 +96,18 @@ For trials 23–27 the audit examined 12,585,089 layouts including repeated path
 Run `node scripts/audit-master-trials.mjs 23 24 25 26 27` to repeat the search.
 Existing saves with trial 22 completed or skipped unlock trial 23.
 
+For trials 28–32 the audit examined 26,536,204 layouts including repeated paths.
+Use `node scripts/audit-master-trials.mjs 28 29 30 31 32` to check the same search space.
+The portal timing and feedback tests also check individual segments in the reference solutions.
+
 ### Landmark sources
+
+Run `blender -b -P tools/blender/assets/corner-corbels.py` for the eight corner models
+in `assets/models/scenery/*-corbel.{blend,glb}`. The saddle, fittings and lighting
+share five material passes across four instances. Each mesh fits a 2,600 triangle
+budget. The heel starts 3.50 m below the playing surface. The loader in
+`src/station-gallery.js` seats each bracket on a chamfer, and `src/gallery-light.js`
+uses the biome clock for local lighting and motion.
 
 Rebuild the eight support galleries with `blender -b -P tools/blender/assets/pier-galleries.py`.
 Each GLB supplies one side of the deck, repeated on four sides with a shared

@@ -17,7 +17,19 @@ export function galleryBase(world){
 // four faces of the land piers and for the orbital docking bays.
 export function loadPierGallery(loader,world){
  const url=new URL(`../assets/models/scenery/${world}-gallery.glb`,import.meta.url);
- return loader.loadAsync(url.href).then(asset=>asset.scene).catch(error=>{
+ const corner=new URL(`../assets/models/scenery/${world}-corbel.glb`,import.meta.url);
+ const fitting=loader.loadAsync(corner.href).catch(error=>{
+  console.warn('Corner unavailable',world,error);
+  return null;
+ });
+ return Promise.all([loader.loadAsync(url.href),fitting]).then(([asset,part])=>{
+  if(part){
+   part.scene.position.set(10.02,-3.50-galleryBase(world),10.02);
+   part.scene.rotation.y=Math.PI/4;
+   asset.scene.add(part.scene);
+  }
+  return asset.scene;
+ }).catch(error=>{
   console.warn('Gallery unavailable',world,error);
   return null;
  });

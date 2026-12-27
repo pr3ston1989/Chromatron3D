@@ -23,7 +23,7 @@ import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {swimManta,createSeawater} from '../src/seawater.js';
 import {applyLandmarkFinish,createSurveyLights} from '../src/landmark-surfaces.js';
-import {dryDockRailEnds,galleryBase,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
+import {dryDockRailEnds,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
 
@@ -292,6 +292,40 @@ test('the eight galleries keep distinct animated lights and match their contact 
   assert.doesNotMatch(terrain.defines.GALLERY_LAMP,/undefined|NaN/);
  }
  assert.equal(keys.size,8);
+});
+
+test('all eight corner fittings are seated under the chamfer, lit and instanced below the tiles',async()=>{
+ const loader={loadAsync:async url=>({scene:await loadScenery([url.split('/').at(-1).slice(0,-4)])})};
+ for(const {id} of CAMPAIGN_WORLDS){
+  const asset=await loadPierGallery(loader,id);
+  const root=new THREE.Group(),clock={value:0};
+  mountServiceRing(THREE,root,asset,galleryBase(id));
+  root.updateMatrixWorld(true);
+  const parts=root.children.filter(m=>m.material.name.startsWith('Corbel '));
+  assert.equal(parts.length,5,id);
+  let triangles=0;
+  const bounds=new Box3(),matrix=new THREE.Matrix4();
+  for(const node of parts){
+   assert.equal(node.count,4);
+   assert.ok(node.geometry.attributes.color&&node.geometry.attributes.uv);
+   triangles+=node.geometry.index.count/3;
+   node.getMatrixAt(0,matrix);
+   node.geometry.computeBoundingBox();
+   bounds.union(node.geometry.boundingBox.clone().applyMatrix4(matrix.premultiply(node.matrixWorld)));
+   lightGallery(node.material,id,clock);
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   node.material.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.corbelTime,clock);
+   assert.equal(shader.vertexShader.includes('transformed.x+='),['heliostat','abyss'].includes(id));
+   assert.doesNotMatch(shader.fragmentShader,/undefined|NaN/);
+  }
+  assert.ok(triangles<=2600,id);
+  assert.ok(bounds.max.y<-.20&&Math.abs(bounds.min.y+3.5)<.001,id);
+  for(const axis of ['x','z']){
+   assert.ok(bounds.min[axis]>7.5&&bounds.min[axis]<9.3,id+' heel');
+   assert.ok(bounds.max[axis]>10.9&&bounds.max[axis]<13,id+' reach');
+  }
+ }
 });
 
 test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{

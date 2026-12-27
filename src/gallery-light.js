@@ -89,7 +89,9 @@ export const galleryBounce=`
   vec2 offset=vec2(along-nearest,face-11.45);
   float falloff=exp(-dot(offset*vec2(.32,.23),offset));
   float range=1./(1.+.037*dot(toLamp,toLamp));
-  return tint*incidence*falloff*range*smoothstep(9.5,10.65,face);
+  vec2 foot=q-vec2(11.04);
+  float corner=exp(-.235*dot(foot,foot))*max(0.,n.y);
+  return tint*(incidence*falloff*range+.25*corner)*smoothstep(9.5,10.65,face);
  }
 `;
 
@@ -99,6 +101,7 @@ export function galleryLamp(world){
 }
 
 export function lightGallery(material,world,clock){
+ if(material.name.startsWith('Corbel '))return finishCorbel(material,world,clock);
  const {colour,opening}=profiles[world];
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const lit=material.name===world+' Light';
@@ -123,6 +126,51 @@ export function lightGallery(material,world,clock){
     outgoingLight+=vec3(.07,.133,.21)*edge*edge*lip*(.32+metalnessFactor);
     outgoingLight+=tint*source*(.085+.26*lip);
     ${lit?'outgoingLight+=totalEmissiveRadiance*(source*.57-.14);':''}
+   }
+   #include <opaque_fragment>`);
+ };
+}
+
+// Blender's corner pieces are mounted in a local frame. x follows the
+// chamfer, y is measured up from its heel and z points away from the tiles.
+const cornerEffects={
+ observatory:['.17,.64,1.', 'length(vec2(x,y-2.38))-.32', '.5+.5*cos(t*1.6-5.*x)'],
+ shipyard:['1.,.43,.1', 'length(vec2(x,z-.72))-.48', '.65+.35*sin(t*1.7+x*4.)'],
+ frost:['1.,.59,.23', 'length(vec2(abs(x)-.83,y-2.18))', '.78+.22*sin(t*1.4)'],
+ grotto:['.22,.66,1.', 'length(vec2(x,y-2.07))-.57', '.5+.5*cos(2.4*y-.8*t+3.*x)'],
+ sanctuary:['1.,.44,.095', 'length(vec2(x,y-2.38))-.48', '.72+.28*cos(t*1.3)'],
+ forge:['1.,.19,.02', 'length(vec2(abs(x)-.57,y-2.88))-.27', '.66+.24*sin(t*2.7+x*4.)+.10*cos(t*6.8-z)'],
+ abyss:['.04,.97,.82', 'length(vec2(x,y-2.55))-.52', '.48+.52*cos(3.2*x+2.7*y-t)'],
+ heliostat:['1.,.66,.14', 'length(vec2(x,y-2.78))-.31', '.72+.28*sin(.83*t+3.*x-z)']
+};
+
+function finishCorbel(material,world,clock){
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ const [colour,distance,pulse]=cornerEffects[world];
+ const beacon=material.name.endsWith(' 4');
+ const sway=world==='heliostat'||world==='abyss';
+ material.customProgramCacheKey=()=>key+'|corbel-'+world+(beacon?'-signal':'');
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.corbelTime=clock;
+  const header='uniform float corbelTime; varying vec3 fitting;\n';
+  shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   fitting=position;
+   ${sway?`{
+    float stem=smoothstep(1.86,3.15,position.y);
+    float wave=.6*sin(corbelTime*1.7+position.z)+.4*sin(corbelTime*.72+position.x*1.6);
+    transformed.x+=.088*stem*stem*wave;
+   }`:''}`);
+  shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   {
+    float x=fitting.x, y=fitting.y, z=fitting.z, t=corbelTime;
+    float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    float spill=exp(-3.85*abs(${distance}))*smoothstep(-.4,.75,z);
+    float pulse=${pulse};
+    outgoingLight+=vec3(${colour})*spill*(.093+.154*pulse);
+    outgoingLight+=vec3(.11,.155,.235)*rim*rim*(.31+metalnessFactor);
+    ${beacon?'outgoingLight+=totalEmissiveRadiance*(.54*pulse-.29);':''}
    }
    #include <opaque_fragment>`);
  };
