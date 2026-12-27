@@ -261,3 +261,37 @@
  }
  #app .optic-workbench .beam-guide-legend {font-size:9px;padding:7px 3px 2px;letter-spacing:.03em}
 }
+
+/* CSS viewport sizes already include Windows display scaling. Enlarge
+   only the HUD on high-resolution desktops. The canvas, picking plane,
+   pointer tooltip coordinates and beam overlays keep native pixels. */
+@media (min-width:2200px) and (min-height:1200px) {
+ #app.game-hud {--hud-scale:1.25;--receiver-top:43%}
+ #app.game-hud :is(.header,.mission,.game-dock,.optic-workbench,.board-keyboard,.coach,
+   #receiver-toggle,#receiver-card,#toast) {zoom:var(--hud-scale)}
+ #app.game-hud .optic-tooltip {
+  font-size:calc(12px * var(--hud-scale));max-width:calc(350px * var(--hud-scale));
+  padding:.7em 1em;
+ }
+}
+@media (min-width:2900px) and (min-height:1600px) {
+ #app.game-hud {--hud-scale:1.5}
+}
+@media (min-width:3500px) and (min-height:1900px) {
+ #app.game-hud {--hud-scale:1.85}
+}
+
+/* After zooming into a corner, keep the optical path clear of the brief
+   and dock the information button next to the remaining target count. */
+@media (min-width:961px) and (min-height:501px) {
+ #app.game-hud.inspecting-board {--receiver-top:63px}
+ #app.game-hud.inspecting-board .mission {top:70px;right:calc(var(--inset) + 52px)}
+ #app.game-hud.inspecting-board .mission-copy :is(.mission-location,#level-desc) {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+ }
+ #app.game-hud.inspecting-board .mission h1 {
+  margin:0;font-size:17px;line-height:30px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;letter-spacing:-.02em;
+ }
+ #app.game-hud.inspecting-board .mission h1::after {display:none}
+}

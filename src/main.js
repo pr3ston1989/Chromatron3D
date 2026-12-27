@@ -52,6 +52,7 @@ import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
+import {createDesktopFraming} from './desktop-framing.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
@@ -102,6 +103,8 @@ let yaw=defaultYaw,pitch=.86,zoomLastFrame=0;
 let projectionChanged=false;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
 const overheadZoom={current:defaultZoom,target:defaultZoom};
+const desktopViews=createDesktopFraming(defaultZoom,GRID*T/2);
+const activeView=()=>cameraTop?desktopViews.top:desktopViews.orbit;
 let boardFocus=false;
 try{boardFocus=gameStorage().getItem('chromatron-board-focus')==='yes'}catch{}
 let graphicsMode='auto',autoLevel='balanced';
@@ -935,6 +938,11 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  }
  cancelBoardGesture();finishTrayGesture(null,false);
  if(phoneBoard.matches)resetPhoneFraming();
+ else{
+  // A new puzzle starts with all its rows in view, even after inspecting a corner.
+  desktopViews.clear();
+  for(const zoom of [orbitZoom,overheadZoom])zoom.current=zoom.target=defaultZoom;
+ }
  cancelSolutionSearch();
  guidedStage=0;offeredGuide=null;
  if(victoryFX){victoryFX.dispose();victoryFX=null}
@@ -1422,6 +1430,7 @@ let orbitAngles={yaw,pitch};
 if(cameraTop){yaw=0;pitch=Math.PI/2}
 const activeZoom=()=>cameraTop?overheadZoom:orbitZoom;
 function resetPhoneFraming(){
+ desktopViews.top.clear();
  phonePan.x=phonePan.z=0;
  overheadZoom.current=overheadZoom.target=defaultZoom;
  syncPhoneZoomLabel();
@@ -1519,7 +1528,7 @@ function toggleCameraPreset(manual=true){
  }else cameraTween={yaw0:yaw,pitch0:pitch,yaw1:nextYaw,pitch1:nextPitch,
   blend0:overheadBlend,blend1:endBlend,time:performance.now()};
 }
-function updateCamera(){
+function updateCamera(previousZoom){
  const viewportWidth=innerWidth;
  // Frame the selected level immediately. Scenery streams in behind the playable
  // board and must never move a tile out from under a press or an active drag.
@@ -1527,6 +1536,7 @@ function updateCamera(){
  const mobile=compactBoard.matches;
  const closeup=pilot&&!mobile?Math.max(0,Math.min(1,(viewportWidth-1040)/300,(innerHeight-575)/160)):0;
  $('app').classList.toggle('stage-closeup',closeup>.4);
+ $('app').classList.toggle('inspecting-board',!phoneBoard.matches&&activeZoom().current<defaultZoom-.1);
  // Portrait mode: fit a 15×15 board into the usable central viewport.
  const pilotMargin=pilot?2.13*(390/viewportWidth)*(innerHeight/844):1;
  const portraitScale=mobile?Math.max(1.55,720/Math.max(380,viewportWidth),pilotMargin):Math.max(1,pilotMargin);
@@ -1576,6 +1586,17 @@ function updateCamera(){
  const offset=THREE.MathUtils.lerp(orbitOffset,overheadFrame?.offset??orbitOffset,overheadBlend);
  if(camera.view?.fullWidth!==innerWidth||camera.view?.fullHeight!==innerHeight||camera.view?.offsetY!==offset)
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight);
+ if(!phoneBoard.matches){
+  const orbit=desktopViews.orbit,top=desktopViews.top;
+  if(previousZoom!==undefined&&!cameraTween)activeView().zoom(previousZoom,activeZoom().current,boardPoint);
+  const x=THREE.MathUtils.lerp(orbit.x,top.x,overheadBlend);
+  const z=THREE.MathUtils.lerp(orbit.z,top.z,overheadBlend);
+  if(x||z){
+   camera.position.x+=x;camera.position.z+=z;
+   cameraTarget.x+=x;cameraTarget.z+=z;
+   camera.updateMatrixWorld();
+  }
+ }
  const overhead=overheadBlend===1;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
  projectionChanged=true;
@@ -1847,9 +1868,18 @@ function showOpticTooltip(e,hovered){
  }else if(hovered?.piece){
   const p=hovered.piece;
   const key='type'+p.type[0].toUpperCase()+p.type.slice(1);
-  message=t(language,key)+'\n'+opticDescription(p.type,language)+
-   (opticExample(p.type,language)?'\n'+opticExample(p.type,language):'')+
-   '\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
+  // Keep the full manual in the equipment tray. The board label reports
+  // the state of this particular device rather than covering the light path.
+  message=t(language,key)+' · '+cellAddress(p);
+  if(p.type==='target'){
+   const {required,received,correct}=compareSpectrum(p.color,currentResult?.received.get(p.id));
+   const colour=mask=>mask?colorName(mask,language):t(language,'analysisNoLight');
+   message+='\n'+(correct?'✓ '+t(language,'receiverMatched')+' · '+colour(required):
+    t(language,'spectralNeed')+' '+colour(required)+' · '+t(language,'spectralReceived')+' '+colour(received));
+  }else{
+   if(p.type==='filter'||p.type==='laser')message+=' · '+colorName(p.color,language);
+   message+='\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
+  }
  }
  tooltip.classList.toggle('hidden',!message);
  tooltip.classList.toggle('blocked',blocked);
@@ -1878,12 +1908,20 @@ function endBoardTouch(e){
  if(!touchPinch&&phoneBoard.matches)refreshOverheadLayout();
  return true;
 }
-function setBoardZoom(value){
+function setBoardZoom(value,pointer){
  const zoom=activeZoom();
  const phoneMap=cameraTop&&phoneBoard.matches;
  const minZoom=phoneMap?Math.min(14,defaultZoom*(overheadFrame?.size??innerWidth)/(GRID*48)):22;
  zoom.target=THREE.MathUtils.clamp(value,minZoom,phoneMap?defaultZoom:60);
- if(phoneMap||reducedMotion.matches){zoom.current=zoom.target;updateCamera()}
+ if(!phoneBoard.matches){
+  const point=pointer&&boardPoint(pointer.clientX,pointer.clientY);
+  activeView().focus(point,pointer?.clientX,pointer?.clientY);
+ }
+ if(phoneMap||reducedMotion.matches){
+  const previous=zoom.current;
+  zoom.current=zoom.target;
+  updateCamera(previous);
+ }
  if(phoneMap)syncPhoneZoomLabel();
 }
 function panToAnchor(anchor,x,y){
@@ -1911,6 +1949,17 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||down)return;
  if(boardFocus)closeFocusDrawers();
  hideOpticTooltip();setHoverGlow(null);
+ if(e.button===1&&!touch&&!phoneBoard.matches){
+  e.preventDefault();
+  const zoom=activeZoom();
+  if(zoom.current>=defaultZoom)return;
+  zoom.target=zoom.current;
+  placementPreview.visible=false;
+  down={id:e.pointerId,mode:'pan',anchor:boardPoint(e.clientX,e.clientY)};
+  renderer.domElement.setPointerCapture(e.pointerId);
+  renderer.domElement.style.cursor='grabbing';
+  return;
+ }
  if(e.button!==0&&e.button!==2)return;
  // Placement always uses the board's world-space cell, not a raycast mesh:
  // raised optics and glass can otherwise steal a click on an empty tile.
@@ -2022,6 +2071,11 @@ renderer.domElement.addEventListener('pointermove',e=>{
   showOpticTooltip(e,hovered);
   return;
  }
+ if(down.mode==='pan'){
+  activeView().drag(down.anchor,boardPoint(e.clientX,e.clientY));
+  updateCamera();
+  return;
+ }
  const dx=e.clientX-down.x,dy=e.clientY-down.y;
  if(Math.abs(dx)+Math.abs(dy)>(e.pointerType==='touch'?12:7))down.moved=true;
  if(!down.moved){
@@ -2055,6 +2109,11 @@ renderer.domElement.addEventListener('pointerup',e=>{
  if(endBoardTouch(e))return;
  if(e.pointerId!==down?.id)return;
  const state=down;down=null;
+ if(state.mode==='pan'){
+  renderer.domElement.style.cursor='default';
+  updatePlacementPreview(e);
+  return;
+ }
  if(state.button===2){
   if(e.button!==2||state.moved||document.elementFromPoint(e.clientX,e.clientY)!==renderer.domElement)return;
   const part=state.origin?.piece;
@@ -2166,6 +2225,7 @@ window.addEventListener('blur',()=>finishTrayGesture(null,false));
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{
  e.preventDefault();
+ if(down?.mode==='pan'||cameraTween)return;
  if(selected&&!e.shiftKey&&!e.ctrlKey){
   // Mouse wheel detents and high-resolution touchpad ticks have different
   // magnitudes and may report deltaY in pixels, lines or pages.
@@ -2174,7 +2234,8 @@ renderer.domElement.addEventListener('wheel',e=>{
  }else{
   wheelRotation.reset();
   const delta=toWheelPixels(e.deltaY,e.deltaMode,innerHeight);
-  setBoardZoom(activeZoom().target+delta*.021);
+  if(!placingByCell()){hideOpticTooltip();setHoverGlow(null)}
+  setBoardZoom(activeZoom().target+delta*.021,e);
  }
 },{passive:false});
 document.addEventListener('keydown',e=>{
@@ -2189,6 +2250,17 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
+ if(e.code==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!phoneBoard.matches&&
+    !down&&!trayGesture&&!cameraTween){
+  e.preventDefault();
+  const zoom=activeZoom();
+  zoom.target=zoom.current=defaultZoom;
+  activeView().clear();
+  if(!cameraTop){yaw=defaultYaw;pitch=.86}
+  if(!placingByCell()){hideOpticTooltip();setHoverGlow(null)}
+  updateCamera();
+  return;
+ }
  if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&selected&&!selected.inTray&&!down&&!trayGesture&&!won){
   const step=boardArrowOffset(e.code,camera.matrixWorld.elements);
   if(step){
@@ -2636,11 +2708,12 @@ function renderFrame(time){
  const zoomDt=Math.min(70,Math.max(0,time-(zoomLastFrame||time-16)));
  zoomLastFrame=time;
  const zoom=activeZoom();
- if(Math.abs(zoom.target-zoom.current)>.015){
-  const amount=still?1:1-Math.exp(-zoomDt/115);
-  zoom.current+=(zoom.target-zoom.current)*amount;
-  updateCamera();
- }else if(zoom.target!==zoom.current){zoom.current=zoom.target;updateCamera()}
+ if(zoom.target!==zoom.current){
+  const previous=zoom.current;
+  const amount=still||Math.abs(zoom.target-previous)<=.015?1:1-Math.exp(-zoomDt/115);
+  zoom.current=THREE.MathUtils.lerp(previous,zoom.target,amount);
+  updateCamera(previous);
+ }
  for(let i=opticTweens.length-1;i>=0;i--){
   const a=opticTweens[i];
   const fraction=Math.min(1,Math.max(0,(time-a.start)/a.duration));

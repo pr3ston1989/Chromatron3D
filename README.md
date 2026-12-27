@@ -111,6 +111,7 @@ view** button switches back to the orbital camera.
   The return-to-tray button also previews the effect of removing the selected instrument.
 - **G** or the keyboard icon focuses the board. **Arrows** move the tile cursor, **Enter** selects or places an optic, and **Space** starts moving a selected optic.
 - **Drag a placed optic** to move it; drag empty board space to orbit. **Mouse wheel** rotates the selected optic; **Shift + wheel** zooms (or just wheel when none selected). **Right-click** turns the pointed movable optic 45° clockwise, on the board or in the tray. With a tray optic ready to place, right-click a free tile to rotate its preview. **Escape** cancels selection.
+- **Desktop camera**. Zoom in over a tile to keep it under the pointer. Hold the middle button to pan while zoomed in. Zooming out recenters the board. **Home** restores the starting frame of the current view without changing the puzzle.
 - On a touch screen, spread or pinch two fingers over the board to zoom. For tap placement, the optic is committed when you lift your finger.
 - With a placed optic selected, choose **Move** and then an empty tile to reposition it with two taps. The move can be undone.
 - **V** toggles the advanced beam analyzer: exact required/received colors, absorbed rays and RGB channel labels.

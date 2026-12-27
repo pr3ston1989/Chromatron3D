@@ -182,6 +182,62 @@ test('verified tray guide highlights the part and counts down rotations without 
  expect(state.result.won).toBe(false);
 });
 
+test('large desktop HUD scales without displacing the board or the workbench',async({page})=>{
+ test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-coach-dismissed','yes'));
+ await page.goto('/?play=1');
+ const tray=page.locator('#inventory [data-slot=mirror]');
+ await tray.click();
+ for(const [width,height,scale] of [[1920,1080,1],[2560,1440,1.25],[3840,2160,1.85]]){
+  await page.setViewportSize({width,height});
+  await expect.poll(()=>page.evaluate(()=>{
+   const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+   const dock=bounds('.game-dock');
+   const tools=bounds('#transform-tools');
+   const tray=bounds('#inventory [data-slot=mirror]');
+   const title=bounds('.mission');
+   const header=bounds('.header');
+   const board=window.chromatron.projectCell(7,7);
+   const item=document.elementFromPoint(tray.left+tray.width/2,tray.top+tray.height/2);
+   return [Math.round(header.height),Math.round(tray.width),title.top>header.bottom,
+    tools.bottom<=dock.top,Math.abs(dock.bottom-innerHeight)<2,
+    Boolean(item?.closest('[data-slot=mirror]')),Boolean(document.elementFromPoint(board.x,board.y)?.closest('#scene'))];
+  })).toEqual([Math.round(52*scale),Math.round(88*scale),true,true,true,true,true]);
+ }
+});
+
+test('desktop zoom stays on a receiver, dismisses its compact reading and returns home',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-coach-dismissed','yes'));
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron?.getVisualStats().environment.status==='ready');
+ const point=()=>page.evaluate(()=>window.chromatron.projectCell(7,3));
+ const center=()=>page.evaluate(()=>window.chromatron.projectCell(7,7));
+ const p=await point(),c=await center();
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ await page.mouse.move(p.x,p.y);
+ const tip=page.locator('#optic-tooltip');
+ await expect(tip).toContainText('WYMAGANE');
+ await expect(tip).toContainText('OTRZYMANE');
+ expect((await tip.boundingBox()).height).toBeLessThan(80);
+ await page.mouse.wheel(0,-510);
+ await expect(tip).toBeHidden();
+ await expect.poll(async()=>distance(await center(),p)).toBeGreaterThan(distance(c,p)*1.12);
+ expect(distance(await point(),p)).toBeLessThan(2);
+ const brief=page.locator('#level-desc');
+ expect((await brief.boundingBox()).height).toBeLessThan(2);
+ const info=await page.locator('#receiver-toggle').boundingBox();
+ const progress=await page.locator('.mission-progress').boundingBox();
+ expect(info.x).toBeGreaterThan(progress.x+progress.width);
+ expect(Math.abs(info.y+info.height/2-progress.y-progress.height/2)).toBeLessThan(3);
+ await page.keyboard.press('Home');
+ await expect.poll(center).toEqual(c);
+ await expect.poll(point).toEqual(p);
+ expect((await brief.boundingBox()).height).toBeGreaterThan(10);
+});
+
 test('receiver preview follows tray rotation without playing a move',async({page},testInfo)=>{
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
@@ -225,16 +281,32 @@ test('receiver preview follows tray rotation without playing a move',async({page
  await page.keyboard.press('q');
  await expect.poll(preview).toBe(0);
  await expect(page.locator('#optic-tooltip')).not.toContainText('Po ruchu');
- // On a stationary pointer Shift+wheel must update the prospective cell
- // just as a subsequent click at those same coordinates would.
+ // Keep the receiver under the pointer while magnifying its neighbourhood.
  const point=await page.evaluate(()=>window.chromatron.projectCell(7,3));
+ const project=()=>page.evaluate(()=>window.chromatron.projectCell(7,7));
+ const before=await project();
+ const distance=p=>Math.hypot(p.x-point.x,p.y-point.y);
  await page.mouse.move(point.x,point.y);
  await page.keyboard.down('Shift');
  await page.mouse.wheel(0,-620);
  await page.keyboard.up('Shift');
  const underPointer=()=>page.evaluate(({x,y})=>window.chromatron.inspectPointer(x,y).cell,point);
- await expect.poll(underPointer).not.toMatchObject({x:7,y:3});
- await expect.poll(target).toMatchObject(await underPointer());
+ await expect.poll(async()=>distance(await project())).toBeGreaterThan(distance(before)*1.15);
+ expect(await underPointer()).toEqual({x:7,y:3});
+ await expect.poll(target).toMatchObject({x:7,y:3,occupied:true});
+ // A middle drag over a receiver while carrying a mirror only moves the view.
+ // The anchor, not the differently foreshortened board centre, tracks the mouse.
+ const anchor=()=>page.evaluate(()=>window.chromatron.projectCell(7,3));
+ const zoomed=await anchor();
+ await page.mouse.down({button:'middle'});
+ await page.mouse.move(point.x+40,point.y+24,{steps:3});
+ await page.mouse.up({button:'middle'});
+ const after=await anchor();
+ expect(Math.abs(after.x-zoomed.x-40)).toBeLessThan(1);
+ expect(Math.abs(after.y-zoomed.y-24)).toBeLessThan(1);
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='mirror').inTray)).toBe(true);
+ await page.keyboard.press('Home');
+ await expect.poll(project).toEqual(before);
  await page.keyboard.press('g');
  await expect.poll(target).toMatchObject({x:7,y:7,occupied:false});
  await expect(page.locator('#optic-tooltip')).toBeHidden();
