@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
+import {lightGallery,galleryLamp} from '../src/gallery-light.js';
+import {createGroundContact} from '../src/scree.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
@@ -261,6 +263,35 @@ test('surface relief stays outside the play area and registers in each projected
    assert.ok(samples>100&&covered/samples>.90,id+' shadow coverage '+covered+'/'+samples);
   }
  }
+});
+
+test('the eight galleries keep distinct animated lights and match their contact surfaces',async()=>{
+ const api={...THREE,TextureLoader:class{
+  load(url,ready){ready(new THREE.Texture())}
+ }};
+ const keys=new Set();
+ for(const {id} of CAMPAIGN_WORLDS){
+  const scene=await loadScenery([id+'-gallery']);
+  const light=scene.getObjectsByProperty('isMesh',true).find(n=>n.material.name===id+' Light');
+  assert.ok(light?.material.emissive.getHex()>0,id);
+  const clock={value:0},previous={value:1};
+  const paint=light.material;
+  paint.onBeforeCompile=shader=>{shader.uniforms.previous=previous};
+  lightGallery(paint,id,clock);
+  const shader={...THREE.ShaderLib.standard,uniforms:{}};
+  paint.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.previous,previous);
+  assert.equal(shader.uniforms.galleryClock,clock);
+  assert.match(shader.vertexShader,/galleryPosition=position/);
+  assert.match(shader.fragmentShader,/totalEmissiveRadiance\*\(source/);
+  keys.add(paint.customProgramCacheKey());
+  if(id==='observatory'||id==='shipyard')continue;
+  const terrain=new THREE.MeshStandardMaterial();
+  createGroundContact(api,id)(terrain,id+'-terrain','ground');
+  assert.equal(terrain.defines.GALLERY_LAMP,galleryLamp(id));
+  assert.doesNotMatch(terrain.defines.GALLERY_LAMP,/undefined|NaN/);
+ }
+ assert.equal(keys.size,8);
 });
 
 test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{

@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 22** tab opens twenty-two hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 27** tab opens twenty-seven hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–22
+### Trials 6–27
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -31,6 +31,11 @@ Imported packs continue to use their full fingerprint.
 | 20 | Pod lodem / Under the ice | Polar Laboratory | 17 | 10 |
 | 21 | Lustrzany kanon / Mirror canon | Lens Sanctuary | 16 | 10 |
 | 22 | Suchy dok / Dry dock | Orbital Shipyard | 16 | 10 |
+| 23 | Trzy pieczęcie / Three seals | Crystal Grotto | 18 | 12 |
+| 24 | Przeciwprąd / Countercurrent | Abyssal Optics | 18 | 11 |
+| 25 | Drugi obieg / Second circuit | Forge | 17 | 12 |
+| 26 | Zerwana więź / Broken bond | Heliostat Garden | 17 | 11 |
+| 27 | Katedra światła / Cathedral of light | Lens Sanctuary | 17 | 12 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -52,6 +57,11 @@ Imported packs continue to use their full fingerprint.
 - **Under the ice** shares an exit between perpendicular rays. The diagonal must reach a third cell on the portal line without illuminating either dark receiver.
 - **Mirror canon** uses three timed colour shifts across two linked rays. The last Doppler changes the colour on a distant straight run.
 - **Dry dock** uses the complements of red and blue to recover a third green ray from the intersection of cyan and yellow.
+- **Three seals** reuses each secondary colour twice. Pairing the six inputs at three gates extracts red, green and blue.
+- **Countercurrent** sends two beams in opposite directions through a shared portal and Doppler. Two dark sensors constrain the return route.
+- **Second circuit** returns two beams to one prism on different diagonals. The lower bender also helps build white at the magenta input.
+- **Broken bond** breaks the link between the two Doppler shifts so only one beam changes on the second pass.
+- **Cathedral of light** uses two pairs of filtered spokes. The complements of their red and blue outputs supply a final green gate.
 
 </details>
 
@@ -72,7 +82,18 @@ The same audit on trials 18–22 checked 3,010,314 layouts including repeated pa
 Run `node scripts/audit-master-trials.mjs 18 19 20 21 22` to reproduce it.
 Passing or skipping trial 17 in a previous version unlocks trial 18.
 
+For trials 23–27 the audit examined 12,585,089 layouts including repeated paths.
+Run `node scripts/audit-master-trials.mjs 23 24 25 26 27` to repeat the search.
+Existing saves with trial 22 completed or skipped unlock trial 23.
+
 ### Landmark sources
+
+Rebuild the eight support galleries with `blender -b -P tools/blender/assets/pier-galleries.py`.
+Each GLB supplies one side of the deck, repeated on four sides with a shared
+mesh. The models use 4,888 to 6,712 triangles per side. When moving a lamp,
+update the corresponding position and light profile in `src/gallery-light.js`.
+The shaders approximate light reflected onto nearby terrain and docks using
+the closest lamp on a folded quadrant of the deck.
 
 Rebuild both amethyst beds, the pressure dome and the casting line with
 `blender -b -P tools/blender/assets/biome-landmarks.py -- grotto-crystal-fan grotto-crystal-seam abyss-observatory forge-casting-line --preview`.

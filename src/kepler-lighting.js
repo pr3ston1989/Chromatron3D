@@ -1,4 +1,5 @@
 import {reflectedLimb} from './orbital-rocks.js';
+import {galleryBounce,galleryLamp} from './gallery-light.js';
 
 // All distances are in metres in the station frame. These additions share
 // Three's lit pass, shadow map, normal maps and final tone mapping.
@@ -69,6 +70,7 @@ const accents={
   outgoingLight+=vec3(.55,.17,.035)*glow;
  `,
  pier:`
+  outgoingLight+=.32*galleryBounce(p,n,${galleryLamp('observatory')});
   // Cool spill from the underside of the radiator, confined to its annulus.
   float recess=smoothstep(3.8,7.6,-p.y);
   vec2 vent=vec2(length(p.xz)-12.46,p.y+6.11);
@@ -130,7 +132,7 @@ function lightSurface(material,role,tender){
     '#include <begin_vertex>','#include <begin_vertex>\n gatePoint=position;');
    shader.fragmentShader='varying vec3 gatePoint;\n'+shader.fragmentShader;
   }
-  shader.fragmentShader=reflectedLimb+shader.fragmentShader.replace('#include <opaque_fragment>',
+  shader.fragmentShader=reflectedLimb+(role==='pier'?galleryBounce:'')+shader.fragmentShader.replace('#include <opaque_fragment>',
    surfaces+(accents[role]??'')+'\n#include <opaque_fragment>');
  };
 }

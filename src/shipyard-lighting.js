@@ -1,4 +1,5 @@
 import {reflectedLimb} from './orbital-rocks.js';
+import {galleryBounce,galleryLamp} from './gallery-light.js';
 
 // Hull lighting in station space. All distances in metres, with Y=0 at the tiles.
 // Preserve the moving scan, material maps and Three's shadow sampling.
@@ -14,7 +15,7 @@ export function lightShipyard(material,clock,torch){
   previous.call(this,shader,renderer);
   shader.uniforms.yardTime=clock;
   shader.uniforms.torchPoint=torch;
-  shader.fragmentShader=reflectedLimb+'uniform float yardTime; uniform vec3 torchPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader=reflectedLimb+(face?'':galleryBounce)+'uniform float yardTime; uniform vec3 torchPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
     vec3 n=normal*mat3(viewMatrix);
     vec3 eye=normalize(vViewPosition)*mat3(viewMatrix);
@@ -59,6 +60,7 @@ export function lightShipyard(material,clock,torch){
     vec2 feed=vec2(radial-12.72,p.y+6.15);
     outgoingLight*=mix(vec3(1.),vec3(.53,.60,.77),smoothstep(4.,7.8,-p.y));
     outgoingLight+=vec3(.21,.046,.006)*exp(-1.17*dot(feed,feed));
+    outgoingLight+=.27*galleryBounce(p,n,${galleryLamp('shipyard')});
     if(abs(radial-16.62)<2. && p.y< -3.){
      float angle=atan(p.z,p.x);
      float sweep=pow(max(0.,cos(3.*angle-yardTime*1.12)),14.);

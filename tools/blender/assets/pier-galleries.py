@@ -111,6 +111,18 @@ class Bay(Sculpture):
         self.panel(0,9.86,-4.04,8.98,.24,1.7,self.body,self.edge)
         self.panel(0,9.93,-3.86,8.94,.075,.53,self.trim)
 
+    def petal(self,x,d,h,angle,root,peak,width,mat):
+        """A raised, folded leaf with a swept point on the radial boss."""
+        def point(r,t,relief):
+            return (x+r*cos(angle)-t*sin(angle),-d-relief,h+r*sin(angle)+t*cos(angle))
+        i=len(self.vertices)
+        self.vertices.extend([point(root,0,0),point(.58*peak+.42*root,width,.02),
+                              point(peak,0,0),point(.45*peak+.55*root,-width,.02),
+                              point(.6*peak+.4*root,0,width*.88)])
+        for j in range(4):
+            self.face((i+j,i+(j+1)%4,i+4),mat if j in (0,1) else self.edge)
+        self.face((i+3,i+2,i+1,i),self.trim)
+
     def garden(self):
         self.stonework()
         rng=Random(27)
@@ -152,9 +164,14 @@ class Bay(Sculpture):
             self.pin(x,10.04,-2.39,[(0,.64),(.18,.72),(.33,.56),(.36,.43)],
                      self.trim,16,[self.dark,self.edge,self.trim])
             self.pin(x,10.41,-2.39,[(0,.31),(.13,.21)],self.light,10)
-            for i in range(8):
-                a=tau*i/8
-                self.pipe([(x+r*cos(a),10.39,-2.39+r*sin(a)) for r in (.32,.56)],.045,self.edge,5)
+            for i in range(12):
+                self.petal(x,10.414,-2.39,tau*i/12,.23,.70 if i%2 else .54,.108,self.body)
+            # The central drain is continued below the sun medallion. The
+            # flared stone spout sits above the joint between the two arches.
+            self.pipe([(x,10.08,-2.88),(x,10.23,-3.39),(x,10.04,-3.84),
+                       (x,10.08,-4.25)],.154,self.trim,6)
+            self.pin(x,10.02,-4.18,[(-.33,.23),(.18,.32),(.34,.24),(.29,.16)],
+                     self.body,8,[self.body,self.edge,self.dark])
 
     def cavern(self):
         self.stonework()
@@ -175,6 +192,13 @@ class Bay(Sculpture):
                             (u,-9.98,-1.18,.16,.13)],self.glass,5,
                            bands=[self.light if i%2==0 else self.trim,self.glass])
             self.panel(x,10.25,-1.23,2.61,.14,.8,self.trim,self.edge)
+            # Braided light guide joins the long and short pendants at their roots.
+            for side in (-1,1):
+                self.fillet([(x+i*.53,-1.58-.22*(.5+.5*side*(-1)**i))
+                             for i in range(-4,5)],10.17,.053,.092,self.trim)
+            for i in (-3,-1,1,3):
+                self.pin(x+.53*i,10.24,-1.68,[(-.24,.11),(.02,.18),(.10,.066)],
+                         self.dark,5,[self.trim,self.light],pi/2)
         for x in PIERS:
             self.panel(x,9.85,-2.70,.96,1.66,2.34,self.body,self.edge,.61)
             self.panel(x,10.18,-1.89,1.06,.22,1.21,self.trim,self.edge)
@@ -191,6 +215,18 @@ class Bay(Sculpture):
 
     def temple(self):
         self.stonework()
+        for x in PIERS:
+            # A pierced rosette at each junction, with gold ribs running
+            # into the voussoirs rather than hanging from the tiled eaves.
+            self.panel(x,10.16,-2.31,.68,1.08,1.3,self.dark,self.trim,.48)
+            self.pin(x,10.25,-2.31,[(-.18,.69),(.04,.75),(.16,.60),(.18,.55)],
+                     self.dark,12,[self.trim,self.edge,self.glass])
+            for j in range(8):
+                self.petal(x,10.43,-2.31,tau*j/8,.115,.59,.128,self.trim)
+            self.pin(x,10.48,-2.31,[(-.17,.21),(.13,.14)],self.light,8)
+            for side in (-1,1):
+                self.fillet([(x+side*u,h) for u,h in [(.42,-3.),(.30,-3.67),
+                              (.19,-4.09),(.51,-4.74)]],9.98,.094,.1,self.trim)
         # Two curved copper roofs. Ribs run down the individual glazed pans.
         for x in BAYS:
             self.panel(x,10.12,-1.98,2.73,.78,1.26,self.dark,self.trim)
@@ -268,6 +304,17 @@ class Bay(Sculpture):
                     self.pipe([(u,10.76,h-.1),(u,10.76,h+.1)],.186,self.edge,8)
             self.panel(x,10.81,-1.74,.61,.29,.97,snow,self.edge)
             self.panel(x,10.92,-1.79,.36,.078,.18,self.light)
+            # An insulated pressure gauge bridging the two de-icing lines.
+            self.pin(x,10.58,-2.98,[(-.31,.34),(.18,.39),(.25,.36),(.27,.29),(.26,.26)],
+                     self.body,12,[self.dark,self.edge,self.trim,self.glass])
+            for j in range(7):
+                a=.32+j*.42
+                self.pipe([(x+r*cos(a),10.86,-2.98+r*sin(a)) for r in (.17,.268)],
+                          .026,self.light if j<2 else self.edge,4)
+            self.pipe([(x-.05,10.9,-3.03),(x+.14,10.9,-2.80)],.034,self.trim,4)
+            for q in (-1,1):
+                self.pipe([(x+q*.17,10.6,-3.21),(x+q*.16,10.63,-3.62),
+                           (x+q*.41,10.48,-3.82)],.06,self.edge,5)
 
     def smelter(self):
         self.industrial()
@@ -300,6 +347,16 @@ class Bay(Sculpture):
                            (u,10.48,-3.82),(u,10.07,-4.29),(u,9.41,-4.29)],.255,self.trim,10)
                 for h in (-2.32,-3.58):
                     self.pipe([(u,10.48,h-.17),(u,10.48,h+.17)],.315,self.edge,10)
+            # One cast hand wheel drives both isolation valves.
+            self.pin(x,10.66,-2.95,[(-.48,.29),(.07,.31),(.12,.22),(.27,.16)],
+                     self.body,10,[self.dark,self.edge,self.trim])
+            def at(a,r):
+                return (x+r*cos(a),10.96,-2.95+r*sin(a))
+            self.pipe([at(tau*i/14,.48) for i in range(15)],.075,self.trim,6)
+            for j in range(5):
+                a=tau*j/5
+                self.pipe([at(a,.10),at(a+.24,.47)],.055,self.body,5)
+            self.pin(x,10.95,-2.95,[(-.04,.13),(.088,.09)],self.light,8)
 
     def submersible(self):
         self.industrial()
@@ -327,6 +384,16 @@ class Bay(Sculpture):
                 self.panel(x,10.31,-2.1-.29*i,.34,.075,.29,self.edge)
             self.pin(x,10.18,-4.13,[(0,.38),(.21,.41),(.31,.28),(.42,.18)],
                      self.trim,10,[self.trim,self.edge,self.light])
+            # Paired nitrogen bottles with convex ends and copper bands.
+            for s in (-1,1):
+                u=x+s*.51
+                self.lathe([(u,-10.51,h,r,r) for h,r in [
+                    (-3.81,.10),(-3.70,.22),(-3.52,.23),(-3.41,.24),(-2.31,.23),
+                    (-2.2,.24),(-2.04,.21),(-1.91,.094),(-1.76,.08)]],
+                    self.dark,8,bands=[self.edge,self.glass,self.trim,self.body,
+                                       self.trim,self.glass,self.edge,self.light])
+                self.pipe([(u,10.51,-1.78),(u,10.47,-1.61),(x,10.1,-1.5)],.054,self.trim,5)
+                self.pipe([(u,10.51,-3.75),(u,10.38,-4.07),(x,10.36,-4.13)],.09,self.body,5)
 
     def airlocks(self):
         yard=self.world=='shipyard'
@@ -354,6 +421,19 @@ class Bay(Sculpture):
                 for u in (-1.61,1.61):
                     self.panel(x+u,depth+.38,-2.4,.31,.52,.59,self.trim,self.edge)
                     self.panel(x+u,depth+.49,-2.4,.18,.092,.16,self.light)
+                # Interlocked roller carriages and twin hydraulic traction lines.
+                for j in (-1,1):
+                    u=x+j*.62
+                    self.pin(u,10.42,-2.37,[(-.23,.54),(.09,.55),(.19,.48),(.26,.43),
+                             (.24,.35),(.26,.21),(.31,.15)],self.dark,12,
+                             [self.body,self.edge,self.trim,self.light,self.dark,self.edge])
+                    for k in range(6):
+                        self.petal(u,10.68,-2.37,tau*k/6,.14,.35,.064,self.body)
+                for h in (-1.73,-3.01):
+                    self.pipe([(x+u,10.6+lift,h) for u,lift in [(-1.74,-.21),(-1.13,.14),
+                               (1.13,.14),(1.74,-.21)]],.076,self.edge,6)
+                    for u in (-.88,0,.88):
+                        self.pipe([(x+u+t,10.74,h) for t in (-.07,.07)],.117,self.trim,7)
             else:
                 # Segmented locking dogs and offset hydraulic feed around
                 # the circular coupler. Do not cover the cyan sealing ring.
@@ -378,6 +458,21 @@ class Bay(Sculpture):
                 for side in (-1,1):
                     for j in range(4):
                         self.panel(x+1.55*side,depth+.13,-1.92-.28*j,.44,.085,.38,self.edge)
+                # Radiator cassettes lead to the coupler on either side.
+                # The open end of each cable duct is recessed in the fascia.
+                for s in (-1,1):
+                    for h in (-1.69,-3.09):
+                        self.pipe([(x+s*u,d,h) for u,d in [(1.24,10.04),(1.44,10.39),
+                                   (1.92,10.39),(2.14,9.77)]],.08,self.trim,6)
+                    for j in range(5):
+                        u=x+s*(1.34+.16*j)
+                        self.panel(u,10.27,-2.37,.063,.52,.52,self.body,self.edge,.045)
+                    self.panel(x+s*1.67,10.34,-2.37,.44,.088,.24,self.dark)
+                    self.panel(x+s*1.67,10.39,-2.37,.31,.043,.09,self.light)
+                for j in range(8):
+                    self.petal(x,10.36,-2.37,tau*j/8,.12,.43,.09,self.trim)
+                self.pin(x,10.37,-2.37,[(-.12,.18),(.10,.14),(.12,.078)],
+                         self.dark,10,[self.edge,self.light])
             u=sign*8.46
             self.panel(u,depth+.16,-2.22,.47,1.27,1.52,self.body,self.edge,.27)
             self.panel(u,depth+.29,-2.32,.26,.81,.19,self.dark)

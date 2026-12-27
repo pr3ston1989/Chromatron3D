@@ -1,3 +1,5 @@
+import {galleryBounce} from './gallery-light.js';
+
 // One linear, mipmapped field per Three instance. Sample in world space so
 // neighbouring meshes share joints and the haze stays put when orbiting.
 const weatherFields=new WeakMap();
@@ -55,6 +57,7 @@ export const scenicLight=`
   return rgb*transmission+tint*scatter*(1.+phase*phase);
  }
  #ifdef TERRAIN_CONTACT
+ ${galleryBounce}
  uniform sampler2D toeSheet;
  uniform float toeReady;
  uniform vec3 depositTint;
@@ -80,6 +83,7 @@ export const scenicLight=`
    vec3 tint=depositTint*(.09+.91*sqrt(max(luma,0.)/depositLight))*(1.+.13*grit);
    rgb=mix(rgb,tint,.55*wash*inside);
    rgb*=1.-inside*(.38*contact+.09*wash);
+   rgb+=galleryBounce(p,n,GALLERY_LAMP)*(.14+.24*min(luma,1.))*(1.-.52*contact);
   #endif
   return rgb;
  }

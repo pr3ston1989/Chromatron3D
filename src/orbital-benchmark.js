@@ -5,6 +5,7 @@ import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
 import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-traffic.js';
 import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
+import {lightGallery} from './gallery-light.js';
 import {dishUrl,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery,radiatorUrl} from './station-gallery.js';
 
 export const orbitalArt={
@@ -197,6 +198,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  root.visible=false;world.add(root);
  const sky=createOrbitalSky(THREE,{dawn:true});
  sky.visible=false;scene.add(sky);
+ const galleryClock={value:0};
  let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
@@ -210,6 +212,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    loader.loadAsync(radiatorUrl),loadPierGallery(loader,'observatory'),loader.loadAsync(chondriteURL)])
    .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
+   bays?.traverse(node=>{if(node.isMesh)lightGallery(node.material,'observatory',galleryClock)});
    mountServiceRing(THREE,dock,radiator.scene,-.46);
    mountVerge(THREE,root,fittings);
    deck.traverse(mesh=>{
@@ -276,6 +279,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  function update(delta,still,camera){
   if(!root.visible)return;
   elapsed=still?0:elapsed+delta;
+  galleryClock.value=elapsed;
   patrol(elapsed);
   relayMotion(elapsed);
   galleryMotion(elapsed);

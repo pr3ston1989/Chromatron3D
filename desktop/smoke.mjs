@@ -24,7 +24,7 @@ for(let i=0;i<2;i++){
    const cards=page.locator('#level-grid button');
    const count=await cards.count();
    console.log(count,'expert cards');
-   assert.equal(count,22);
+   assert.equal(count,27);
    await cards.first().click();
    await page.waitForFunction(()=>window.chromatron.getVisualStats().beamSegments>0);
    await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible&&!document.querySelector('#scene[data-pending]'),null,{timeout:90000});

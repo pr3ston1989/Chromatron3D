@@ -1,3 +1,5 @@
+import {galleryLamp} from './gallery-light.js';
+
 // Shared by the offline terrain scan and the material hook. Keep vegetation,
 // water, crystal tips and station parts out of the geological footprint.
 export function isBedrock(id,name){
@@ -24,7 +26,7 @@ export function createGroundContact(THREE,world){
  return (material,id,role)=>{
   const ground=role==='ground';
   if(!ground&&!isBedrock(id,material.name)&&!id.endsWith('-scree'))return;
-  material.defines={...material.defines,TERRAIN_CONTACT:1};
+  material.defines={...material.defines,TERRAIN_CONTACT:1,GALLERY_LAMP:galleryLamp(world)};
   if(ground)material.defines.SOIL_RECEIVER=1;
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+(ground?'-soil':'-bedrock');

@@ -20,6 +20,7 @@ import {createFrostLighting} from './frost-lighting.js';
 import {createForgeLighting} from './forge-lighting.js';
 import {createSanctuaryLighting} from './sanctuary-lighting.js';
 import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js';
+import {lightGallery} from './gallery-light.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -255,6 +256,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    ocean?.(finish);
    sanctuary?.(finish);
    probe.apply(finish);
+   lightGallery(finish,definition.id,record.scenicTime);
   });
   mountServiceRing(THREE,root,gallery,galleryBase(definition.id));
   record.pool=definition.id==='grotto'?createGrottoPool(THREE,probe.uniforms):createBiomeBasin(THREE,definition.id);

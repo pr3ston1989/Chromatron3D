@@ -2,6 +2,7 @@ import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
 import {scenerySeed} from './campaign-worlds.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {lightShipyard} from './shipyard-lighting.js';
+import {lightGallery} from './gallery-light.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -120,6 +121,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
      applyOpticFinish(THREE,mesh.material,'brushed');
     lightShipyard(mesh.material,trafficTime,torch);
    });
+   bays?.traverse(node=>{if(node.isMesh)lightGallery(node.material,'shipyard',trafficTime)});
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
     tint:0x55c7fc,size:.18,length:.41,opacity:.64,rate:1.65
