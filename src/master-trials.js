@@ -198,6 +198,46 @@ const trials=[
         'Bend magenta and cyan towards each other. Reflect a copy of each to the opposite upper side. Only the originals should enter the gate.'),
    text('Pod bramką powtórz splot, tym razem na błękicie. Skieruj zieleń w górę przez magentę, a czerwień przez turkus. Każdy powrót dopełni dwa kryształy.',
         'Repeat the entanglement below the gate, this time with blue. Send green up through magenta and red through cyan. Each return completes two crystals.')
+  ]),
+ trial(text('Biały most','White bridge'),
+  text('Trzy lasery muszą wspólnie przejść przez wąskie gardło. Odzyskaj każdą barwę po drugiej stronie.',
+       'Carry three lasers through the same bottleneck. Recover each colour on the other side.'),'sanctuary',5,[
+   laser(0,13,2,1),laser(13,14,0,2),laser(14,1,4,4),
+   fixed('wall',7,6),fixed('wall',7,7),fixed('wall',7,9),fixed('wall',7,10),
+   goal(9,11,1),goal(12,8,4),goal(11,10,6),goal(7,8,7),
+   goal(3,8,4),goal(4,7,2),goal(5,5,3),goal(1,6,4),
+   goal(8,3,4),goal(11,4,5),goal(11,5,6),goal(13,4,1),goal(13,5,2)
+  ],[
+   ['mirror',9,13,1],['mirror',14,8,1],['bender',13,12,0],['prism',9,8,0],
+   ['prism',5,8,4],['mirror',1,8,3],['mirror',1,3,5],['mirror',11,3,7],
+   ['bender',2,5,5],['mirror',5,4,5]
+  ],[
+   text('Pomyśl o pryzmacie od strony jego wyjść. Z których trzech stron musiałyby do niego wejść barwy, żeby opuścić go w lewo?',
+        'Think of a prism in reverse. From which three directions would the colours need to enter to leave together to the left?'),
+   text('Poprowadź błękit w lewo, czerwień od dołu i zieleń po skosie. Drugi pryzmat ma rozłożyć biel na te same trzy osie po przeciwnej stronie.',
+        'Feed blue from the right, red from below and green diagonally. Use the other prism to unfold white along the same three axes on the far side.'),
+   text('Zawieś niebieski tor nad czerwonym i zielonym. W drodze w dół powinien przeciąć oba, a na końcu również zieleń sprzed pierwszego pryzmatu.',
+        'Loop blue above red and green. On the way down it must cross both and then meet green again before the first prism.')
+  ]),
+ trial(text('Dwa echa','Twin echoes'),
+  text('Z jednego czerwonego lasera uzyskaj biel i wyprowadź z niej cztery różne barwy.',
+       'Create white from one red beam and draw four different colours from it.'),'forge',5,[
+   laser(0,7,2,1),fixed('starburst',4,7),fixed('starburst',10,7),
+   goal(5,7,7),goal(9,6,7),goal(2,5,7),goal(11,7,7),goal(5,8,7),goal(7,10,7),
+   goal(10,3,4),goal(6,1,4),goal(2,1,3),goal(1,4,7),goal(1,11,3),
+   goal(10,10,1),goal(8,12,1),goal(6,12,6),goal(3,12,6),goal(2,14,6),goal(12,3,7)
+  ],[
+   ['dualReflector',7,4,2],['doppler',7,7,4],
+   ['multiFilter',10,5,0],['mirror',10,1,7],['complementor',3,1,0],
+   ['mirror',1,1,5],['multiFilter',10,9,2],['mirror',10,12,1],['complementor',7,12,0],
+   ['mirror',2,12,5],['mirror',12,7,1]
+  ],[
+   text('Co wyśle rozbłysk, jeśli oprócz poziomej wiązki otrzyma też ukośną?',
+        'What will a burst emit if a diagonal beam joins the horizontal one?'),
+   text('Połącz oba rozbłyski przez to samo dwustronne lustro. Wtedy między nimi pojawi się drugi, prosty tor.',
+        'Link both bursts through the same two-sided mirror. A second, straight route will appear between them.'),
+   text('Z prawego rozbłysku wyślij górą błękit, a dołem czerwień. Dopełniacze powinny zmienić je w żółć i turkus dopiero po skręcie w lewo.',
+        'Filter the right burst to blue above and red below. Change them to yellow and cyan with the complementors only after turning left.')
   ])
 ];
 
@@ -228,7 +268,9 @@ export function masterClue(level,pieces,result,step){
   ()=>light(11,10)===6&&light(12,11)===5&&light(0,13)!==1,
   ()=>light(11,4)===4&&light(6,4)===3&&(light(4,8)!==7||light(6,11)!==6),
   ()=>light(9,9)===5&&light(11,5)===1&&light(3,7)!==7,
-  ()=>light(7,10)===4&&(light(3,5)!==7||light(11,5)!==7)
+  ()=>light(7,10)===4&&(light(3,5)!==7||light(11,5)!==7),
+  ()=>light(7,8)===7&&light(3,8)===4&&(light(11,4)!==5||light(11,5)!==6),
+  ()=>light(5,7)===7&&light(9,6)===7&&(light(2,1)!==3||light(3,12)!==6)
  ];
  return ready[index]()?level.hints[2]:null;
 }

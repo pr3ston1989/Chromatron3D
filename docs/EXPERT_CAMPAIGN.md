@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 10** tab opens ten hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 12** tab opens twelve hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–10
+### Trials 6–12
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -19,6 +19,8 @@ Imported packs continue to use their full fingerprint.
 | 8 | Negatyw / Negative | Heliostat Garden | 11 | 8 |
 | 9 | Róża wiatrów / Compass rose | Crystal Grotto | 11 | 9 |
 | 10 | Podwójny splot / Double helix | Abyssal Optics | 12 | 11 |
+| 11 | Biały most / White bridge | Lens Sanctuary | 13 | 10 |
+| 12 | Dwa echa / Twin echoes | Forge | 17 | 11 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -28,6 +30,8 @@ Imported packs continue to use their full fingerprint.
 - **Negative** combines red and green before inversion. Two opposing beams through the same complementor must also produce different sums above and below it.
 - **Compass rose** interleaves axial and diagonal spokes. Rotating a shared bender to fix one ray changes another.
 - **Double helix** extracts the shared channel of two entangled mixtures. This powers a second pair whose two returns each complete two white receivers.
+- **White bridge** runs a prism in reverse to assemble white light, then splits the combined beam.
+- **Twin echoes** links two starbursts through a Doppler shift. Selective filters keep returning channels out of the wrong loop.
 
 </details>
 

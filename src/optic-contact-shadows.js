@@ -62,5 +62,9 @@ export function createOpticContactShadows(THREE,parent,{
   parent.remove(mesh);
   geometry.dispose();material.dispose();texture.dispose();
  }
- return {mesh,texture,update,dispose};
+ return {mesh,texture,update,dispose,setPrecision(on){
+  material.opacity=on?.89:.82;
+  texture.anisotropy=on?4:1;
+  texture.needsUpdate=true;
+ }};
 }

@@ -1,8 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {QUALITY_MODES,normalizeQuality,profileFor,reflectionCandidates,nextAutoProfile} from '../src/visual-quality.js';
+import {createCinematicPass} from '../src/cinematic-pass.js';
+import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
+import {Vector3} from 'three';
+
+test('every campaign environment has its own grade without film grain on optics',()=>{
+ const cine=createCinematicPass({Vector3},class{constructor(shader){this.uniforms=shader.uniforms}});
+ const tones=new Set();
+ for(const {id} of CAMPAIGN_WORLDS){
+  cine.setBiome(id);
+  const {uTint,uGrainAmount}=cine.pass.uniforms;
+  assert.equal(uGrainAmount.value,0);
+  tones.add(uTint.value.toArray().join(','));
+ }
+ assert.equal(tones.size,8);
+});
+import {QUALITY_MODES,normalizeQuality,profileFor,reflectionCandidates,nextAutoProfile,rasterScale} from '../src/visual-quality.js';
+import windowZoom from '../desktop/scale.cjs';
+import {readFileSync} from 'node:fs';
+import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
+test('Ultra retains physical pixels and caps supersampling at UHD',()=>{
+ const ultra=profileFor('ultra');
+ for(const [w,h,factor] of [[1093,614,1],[1280,720,1],[1366,768,1],[1920,1080,1],[2560,1440,1.25],[3840,2160,2]]){
+  assert.equal(windowZoom(w,h),factor);
+  const {output,scene}=rasterScale(ultra,factor,w/factor,h/factor);
+  assert.equal(output,factor);
+  assert.equal(scene,Math.min(factor*1.35,3840*factor/w));
+ }
+ assert.deepEqual(rasterScale(ultra,1.875,2048,1152),{output:1.875,scene:1.875});
+ assert.deepEqual(rasterScale(profileFor('performance'),2,1366,768),{output:1,scene:1});
+ assert.ok(!profileFor('auto').precision);
+});
+test('each precision mesh adds detail within the Blender budget',()=>{
+ function triangles(folder,name){
+  const b=readFileSync(new URL('../assets/models/'+folder+'/'+name+'.glb',import.meta.url));
+  assert.equal(b.toString('ascii',0,4),'glTF');
+  const gltf=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
+  return gltf.meshes.flatMap(m=>m.primitives).reduce((t,p)=>t+gltf.accessors[p.indices].count/3,0);
+ }
+ for(const name of CLASSIC_TYPE_NAMES.slice(2)){
+  const count=triangles('precision',name);
+  assert.ok(count>triangles('optical-bench',name)&&count<=16000,name);
+ }
+});
 test('quality profiles are finite and ordered by GPU cost',()=>{
- assert.deepEqual(QUALITY_MODES,['auto','performance','balanced','cinematic']);
+ assert.deepEqual(QUALITY_MODES,['auto','performance','balanced','cinematic','ultra']);
  assert.equal(normalizeQuality('wrong'),'auto');
  assert.equal(profileFor('auto').reflectorCount,1);
  assert.equal(profileFor('performance').reflectorCount,0);

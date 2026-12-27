@@ -14,3 +14,6 @@ __pycache__/
 /screenshots/
 /data/solutions.json
 /data/hints.pl.json
+/desktop/game/
+/desktop/build/
+/release/

@@ -14,7 +14,7 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.locator('#menu-campaign').click();
  await page.locator('#campaign-master').click();
  const cards=page.locator('#level-grid button');
- await expect(cards).toHaveCount(10);
+ await expect(cards).toHaveCount(12);
  for(const [i,level] of MASTER_LEVELS.entries()){
   await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
   await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));
@@ -43,6 +43,10 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.mouse.click(cell.x,cell.y);
  const placed=()=>page.evaluate(()=>window.chromatron.getState().pieces.some(
   p=>p.type==='mirror'&&!p.inTray&&p.x===7&&p.y===7));
+ await expect.poll(placed).toBe(true);
+ await page.keyboard.press('Shift+ArrowLeft');
+ await expect.poll(placed).toBe(false);
+ await page.keyboard.press('Control+z');
  await expect.poll(placed).toBe(true);
  // Debug sessions use an in-memory store. Exercise normal persistence.
  await page.goto('/?play=1');

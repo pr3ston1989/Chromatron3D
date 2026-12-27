@@ -380,11 +380,10 @@ test('spectrum FX and mirror light-direction guides are rendered in WebGL',async
 });
 
 
-test('tooltip differentiates free and occupied cells, board remains GPU-instanced',async({page})=>{
+test('tooltip differentiates free and occupied cells, collector rails remain GPU-instanced',async({page})=>{
  const errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.goto('/?play=1');
- const stats=await page.evaluate(()=>window.chromatron.getVisualStats());
- expect(stats.instancedBoardLayers).toBe(2);
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().absorberStructure.segments)).toBe(60);
  await page.locator('#inventory button').filter({hasText:/LUSTRO|MIRROR/}).click();
  const free=await page.evaluate(()=>window.chromatron.projectCell(7,7));
  await page.mouse.move(free.x,free.y);
@@ -403,10 +402,13 @@ test('tooltip differentiates free and occupied cells, board remains GPU-instance
 
 test('physical laser absorber walls stop rays at their visible edge',async({page})=>{
  await page.goto('/?play=1',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('#scene-curtain')).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().absorberStructure.segments)).toBe(60);
  const result=await page.evaluate(()=>window.chromatron.getState().result);
  const stats=await page.evaluate(()=>window.chromatron.getVisualStats());
  expect(stats.absorberStructure.segments).toBe(60);
- expect(stats.absorberStructure.collectors).toBe(60);
+ expect(stats.absorberStructure.contactSlots).toBe(124);
+ expect(stats.absorberStructure.litContacts).toBeGreaterThan(0);
  expect(stats.absorberStructure.boundary).toBeCloseTo(9.75,3);
  expect(stats.absorberHits).toBeGreaterThan(0);
  expect(result.boundaryHits.length).toBe(stats.absorberHits);
@@ -417,55 +419,53 @@ test('physical laser absorber walls stop rays at their visible edge',async({page
  await page.screenshot({path:'test-results/chromatron-physical-laser-walls.png',animations:'disabled'});
 });
 
-test('scenery uses cached, genuine GLB hero models without touching optics',async({page})=>{
- test.setTimeout(process.env.CI?120000:75000);
- await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
+test('loading and a failed scene never expose the obsolete board',async({page})=>{
+ const requests=[];
+ page.on('request',req=>requests.push(req.url()));
+ await page.addInitScript(()=>localStorage.setItem('chromatron-start-campaign','demo'));
+ let release;
+ const delay=new Promise(resolve=>{release=resolve});
+ await page.route(/station-deck[^/]*[.]glb/,async route=>{
+  if(route.request().resourceType()!=='fetch')return route.continue();
+  await delay;
+  await route.abort();
+ });
+ try{
+  await page.goto('/?play=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#scene')).toHaveAttribute('data-pending','loading');
+  await expect(page.locator('#scene canvas')).toHaveCSS('opacity','0');
+ }finally{release()}
+ await expect(page.locator('#scene-retry')).toBeVisible();
+ await expect(page.locator('#scene canvas')).toHaveCSS('opacity','0');
+ await page.unrouteAll({behavior:'wait'});
+ await page.locator('#scene-retry').click();
+ await expect(page.locator('#scene')).not.toHaveAttribute('data-pending',/.+/);
+ await expect(page.locator('#scene canvas')).toHaveCSS('opacity','1');
+ expect(requests.some(url=>/models[/](biomes|midground|terraces|board-cell)/.test(url))).toBe(false);
+});
+
+test('scenery uses the authored station and retains it across the atlas',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-graphics-quality','performance');
+ });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?play=1');
  const first=await page.evaluate(()=>window.chromatron.getVisualStats());
- const biome=first.environment.biome;
- await expect.poll(async()=>page.evaluate(()=>window.chromatron.getVisualStats().heroScenery.status),
-  {timeout:process.env.CI?30000:15000}).toBe('ready');
+ await expect(page.locator('#scene-curtain')).toBeHidden();
  const loaded=await page.evaluate(()=>window.chromatron.getVisualStats());
- expect(loaded.heroScenery.biome).toBe(biome);
- expect(loaded.heroScenery.loaded).toBe(true);
- expect(loaded.heroScenery.meshParts).toBeGreaterThanOrEqual(6);
- expect(loaded.heroScenery.visible).toBe({performance:2,balanced:3,cinematic:4}[loaded.effectiveQuality]);
- expect(loaded.heroScenery.loadError).toBeNull();
- await expect.poll(async()=>page.evaluate(()=>window.chromatron.getVisualStats().midgroundScenery.status),
-  {timeout:process.env.CI?45000:20000}).toBe('ready');
- const dressed=await page.evaluate(()=>window.chromatron.getVisualStats());
- expect(dressed.midgroundScenery.biome).toBe(biome);
- expect(dressed.midgroundScenery.readyModels).toBe(2);
- expect(dressed.midgroundScenery.distinct).toBe(2);
- expect(dressed.midgroundScenery.visible).toBe({performance:3,balanced:6,cinematic:10}[dressed.effectiveQuality]);
- expect(dressed.midgroundScenery.loadErrors).toEqual([]);
- expect(dressed.beamSegments).toBe(first.beamSegments);
- const life=await page.evaluate(()=>window.chromatron.getVisualStats().ambientLife);
- expect(life.biome).toBe(biome);
- expect(life.craft).toBe({performance:1,balanced:2,cinematic:3}[loaded.effectiveQuality]);
- expect(life.rigs).toBe({performance:1,balanced:2,cinematic:2}[loaded.effectiveQuality]);
- expect(life.beacons).toBe({performance:4,balanced:8,cinematic:12}[loaded.effectiveQuality]);
- expect(life.motes).toBe({performance:6,balanced:16,cinematic:32}[loaded.effectiveQuality]);
- const terrain=loaded.environment.terrain;
- expect(terrain.biome).toBe(biome);
- expect(terrain.courtyards).toBe(4);
- expect(terrain.textured).toBe(true);
- expect(terrain.rocks).toBe({performance:14,balanced:30,cinematic:48}[loaded.effectiveQuality]);
- expect(terrain.features).toBe({performance:24,balanced:52,cinematic:90}[loaded.effectiveQuality]);
- const far=loaded.environment.horizon;
- expect(far).toBeTruthy();
- expect(far.structures).toBe({performance:1,balanced:2,cinematic:3}[loaded.effectiveQuality]);
- expect(far.clouds).toBe(far.structures);
- await page.screenshot({path:'test-results/chromatron-premium-glb-world.png',animations:'disabled'});
- expect(loaded.environment.rimHabitat).toBeLessThanOrEqual(8);
+ expect(loaded.environment).toEqual({biome:'observatory',status:'ready',visible:true});
  expect(loaded.beamSegments).toBe(first.beamSegments);
+ const count=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('.glb')).length);
+ const models=await count();
+ expect(models).toBeGreaterThan(8);
+ await page.screenshot({path:'test-results/chromatron-premium-glb-world.png',animations:'disabled'});
  await page.locator('#levels-button').click();
  await expect(page.locator('#level-menu')).toBeVisible();
  await page.locator('#levels-close').click();
  const restored=await page.evaluate(()=>window.chromatron.getVisualStats());
- expect(restored.heroScenery.visible).toBe(loaded.heroScenery.visible);
- expect(restored.midgroundScenery.visible).toBe(dressed.midgroundScenery.visible);
+ expect(restored.environment).toEqual(loaded.environment);
+ expect(await count()).toBe(models);
  expect(errors).toEqual([]);
 });
 

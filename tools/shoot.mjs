@@ -12,7 +12,6 @@ const {values: options} = parseArgs({options:{
   backend:{type:'string',default:'swiftshader'},
   quality:{type:'string',default:'performance'},
   themes:{type:'string'},
-  'pilot-off':{type:'boolean',default:false},
   'phone-detail':{type:'boolean',default:false},
   'solved-demo':{type:'boolean',default:false},
   'sample-ms':{type:'string',default:'4000'},
@@ -65,7 +64,7 @@ try{
     page.on('requestfailed',request=>messages.push({type:'requestfailed',url:request.url(),
       message:request.failure()?.errorText}));
     const startup=performance.now();
-    const query=options['pilot-off']?'debug=1&pilot=0':'debug=1';
+    const query='debug=1';
     await page.goto(`http://127.0.0.1:${address.port}/?${query}`,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>Boolean(window.__debug),{},{timeout:30000});
     const startupMs=Math.round(performance.now()-startup);
@@ -143,7 +142,7 @@ try{
   await browser?.close();
   await server.close();
   await writeFile(join(output,'capture.json'),JSON.stringify({backend:options.backend,
-    headed:options.headed,pilotDisabled:options['pilot-off'],solvedDemo:options['solved-demo'],
+    headed:options.headed,solvedDemo:options['solved-demo'],
     requestedQuality:options.quality,warmupMs:warmup,entries,browserMessages},null,2)+'\n');
 }
 if(entries.some(entry=>entry.blockedCells||entry.messages.some(msg=>msg.type==='error'||msg.type==='pageerror')))

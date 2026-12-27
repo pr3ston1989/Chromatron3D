@@ -3,6 +3,7 @@ import {trace,DX,DY} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {routeLesson} from './classic-lessons.js';
 import {t} from './i18n.js';
+import {cellAddress} from './hint-controls.js';
 
 const sameCell=(a,b)=>a.x===b.x&&a.y===b.y;
 const directions={
@@ -186,8 +187,18 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
   check=say('Na razie wyjdzie stąd światło','For now this sends light')+' — '+color(first.color)+' '+heading(first,lang)+'.';
  }else if(!exits.length&&ray&&safe)check=say('W tym układzie wiązka nie ma wychodzić z tego pola.','In this route no beam should emerge from this tile.');
  let reason='';
- if(lost)reason=say('Na chwilę stracisz poprawne połączenie. Następne kroki je przywrócą.',
-   'One connection will be lost temporarily. Later steps restore it.');
+ if(lost){
+  // Describe a verified trade-off, even when the active count stays flat.
+  const where='('+cellAddress(lost)+')',after=received(projected,lost);
+  const recovery=lost.color&~after,excess=after&~lost.color;
+  const fix=excess?say('trzeba będzie odprowadzić nadmiar światła „'+colorName(excess,lang)+'”',
+    'you will need to divert the extra '+color(excess)+' light'):
+    say('trzeba będzie przywrócić światło „'+colorName(recovery,lang)+'”',
+     'you will need to restore '+color(recovery)+' light');
+  reason=say('To przejściowa zmiana. Na polu '+where+' '+fix+'.',
+    'This is temporary. On tile '+where+' '+fix+'.');
+  if(gained)reason+=say(' W zamian poprawnie zasilisz cel (',' In return, you will satisfy the target at (')+cellAddress(gained)+').';
+ }
  else if(gained)reason=gained.color?say('Sprawdź, czy '+landmark+' ma gwiazdkę.','Check that '+landmark+' lights up.'):
   say('Ciemne pole powinno zgasnąć.','The dark tile should go dark.');
  else if(downstream&&safe&&received(projected,downstream)!==received(actual,downstream)){

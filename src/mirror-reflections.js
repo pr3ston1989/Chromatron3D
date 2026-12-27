@@ -26,7 +26,7 @@ export function mountRealMirror(THREE,head,resolution=160,illumination){
  geometry.applyMatrix4(pose.invert());
  const size=Math.max(64,Math.min(512,Math.round(resolution)));
  const reflector=new Reflector(geometry,{textureWidth:size,textureHeight:size,
-  clipBias:.003,color:0xc6dbe6,multisample:0});
+  clipBias:.003,color:0xc6dbe6,multisample:size===512?4:0});
  reflector.name='dynamic-planar-mirror';
  reflector.position.copy(center).addScaledVector(normal,.002);
  reflector.quaternion.copy(orientation);

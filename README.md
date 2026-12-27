@@ -10,11 +10,28 @@ The remake’s own source code is available under the [MIT License](LICENSE). Ga
 
 Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
 
-This independent remake includes eight tutorials and [ten hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 10** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
+This independent remake includes eight tutorials and [twelve hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 12** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
-## Windows 10 / 11 — one-click start
+## Windows 10 / 11 x64 desktop
+
+Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Press **F11** for full screen. Desktop progress and local imports are separate from browser saves.
+
+Leave Graphics on **Auto** for laptops. **Ultra** is opt-in. It loads a separate set of 21 Blender meshes, supports up to three live 512 px mirror reflections, 3072 px directional shadows where enabled and supersampling up to a total of 3840 × 2160 pixels. Actual frame rate depends on the GPU. The desktop interface scales with available window space after Windows display scaling. **Shift + arrow** moves a selected movable instrument one square in the corresponding view direction.
+
+To build locally on Windows with Node 22.12+ and npm, run the following in the repository root.
+
+```powershell
+npm ci
+npm ci --prefix desktop
+npm --prefix desktop run package
+node desktop/smoke.mjs
+```
+
+The first build needs Internet access for dependencies and packaging tools. Find the installer and the unpacked application under `release/`. The desktop build bypasses the local campaign plugin to keep private originals out of the installer. To rebuild the optional high-detail models run `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/orbital-instruments.py -- ultra`.
+
+## Windows 10 / 11 — launch the browser version from source
 
 1. Install **Node.js LTS** from https://nodejs.org/ (Node.js 22.12+ recommended).
 2. From this GitHub repository choose **Code → Download ZIP**, then unzip the whole project.
@@ -130,7 +147,7 @@ A fair, completely offline hint wallet has been added:
 
 Textures and edges are improved with deterministic offline **PBR micro-maps**
 for brushed and polished metal. The composer now includes **FXAA** in
-Performance mode and **SMAA** in Balanced/Cinematic mode, ahead of tone mapping.
+Performance mode and **SMAA** in Balanced, Cinematic and Ultra, ahead of tone mapping.
 No texture downloads or user-paid purchases are required.
 
 The bottom console brings equipment, move history, hints and camera controls into
@@ -138,6 +155,11 @@ one strip. Equipment portraits come from the Blender instruments on the board.
 Swipe the equipment strip to see more instruments, or drag a portrait to place it.
 The **Campaign** button opens an illustrated level map. Each classic campaign
 shows its two worlds as separate routes through 25 puzzles.
+
+All quality settings, standalone imports and campaign puzzles use the same
+eight authored environments. The game waits for the selected scene's first
+frame before revealing the canvas. A failed scene load offers a retry.
+The menu and sector covers are captured in-game.
 
 With the four Windows executables in `original/`, run
 `node tools/full-regression.mjs` to replay all 200 boards in Chromium and
@@ -151,10 +173,10 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
   separate draw call for every tiny section of every beam layer.
 - **Grounded optical hardware:** one instanced soft-contact-shadow layer
   grounds all pieces visually without expensive per-object shadow maps.
-- **Adaptive optical light budgets:** the Performance, Balanced and Cinematic
+- **Adaptive optical light budgets:** the Performance, Balanced, Cinematic and Ultra
   presets now scale real dynamic point lights as well as pixel ratio, bloom
   and genuine planar mirror reflections.
-- **Campaigns:** four original games, 50 puzzles per game, and eight tutorials.
+- **Campaigns:** eight tutorials, twelve expert trials and four optional local imports of 50 puzzles each.
 
 ## Board focus and smoother camera
 

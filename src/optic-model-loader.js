@@ -205,8 +205,9 @@ function coatedFilter(shader){
 }
 
 // Every placement shares its geometry, metalwork and cached lens colours.
-export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},portraitUrls={},illumination,onReady,loader=new GLTFLoader()}){
- const catalog=new Map(), lenses=new Map();
+export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},detailUrls={},portraitUrls={},illumination,onReady,loader=new GLTFLoader()}){
+ const catalog=new Map(), precision=new Map(), lenses=new Map();
+ let detailed=false;
  const portraits=new Map();
  const finishes=new WeakMap();
  const fittingFor=createWorkshopFittings(loader,onReady);
@@ -295,9 +296,15 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   return sprite;
  }
  function load(type){
-  if(catalog.has(type)||!CLASSIC_TYPE_NAMES.includes(type))return;
-  catalog.set(type,null);
-  loader.load(modelUrls[type]??baseUrl+type+'.glb',({scene})=>{
+  if(!CLASSIC_TYPE_NAMES.includes(type))return;
+  const high=detailUrls[type];
+  if(detailed&&high)loadInto(precision,type,high);
+  if(!detailed||!high)loadInto(catalog,type,modelUrls[type]??baseUrl+type+'.glb');
+ }
+ function loadInto(cache,type,url){
+  if(cache.has(type))return;
+  cache.set(type,null);
+  loader.load(url,({scene})=>{
    scene.traverse(node=>{
     if(!node.isMesh)return;
     node.receiveShadow=true;
@@ -312,8 +319,10 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
     if(modelUrls[type]&&node.geometry.getAttribute('uv')&&['Brushed titanium','Anodized cobalt','Diamond cut edges'].includes(node.material.name)&&!node.material.normalMap)
      applyOpticFinish(THREE,node.material,node.material.name==='Diamond cut edges'?'polished':'brushed');
    });
-   catalog.set(type,scene);onReady?.(type);
-  },undefined,()=>{});
+   cache.set(type,scene);onReady?.(type);
+  },undefined,()=>{
+   if(cache===precision)loadInto(catalog,type,modelUrls[type]??baseUrl+type+'.glb');
+  });
  }
  function tint(model,color,energized,type){
   const isSignal=type==='laser'||type==='target'||Boolean(modelUrls[type]&&type==='filter');
@@ -361,8 +370,10 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
  }
  function cloneOptic(type,color,{energized=false,deck}={}){
   const tool=modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
-  const model=catalog.get(type)?.clone(true);
+  const detail=detailed&&precision.get(type);
+  const model=(detail||catalog.get(type))?.clone(true);
   if(model){
+   model.userData.precision=Boolean(detail);
    if(deck&&type!=='wall')model.scale.set(modelUrls[type]?1.05:1.16,1,modelUrls[type]?1.05:1.16);
    model.traverse(node=>{
     if(!node.isMesh)return;
@@ -398,5 +409,6 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},p
   if(type==='filter'&&portraitUrls['filter-'+mask])return portraitUrls['filter-'+mask];
   return portraitUrls[type]??portraitUrl+type+'.png';
  }
- return {load,portrait,portraitPath,cloneOptic,tint,instanceWalls};
+ return {load,portrait,portraitPath,cloneOptic,tint,instanceWalls,
+  setPrecision(enabled){detailed=Boolean(enabled)}};
 }

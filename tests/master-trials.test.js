@@ -16,11 +16,11 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('ten hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,10);
+test('twelve hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,12);
  assert.equal(new Set(MASTER_WORLDS).size,8);
- assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,10);
- assert.equal(campaignWorld('master',10),null);
+ assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,12);
+ assert.equal(campaignWorld('master',12),null);
  for(const [i,l] of MASTER_LEVELS.entries()){
   assert.equal(campaignWorld('master',i).id,MASTER_WORLDS[i]);
   assert.ok(!l.sourceGame&&l.startMovablesInTray&&l.difficulty>=4);
@@ -45,7 +45,8 @@ test('a later clue appears only after the relevant route is live',()=>{
   const pieces=createPuzzlePieces(level);
   const progress=[
    [0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,8],[0,1,2,4,5,6],[0,1,2,3,4],
-   [0,1,2,3,4],[0,1,2,3,4],[0,1],[0,1,2,3,4],[0,1,2,3,4,5,6]
+   [0,1,2,3,4],[0,1,2,3,4],[0,1],[0,1,2,3,4],[0,1,2,3,4,5,6],
+   [0,1,2,3,4],[0,1]
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -84,7 +85,30 @@ test('trials 6–10 use a shared filter, three-way exit, opposing complements, p
  assert.deepEqual(outputs(helix,7,12),[[6,12,4],[8,12,4]]);
 });
 
-for(const lang of ['pl','en'])test('expert hints lead to ten wins without assuming tray IDs · '+lang,()=>{
+test('the bridge combines three primary channels and the echoes recirculate each channel',()=>{
+ const [bridge,echoes]=MASTER_LEVELS.slice(10).map(l=>verifyPuzzleSolution(l,l.solution).result);
+ for(const [board,x,y] of [[bridge,8,8],[echoes,7,7]]){
+  const left=board.segments.filter(s=>s.x===x&&s.y===y&&s.nx===x-1&&s.ny===y);
+  assert.deepEqual(new Set(left.map(r=>r.color)),new Set([1,2,4]));
+ }
+});
+
+test('a trade-off on White bridge explains both crystals only at the verified step',()=>{
+ const level=MASTER_LEVELS[10],pieces=createPuzzlePieces(level);
+ for(let i=0;i<8;i++){
+  const {action,preview}=contextualHint(level,pieces,3,'pl',level.solution);
+  Object.assign(pieces.find(p=>p.id===action.pieceId),preview,{inTray:false});
+ }
+ for(const lang of ['pl','en']){
+  const hint=stage=>contextualHint(level,pieces,stage,lang,level.solution);
+  assert.doesNotMatch(hint(1).body+hint(2).body,/\(\d+, \d+\)/);
+  const {reason,verified}=hint(3);
+  assert.ok(verified);
+  assert.match(reason,/\(13, 5\).*(Zielony|green).*\(11, 10\)/);
+ }
+});
+
+for(const lang of ['pl','en'])test('expert hints lead to twelve wins without assuming tray IDs · '+lang,()=>{
  for(const level of MASTER_LEVELS){
   const pieces=createPuzzlePieces(level);
   for(const [index,p] of pieces.entries())p.id=index+801;

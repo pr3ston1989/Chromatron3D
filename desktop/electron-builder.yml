@@ -1,0 +1,27 @@
+appId: io.github.pr3ston1989.chromatron
+directories:
+  output: ../release
+files:
+  - main.cjs
+  - scale.cjs
+  - game/**/*
+  - "!game/models/biomes/**/*"
+  - "!game/models/terraces/**/*"
+  - "!game/models/midground/**/*"
+  - "!game/models/board-cell.glb"
+asar: true
+electronDist: node_modules/electron/dist
+win:
+  icon: build/icon.ico
+  target: nsis
+nsis:
+  artifactName: Chromatron-Reborn-Setup-x64.exe
+  oneClick: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  installerLanguages: [pl_PL, en_US]
+  displayLanguageSelector: true
+  include: shortcut.nsh
+  deleteAppDataOnUninstall: false

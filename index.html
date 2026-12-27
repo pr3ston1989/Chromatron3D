@@ -85,7 +85,7 @@
   </div>
  </main>
  <div id="play-surface" inert>
- <div id="scene"></div><div class="grain"></div>
+ <div id="scene" data-pending="loading"><div id="scene-curtain"><span class="startup-mark" aria-hidden="true">C</span><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
  <div id="board-symbols" aria-hidden="true" hidden></div>
  <div id="board-keyboard" class="board-keyboard">
   <span id="board-cell-status" role="status" aria-live="polite" aria-atomic="true"></span>
@@ -177,6 +177,7 @@
      <option value="performance" data-i18n="graphicsPerformance">PŁYNNOŚĆ</option>
      <option value="balanced" data-i18n="graphicsBalanced">ZRÓWNOWAŻONA</option>
      <option value="cinematic" data-i18n="graphicsCinematic">FILMOWA</option>
+     <option value="ultra" data-i18n="graphicsUltra">ULTRA</option>
     </select><span id="graphics-fps" class="graphics-fps" aria-label="FPS">— FPS</span>
    </div>
   </div>
@@ -244,7 +245,7 @@
    <div class="campaign-switch">
     <div class="campaign-tabs" id="campaign-tabs" role="tablist" data-i18n-aria="campaignTabsAria" aria-label="Kampanie">
      <button id="campaign-demo" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="demo" aria-selected="true" data-i18n="campaignDemo">SAMOUCZKI · 8</button>
-     <button id="campaign-master" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="master" data-i18n="campaignMaster">EKSPERCKA · 10</button>
+     <button id="campaign-master" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="master" data-i18n="campaignMaster">EKSPERCKA · 12</button>
      <button id="campaign-classic1" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic1" hidden>Chromatron 1 · 50</button>
      <button id="campaign-classic2" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic2" hidden>Chromatron 2 · 50</button>
      <button id="campaign-classic3" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic3" hidden>Chromatron 3 · 50</button>

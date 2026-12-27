@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+ <defs>
+  <linearGradient id="frame" x2=".28" y2="1"><stop stop-color="#f6ffff"/><stop offset=".23" stop-color="#5aebff"/><stop offset=".66" stop-color="#1194ef"/><stop offset="1" stop-color="#4242cc"/></linearGradient>
+  <radialGradient id="hull" cx=".49" cy=".45" r=".65"><stop stop-color="#0b456a"/><stop offset=".66" stop-color="#091632"/><stop offset="1" stop-color="#080827"/></radialGradient>
+  <linearGradient id="prism" x2=".12" y2="1"><stop stop-color="white"/><stop offset=".45" stop-color="#8ffbff"/><stop offset="1" stop-color="#4194ff"/></linearGradient>
+  <filter id="halo" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+  <path id="rays" d="M142 118 232 69Q240 65 245 74L245 83 145 128Z M149 130 249 122V138L149 140Z M142 141 245 178V188Q240 196 231 191L137 151Z"/>
+ </defs>
+ <path fill="url(#hull)" stroke="#07142d" stroke-width="6" d="M115 8Q128 1 141 8L230 58Q245 67 245 81V175Q245 190 230 198L141 248Q128 255 115 248L27 198Q11 189 11 175V81Q11 66 27 58Z"/>
+ <path fill="url(#frame)" d="M219 58 194 74 128 37 44 85V171L128 219 193 183 220 199 138 245Q128 250 118 245L28 194Q17 188 17 176V80Q17 68 28 62L118 11Q128 6 138 11Z"/>
+ <path fill="#2372c1" d="M17 76 44 85V171L17 180Z"/>
+ <path fill="#99ffff" d="M17 76Q18 68 29 62L119 11 128 37 44 85Z"/>
+ <path fill="#0580ed" d="M44 171 128 219 128 247Q124 247 118 245L28 194Q19 189 17 180Z"/>
+ <path fill="#04d6ff" d="M194 74 219 58 216 71 195 84ZM44 85 51 90V166L44 171Z"/>
+ <path d="M59 128H122" stroke="#38daff" stroke-width="21" filter="url(#halo)"/>
+ <use href="#rays" fill="#42cdff" opacity=".8" filter="url(#halo)"/>
+ <path fill="#ff4968" d="M142 116 232 68Q244 63 248 77L248 82 145 128Z"/>
+ <path fill="#5cfab2" d="M149 124 252 119V137L149 134Z"/>
+ <path fill="#39a4ff" d="M142 132 248 174V181Q244 192 230 186L137 144Z"/>
+ <path fill="url(#prism)" stroke="#d4ffff" stroke-width="3" stroke-linejoin="round" d="M126 64 169 153 126 186 80 153Z"/>
+ <path fill="#147ee9" d="M126 64V137L80 153Z"/>
+ <path fill="#3fdffc" d="M126 64 99 146 80 153Z"/>
+ <path fill="#695aff" d="M80 153 126 137V185Z"/>
+ <path fill="#2439af" d="M126 137 169 153 126 185Z"/>
+ <path fill="white" d="M20 124 120 121 126 92 131 120 158 128 131 134 126 161 120 135 20 132Z"/>
+</svg>

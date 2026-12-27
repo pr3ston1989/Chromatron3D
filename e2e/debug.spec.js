@@ -18,7 +18,7 @@ test('debug can inspect locked levels and exercise moves without changing player
   debug.freezeAnimations(true);
   const count=debug.getLevelCount();
   const locked=debug.loadLevel(count);
-  const changed=debug.setTheme('polar');
+  const changed=debug.setTheme('frost');
   const rejectedTheme=debug.setTheme('invalid');
   debug.loadLevel(1);
   const state=debug.getLevelState();
@@ -36,7 +36,7 @@ test('debug can inspect locked levels and exercise moves without changing player
    undone,redone,reset:debug.getLevelState().pieces[index].inTray,
    save:localStorage.getItem('chromatron-reborn-credit-wallet'),quality:debug.getStats().quality};
  });
- expect(result).toEqual({count:8,locked:true,changed:true,rejectedTheme:false,theme:'polar',
+ expect(result).toEqual({count:8,locked:true,changed:true,rejectedTheme:false,theme:'frost',
   rejectedMove:false,placed:true,solved:true,completed:true,undone:true,redone:true,reset:true,
   save:'keep-player-data',quality:'performance'});
  await page.goto('/?debug=0');

@@ -1,0 +1,23 @@
+{
+ "name": "chromatron-reborn",
+ "productName": "Chromatron Reborn",
+ "version": "0.2.0",
+ "private": true,
+ "description": "Chromatron Reborn — 3D laser puzzles",
+ "author": "Chromatron Reborn contributors",
+ "license": "MIT",
+ "main": "main.cjs",
+ "scripts": {
+  "prepare-game": "node prepare.mjs",
+  "start": "npm run prepare-game && electron .",
+  "package": "install-electron && npm run prepare-game && electron-builder --win nsis --x64 --publish never"
+ },
+ "devDependencies": {
+  "@fontsource/barlow-condensed": "5",
+  "@fontsource/rajdhani": "5",
+  "@fontsource/space-grotesk": "5",
+  "@resvg/resvg-js": "2.6.2",
+  "electron": "45.8.2",
+  "electron-builder": "26.18.0"
+ }
+}

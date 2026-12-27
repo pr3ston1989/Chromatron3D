@@ -324,6 +324,17 @@
 .beam-guide-legend { padding: 5px 0 0; }
 .optic-info { align-self: end; max-height: 97px; }
 #scene canvas:focus { outline: none; }
+#scene-curtain { display:none }
+#scene[data-pending] canvas { opacity:0 }
+#scene[data-pending] #scene-curtain {
+  position:absolute; inset:0; z-index:1; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; gap:18px; pointer-events:none;
+  background:radial-gradient(ellipse at center,#153150,#060e1e 74%);
+  color:#cee7ff; font:600 16px/1.3 "Space Grotesk",sans-serif;
+}
+#scene-curtain .startup-mark { margin:0 }
+#scene-retry { pointer-events:auto; padding:10px 24px; border:1px solid #65d8ff; border-radius:8px; color:white; background:#0c243d }
+#scene-retry[hidden] { display:none }
 .board-keyboard {
   position: absolute;
   z-index: 3;
@@ -437,7 +448,12 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 .level-atlas-grid { align-content: start; max-height: none; padding: 2px 3px; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .level-atlas-grid.demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 961px) {
-  .level-atlas-grid.master-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .level-atlas-grid.master-grid { grid-template-rows: repeat(3,minmax(93px,1fr)); }
+  .level-atlas-grid.master-grid .level-atlas-card {
+    height: auto;
+    min-height: 93px;
+    gap: 3px;
+  }
 }
 @media (max-width: 960px) {
   .level-atlas-grid.demo-grid.master-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }

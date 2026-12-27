@@ -12,6 +12,10 @@ from tools.blender.orbital_finish import finish_surface
 
 reset_scene()
 folder=ROOT/"assets/models/optical-bench"
+ultra="--" in sys.argv and "ultra" in sys.argv[sys.argv.index("--")+1:]
+if ultra:
+    folder=ROOT/"assets/models/precision"
+    folder.mkdir(exist_ok=True)
 ink=make_material("Carbon recess","obsidian",.44,.49,shade=-1)
 body=make_material("Anodized cobalt","navy",.64,.36)
 steel=make_material("Brushed titanium","steel",.79,.32)
@@ -53,6 +57,8 @@ def section(s,profile,depths,axis,base,bands):
 
 def sleeve(s,axis,center,levels,bands,n=24):
     """Revolve a closed wall section, retaining an actual open bore."""
+    if ultra:
+        n*=2
     start=len(s.vertices)
     for depth,r in levels:
         for i in range(n):
@@ -91,6 +97,20 @@ def mount(s,round_base=False):
         # Proud datum tabs on two sides of the mounting shoe.
         plate(s,[(.079,.036,.019,.136),(.066,.032,.018,.164)],bronze,[alloy],
               center=(side*.23,-.366))
+    if ultra:
+        # Four stepped, chamfered levelling pads with recessed socket screws.
+        pitch=.323 if round_base else .355
+        for i in range(4):
+            angle=i*pi/2
+            x,y=pitch*(cos(angle)-sin(angle)),pitch*(cos(angle)+sin(angle))
+            plate(s,[(.094,.094,.035,.038),(.119,.119,.052,.065),
+                     (.119,.119,.052,.142),(.103,.103,.043,.170),
+                     (.086,.086,.038,.190)],ink,[body,steel,alloy,body],center=(x,y))
+            sleeve(s,"Z",(x,y,0),[(.174,.065),(.195,.068),(.209,.052),
+                   (.209,.034),(.194,.032),(.194,.019),(.209,.019)],
+                   [ink,bronze,alloy,ink,ink,steel,ink],6)
+            for h in (.077,.112):
+                plate(s,[(.12,.12,.054,h),(.12,.12,.054,h+.012)],ink,[ink],center=(x,y))
 
 def yoke(s,axis,height=.78):
     for side in (-1,1):
@@ -105,6 +125,15 @@ def yoke(s,axis,height=.78):
 def emitter(s):
     mount(s);yoke(s,"X",.71)
     z=.78
+    if ultra:
+        # Focus scale and fluted retaining ring, well outside the exit pupil.
+        sleeve(s,"Y",(0,0,z),[(.473,.185),(.506,.188),(.538,.171),(.546,.153),
+               (.539,.132),(.503,.129),(.471,.142)],[ink,steel,alloy,bronze,ink,signal,ink],24)
+        for i in range(24):
+            a=tau*i/24
+            s.loft([[(r*cos(t),y,z+r*sin(t)) for r,y in
+                   [(.177,.492),(.196,.491),(.198,.506),(.182,.523),(.169,.519)]]
+                   for t in (a-.049,a+.049)],alloy if i%6==0 else body)
     wall=[(-.43,.148),(-.398,.241),(-.34,.273),(-.21,.272),(-.18,.223),(-.075,.217),
           (-.050,.243),(.19,.241),(.22,.21),(.27,.242),(.366,.242),(.414,.203),
           (.468,.201),(.50,.175),(.49,.133),(.37,.123),(-.40,.118)]
@@ -139,6 +168,22 @@ def emitter(s):
                  (side*.192,.11,.44,.029),(side*.15,.215,.29,.024)],bronze,7)
 
 def receiver(s):
+    if ultra:
+        # Floating arcs are seated in the two lips of the existing light pipe.
+        # Leave four gaps between the jaws to expose the lock indicator.
+        for i in range(4):
+            angle=i*pi/2+pi/4
+            s.loft([[(r*cos(t),r*sin(t),z) for r,z in
+                     [(.476,.356),(.510,.394),(.531,.410),(.529,.443),
+                      (.503,.457),(.461,.437),(.439,.388)]]
+                   for t in [angle+(j-10)*.049 for j in range(21)]],steel,
+                   [steel]*20)
+            for j in range(-4,5):
+                a=angle+j*.095
+                inset=.457 if j%2==0 else .481
+                s.loft([[(r*cos(t),r*sin(t),z) for r,z in
+                        [(inset,.427),(.512,.439),(.513,.461),(inset,.457)]]
+                       for t in (a-.022,a+.022)],bronze if j==0 else alloy)
     # An Asscher cut. Each terrace has a different slope, alternating long
     # side facets with the corner facets. The laser enters through the girdle.
     sections=[]
@@ -274,7 +319,7 @@ def reflector(s,curved=False):
         # pivot even at the centre, where the trace makes its tightest turn.
         def arc(t):
             return -.064-.143*t*t
-        n=16
+        n=40 if ultra else 16
         start=len(s.vertices)
         for j in range(n+1):
             t=2*j/n-1
@@ -556,9 +601,19 @@ def portrait(name,model):
 # Always save a complete editable bench. A named export only rewrites the
 # GLBs and portraits requested after Blender's '--'.
 requested=set(sys.argv[sys.argv.index("--")+1:]) if "--" in sys.argv else set()
+requested.discard("ultra")
 if requested-builders.keys():raise ValueError(f"Unknown bench models: {requested-builders.keys()}")
 for name,build in builders.items():
+    if ultra and (name=="wall" or (requested and name not in requested)):
+        continue
     sculpture=Sculpture();build(sculpture)
+    if ultra and name=="occupiedSquare":
+        # Countersunk fasteners at the ends of the four locking petals.
+        for i in range(4):
+            a=i*pi/2+pi/4
+            sleeve(sculpture,"Z",(.412*cos(a),.412*sin(a),0),
+                   [(.145,.044),(.166,.042),(.172,.033),(.172,.021),(.165,.017)],
+                   [ink,steel,alloy,ink,ink],6)
     model=sculpture.object(name)
     # Chamfers are part of each profiled section. A second mesh-wide bevel
     # would collapse the fine engravings on the adjustment scales.
@@ -575,12 +630,14 @@ for name,build in builders.items():
             for index in face.loop_indices:
                 values[index].color=(depth,depth,depth,1)
     if not requested or name in requested:
-        export_model(model,5500,folder)
-        portrait(name,model)
+        export_model(model,16000 if ultra else 5500,folder)
+        if not ultra:
+            portrait(name,model)
     model.hide_render=True
     models.append(model)
 for i,model in enumerate(models):
     model.hide_render=False
     model.location.x=(i%6)*1.65;model.location.y=(i//6)*2
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(folder/"optical-bench.blend"),compress=True)
+if not ultra:
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/"optical-bench.blend"),compress=True)

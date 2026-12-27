@@ -290,7 +290,7 @@ np. `optic-mirror.py` i `observatory-arc.py`. Katalog optyki odświeża bieżąc
 ```powershell
 $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) 'test-results/playwright-browsers'
 npx.cmd playwright install chromium
-node tools/shoot.mjs --levels 1,3,6,8 --themes orbital,verdant,polar,nebula
+node tools/shoot.mjs --levels 1,3,6,8 --themes observatory,grotto,abyss,shipyard
 node tools/contact-sheet.mjs screenshots/YYYY-MM-DD
 ```
 
@@ -301,8 +301,7 @@ konsoli. `--backend native` prosi Chromium o akcelerację sprzętową. `--headed
 uruchamia widoczne okno. `--out` nadpisuje katalog zrzutów. Przy
 `--campaign classic1`–`classic4` wyniki zawierają prywatne plansze użytkownika.
 Katalog `screenshots` jest ignorowany w Git.
-`--levels 1,2,3,4,5,6,7,8` obejmuje wszystkie nowe światy. Flaga
-`--pilot-off` przełącza plansze na zestaw odniesienia. Opcja `--solved-demo`
+`--levels 1,2,3,4,5,6,7,8` obejmuje wszystkie osiem światów. Opcja `--solved-demo`
 wykonuje zweryfikowane ruchy na planszy pokazowej i zamyka okno zwycięstwa przed zrzutem.
 
 ### Pełna regresja
@@ -327,7 +326,7 @@ karty lub odświeżenia strony.
 | --- | --- |
 | `switchCampaign('demo' / 'classic1' … 'classic4')` | Zmiana kampanii dostępnej lokalnie. |
 | `loadLevel(n)`, `getLevelCount()`, `getLevelState()` | Wczytanie wskazanej planszy i odczyt kopii stanu. |
-| `setTheme(name)` | ID z `src/campaign-worlds.js`, wcześniejsze `orbital`, `verdant`, `polar`, `nebula` lub `null` dla motywu kampanii. |
+| `setTheme(name)` | ID z `src/campaign-worlds.js` lub `null` dla motywu kampanii. |
 | `freezeAnimations(bool)` | Unieruchomienie warstwy dekoracyjnej do zrzutu przy działającym renderowaniu. |
 | `freezeAnimations(true,{onDemand:true})`, `renderStill()` | W testach obrazu rysuje pełną klatkę gry na żądanie, po zmianie kamery lub rozmiaru okna. `freezeAnimations(false)` wznawia animację. |
 | `applyMove({index,x,y,rot})` | Ustawienie ruchomego elementu na wolnym polu albo obrót. `index`, `x`, `y` i `rot` są liczone od 0. |

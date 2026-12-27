@@ -160,7 +160,7 @@ const serviceFittings={
 
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?60000*levels.length:120000);
  const shaderErrors=[];
  page.on('console',message=>{
   if(message.type()==='error'&&/WebGLProgram|WebGLShader/.test(message.text()))shaderErrors.push(message.text());
@@ -445,7 +445,7 @@ test('shipyard pilot frames the mobile grid and keeps the same playable splitter
 });
 
 test('overhead precision fits all tiles with selected equipment and restores the orbit view',async({page})=>{
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?210000:120000);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.setViewportSize({width:1366,height:768});
  await page.goto('/?debug=1');

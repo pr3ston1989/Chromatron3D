@@ -5,8 +5,8 @@ export default defineConfig({
  testDir:'./e2e',
  // Browser tests still check real Three.js rendering. Allow CI's software
  // rasterizer a larger scheduling budget without changing local feedback.
- timeout:process.env.CI?75000:45000,
- expect:{timeout:process.env.CI?15000:10000},
+ timeout:process.env.CI?150000:45000,
+ expect:{timeout:process.env.CI?30000:10000},
  fullyParallel:false,
  // SwiftShader shares the runner's CPU across all browser processes.
  workers:process.env.CI?1:undefined,

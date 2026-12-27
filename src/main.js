@@ -24,18 +24,9 @@ import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
 import {disposeGroupChildren} from './dispose.js';
-import {buildLaboratory} from './world-art.js';
-import {createSpaceEnvironments,environmentForLevel,SPACE_BIOMES} from './world-biomes.js';
-import {createHeroScenery} from './hero-scenery.js';
-import {createMidgroundScenery} from './midground-scenery.js';
-import {createAmbientLife} from './ambient-life.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
-import {deckSurfaceProfile,deckCellFinish} from './deck-finishes.js';
-import {createLivingWorld} from './living-world.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {draftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {createTerraces} from './terraces.js';
 import {createShipyard} from './shipyard.js';
 import {createCampaignArt} from './campaign-art.js';
 import {createOrbitalBenchmark,orbitalArt} from './orbital-benchmark.js';
@@ -48,12 +39,9 @@ import {createOpticIllumination} from './optic-illumination.js';
 import {createCollectorField} from './collector-field.js';
 import {createVictoryFX} from './victory-vfx.js';
 import {mountRealMirror,disposeReflectionTargets} from './mirror-reflections.js';
-import {applyPanelSurface} from './panel-surface.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
 import {createCinematicPass} from './cinematic-pass.js';
-import {createBoardEdgeGlow} from './board-edge-glow.js';
-import {createAtmosphereParticles} from './atmosphere-particles.js';
-import {normalizeQuality,profileFor,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
+import {normalizeQuality,profileFor,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
 import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
 import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
@@ -81,7 +69,6 @@ const startsInGame=orbitalPilot||debugEnabled||searchParams.get('play')==='1';
 $('app').classList.toggle('orbital-pilot',orbitalPilot);
 document.querySelector('.header-right').append($('camera-preset'),$('orbital-settings'),$('help'));
 document.querySelector('.hud-bottom').append($('hint'),$('review-result'));
-const baselineScenery=debugEnabled&&searchParams.get('pilot')==='0';
 const debugData=debugEnabled?new Map():null;
 const transientStorage=debugData&&{
  getItem:key=>debugData.get(key)??null,
@@ -119,7 +106,7 @@ catch(error){
  $('startup-status').textContent=t(normalizeLanguage(navigator.language),'webglUnavailable');
  throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,graphicsProfile.pixelRatio));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.setPixelRatio(rasterScale(graphicsProfile,devicePixelRatio,innerWidth,innerHeight).output);renderer.outputColorSpace=THREE.SRGBColorSpace;
 // Physically based studio reflections: low-roughness metals and mirror fronts
 // need environment radiance to look like metal instead of unlit gray plastic.
 const studioEnvironment=new RoomEnvironment();
@@ -159,17 +146,9 @@ Object.assign(key.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far
 key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.028;key.shadow.bias=-.00018;
 const fill=new THREE.PointLight(0x2c6bff,25,35);fill.position.set(9,9,-9);scene.add(fill);
 const world=new THREE.Group();scene.add(world);
-const legacyScenery=new THREE.Group();world.add(legacyScenery);
-const legacyAtmosphere=new THREE.Group();scene.add(legacyAtmosphere);
-const tileGeo=new THREE.BoxGeometry(T*.97,.22,T*.97);
 function mesh(geo,mat,parent=world){const m=new THREE.Mesh(geo,mat);parent.add(m);return m;}
-const deck=mesh(new RoundedBoxGeometry(21,.75,21,4,.26),new THREE.MeshStandardMaterial({color:0x0a1324,metalness:.65,roughness:.32}));deck.position.y=-.62;
-const gridGroup=new THREE.Group();world.add(gridGroup);
 const setOverheadGrid=createOverheadGrid(THREE,world,{cells:GRID,tileSize:T});
-// Two instanced draw calls replace 450 independent tile/line meshes.
-// This preserves every logical cell and its coloring while keeping GPU headroom.
-const tileMaterial=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.48,roughness:.48});
-const boardTiles=new THREE.InstancedMesh(tileGeo,tileMaterial,GRID*GRID);
+scene.add(new THREE.HemisphereLight(0xc7efff,0x243448,.58));
 const sceneryLoader=new GLTFLoader();
 const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation);
 const campaignArt=createCampaignArt(THREE,scene,world,{loader:sceneryLoader,onReady:syncBoardPresentation});
@@ -182,96 +161,18 @@ const shipyard=createShipyard(THREE,scene,world,{
  },
  onReady:syncBoardPresentation
 });
-sceneryLoader.load(import.meta.env.BASE_URL+'models/board-cell.glb',({scene})=>{
- const tile=scene.getObjectByName('board-cell');
- if(!tile?.isMesh)return;
- boardTiles.geometry=tile.geometry;
- tileGeo.dispose();tile.material.dispose();
-});
-const lineGeometry=new THREE.BoxGeometry(T*.88,.012,.016);
-const boardLines=new THREE.InstancedMesh(lineGeometry,new THREE.MeshBasicMaterial({
- color:0x73abc4,transparent:true,opacity:.68,depthWrite:false
-}),GRID*GRID);
-const transform=new THREE.Object3D();
-let tileIndex=0;
-for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
- transform.position.set((x-HALF)*T,-.12,(y-HALF)*T);
- transform.updateMatrix();
- boardTiles.setMatrixAt(tileIndex,transform.matrix);
- boardTiles.setColorAt(tileIndex,new THREE.Color((x+y)%2?0x263f53:0x2b465a));
- transform.position.set((x-HALF)*T,.002,(y-HALF)*T-T*.44);
- transform.updateMatrix();
- boardLines.setMatrixAt(tileIndex,transform.matrix);
- tileIndex++;
-}
-boardTiles.instanceMatrix.needsUpdate=true;
-boardTiles.instanceColor.needsUpdate=true;
-boardLines.instanceMatrix.needsUpdate=true;
-gridGroup.add(boardTiles,boardLines);
-const laboratory=buildLaboratory(THREE,scene,world,T);
 const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
 sceneryLoader.load(new URL('../assets/models/field-rail.glb',import.meta.url).href,
  ({scene:rail})=>collectorField.setRail(rail));
-const spaceEnvironments=createSpaceEnvironments(THREE,scene,legacyScenery,{tileSize:T,backdrop:legacyAtmosphere,
- loadFlora:(id,ready)=>sceneryLoader.load(import.meta.env.BASE_URL+'models/terraces/'+id+'-flora.glb',({scene})=>ready(scene))
-});
-const heroScenery=createHeroScenery(THREE,legacyScenery,{baseUrl:import.meta.env.BASE_URL+'models/biomes/'});
-const midgroundScenery=createMidgroundScenery(THREE,legacyScenery,{baseUrl:import.meta.env.BASE_URL+'models/midground/'});
-const terraces=createTerraces(THREE,legacyScenery,import.meta.env.BASE_URL+'models/terraces/');
-const ambientLife=createAmbientLife(THREE,legacyScenery);
-const modeledScenery={
- chassis:false,absorber:false,shuttle:false
-};
-const chassisModels={standard:null,orbital:null};
-function syncBoardChassis(){
- const preview=usesNewArt();
- const showOrbital=baseEnvironment?.id==='orbital'&&Boolean(chassisModels.orbital);
- if(chassisModels.standard)chassisModels.standard.visible=!preview&&!showOrbital;
- if(chassisModels.orbital)chassisModels.orbital.visible=!preview&&showOrbital;
- deck.visible=!preview&&!modeledScenery.chassis;
- laboratory.userData.setChassisVisible(deck.visible);
-}
-sceneryLoader.load(new URL('../assets/models/board-chassis.glb',import.meta.url).href,({scene:chassis})=>{
- chassis.position.y=-3.995;
- chassisModels.standard=chassis;
- world.add(chassis);
- modeledScenery.chassis=true;
- syncBoardChassis();
-});
-function loadOrbitalChassis(){
- if(chassisModels.orbital!==null)return;
- chassisModels.orbital=undefined;
- sceneryLoader.load(new URL('../assets/models/board-chassis-undercarriage.glb',import.meta.url).href,({scene:chassis})=>{
-  chassis.position.y=-3.995;
-  chassisModels.orbital=chassis;
-  world.add(chassis);
-  syncBoardChassis();
- },undefined,()=>{chassisModels.orbital=null});
-}
-sceneryLoader.load(new URL('../assets/models/absorber-armor.glb',import.meta.url).href,({scene:armor})=>{
- modeledScenery.absorber=laboratory.userData.beamPerimeter.setArmor(armor);
-});
-sceneryLoader.load(new URL('../assets/models/scenery/perimeter-corner.glb',import.meta.url).href,({scene:corner})=>{
- laboratory.userData.beamPerimeter.setCornerModel(corner);
-});
-sceneryLoader.load(new URL('../assets/models/scenery/perimeter-brace.glb',import.meta.url).href,({scene:brace})=>{
- laboratory.userData.beamPerimeter.setBraceModel(brace);
-});
-sceneryLoader.load(new URL('../assets/models/service-shuttle.glb',import.meta.url).href,({scene:shuttle})=>{
- ambientLife.setOrbitalShuttle(shuttle);
- modeledScenery.shuttle=true;
-});
-const livingWorld=createLivingWorld(THREE,legacyAtmosphere,legacyScenery);
-const boardEdgeGlow=createBoardEdgeGlow(THREE,legacyScenery,{tileSize:T,half:HALF});
-const atmosphereParticles=createAtmosphereParticles(THREE,legacyAtmosphere);
 let modelRefresh=0;
+const detailModels=import.meta.glob('../assets/models/precision/*.glb',{eager:true,import:'default',query:'?url'});
 const benchModels=import.meta.glob('../assets/models/optical-bench/*.glb',{eager:true,import:'default',query:'?url'});
 const benchPortraits=import.meta.glob('../assets/models/optical-bench/portraits/*.png',{eager:true,import:'default',query:'?url'});
 const assetNames=files=>Object.fromEntries(Object.entries(files).map(([path,url])=>[path.split('/').pop().split('.')[0],url]));
 const opticIllumination=createOpticIllumination(THREE,GRID,T);
 const opticModels=createOpticModelLoader(THREE,{
  baseUrl:import.meta.env.BASE_URL+'models/optics/',portraitUrl:import.meta.env.BASE_URL+'portraits/',
- modelUrls:assetNames(benchModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
+ modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
  onReady(type){
   if(guidedStage===3)refreshHintGuide();
   if(previewPiece?.type===type&&placementPreview.visible)previewInstrument(previewPiece);
@@ -282,32 +183,46 @@ const opticModels=createOpticModelLoader(THREE,{
 const environmentSessionSeed=debugEnabled?48129:Math.floor(Math.random()*0x7fffffff);
 const skyMeteor=createSkyMeteor(THREE,scene,environmentSessionSeed);
 const soundscape=createSoundscape();
-let activeEnvironment=null,baseEnvironment=null;
+let activeEnvironment=null;
 function artForLevel(index,campaign=currentCampaign()){
  if(orbitalPilot&&levels===demoLevels)return orbitalArt;
- if(baselineScenery)return null;
- return debugTheme?getCampaignWorld(debugTheme):campaignWorld(campaign,index);
+ return (debugTheme?getCampaignWorld(debugTheme):campaignWorld(campaign,index))??getCampaignWorld('observatory');
 }
 const isKepler=()=>activeEnvironment?.scene==='kepler';
 function usesNewArt(){return orbitalScene.isVisible()||shipyard.isVisible()||campaignArt.isVisible()}
 function syncSceneShadows(){
- renderer.shadowMap.enabled=Boolean(activeEnvironment&&activeEnvironment!==baseEnvironment)&&
+ const edge=graphicsMode==='ultra'?Math.min(3072,renderer.capabilities.maxTextureSize):1536;
+ if(key.shadow.mapSize.x!==edge){
+  key.shadow.map?.dispose();key.shadow.map=null;
+  key.shadow.mapSize.set(edge,edge);
+  key.shadow.radius=graphicsMode==='ultra'?2.4:1;
+ }
+ renderer.shadowMap.enabled=Boolean(activeEnvironment)&&
   (graphicsMode==='auto'?autoLevel:graphicsMode)!=='performance';
  renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;
 }
+function sceneryStatus(){
+ return isKepler()?orbitalScene.getStatus():activeEnvironment?.id==='shipyard'?shipyard.getStatus():campaignArt.getStatus();
+}
 function syncBoardPresentation(){
  const preview=usesNewArt();
- legacyScenery.visible=legacyAtmosphere.visible=!preview;
- gridGroup.visible=!preview;
- laboratory.userData.setSceneryVisible(!preview);
- collectorField.group.visible=preview;
- syncBoardChassis();
- key.color.setHex(preview?activeEnvironment.key:0xffebce);
- const sunset=preview&&activeEnvironment.id==='heliostat';
+ const stage=$('scene');
+ if(!preview){
+  const failed=sceneryStatus()==='error';
+  stage.dataset.pending=failed?'error':'loading';
+  $('scene-message').textContent=failed
+   ?(language==='pl'?'Nie udało się wczytać otoczenia.':'Could not load the environment.')
+   :(language==='pl'?'Ładowanie otoczenia…':'Loading environment…');
+  $('scene-retry').hidden=!failed;
+  $('scene-retry').textContent=language==='pl'?'Wczytaj ponownie':'Reload';
+ }
+ collectorField.group.visible=true;
+ key.color.setHex(activeEnvironment.key);
+ const sunset=activeEnvironment.id==='heliostat';
  key.position.set(sunset?9:-8,sunset?12:16,sunset?-8:12);
- key.intensity=sunset?2.04:preview?1.61:1.67;
- fill.intensity=sunset?9:preview?16:25;
- ambient.intensity=preview?.43:.70;
+ key.intensity=sunset?2.04:1.61;
+ fill.intensity=sunset?9:16;
+ ambient.intensity=.43;
  const grotto=preview&&activeEnvironment.id==='grotto';
  if(grotto){
   key.position.set(-15,11,-9);key.intensity=1.94;
@@ -330,59 +245,19 @@ function syncBoardPresentation(){
 function applyLevelEnvironment(){
  const art=artForLevel(levelIndex);
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
- const theme=spaceEnvironments.setLevel(currentPackId,levelIndex,{seed:environmentSessionSeed,themeId:art?.legacyId??debugTheme});
- baseEnvironment=theme;
- activeEnvironment=art??theme;
+ activeEnvironment=art;
+ scene.background.setHex(art.sky??art.fog);
  renderer.toneMapping=isKepler()?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=isKepler()?1.06:1.23;
  syncSceneShadows();
  orbitalScene.setLevel(isKepler());
  shipyard.setLevel(art?.id==='shipyard',currentCampaign(),levelIndex);
  campaignArt.setLevel(isKepler()||art?.id==='shipyard'?null:art,currentPackId,levelIndex);
- if(theme.id==='orbital')loadOrbitalChassis();
  syncBoardPresentation();
  soundscape.setBiome(activeEnvironment.id);
- heroScenery.setLevel(theme.id,currentPackId,levelIndex,environmentSessionSeed);
- midgroundScenery.setLevel(theme.id,currentPackId,levelIndex,environmentSessionSeed);
- terraces.setLevel(theme.id,levelIndex);
- ambientLife.setLevel(theme.id,currentPackId,levelIndex,environmentSessionSeed);
- livingWorld.setLevel(theme.id,currentPackId,levelIndex,environmentSessionSeed);
- boardEdgeGlow.setTheme(theme);
- atmosphereParticles.setBiome(theme.id);
- atmosphereParticles.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
  cinematic.setBiome(isKepler()?orbitalArt.id:activeEnvironment.id);
- laboratory.userData.setTheme(theme,{packId:currentPackId,index:levelIndex,seed:environmentSessionSeed});
- const finish=deckSurfaceProfile(theme.decor);
- tileMaterial.metalness=finish.tileMetalness;
- tileMaterial.roughness=finish.tileRoughness;
- if(!art)applyPanelSurface(THREE,tileMaterial,theme.decor,.03);
- if(!modeledScenery.chassis){
-  deck.material.color.setHex(theme.tileB);
-  deck.material.metalness=finish.deckMetalness;
-  deck.material.roughness=finish.deckRoughness;
- }
- // Subtle per-biome emissive tint on the board surface material
- const biomeEmissive={moss:0x1a3a22,ice:0x1a3044,crystal:0x2a1830,scrap:0x1a2530};
- const biomeEmissiveStrength={moss:.04,ice:.06,crystal:.08,scrap:.03};
- tileMaterial.emissive.setHex(biomeEmissive[theme.decor]||0x000000);
- tileMaterial.emissiveIntensity=biomeEmissiveStrength[theme.decor]||0;
- // Inlaid grid seams use the same instanced draw call, but each cell
- // reflects its biome's patina instead of an identical glowing strip.
- boardLines.material.color.setHex(0xffffff);
- boardLines.material.opacity=theme.decor==='moss'?.49:
-  theme.decor==='ice'?.75:.65;
- const color=new THREE.Color(),line=new THREE.Color();
- for(let n=0;n<GRID*GRID;n++){
-  const x=n%GRID,y=Math.floor(n/GRID);
-  const surface=deckCellFinish(theme,currentPackId,levelIndex,
-   environmentSessionSeed,x,y);
-  boardTiles.setColorAt(n,color.setHex(surface.tileColor));
-  boardLines.setColorAt(n,line.setHex(surface.lineColor));
- }
- boardTiles.instanceColor.needsUpdate=true;
- boardLines.instanceColor.needsUpdate=true;
- return theme;
 }
+$('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 let componentRebuilds=0;
@@ -736,7 +611,7 @@ function syncLevelControls(){
  $('next').disabled=levelIndex>=levels.length-1||!atlas.entries[levelIndex+1]?.unlocked;
 }
 function atlasStage(index,campaign=currentCampaign(),packId=currentPackId){
- const stage=stagePresentation(artForLevel(index,campaign)??environmentForLevel(packId,index,environmentSessionSeed),language);
+ const stage=stagePresentation(artForLevel(index,campaign),language);
  const cover=campaign==='master'?`master-${index+1}.webp`:`${stage.biome}.jpg`;
  stage.image=getCampaignWorld(stage.biome)?`url('${import.meta.env.BASE_URL}art/sectors/${cover}')`:'none';
  return stage;
@@ -1623,7 +1498,7 @@ function updateCamera(){
  const viewportWidth=innerWidth;
  // Frame the selected level immediately. Scenery streams in behind the playable
  // board and must never move a tile out from under a press or an active drag.
- const pilot=activeEnvironment!==baseEnvironment;
+ const pilot=Boolean(activeEnvironment);
  const mobile=compactBoard.matches;
  const closeup=pilot&&!mobile?Math.max(0,Math.min(1,(viewportWidth-1040)/300,(innerHeight-575)/160)):0;
  $('app').classList.toggle('stage-closeup',closeup>.4);
@@ -1677,7 +1552,6 @@ function updateCamera(){
  if(camera.view?.fullWidth!==innerWidth||camera.view?.fullHeight!==innerHeight||camera.view?.offsetY!==offset)
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight);
  const overhead=overheadBlend===1;
- boardLines.visible=!overhead;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
  boardOverlayDirty=true;
 }
@@ -1758,28 +1632,31 @@ document.addEventListener('fullscreenchange',()=>{
  syncMenuSettings();
  resize();
 });
+let composerScale=renderer.getPixelRatio();
 function resize(){
  const w=innerWidth,h=innerHeight;
- renderer.setSize(w,h);composer.setSize(w,h);
+ const scale=rasterScale(graphicsProfile,devicePixelRatio,w,h);
+ if(renderer.getPixelRatio()!==scale.output)renderer.setPixelRatio(scale.output);
+ renderer.setSize(w,h);
+ if(composerScale!==scale.scene){
+  composerScale=scale.scene;
+  composer.setPixelRatio(composerScale);
+ }
+ composer.setSize(w,h);
  const pixelRatio=renderer.getPixelRatio();
  fxaaPass.uniforms.resolution.value.set(1/Math.max(1,w*pixelRatio),1/Math.max(1,h*pixelRatio));
  syncBoardFocus();
  measureBoardFrame();updateCamera();
 }
+function sceneryQuality(){
+ return graphicsMode==='ultra'?'cinematic':graphicsMode==='auto'?autoLevel:graphicsMode;
+}
 function applyGraphicsQuality(){
+ opticModels.setPrecision(graphicsMode==='ultra');
+ opticShadows.setPrecision(graphicsMode==='ultra');
  syncSceneShadows();
  graphicsProfile=profileFor(graphicsMode,autoLevel);
- spaceEnvironments.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- heroScenery.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- terraces.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- midgroundScenery.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- ambientLife.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- livingWorld.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- boardEdgeGlow.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- atmosphereParticles.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- cinematic.setQuality(graphicsMode==='auto'?autoLevel:graphicsMode);
- renderer.setPixelRatio(Math.min(devicePixelRatio,graphicsProfile.pixelRatio));
- composer.setPixelRatio(renderer.getPixelRatio());
+ cinematic.setQuality(sceneryQuality());
  bloomPass.strength=graphicsProfile.bloomStrength*.48;
  bloomPass.enabled=graphicsProfile.bloomStrength>0&&(graphicsMode==='auto'?autoLevel:graphicsMode)!=='performance';
  fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
@@ -2250,6 +2127,19 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
+ if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&selected&&!selected.inTray&&!down&&!trayGesture&&!won){
+  const step=boardArrowOffset(e.code,camera.matrixWorld.elements);
+  if(step){
+   e.preventDefault();
+   const x=selected.x+step.x,y=selected.y+step.y;
+   if(!e.repeat&&isFreeCell(pieces,selected,x,y)&&move(x,y,true)){
+    keyboardCell={x,y};
+    refreshKeyboardCursor();
+    if(phoneBoard.matches&&cameraTop)refreshOverheadLayout(selected);
+   }
+   return;
+  }
+ }
  if(handleBoardKeyboard(e))return;
  if(e.code==='Escape'){
   if(inspectedReceiver){closeReceiver(true);return}
@@ -2603,7 +2493,9 @@ function animate(time){
  if(!manualFrames)renderFrame(time);
 }
 function renderFrame(time){
- if(screenVisible('main-menu')||document.hidden){lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return}
+ if(document.hidden||screenVisible('main-menu')||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+  lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
+ }
  if(!manualFrames)trackFrameRate(time);
  const still=debugFrozen||reducedMotion.matches;
  const animationTime=debugFrozen?0:time;
@@ -2615,15 +2507,7 @@ function renderFrame(time){
   orbitalScene.update(sceneryDelta,still,camera.position);
   shipyard.update(animationTime*.001,still,camera.position);
   campaignArt.update(animationTime*.001,still,camera.position);
- }else{
-  spaceEnvironments.update(animationTime*.001,still);
-  terraces.update(animationTime*.001,still);
-  midgroundScenery.update(animationTime*.001,still);
-  ambientLife.update(animationTime*.001,still);
-  livingWorld.update(animationTime*.001,still);
-  boardEdgeGlow.update(still?0:time*.001);
-  atmosphereParticles.update(still?0:time*.001);
- }
+ }else return;
  cinematic.update(still?0:time*.001);
  // Damped camera dolly, independent of mouse/trackpad event granularity.
  const zoomDt=Math.min(70,Math.max(0,time-(zoomLastFrame||time-16)));
@@ -2685,6 +2569,7 @@ function renderFrame(time){
  }
  if(debugEnabled)renderer.info.reset();
  composer.render();
+ if($('scene').hasAttribute('data-pending'))delete $('scene').dataset.pending;
  // The DOM overlay and WebGL frame must publish the same camera projection.
  syncBoardOverlay();
  if(debugEnabled)debugFrames++;
@@ -2808,7 +2693,8 @@ if(!startsInGame)openMainMenu();
 window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
- getVisualStats:()=>({modeledScenery:{...modeledScenery},boardChassis:chassisModels.orbital?.visible?'orbital':chassisModels.standard?.visible?'standard':'loading',activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:laboratory.userData.beamPerimeter.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,instancedBoardLayers:gridGroup.children.filter(c=>c.isInstancedMesh).length,contactShadowInstances:opticShadows.mesh.count,environment:spaceEnvironments.getStats(),heroScenery:heroScenery.getStats(),midgroundScenery:midgroundScenery.getStats(),ambientLife:ambientLife.getStats(),blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
+ getVisualStats:()=>({shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
+ environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},
  inspectPointer(clientX,clientY){
   const cell=cellAt(clientX,clientY);
@@ -2836,10 +2722,10 @@ if(debugEnabled){
   getLevelCount:()=>levels.length,
   getLevelState:()=>({...window.chromatron.getState(),number:levelIndex+1,campaign:currentCampaign(),
    theme:activeEnvironment.id,artScene:activeEnvironment.scene??activeEnvironment.id,
-   pilotStatus:isKepler()?orbitalScene.getStatus():activeEnvironment.id==='shipyard'?shipyard.getStatus():campaignArt.getStatus(),
+   pilotStatus:sceneryStatus(),
    completed:solved.includes(levelIndex)}),
   setTheme(name){
-   if(name!==null&&!getCampaignWorld(name)&&!SPACE_BIOMES.some(theme=>theme.id===name))return false;
+   if(name!==null&&!getCampaignWorld(name))return false;
    debugTheme=name;
    levelTransition=null;
    cinematic.pass.uniforms.uExposure.value=1;

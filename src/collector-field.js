@@ -96,5 +96,10 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
    group.add(rail);
   });
  }
- return {group,updateHits,setRail};
+ function getStats(){
+  const rail=group.getObjectByName('collector-cassettes');
+  return {segments:rail?.count??0,boundary:half,contactSlots:slots*4,
+   litContacts:masks.reduce((n,mask)=>n+Number(mask!==0),0)};
+ }
+ return {group,updateHits,setRail,getStats};
 }

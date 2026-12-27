@@ -1,7 +1,7 @@
 export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
-    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 10',
+    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 12',
     phoneStow:'Odłóż',phoneOpticInfo:'{name}. Opis działania',
     phoneGoal:'Cel',phoneGoalLabel:'Cel poziomu',
     phoneOverview:'Mapa zagadki. Dotknij miejsca, aby przesunąć tam widok.',
@@ -13,11 +13,11 @@ const strings = {
     hintShowMove:'POKAŻ NA PLANSZY',hintGuideTitle:'NASTĘPNY RUCH',hintDismissGuide:'Schowaj wskazówkę na planszy',
     mainMenu:'MENU GRY',menuPlay:'GRAJ',menuContinue:'KONTYNUUJ',menuDestination:'Plansza {level} · {title}',menuNextPuzzle:'NASTĘPNA ZAGADKA',menuReviewCampaign:'ZOBACZ KAMPANIĘ',menuCompletion:'Ukończone zagadki {solved}/{total}',menuCampaign:'KAMPANIE',menuSettings:'USTAWIENIA',menuGuide:'JAK GRAĆ',menuLanguage:'Język',soundOn:'WŁĄCZONY',soundOff:'WYŁĄCZONY',viewCampaign:'ZOBACZ KAMPANIĘ →',webglUnavailable:'Nie udało się uruchomić grafiki 3D. Włącz akcelerację sprzętową w ustawieniach przeglądarki i odśwież stronę.',
     relocate:'PRZENIEŚ',relocateCaption:'WSKAŻ NOWE POLE',tipRelocate:'Wybierz wolne pole, aby przesunąć',
-    boardKeyboardLabel:'Plansza optyczna',boardKeyboardOpen:'Sterowanie planszą klawiaturą (G)',boardKeyboardHelp:'Strzałki zmieniają pole. Enter wybiera lub ustawia. Spacja przygotowuje przeniesienie. Q i E obracają przyrząd.',
+    boardKeyboardLabel:'Plansza optyczna',boardKeyboardOpen:'Sterowanie planszą klawiaturą (G)',boardKeyboardHelp:'Strzałki zmieniają pole. Enter wybiera lub ustawia. Shift ze strzałką przesuwa przyrząd o pole. Spacja przygotowuje przeniesienie. Q i E obracają przyrząd.',
     boardCell:'Pole ({x}, {y}) · {content}',boardEmpty:'puste',boardCarrying:'wybierz pole do ustawienia',boardMoving:'wybierz nowe pole',resetUndo:'Przywrócono początkowy układ. Reset można cofnąć.',
     focusEnter:'Powiększ przestrzeń planszy (B)',focusExit:'Przywróć pełny interfejs (B)',missionDrawer:'Pokaż / ukryj panel zagadki',toolDrawer:'Pokaż / ukryj narzędzia',
     fullscreenEnter:'Przełącz pełny ekran (F)',fullscreenExit:'Opuść pełny ekran (F)',fullscreenUnavailable:'Przeglądarka nie zezwoliła na przełączenie pełnego ekranu.',
-    graphicsQuality:'GRAFIKA',graphicsQualityAria:'Jakość grafiki i odbić',graphicsAuto:'AUTO',graphicsPerformance:'PŁYNNOŚĆ',graphicsBalanced:'ZRÓWNOWAŻONA',graphicsCinematic:'FILMOWA',
+    graphicsQuality:'GRAFIKA',graphicsQualityAria:'Jakość grafiki i odbić',graphicsAuto:'AUTO',graphicsPerformance:'PŁYNNOŚĆ',graphicsBalanced:'ZRÓWNOWAŻONA',graphicsCinematic:'FILMOWA',graphicsUltra:'ULTRA',
 
     tipPlace:'Kliknij, aby postawić',tipOccupied:'Pole zajęte',tipSelect:'Kliknij, aby zaznaczyć · przeciągnij, aby przesunąć',tipFixed:'Element nieruchomy',
     guideIncoming:'WIĄZKA WPADA',guideOutgoing:'WIĄZKA WYCHODZI',
@@ -53,7 +53,7 @@ const strings = {
     reset:'↺ OD NOWA',returnTray:'↤ DO ZASOBNIKA',spectralTarget:'REZONATOR',spectralNeed:'WYMAGANE',spectralReceived:'OTRZYMANE',undoTitle:'Cofnij ruch (Ctrl+Z)',redoTitle:'Ponów ruch (Ctrl+Y)',optics:'ZASOBNIK',selectHelp:'WYBIERZ · PRZECIĄGNIJ · Q/E: OBRÓT',camera:'◉ WIDOK IZOMETRYCZNY',opticalArray:'— TABLICA OPTYCZNA 3D',
     controls:'KLIKNIJ: WYBIERZ / POSTAW · PRZECIĄGNIJ ELEMENT: PRZESUŃ · Q/E: OBRÓĆ',
     manualTitle:'STERUJ ŚWIATŁEM.',manualIntro:'Skieruj laser na rezonator o odpowiednim kolorze. Wybierz element z zasobnika i kliknij wolne pole, aby go ustawić. Element na planszy przeciągnij lub wybierz Przenieś i wskaż wolne pole. Prawy klik obraca wskazany element o 45° w prawo. Q i E obracają w obie strony. Przeciągaj puste miejsce, by obracać kamerę.',
-    manualExtra:'G przenosi fokus na planszę. Strzałki zmieniają pole, Enter zatwierdza, a spacja przygotowuje przeniesienie. Ctrl+Z cofa ruch lub reset. Zbliżenie zmienisz dwoma palcami lub Shift+rolką.',
+    manualExtra:'G przenosi fokus na planszę. Strzałki zmieniają pole, Enter zatwierdza, a spacja przygotowuje przeniesienie. Shift ze strzałką przesuwa wybrany przyrząd o pole. Ctrl+Z cofa ruch lub reset. Zbliżenie zmienisz dwoma palcami lub Shift+rolką.',
     settingsClose:'Zamknij ustawienia',settingsFullEnter:'Włącz pełny ekran',settingsFullExit:'Wyjdź z pełnego ekranu',symbolsOn:'WŁĄCZONE',symbolsOff:'WYŁĄCZONE',
     helpClose:'Zamknij instrukcję',manualKeyboard:'Mysz i klawiatura',
     manualTouchGoal:'Skieruj wiązki na rezonatory o pasujących kolorach.',
@@ -79,7 +79,7 @@ const strings = {
     typeLaser:'LASER',typeMirror:'LUSTRO',typeFilter:'FILTR',typeSplitter:'ROZDZIELACZ',typePrism:'PRYZMAT',typeTarget:'REZONATOR',typeBender:'ZAKRZYWIACZ',typeDoppler:'DOPPLER',typeTangler:'SPLĄTYWACZ',typeWall:'BARIERA',typeConduit:'KANAŁ',typeTeleporter:'TELEPORTER'
   },
   en:{
-    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 10',
+    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 12',
     phoneStow:'Stow',phoneOpticInfo:'{name}. How it works',
     phoneGoal:'Goal',phoneGoalLabel:'Level goal',
     phoneOverview:'Puzzle map. Tap a location to centre the view there.',
@@ -91,11 +91,11 @@ const strings = {
     hintShowMove:'SHOW ON THE BOARD',hintGuideTitle:'NEXT MOVE',hintDismissGuide:'Hide the guide on the board',
     mainMenu:'GAME MENU',menuPlay:'PLAY',menuContinue:'CONTINUE',menuDestination:'Puzzle {level} · {title}',menuNextPuzzle:'NEXT PUZZLE',menuReviewCampaign:'VIEW CAMPAIGN',menuCompletion:'Puzzles completed {solved}/{total}',menuCampaign:'CAMPAIGNS',menuSettings:'SETTINGS',menuGuide:'HOW TO PLAY',menuLanguage:'Language',soundOn:'ON',soundOff:'OFF',viewCampaign:'VIEW CAMPAIGN →',webglUnavailable:'3D graphics could not start. Enable hardware acceleration in your browser settings and reload.',
     relocate:'MOVE',relocateCaption:'CHOOSE A NEW TILE',tipRelocate:'Choose an empty tile to move here',
-    boardKeyboardLabel:'Optical puzzle board',boardKeyboardOpen:'Control the board with the keyboard (G)',boardKeyboardHelp:'Use arrows to move between tiles. Enter selects or places. Space picks up an optic for moving. Q and E rotate it.',
+    boardKeyboardLabel:'Optical puzzle board',boardKeyboardOpen:'Control the board with the keyboard (G)',boardKeyboardHelp:'Use arrows to move between tiles. Enter selects or places. Shift+arrow nudges an optic one tile. Space picks up an optic for moving. Q and E rotate it.',
     boardCell:'Tile ({x}, {y}) · {content}',boardEmpty:'empty',boardCarrying:'choose a tile to place on',boardMoving:'choose a destination tile',resetUndo:'The starting layout is restored. You can undo this reset.',
     focusEnter:'Focus on the puzzle board (B)',focusExit:'Restore the full interface (B)',missionDrawer:'Show / hide puzzle panel',toolDrawer:'Show / hide equipment tray',
     fullscreenEnter:'Toggle fullscreen (F)',fullscreenExit:'Leave fullscreen (F)',fullscreenUnavailable:'This browser blocked the fullscreen request.',
-    graphicsQuality:'GRAPHICS',graphicsQualityAria:'Graphics and reflections quality',graphicsAuto:'AUTO',graphicsPerformance:'PERFORMANCE',graphicsBalanced:'BALANCED',graphicsCinematic:'CINEMATIC',
+    graphicsQuality:'GRAPHICS',graphicsQualityAria:'Graphics and reflections quality',graphicsAuto:'AUTO',graphicsPerformance:'PERFORMANCE',graphicsBalanced:'BALANCED',graphicsCinematic:'CINEMATIC',graphicsUltra:'ULTRA',
 
     tipPlace:'Click to place',tipOccupied:'Occupied cell',tipSelect:'Click to select · drag to move',tipFixed:'Fixed component',
     guideIncoming:'INCOMING LIGHT',guideOutgoing:'REFLECTED LIGHT',
@@ -131,7 +131,7 @@ const strings = {
     reset:'↺ RESET',returnTray:'↤ RETURN TO TRAY',spectralTarget:'RESONATOR',spectralNeed:'REQUIRED',spectralReceived:'RECEIVED',undoTitle:'Undo move (Ctrl+Z)',redoTitle:'Redo move (Ctrl+Y)',optics:'EQUIPMENT',selectHelp:'SELECT · DRAG · Q/E: ROTATE',camera:'◉ ISOMETRIC VIEW',opticalArray:'— 3D OPTICAL ARRAY',
     controls:'CLICK: SELECT / PLACE · DRAG AN OPTIC: MOVE · Q/E: ROTATE',
     manualTitle:'CONTROL THE LIGHT.',manualIntro:'Redirect each laser into the matching resonator. Select a tray optic and click a free tile to place it. Drag a placed optic or choose Move and select an empty tile. Right-click an optic to turn it 45° clockwise. Q and E rotate in opposite directions. Drag empty space to orbit.',
-    manualExtra:'G focuses the board. Arrow keys change tiles, Enter confirms, and Space picks up an optic for moving. Ctrl+Z undoes a move or reset. Pinch or use Shift+wheel to zoom.',
+    manualExtra:'G focuses the board. Arrow keys change tiles, Enter confirms, and Space picks up an optic for moving. Shift+arrow nudges the selected optic. Ctrl+Z undoes a move or reset. Pinch or use Shift+wheel to zoom.',
     settingsClose:'Close settings',settingsFullEnter:'Enter fullscreen',settingsFullExit:'Exit fullscreen',symbolsOn:'ON',symbolsOff:'OFF',
     helpClose:'Close the guide',manualKeyboard:'Mouse and keyboard',
     manualTouchGoal:'Guide each beam into a resonator of the matching color.',

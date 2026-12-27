@@ -2,7 +2,7 @@ import {selectQuality} from './hud-tools.js';
 import {test,expect} from '@playwright/test';
 
 test('shooting stars appear in outdoor campaign skies and respect the reduced-motion setting',async({page})=>{
- test.setTimeout(90000);
+ test.setTimeout(process.env.CI?180000:90000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});

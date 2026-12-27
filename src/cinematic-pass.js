@@ -15,6 +15,12 @@
 import {volumeSwitch} from './scenic-light.js';
 
 const BIOME_TINTS = {
+  heliostat: {r: 1.055, g: 1.014, b: .971},
+  grotto:    {r: 1.024, g: .991, b: 1.052},
+  frost:     {r: .968, g: 1.018, b: 1.046},
+  forge:     {r: 1.074, g: .985, b: .942},
+  abyss:     {r: .936, g: 1.044, b: 1.056},
+  sanctuary: {r: 1.046, g: .995, b: 1.023},
   observatory: {r: 1.0, g: 0.995, b: 1.015},
   shipyard: {r: 0.975, g: 1.0, b: 1.04},
   orbital:  {r: 0.92, g: 0.95, b: 1.08},   // cool steel-blue
@@ -24,6 +30,7 @@ const BIOME_TINTS = {
 };
 
 const BIOME_VIGNETTE = {
+  heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
   shipyard: 0.32,
   orbital:  0.38,
@@ -33,6 +40,7 @@ const BIOME_VIGNETTE = {
 };
 
 const BIOME_SATURATION = {
+  heliostat: 1.04, grotto: 1.025, frost: 1.015, forge: 1.035, abyss: 1.04, sanctuary: 1.02,
   observatory: 1.02,
   shipyard: 1.04,
   orbital:  1.08,
@@ -81,12 +89,13 @@ export function createCinematicPass(THREE, ShaderPass) {
         // ── Exposure ──
         color *= uExposure;
 
-        // ── Color tint (multiplicative, subtle per-biome grade) ──
-        color *= uTint;
+        // Ease the grade off luminous beam cores, crystals and bright ice.
+        float grade = 1.0 - smoothstep(.54, 1.12, max(color.r, max(color.g, color.b)));
+        color *= mix(vec3(1.), uTint, grade);
 
         // ── Saturation boost ──
         float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
-        color = mix(vec3(luminance), color, uSaturation);
+        color = mix(vec3(luminance), color, mix(1., uSaturation, grade));
 
         // ── Vignette (smooth radial darken) ──
         vec2 center = vUv - 0.5;
@@ -96,8 +105,10 @@ export function createCinematicPass(THREE, ShaderPass) {
         color *= vig;
 
         // ── Film grain (subtle, animated) ──
-        float noise = grain(vUv * 512.0, uTime);
-        color += noise * uGrainAmount * (1.0 - dist * 0.5);
+        if (uGrainAmount > 0.0) {
+          float noise = grain(vUv * 512.0, uTime);
+          color += noise * uGrainAmount * (1.0 - dist * 0.5);
+        }
 
         // ── Subtle lift in shadows (cinematic look) ──
         color = max(color, vec3(0.008));
@@ -133,7 +144,7 @@ export function createCinematicPass(THREE, ShaderPass) {
   function setQuality(quality) {
     // Disable grain on performance mode to save shader instructions
     currentQuality=quality;
-    volumeSwitch(THREE).value=quality==='cinematic';
+    volumeSwitch(THREE).value=quality==='cinematic'||quality==='ultra';
     syncGrain();
   }
 

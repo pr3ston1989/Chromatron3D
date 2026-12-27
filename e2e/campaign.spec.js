@@ -339,20 +339,17 @@ test('picking uses current world transforms immediately after switching boards, 
  expect(picked).toMatchObject({pieceType:'mirror'});
 });
 
-test('orbital scenery loads all three GLBs on a laptop layout',async({page})=>{
+test('orbital scenery keeps the current station even with an obsolete preview URL',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>Object.defineProperty(window,'devicePixelRatio',{get:()=>.70}));
  await page.setViewportSize({width:1366,height:768});
  await page.goto('/?debug=1&pilot=0');
  await page.waitForFunction(()=>Boolean(window.__debug));
  await selectQuality(page,'performance');
- await page.evaluate(()=>{
-  window.__debug.switchCampaign('demo');
-  window.__debug.setTheme('orbital');
- });
- await expect.poll(()=>page.evaluate(()=>window.chromatron?.getVisualStats().modeledScenery))
-  .toEqual({chassis:true,absorber:true,shuttle:true});
- expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome)).toBe('orbital');
- await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().boardChassis)).toBe('orbital');
- await page.screenshot({path:'test-results/scenery-pilot-orbital.png'});
+ await page.evaluate(()=>window.__debug.switchCampaign('demo',0));
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().environment))
+  .toEqual({biome:'observatory',status:'ready',visible:true});
+ await expect(page.locator('#scene-curtain')).toBeHidden();
+ expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
+ await page.screenshot({path:'test-results/scenery-observatory.png'});
 });
