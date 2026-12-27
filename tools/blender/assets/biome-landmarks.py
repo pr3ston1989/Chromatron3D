@@ -849,6 +849,35 @@ def reef():
     return m
 
 
+def bathysphere(m, copper, steel):
+    """A ribbed observation cupola on the main pressure hull, with twin gas bottles."""
+    glass = paint("Bathyal sonar dome", (.018,.141,.184), .36,.17,.13)
+    m.s.lathe([(0,0,z,r,r) for z,r in [(3.77,.97),(4.20,1.30),(4.32,1.35),
+               (4.39,1.34),(4.43,1.17),(4.51,1.16),(4.56,1.09)]],m.dark,24,
+              bands=[steel,m.edge,copper,m.dark,m.signal,copper])
+    profile = [(4.54,1.07),(4.86,1.02),(5.16,.85),(5.39,.59),(5.51,.24)]
+    m.s.lathe([(0,0,z,r,r) for z,r in profile],glass,24)
+    for i in range(8):
+        a = i*tau/8
+        x,y = cos(a),sin(a)
+        m.s.cable([(r*x,r*y,z,.054 if z<5 else .037) for z,r in profile],copper,5)
+        # Flanged dogs lock the rear retaining ring to the pressure hull.
+        m.pipe([(.92*x,.92*y,4.59),(1.24*x,1.24*y,4.51),(1.28*x,1.28*y,4.26)],.084,m.edge,5)
+    m.s.lathe([(0,0,z,r,r) for z,r in [(5.45,.32),(5.54,.34),(5.60,.20),(5.64,.13)]],
+              m.dark,12,bands=[copper,steel,m.signal])
+    for side in (-1,1):
+        y = side*.37
+        m.s.cable([(x,y,4.62,r) for x,r in [(1.57,.14),(1.74,.31),(2.73,.31),(2.94,.18)]],steel,10)
+        for x in (1.91,2.52):
+            m.s.cable([(x-.064,y,4.62,.35),(x+.064,y,4.62,.35)],copper,10)
+        m.pipe([(2.90,y,4.62),(3.20,y,4.62),(3.38,y*1.41,4.34),(3.38,y*2.7,3.44)],.087,copper)
+        # A pair of floodlights throwing warm light across the gantry.
+        x = side*1.43
+        m.pipe([(x,-.88,3.88),(x,-1.49,4.05),(x,-1.82,3.89)],.146,steel)
+        m.pipe([(x,-1.77,3.93),(x,-1.99,3.80)],.19,m.dark,8)
+        m.pipe([(x,-1.98,3.81),(x,-2.05,3.76)],.146,m.signal,8)
+
+
 def abyss_observatory():
     m = Landmark("Bathyal observatory", "jade", "steel", "amber", "navy")
     glass = paint("Bathyal coated glass", (.035,.18,.23), .32,.21,.09)
@@ -865,7 +894,8 @@ def abyss_observatory():
     for x in (-3.09,-1.39,1.39,2.77):
         m.s.loft([section(x-.17,1.70,1.42),section(x-.11,1.77,1.47),
                   section(x+.11,1.77,1.47),section(x+.17,1.70,1.42)],m.dark,[m.dark,m.edge,m.body])
-    for x in (-2.27,0,2.05):
+    bathysphere(m,copper,fairing)
+    for x in (-2.27,2.05):
         m.slab((x,.16),.56,.76,4.12,.29,.21,fairing)
         for y in (-.11,.14,.39):
             m.pipe([(x-.32,y,4.43),(x+.32,y,4.43)],.029,m.dark,4)
@@ -1369,6 +1399,28 @@ def crystal_seam(fan=False):
         if point is None:
             raise ValueError(f"Amethyst base leaves its rock bed at {x:.2f}, {y:.2f}")
         amethyst_point(m.s,(x,y,point.z-.29),h,r,lean,.19+.23*i,smoky,violet,facets)
+        # Twins nucleate in the same fracture. Lean them away from the long
+        # axis so they silhouette against the dark rock, even from above.
+        if h>2.1:
+            for k in (-1,1):
+                a = .55*i+k*1.67
+                v = (.73*cos(a),.73*sin(a))
+                offset = (.26*lean[0]+v[0]*r,.26*lean[1]+v[1]*r)
+                base = (x+offset[0],y+offset[1],point.z+.23*h-.37)
+                amethyst_point(m.s,base,h*(.35+.09*sin(i+k)),r*.39,
+                               (v[0]+.23*lean[0],v[1]+.23*lean[1]),a,smoky,violet,facets)
+    # Fine druses sit directly on the sampled exposed edge of the shelf.
+    rng = Random(31 if fan else 84)
+    for cx,cy in [(-3.64,-.29),(-1.85,-1.05),(.71,-1.13),(2.72,-.57),(4.1,.20)]:
+        for i in range(5):
+            a = tau*i/5+cx
+            x,y = cx+.36*cos(a),cy+.28*sin(a)
+            point,_,_,_ = bed.ray_cast((x,y,8),(0,0,-1))
+            if not point:
+                continue
+            h = rng.uniform(.35,.91)
+            amethyst_point(m.s,(x,y,point.z-.21),h,.10+h*.14,
+                           (.32*cos(a),.27*sin(a)-.22),a,smoky,violet,facets)
     return m
 
 
@@ -1578,6 +1630,37 @@ def forge_furnace_bank():
     return m
 
 
+def ladle_drive(m, cx, axle, oxide, mould):
+    """Spoked reduction wheel at the pouring pivot and an induction collar downstream."""
+    winding = paint("Foundry induction winding",(.89,.17,.024),.34,.32,.78)
+    # Keep the bore open. A turned dovetail carries an inset hot copper rim.
+    for side in (-1,1):
+        y = side*2.25
+        for i in range(8):
+            a = tau*i/8
+            def radial(r,angle=a):
+                return (cx+r*cos(angle),y,axle+r*sin(angle))
+            m.pipe([radial(.23),radial(.76,a+.22)],.078,m.edge,5)
+            m.pipe([radial(.82,a+.02),radial(.82,a+.38),radial(.82,a+.76)],.121,oxide,6)
+            m.pipe([radial(.71,a+.08),radial(.71,a+.38),radial(.71,a+.71)],.034,winding,4)
+        m.s.cable([(cx,side*d,axle,r) for d,r in [(2.02,.18),(2.17,.33),(2.34,.34),(2.46,.21)]],mould,12)
+        m.pipe([(cx,side*2.45,axle),(cx,side*2.50,axle)],.16,m.edge,8)
+    # The arches cover only the transition between the last hot mould
+    # and the cooled billet, keeping the pour and all five pans visible.
+    for x in (.46,.74,1.02,1.30):
+        for side in (-1,1):
+            y = side*1.72
+            m.pipe([(x,y,2.41),(x,y,3.58),(x,side*1.39,4.07)],.124,mould,6)
+        path = [(x,1.54*cos(a),3.49+1.35*sin(a)) for a in (pi*i/12 for i in range(13))]
+        m.pipe(path,.087,winding if x in (.74,1.02) else oxide,6)
+    for side in (-1,1):
+        y = side*1.87
+        m.pipe([(-1.49,y,2.52),(-1.49,y,2.83),(-1.24,y,3.10),
+                (.75,y,3.10),(.75,side*1.68,3.61)],.105,oxide,8)
+        for x in (-1.10,-.53,.04):
+            m.pipe([(x,y,3.1),(x+.10,y,3.1)],.145,m.edge,8)
+
+
 def forge_casting_line():
     m = Landmark("Lava foundry ingot line", "graphite", "steel", "amber", "obsidian")
     hot = paint("Foundry flowing metal", (.56,.113,.014), .07,.42,.69)
@@ -1620,6 +1703,7 @@ def forge_casting_line():
     brick = paint("Ladle fired refractory", (.38,.168,.075), .08,.81)
     heat = paint("Ladle pouring stream", (.95,.32,.034), .08,.31,1.06)
     cx, axle = -4.22, 4.77
+    ladle_drive(m,cx,axle,oxide,mould)
     rings = []
     for radius, height, beak in ((.61,-.87,0),(.72,-.70,0),(.90,-.43,0),
                                 (.94,-.35,0),(.95,-.24,0),(1.04,.54,.23),
@@ -2093,14 +2177,14 @@ BUILDERS = {
 }
 
 LANDMARK_BUDGETS = {
-    "abyss-observatory": 3900, "abyss-vent-reef": 3300, "abyss-survey-rov": 1200, "abyss-rov-berth": 2350,
+    "abyss-observatory": 6200, "abyss-vent-reef": 3300, "abyss-survey-rov": 1200, "abyss-rov-berth": 2350,
     "frost-optical-lab": 5200, "frost-icefall": 2400, "frost-calved-shelf": 1750, "frost-ridge": 480,
     "frost-core-bridge": 2600,
     "shipyard-transfer-dock": 3800, "shipyard-cargo-tug": 1400, "shipyard-service-arm": 1800,
-    "forge-furnace-bank": 3800, "forge-casting-line": 3000, "forge-spillway": 2600,
+    "forge-furnace-bank": 3800, "forge-casting-line": 6100, "forge-spillway": 2600,
     "forge-tapping-furnace": 3800,
     "forge-slag-sump": 2310, "grotto-pump-causeway": 2300,
-    "grotto-crystal-seam": 1500, "grotto-crystal-fan": 1500, "grotto-calcite-spring": 2400,
+    "grotto-crystal-seam": 4100, "grotto-crystal-fan": 4100, "grotto-calcite-spring": 2400,
     "heliostat-ravine": 4600, "heliostat-optical-collector": 4600, "sanctuary-meridian": 4300,
     "sanctuary-terrace": 2600,
     "sanctuary-leaf-court": 4400,

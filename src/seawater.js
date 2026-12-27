@@ -71,6 +71,11 @@ const finishes={
   outgoingLight*=vec3(1.52,1.06,.92);
   outgoingLight+=vec3(.16,.047,.034)*(.42+fresnel);
  `,
+ dome:`
+  vec3 reflected=reflect(-eye,n);
+  float sky=pow(max(0.,dot(reflected,normalize(vec3(-.25,.84,-.36)))),8.);
+  outgoingLight+=vec3(.13,.62,.75)*(.68*sky+.44*fresnel+.36*sparkle);
+ `,
  glass:`
   // Centres and clear radii of the three pressure windows in model space.
   vec3 port=landmarkPoint.x < -1.3 ? vec3(-2.22,2.82,.408)
@@ -96,6 +101,7 @@ function surface(name){
  if(name.startsWith('Talus '))return 'stone';
  if(name==='Terrain · abyss')return 'sand';
  if(name==='Bathyal coated glass')return 'glass';
+ if(name==='Bathyal sonar dome')return 'dome';
  if(name.startsWith('Manta '))return 'manta';
  if(/Laminaria|Eelgrass|Kelp/.test(name))return 'flora';
  if(/Gorgonian|Foliose|Reef (vermilion|apricot|new|violet)|anemone|Sea fan|Sea pen|Vase sponge/.test(name))return 'coral';

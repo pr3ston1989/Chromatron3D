@@ -17,7 +17,7 @@ def build():
     rubber = make_material("Gaskets and conduit", "obsidian", .14, .61)
     alloy = make_material("Brushed alloy", "titanium", .61, .38)
     brass = make_material("Aged brass", "bronze", .57, .41, shade=1)
-    lens = make_material("Smoked objective", "jade", .46, .19)
+    lens = make_material("Spectrometer objective", "cyan", .36, .12, .23)
     lamp = make_material("Survey lamps", "amber", .08, .33, 1.32)
     # The gallery cantilevers from three drill anchors into the rock face.
     for x,y in [(-1.72,.63),(1.67,.63),(1.60,-.60)]:
@@ -46,8 +46,8 @@ def build():
         outline=[(-.61,2.22),(-.52,2.55),(-.17,3.32),(.19,3.53),(.43,3.37),(.28,2.23)]
         s.loft([[(x+sign*d,y+cy,z) for y,z in outline] for d in (-.10,.13)],iron,[alloy])
         s.cable([(x+sign*.10,.18,3.23,.215),(x+sign*.20,.18,3.23,.19)],brass,10)
-    barrel=[(-1.14,3.79,.53),(-1.05,3.76,.66),(-.92,3.72,.66),(-.86,3.70,.58),
-            (-.33,3.52,.56),(-.22,3.49,.59),(.15,3.36,.54),(.52,3.23,.51),
+    barrel=[(-1.14,3.79,.79),(-1.05,3.76,.85),(-.92,3.72,.85),(-.86,3.70,.70),
+            (-.33,3.52,.59),(-.22,3.49,.60),(.15,3.36,.53),(.52,3.23,.51),
             (.76,3.15,.40),(.82,3.13,.30)]
     rings=[]
     for y,z,r in barrel:
@@ -55,10 +55,34 @@ def build():
                        z+.95*r*sin(tau*i/12)) for i in range(12)])
     s.loft(rings,rubber,[brass,alloy,rubber,iron,brass,alloy,iron,rubber,iron])
     inner=[]
-    for y,z,r in [(-1.19,3.81,.51),(-1.23,3.82,.44),(-1.26,3.83,.37),(-1.30,3.84,.20)]:
-        inner.append([(cx+r*cos(tau*i/12),cy+y+.32*r*sin(tau*i/12),z+.95*r*sin(tau*i/12))
-                      for i in range(12)])
-    s.loft(inner,rubber,[brass,rubber,lens])
+    for y,z,r in [(-1.10,3.78,.74),(-1.22,3.82,.76),(-1.27,3.84,.69),(-1.28,3.84,.62),
+                  (-1.31,3.85,.56),(-1.39,3.88,.46),(-1.44,3.89,.30),(-1.47,3.90,.12)]:
+        inner.append([(cx+r*cos(tau*i/24),cy+y+.32*r*sin(tau*i/24),z+.95*r*sin(tau*i/24))
+                      for i in range(24)])
+    s.loft(inner,rubber,[iron,brass,rubber,alloy,lens,lens,lens])
+    # Six segmented iris shoes hug the objective. Their locating studs and
+    # the finder above the barrel turn with the optical axis.
+    def axis(t,r,a):
+        return (cx+r*cos(a),cy-1.14+.95*t+.32*r*sin(a),3.79-.32*t+.95*r*sin(a))
+    for i in range(6):
+        angle=tau*(i+.5)/6
+        rings=[]
+        for da in (-.38,-.31,0,.31,.38):
+            rings.append([axis(t,r,angle+da) for t,r in
+                          [(-.12,.73),(-.18,.79),(-.11,.88),(.19,.89),(.26,.84),(.23,.76)]])
+        s.loft(rings,iron,[brass,iron,iron,brass])
+        s.cable([(*axis(t,.80,angle),r) for t,r in [(-.16,.056),(-.22,.046)]],lamp,6)
+    for sign in (-1,1):
+        a = tau*(.25+sign*.17)
+        s.cable([(*axis(t,r,a),.067) for t,r in [(.21,.81),(.43,.78),(.88,.64),(1.21,.46)]],brass,7)
+    for t in (.48,1.18):
+        s.cable([(*axis(t,r,tau/4),.088) for r in (.42,.87)],iron,6)
+    s.cable([(*axis(t,.89,tau/4),r) for t,r in [(.22,.14),(.32,.16),(.38,.119),(1.32,.11),(1.46,.079)]],alloy,10)
+    s.cable([(*axis(t,.89,tau/4),.104) for t in (.18,.24)],lamp,10)
+    # Concentric elevation drums, each with a recessed bearing.
+    for sign in (-1,1):
+        s.cable([(cx+sign*x,.18,3.23,r) for x,r in [(.59,.35),(.76,.38),(.81,.29),(.86,.19)]],brass,12)
+        s.cable([(cx+sign*x,.18,3.23,.12) for x in (.84,.90)],iron,8)
     # A power cabinet, replaceable cooling fins and a hanging service loop.
     plate(s,[(.43,.32,.08,1.79),(.46,.34,.09,1.88),(.41,.32,.08,2.52),
              (.34,.28,.07,2.60)],iron,[rubber,iron,alloy],(1.56,.34))
@@ -74,7 +98,7 @@ def build():
     model=s.object("grotto-survey")
     finish_surface(model,reach=.48)
     out=MODELS/"scenery"
-    export_model(model,2000,out)
+    export_model(model,3800,out)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(out/"grotto-survey.blend"),compress=True)
     render("scenery/grotto-survey",(-.80,-1.35,.88),model=model)

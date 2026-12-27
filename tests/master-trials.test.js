@@ -7,6 +7,7 @@ import {trace} from '../src/optics.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {packFingerprint} from '../src/hint-economy.js';
+import {assertLightPath} from './assert-light-path.js';
 
 test('extending the built-in trials preserves progress without aliasing imported packs',()=>{
  assert.equal(packFingerprint(MASTER_LEVELS.slice(0,5)),'zpwa0t');
@@ -16,11 +17,11 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('fourteen hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,14);
+test('seventeen hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,17);
  assert.equal(new Set(MASTER_WORLDS).size,8);
- assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,14);
- assert.equal(campaignWorld('master',14),null);
+ assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
+ assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
  for(const [i,l] of MASTER_LEVELS.entries()){
   assert.equal(campaignWorld('master',i).id,MASTER_WORLDS[i]);
   assert.ok(!l.sourceGame&&l.startMovablesInTray&&l.difficulty>=4);
@@ -46,7 +47,8 @@ test('a later clue appears only after the relevant route is live',()=>{
   const progress=[
    [0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,8],[0,1,2,4,5,6],[0,1,2,3,4],
    [0,1,2,3,4],[0,1,2,3,4],[0,1],[0,1,2,3,4],[0,1,2,3,4,5,6],
-   [0,1,2,3,4],[0,1],[0,1,2,3,4,5,6],[0,1,2,3,4,5,6]
+   [0,1,2,3,4],[0,1],[0,1,2,3,4,5,6],[0,1,2,3,4,5,6],
+   [0,1,2],[0,1,2,3,4,5],[0,1,2,3]
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -102,6 +104,21 @@ test('Red returns isolates a shared channel and Four passes redirects four diffe
  assert.equal(new Set(center.map(s=>s.nx+','+s.ny)).size,4);
 });
 
+test('trials 15–17 depend on opposite Doppler shifts, a timed portal and a cascade of gates',()=>{
+ const [rosette,silent,smelt]=MASTER_LEVELS.slice(14).map(l=>verifyPuzzleSolution(l,l.solution).result);
+ const colours=(r,x,y,nx,ny)=>r.segments.filter(s=>s.x===x&&s.y===y&&s.nx===nx&&s.ny===ny).map(s=>s.color);
+ assert.deepEqual(colours(rosette,7,7,6,7),[2]);
+ assert.deepEqual(colours(rosette,7,7,8,7),[1]);
+ assert.equal(silent.entangledPairs,1);
+ assert.equal(silent.segments.some(s=>s.nx===3&&s.ny===3),false);
+ assert.deepEqual(colours(silent,3,0,4,0),[1]);
+ assert.deepEqual(colours(silent,4,0,5,0),[4]);
+ const delay=MASTER_LEVELS[15],late=delay.solution.map(s=>s.y===5?{...s,y:4}:s);
+ assert.equal(verifyPuzzleSolution(delay,late).valid,false,'skipping the dark crystal alone is insufficient');
+ assert.deepEqual(colours(smelt,4,5,5,5),[3]);
+ assert.deepEqual(colours(smelt,11,9,12,9),[2]);
+});
+
 test('a trade-off on White bridge explains both crystals only at the verified step',()=>{
  const level=MASTER_LEVELS[10],pieces=createPuzzlePieces(level);
  for(let i=0;i<8;i++){
@@ -117,7 +134,7 @@ test('a trade-off on White bridge explains both crystals only at the verified st
  }
 });
 
-for(const lang of ['pl','en'])test('expert hints lead to fourteen wins without assuming tray IDs · '+lang,()=>{
+for(const lang of ['pl','en'])test('expert hints lead to every win without assuming tray IDs · '+lang,()=>{
  for(const level of MASTER_LEVELS){
   const pieces=createPuzzlePieces(level);
   for(const [index,p] of pieces.entries())p.id=index+801;
@@ -138,7 +155,7 @@ for(const lang of ['pl','en'])test('expert hints lead to fourteen wins without a
    const before=trace(pieces);
    Object.assign(equivalent,preview,{inTray:false});
    const after=trace(pieces);
-   assert.equal(forecast.active,after.active);
+   assertLightPath(before,forecast,after);
    const changes=pieces.filter(p=>p.type==='target'&&
     ((before.received.get(p.id)??0)===p.color)!==((after.received.get(p.id)??0)===p.color));
    assert.deepEqual(forecast.changes.map(p=>p.id),changes.map(p=>p.id));

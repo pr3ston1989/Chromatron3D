@@ -244,6 +244,20 @@ const finishes={
   float reflection=exp(-10.*abs(ridge));
   diffuseColor.rgb+=vec3(.066,.119,.143)*reflection;
  `,
+ 'Bathyal sonar dome':`
+  // The dome sits on the central collar. Sweep a narrow fan around its
+  // vertical axis without the discontinuity of an angular lookup.
+  vec2 dome=landmarkPoint.xz;
+  float range2=dot(dome,dome);
+  vec2 bearing=vec2(cos(.72*landmarkTime),sin(.72*landmarkTime));
+  float sweep=pow(max(0.,dot(dome,bearing)*inversesqrt(range2+.008)),15.);
+  float echo=1.-smoothstep(.028,.12+fwidth(range2),abs(range2-.57));
+  diffuseColor.rgb+=vec3(.014,.56,.47)*sweep+vec3(.022,.18,.26)*echo;
+ `,
+ 'Foundry induction winding':`
+  float heat=.68+.32*cos(1.0472*landmarkTime-2.7*landmarkPoint.x);
+  diffuseColor.rgb=mix(vec3(.20,.045,.009),vec3(.94,.42,.048),heat);
+ `,
  'Bathyal coated glass':`
   vec2 face=landmarkPoint.xy;
   float diagonal=face.y-.36*face.x-3.04;
@@ -447,6 +461,8 @@ export function applyLandmarkFinish(THREE,material,time){
    '#include <color_fragment>','#include <color_fragment>\n'+finish);
   const emission=spillway?'.26+.74*flow':channel?'.09+1.26*flow':slag?'glow':
    material.name==='Foundry flowing metal'?'.30+1.22*heat':
+   material.name==='Foundry induction winding'?'.24+1.4*heat':
+   material.name==='Bathyal sonar dome'?'.31+2.6*sweep+.62*echo':
    material.name==='Billet incandescence'?'.09+1.13*heat':
    material.name==='Cooling lava seams'?'.64+.34*heat':null;
   if(emission)shader.fragmentShader=shader.fragmentShader.replace(

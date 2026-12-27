@@ -14,7 +14,7 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.locator('#menu-campaign').click();
  await page.locator('#campaign-master').click();
  const cards=page.locator('#level-grid button');
- await expect(cards).toHaveCount(14);
+ await expect(cards).toHaveCount(MASTER_LEVELS.length);
  for(const [i,level] of MASTER_LEVELS.entries()){
   await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
   await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));
@@ -55,6 +55,38 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await expect.poll(placed).toBe(true);
  await page.evaluate(()=>window.chromatron.setLanguage('en'));
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.en);
+});
+
+test('expert atlas offers the new trials in order after the former finale',async({page},testInfo)=>{
+ test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-start-campaign','master');
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:14},(_,i)=>i)));
+  localStorage.setItem('chromatron-reborn-level-zpwa0t','13');
+ });
+ await page.setViewportSize({width:1093,height:614});
+ await page.goto('/?play=1');
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[13].title.pl);
+ await page.locator('#levels-button').click();
+ const cards=page.locator('#level-grid button');
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(14);
+ await expect(cards.nth(14)).toBeEnabled();
+ await expect(cards.nth(15)).toBeDisabled();
+ await expect(cards.nth(16)).toBeDisabled();
+ await page.screenshot({path:testInfo.outputPath('expert-atlas.png')});
+ await cards.nth(14).click();
+ for(let i=14;i<17;i++){
+  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[i].title.pl);
+  expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
+   levelKey:'zpwa0t:'+i,verifiedSolution:true
+  });
+  if(i<16){
+   await page.locator('#hint').click();
+   await page.locator('#skip-level').click();
+  }
+ }
 });
 
 test('expert atlas honours a five-trial save and opens the new chapter',async({page})=>{

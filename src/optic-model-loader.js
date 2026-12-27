@@ -127,6 +127,15 @@ function shadeCrystal(shader,finish,powered){
   float surround=1.-smoothstep(.41,.70+aa,star);
   vec3 silver=vec3(.86,.93,1.)*(.09+.19*facet+.10*skylight+.22*strip+.36*belt);
   lit=mix(lit,silver*(1.-.72*surround)+vec3(3.2*spark),white);
+  // A zero-channel target is satisfied by darkness. Keep its silhouette
+  // obsidian and confirm the match with a hollow ring instead of a star.
+  if(max(diffuse.r,max(diffuse.g,diffuse.b))<.001){
+   float r=length(crown);
+   float edge=clamp(fwidth(r)*.57,.009,.071);
+   float ring=1.-smoothstep(.021,.021+edge,abs(r-.168));
+   unlit=vec3(.004,.008,.018)+vec3(.075,.102,.164)*(.55*facet+strip+.63*rim);
+   lit=unlit+vec3(.46,.79,.92)*(ring+.35*belt);
+  }
   outgoingLight=mix(unlit,lit,receiverPowered);
   #include <opaque_fragment>`);
 }

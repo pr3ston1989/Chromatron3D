@@ -106,4 +106,14 @@ test('the actual coloured crystal intersects all eight beam headings and indicat
  loader.tint(model,red,false,'target');
  assert.equal(power(),0);
  assert.equal(gem.material,inactive);
+ const dark=new THREE.Color(COLORS[0]);
+ loader.tint(model,dark,true,'target');
+ assert.equal(power(),1);
+ assert.equal(gem.material.color.getHex(),0);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+ gem.material.onBeforeCompile(shader);
+ assert.match(shader.fragmentShader,/float ring=/);
+ loader.tint(model,dark,false,'target');
+ assert.equal(power(),0);
+ assert.equal(lock.material.emissiveIntensity,0);
 });

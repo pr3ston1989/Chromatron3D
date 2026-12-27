@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 14** tab opens fourteen hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 17** tab opens seventeen hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–14
+### Trials 6–17
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -23,6 +23,9 @@ Imported packs continue to use their full fingerprint.
 | 12 | Dwa echa / Twin echoes | Forge | 17 | 11 |
 | 13 | Powrót czerwieni / Red returns | Polar Laboratory | 16 | 12 |
 | 14 | Cztery przeloty / Four passes | Heliostat Garden | 18 | 10 |
+| 15 | Rozeta widmowa / Spectral rosette | Crystal Grotto | 18 | 11 |
+| 16 | Skok w ciszy / Silent crossing | Abyssal Optics | 18 | 11 |
+| 17 | Drugi wytop / Second smelt | Spectral Forge | 16 | 10 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -36,6 +39,9 @@ Imported packs continue to use their full fingerprint.
 - **Twin echoes** links two starbursts through a Doppler shift. Selective filters keep returning channels out of the wrong loop.
 - **Red returns** recovers the common red channel from yellow and magenta. Both arms of an entangled pair must survive the return trip.
 - **Four passes** revisits a central four-way bender from all four sides. Three loops change the colour and direction before each return.
+- **Spectral rosette** sends opposed blue rays through one Doppler. Green from the top right completes the white receiver between two prisms.
+- **Silent crossing** uses a portal to skip a zero-channel receiver. Its position determines which crystal the other arm of an entangled pair reaches at the moment of a colour shift.
+- **Second smelt** feeds a two-channel result from an AND gate into a primary gate. The return loop completes two white crossings with different pairs of colours.
 
 </details>
 
@@ -47,6 +53,20 @@ tool repositioned. Include trial numbers to narrow the search, e.g.
 `node scripts/audit-master-trials.mjs 6 7 8 9 10`. Exit portals are also
 tested beyond obstacles on the axes of lit entrances. The search does not
 prove uniqueness, global minimality or difficulty for human players.
+
+The search for trials 15–17 covered 3,535,516 layouts including repeated paths.
+Run `node scripts/audit-master-trials.mjs 15 16 17` to reproduce it. The game
+keeps the existing progress key. A player who passed trial 14 can start 15.
+
+### Landmark sources
+
+Rebuild both amethyst beds, the pressure dome and the casting line with
+`blender -b -P tools/blender/assets/biome-landmarks.py -- grotto-crystal-fan grotto-crystal-seam abyss-observatory forge-casting-line --preview`.
+The gallery instrument has its own script at `tools/blender/assets/grotto-survey.py`.
+Editable scenes and runtime GLBs share `assets/models/scenery/`. The five
+models cost 3,930, 3,188, 5,460, 5,086 and 2,712 triangles respectively.
+The dome sweep, crystal reflections and induction coils use the existing
+scene clock, which stays at zero when motion is reduced.
 
 ## Archived generated campaign
 

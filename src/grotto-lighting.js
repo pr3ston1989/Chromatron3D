@@ -45,6 +45,14 @@ const finishes={
   outgoingLight+=vec3(.008,.102,.136)*(.48+.19*flow+.33*ripple)
                  +vec3(.11,.38,.42)*smoothstep(.75,1.,ripple)*smoothstep(.47,1.,flow);
  `,
+ lens:`
+  float horizon=ray.y+.38*ray.z-.34*ray.x;
+  float gleam=exp(-11.*abs(horizon-.42-.047*sin(.45*cavernTime)));
+  float reflection=pow(max(0.,dot(ray,normalize(vec3(.58,.42,-.75)))),7.);
+  outgoingLight=vec3(.008,.025,.102)+vec3(.024,.23,.36)*skylight(p,n)
+                +vec3(.062,.53,.76)*(.39+.61*rim)+vec3(.45,.86,1.)*gleam
+                +vec3(.31,.17,.58)*reflection;
+ `,
  alloy:`
   outgoingLight+=vec3(.032,.066,.094)*rim+.16*bounced;
  `,
@@ -72,11 +80,18 @@ const finishes={
   float core=pow(max(0.,1.-u),1.6)*smoothstep(.13,.56,h);
   float reflection=1.-smoothstep(.012,.19,abs(ray.y-.36*ray.x+.41*ray.z-.08));
   float inclusion=1.-smoothstep(.004,.024+fwidth(band),abs(band-.67));
-  float breath=.94+.06*sin(.76*cavernTime+.84*p.x-.3*p.z);
+  // Moving reflections along the facets. The narrow twin line dissolves
+  // in the distance, so the small crystals do not flicker on orbit.
+  float vein=h+.19*facet+.16*sin(.54*cavernTime+.57*p.x+.38*p.z);
+  float streak=abs(vein-.68-.14*u);
+  float sheen=(1.-smoothstep(.014,.094+fwidth(streak),streak))*(1.-smoothstep(.09,.32,fwidth(h)));
+  float breath=.90+.10*sin(.76*cavernTime+.84*p.x-.3*p.z);
   vec3 body=mix(vec3(.022,.002,.081),vec3(.32,.032,.72),smoothstep(.05,.75,band));
   body=mix(body,vec3(.39,.28,.96),smoothstep(.72,1.04,band));
   outgoingLight=outgoingLight*.41+body*(.14+.92*facet)*breath
     +vec3(.095,.023,.20)*(core+.34*inclusion)
+    +vec3(.18,.32,.44)*sheen*(.29+.71*facet)
+    +vec3(.026,.13,.26)*smoothstep(.72,1.,h)*smoothstep(-.5,.4,n.x)
     +vec3(.41,.33,.68)*(reflection*.76+rim*.32+glint*(.16+.48*facet))*smoothstep(.06,.68,h);
  `
 };
@@ -84,6 +99,7 @@ const finishes={
 function finishFor(name,id){
  if(id==='arcade')return 'arcade';
  if(name==='Terrain · grotto')return 'ground';
+ if(name==='Spectrometer objective')return 'lens';
  if(id.startsWith('grotto-crystal-')&&/^(Smoky amethyst|Amethyst growth|Amethyst fracture)/.test(name))return 'amethyst';
  if(/Amethyst growth|Zoned iris|Clear lilac|Smoky quartz/.test(name))return 'quartz';
  if(/Glacial quartz|Water clear/.test(name))return 'ice';

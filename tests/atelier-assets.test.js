@@ -20,7 +20,7 @@ import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {swimManta,createSeawater} from '../src/seawater.js';
-import {createSurveyLights} from '../src/landmark-surfaces.js';
+import {applyLandmarkFinish,createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,galleryBase,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
 const {Box3,Raycaster,Vector3}=THREE;
@@ -1496,6 +1496,31 @@ test('garden waterworks and sanctuary ruins use detailed Blender meshes and surf
  }
 });
 
+test('sonar, spectrometer and induction coils have lit surfaces under the deck and follow the scenic clock',async()=>{
+ const api={...THREE,TextureLoader:class{
+  load(url,ready){const map=new THREE.Texture();ready?.(map);return map}
+ }};
+ const clock={value:0};
+ for(const [level,id,name,light,pattern] of [
+  [14,'grotto-survey','Spectrometer objective',createGrottoLighting,/float gleam=/],
+  [15,'abyss-observatory','Bathyal sonar dome',createSeawater,/2\.6\*sweep/],
+  [16,'forge-casting-line','Foundry induction winding',createForgeLighting,/1\.4\*heat/]
+ ]){
+  const asset=campaignWorld('master',level).models.find(([key])=>key===id);
+  const root=await loadScenery(asset);
+  assert.ok(new Box3().setFromObject(root).max.y<-.6,id+' has clearance below the board');
+  let finish;
+  root.traverse(n=>{if(n.material?.name===name)finish=n.material});
+  assert.ok(finish?.emissive.getHex()>0,name);
+  applyLandmarkFinish(api,finish,clock);
+  light(api,clock,{value:new Vector3()})(finish,id);
+  const shader={...THREE.ShaderLib.standard,uniforms:{}};
+  finish.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.landmarkTime??shader.uniforms.cavernTime,clock);
+  assert.match(shader.fragmentShader,pattern);
+ }
+});
+
 test('the final forge, grotto and shipyard landmarks preserve their geometry and materials',async()=>{
  const loader=new GLTFLoader();
  const models={
@@ -1503,7 +1528,7 @@ test('the final forge, grotto and shipyard landmarks preserve their geometry and
   'shipyard-service-arm':[1800,'Dock transfer arm pilot lights'],
   'shipyard-cargo-tug':[1400,'Tug ion thrusters'],
   'forge-furnace-bank':[3800,'Furnace refractory throat'],
-  'forge-casting-line':[3000,'Foundry flowing metal'],
+  'forge-casting-line':[6100,'Foundry flowing metal'],
   'forge-finishing-press':[5800,'Billet incandescence'],
   'forge-spillway':[2600,'Spillway molten glass'],
   'forge-slag-sump':[2310,'Slag seam embers'],
@@ -2089,7 +2114,7 @@ test('the terrace heliostat and meridian ruins retain their authored finishes in
 test('the deepwater landmarks use authored meshes below the playing surface',async()=>{
  const {models}=campaignWorld('demo',5);
  const landmarks={
-  'abyss-observatory':{budget:3900,material:'Bathyal coated glass'},
+  'abyss-observatory':{budget:6200,material:'Bathyal coated glass'},
   'abyss-vent-reef':{budget:3300,material:'Sulfide chimney rim'},
   'abyss-fan-slope':{budget:3000,material:'Gorgonian perforated tissue'},
   'abyss-sponge-ledge':{budget:3000,material:'Glass sponge lattice'},
@@ -2468,13 +2493,13 @@ test('grotto cliffs and distinct amethyst formations preserve their materials an
    assert.equal(node.material.map,null);
    triangles+=node.geometry.index.count/3;
   });
-  assert.ok(triangles>0&&triangles<=1500,id+' exceeds its geometry budget');
+  assert.ok(triangles>0&&triangles<=(crystals?4100:1500),id+' exceeds its geometry budget');
   const materialBudget=crystals?6:3;
   assert.ok(passes<=materialBudget,id+' exceeds its material budget');
   if(crystals){
    assert.ok(finishes.has('Smoky amethyst roots')&&finishes.has('Amethyst growth faces'),id+' retains its growth layers');
    assert.ok(finishes.get('Amethyst fracture highlights')?.emissive.getHex()>0,id+' has softly lit tips');
-   const heights=new Set();
+   const heights=new Set(),tips=new Set();
    scene.traverse(node=>{
     if(!node.isMesh||!/^(Smoky amethyst|Amethyst growth|Amethyst fracture)/.test(node.material.name))return;
     const {position,uv}=node.geometry.attributes;
@@ -2483,9 +2508,11 @@ test('grotto cliffs and distinct amethyst formations preserve their materials an
      const h=Math.round(100*(1-uv.getY(i)));
      heights.add(h);
      if(h===100)assert.equal(uv.getX(i),.5,'edge highlights converge on the apex');
+     if(h===100)tips.add(new Vector3().fromBufferAttribute(position,i).toArray().join());
     }
    });
    assert.ok(heights.has(0)&&heights.has(100)&&heights.size>=6,'continuous facet coordinates from root to tip');
+   assert.ok(tips.size>=40,'large crystals, twins and smaller growths share the existing material batches');
    assert.ok(readFileSync(new URL('../assets/models/scenery/'+id+'.blend',import.meta.url)).length>0);
    scene.position.fromArray(anchor);scene.scale.setScalar(scale);scene.rotation.y=yaw;scene.updateMatrixWorld(true);
    assert.ok(new Box3().setFromObject(scene).max.y<-.6,id+' stays below the active tiles');

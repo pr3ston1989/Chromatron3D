@@ -163,7 +163,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    face:.55,groove:.32,dust:0x99f4ec,deckTint:0xb6d5e0,air:'current',
    footing:{body:0x1d3d50,bevel:0x407687,substructure:0x152636},
    portraitOrbit:{yawOffset:-1.48,pitchOffset:.26},
-   landscapeOrbit:{yawOffset:.345,distanceScale:1.33,pitchOffset:.11,focus:[-5.3,-1.46,-2.1]},
+   landscapeOrbit:{yawOffset:.11,distanceScale:1.36,pitchOffset:.14,focus:[-4.9,-1.46,-2.1]},
    traffic:{model:'ambient-pelagic-fish',motion:'swim',period:25,duration:20,offset:4.5,count:9,
     from:[-28.2,-8.7,-10.9],to:[-17.2,-6.9,-5.7],scale:.90,
     palette:{'Bathyal lanternfish body':0x246775,'Lanternfish silver side':0xf6c776}},

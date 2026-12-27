@@ -454,7 +454,7 @@ button:focus-visible, #inventory button.inventory-item:focus-visible, .campaign-
 .level-atlas-grid { align-content: start; max-height: none; padding: 2px 3px; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .level-atlas-grid.demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 961px) {
-  .level-atlas-grid.master-grid { grid-template-columns: repeat(5,minmax(0,1fr)); grid-template-rows: repeat(3,minmax(93px,1fr)); }
+  .level-atlas-grid.master-grid { grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: repeat(3,minmax(93px,1fr)); }
   .level-atlas-grid.master-grid .level-atlas-card {
     height: auto;
     min-height: 93px;
