@@ -59,8 +59,14 @@ test('main menu owns focus, settings apply and Continue restores a partial puzzl
  await expect(play).toBeEnabled();
  await expect(play).toContainText('GRAJ');
  await expect(play).toBeFocused();
+ const marks=page.locator('img.startup-mark, #main-menu-toggle img, #game-title img');
+ await expect(marks).toHaveCount(4);
+ await marks.evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+ expect(await marks.evaluateAll(images=>images.every(img=>
+  img.src===document.querySelector('link[rel=icon]').href&&img.naturalWidth===256))).toBe(true);
  for(const [width,height] of [[1280,720],[1093,614],[1366,768]]){
   await page.setViewportSize({width,height});
+  await expect(page.locator('#game-title img')).toBeInViewport({ratio:.99});
   for(const button of await menu.getByRole('navigation').getByRole('button').all())await expect(button).toBeInViewport({ratio:.99});
  }
  await menu.screenshot({path:'test-results/main-menu-desktop.png'});
@@ -272,7 +278,11 @@ test.describe('mobile menu and movement',()=>{
   test.setTimeout(100000);
   await page.setViewportSize({width:320,height:568});
   await page.goto('/');
+  await expect(page.locator('#game-title img')).toBeInViewport({ratio:.99});
+  await page.screenshot({path:testInfo.outputPath('mobile-logo.png')});
   await page.locator('#menu-play').tap();
+  await expect(page.locator('#main-menu-toggle img')).toBeInViewport({ratio:.99});
+  await expect(page.locator('#main-menu-toggle')).toHaveCSS('min-height','44px');
   const coach=page.locator('#coach'),tray=page.locator('#inventory [data-slot=mirror]');
   await expect(tray).toHaveClass(/coach-focus/);
   await page.screenshot({path:testInfo.outputPath('tutorial-320x568.png')});

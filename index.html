@@ -9,7 +9,7 @@
  #startup-screen[hidden],#startup-retry[hidden] {display:none}
  #startup-screen {position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;color:#edf7ff;background:radial-gradient(ellipse at 50% 37%,#142b49,#080d1b 67%);font:500 15px/1.45 system-ui,sans-serif;text-align:center}
  .startup-content {width:min(100%,350px)}
- .startup-mark {display:grid;place-items:center;width:60px;height:67px;margin:0 auto 20px;background:linear-gradient(135deg,#8ceeff,#247fb5);clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%);color:#0a1d33;font-weight:800;font-size:36px}
+ .startup-mark {display:block;width:76px;height:76px;margin:0 auto 20px;filter:drop-shadow(0 0 15px #47c9ff42)}
  .startup-brand {display:block;letter-spacing:.24em;font-size:clamp(16px,5vw,24px);font-weight:800}
  .startup-track {height:2px;margin:23px auto 14px;width:min(100%,222px);overflow:hidden;background:#284360}
  .startup-track::after {content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,#4594b7,#a1f3ff);animation:startup-sweep 1.55s ease-in-out infinite alternate}
@@ -22,13 +22,13 @@
  @media(prefers-reduced-motion:reduce) {.startup-track::after {animation:none;transform:translateX(61%)}}
 </style>
 <noscript><style>.startup-track,#startup-copy {display:none}</style></noscript>
-<link rel="icon" type="image/png" href="%BASE_URL%portraits/prism.png">
+<link rel="icon" type="image/svg+xml" href="%BASE_URL%chromatron.svg">
 <link rel="stylesheet" href="/fonts/local.css">
 </head>
 <body>
 <div id="startup-screen">
  <div class="startup-content">
-  <span class="startup-mark" aria-hidden="true">C</span>
+  <img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt="">
   <strong class="startup-brand">CHROMATRON</strong>
   <div class="startup-track" aria-hidden="true"></div>
   <p id="startup-copy" role="status">Ładowanie gry…</p>
@@ -71,7 +71,7 @@
  <main id="main-menu" class="main-menu" aria-labelledby="game-title">
   <div class="menu-art" aria-hidden="true"></div>
   <div class="menu-content">
-   <h1 id="game-title">CHROMATRON <span>REBORN</span></h1>
+   <h1 id="game-title"><img src="%BASE_URL%chromatron.svg" width="128" height="128" alt="">CHROMATRON <span>REBORN</span></h1>
    <nav class="menu-actions" aria-label="Menu gry" data-i18n-aria="mainMenu">
     <button id="menu-play" class="menu-play" type="button" disabled><strong id="menu-play-label" data-i18n="menuPlay">GRAJ</strong><span id="menu-destination"></span><span class="menu-arrow" aria-hidden="true">→</span></button>
     <button id="menu-campaign" type="button" disabled><span class="menu-symbol" aria-hidden="true">◈</span><span data-i18n="menuCampaign">KAMPANIE</span><span class="menu-arrow" aria-hidden="true">›</span></button>
@@ -83,14 +83,14 @@
   </div>
  </main>
  <div id="play-surface" inert>
- <div id="scene" data-pending="loading"><div id="scene-curtain"><span class="startup-mark" aria-hidden="true">C</span><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
+ <div id="scene" data-pending="loading"><div id="scene-curtain"><img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt=""><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
  <div id="board-symbols" aria-hidden="true" hidden></div>
  <div id="board-keyboard" class="board-keyboard">
   <span id="board-cell-status" role="status" aria-live="polite" aria-atomic="true"></span>
   <span id="board-keyboard-help" data-i18n="boardKeyboardHelp">Strzałki zmieniają pole. Enter wybiera lub ustawia. Spacja przygotowuje przeniesienie.</span>
  </div>
  <header class="header">
-  <button id="main-menu-toggle" class="brand" type="button" data-i18n-aria="mainMenu" data-i18n-title="mainMenu"><img src="%BASE_URL%portraits/prism.png" alt=""><strong data-i18n="mainMenu">MENU GRY</strong><kbd aria-hidden="true">Esc</kbd></button>
+  <button id="main-menu-toggle" class="brand" type="button" data-i18n-aria="mainMenu" data-i18n-title="mainMenu"><img src="%BASE_URL%chromatron.svg" width="36" height="36" alt=""><strong data-i18n="mainMenu">MENU GRY</strong><kbd aria-hidden="true">Esc</kbd></button>
   <span id="mission-world" class="pilot-sector"></span>
   <button id="levels-button" class="level-atlas-toggle" type="button" data-i18n-title="atlasOpenAria" data-i18n-aria="atlasOpenAria" aria-haspopup="dialog"><span class="atlas-glyph" aria-hidden="true">◈</span><span data-i18n="atlasTop">KAMPANIA</span><kbd aria-hidden="true">M</kbd></button>
   <div class="header-right">

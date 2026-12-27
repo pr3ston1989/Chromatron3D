@@ -1,6 +1,6 @@
 import {Resvg} from '@resvg/resvg-js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-const source=readFileSync(new URL('icon.svg',import.meta.url));
+const source=readFileSync(new URL('../public/chromatron.svg',import.meta.url));
 const sizes=[16,20,24,32,40,48,64,96,128,256];
 const render=width=>new Resvg(source,{fitTo:{mode:'width',value:width}}).render().asPng();
 const directory=new URL('build/',import.meta.url);

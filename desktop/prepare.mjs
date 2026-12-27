@@ -15,8 +15,7 @@ const html=readFileSync(index,'utf8')
  .replace(/<script>([\s\S]*?)<\/script>/,(_,boot)=>{
   writeFileSync(join(output,'startup.js'),boot);
   return '<script src="/startup.js"></script>';
- })
- .replace('/portraits/prism.png','/icon.png');
+ });
 if(!css||html.includes('<script>')||html.includes('https://fonts.')||readFileSync(join(output,'local-campaigns.js'),'utf8').includes('chromatronLocalCampaigns'))
  throw Error('Expected offline fonts and an empty classic library');
 writeFileSync(index,html);

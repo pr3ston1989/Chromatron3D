@@ -71,6 +71,9 @@ receiver. If several beams arrive, use the numbered arrow to cycle through
 them. A beam adding an unwanted channel appears first. This view describes
 the current layout and costs no hint credits.
 
+The launch screen, menu, in-game header and favicon share `public/chromatron.svg`.
+The Windows build rasterizes this same file for the app icon and shortcuts.
+
 The browser and Windows client share local Latin and extended Latin fonts
 in `public/fonts`. The accompanying OFL licenses cover the fonts. Refresh
 those files with `node desktop/sync-fonts.mjs` after updating Fontsource

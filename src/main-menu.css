@@ -26,11 +26,18 @@
   padding: 36px 0 38px clamp(28px, 7vw, 124px);
 }
 .menu-content h1 {
+  position:relative;
+  padding-left:1.41em;
+  width:fit-content;
   margin: 0 0 32px;
   color: #f7f0e8;
   font: italic 800 clamp(62px, 8.8vw, 166px)/.77 var(--display);
   letter-spacing: -.025em;
   text-shadow: 0 6px 27px #040912;
+}
+.menu-content h1 img {
+  position:absolute;left:0;top:50%;transform:translateY(-51%);
+  width:1.2em;height:1.2em;filter:drop-shadow(0 0 .17em #3fbfff42);
 }
 .menu-content h1 span {
   display: block;

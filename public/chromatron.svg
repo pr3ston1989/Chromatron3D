@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+ <title>Chromatron Reborn</title>
  <defs>
   <linearGradient id="frame" x2=".28" y2="1"><stop stop-color="#f6ffff"/><stop offset=".23" stop-color="#5aebff"/><stop offset=".66" stop-color="#1194ef"/><stop offset="1" stop-color="#4242cc"/></linearGradient>
   <radialGradient id="hull" cx=".49" cy=".45" r=".65"><stop stop-color="#0b456a"/><stop offset=".66" stop-color="#091632"/><stop offset="1" stop-color="#080827"/></radialGradient>

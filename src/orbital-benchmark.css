@@ -9,7 +9,7 @@
 }
 .game-hud #play-surface::before,.game-hud .grain,.game-hud .game-dock::before,.game-hud .game-dock::after,
 .game-hud .header kbd,.game-hud .progress-track,.game-hud .dock-credits,.game-hud #hint-badge,
-.game-hud .brand img,.game-hud .brand strong,.game-hud .equipment-heading h2 {display:none}
+.game-hud .brand strong,.game-hud .equipment-heading h2 {display:none}
 .game-hud #level-status,.game-hud #draft-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .orbital-pilot #levels-button,.orbital-pilot .stage-navigation,.orbital-pilot .quality-widget,
 .orbital-pilot .equipment-heading,.orbital-pilot .dock-view,.orbital-pilot #audio,.orbital-pilot #board-focus,.orbital-pilot #fullscreen,
@@ -21,10 +21,8 @@
  border-bottom:1px solid var(--pilot-line);
 }
 .game-hud .brand {display:flex;align-items:center;gap:10px;color:#e2f5ff}
-.game-hud .brand::before {
- content:"C";width:28px;height:31px;display:grid;place-items:center;
- clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);
- background:linear-gradient(135deg,#64e8ff,#2572a4);color:#0b2339;font:700 20px/1 var(--pilot-font);
+.game-hud .brand img {
+ display:block;flex:none;width:36px;height:36px;filter:drop-shadow(0 0 6px #38c8ff42);
 }
 .game-hud .brand::after {content:"CHROMATRON";font:700 15px/1 var(--pilot-font);letter-spacing:.24em}
 .game-hud .pilot-sector {padding-left:19px;border-left:1px solid var(--pilot-line);font:600 11px var(--pilot-font);letter-spacing:.14em;color:#add4ec;text-transform:uppercase}

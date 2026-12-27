@@ -14,6 +14,11 @@ for(let i=0;i<2;i++){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-300))});
   await page.waitForFunction(()=>window.chromatron,null,{timeout:60000});
   assert.equal(page.url(),'chromatron://game/index.html');
+  const marks=await page.locator('img[src$="/chromatron.svg"]').evaluateAll(async images=>{
+   await Promise.all(images.map(img=>img.decode()));
+   return images.map(img=>img.naturalWidth);
+  });
+  assert.deepEqual(marks,[256,256,256,256]);
   assert.equal(await page.evaluate(()=>typeof window.require),'undefined');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
   if(!i){
