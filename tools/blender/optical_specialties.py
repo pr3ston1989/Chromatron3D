@@ -8,6 +8,7 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     ink, body, steel, alloy, porcelain, copper, glass, violet = materials
     phase = make_material("Phase well", "plum", .35, .14, .16)
     filament = make_material("Quartz filament", "lilac", .24, .20, .58, shade=1)
+    trap = make_material("Absorber cells", "obsidian", .23, .36)
 
     def iris(s, axis, xyz, radius, depth, outer, inner, sides=16):
         sleeve(s,axis,xyz,[(-depth,.79*radius),(-depth,radius*.91),(-depth*.65,radius),
@@ -345,12 +346,20 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
             # Capped radiation baffle catches even a horizontal beam at .78.
             plate(s,[(.38,.38,.11,.104),(.465,.465,.14,.26),(.444,.444,.14,.77),
                      (.41,.41,.12,.88),(.32,.32,.10,.94)],ink,[body,steel,body,alloy])
-            # Ceramic corner guards frame a bank of recessed cooling fins.
-            plate(s,[(.297,.263,.083,.933),(.266,.237,.071,.963),(.241,.21,.062,.964)],
-                  ink,[steel,body])
-            for i in range(4):
-                rail(s,"X",[(x,(i-1.5)*.094,z,.035,.031) for x,z in
-                     [(-.221,.957),(-.178,.991),(.178,.991),(.221,.957)]],steel,alloy)
+            # Eight ceramic shutters surround a recessed stop key. A narrow
+            # divider between sectors prevents light bleeding to the next face.
+            plate(s,[(.302,.302,.141,.931),(.318,.318,.179,.953),(.285,.285,.154,.985)],
+                  ink,[body,steel])
+            sleeve(s,"Z",(0,0,0),[(.965,.183),(1.003,.176),(1.02,.148),(1.02,.126),
+                  (1.001,.113),(.968,.113)],[steel,alloy,copper,steel,ink,ink],8)
+            plate(s,[(.091,.091,.012,.98),(.087,.087,.024,1.005)],body,[steel])
+            for i in range(8):
+                a=i*pi/4
+                sector(s,a,.658,[(.183,.98),(.182,1.013),(.277,1.013),
+                                  (.297,.983),(.281,.968)],trap,ink,5)
+            for k in (-1,1):
+                # The two inlaid strokes terminate on the stop key.
+                s.cable([(-.073,-.073*k,1.01,.018),(.073,.073*k,1.01,.018)],alloy,6)
             for i in range(4):
                 a=pi*.25+i*pi/2
                 sector(s,a,.42,[(.483,.219),(.574,.236),(.564,.745),(.509,.891),
@@ -361,13 +370,23 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
                 a=i*pi/2
                 face=[(r*cos(a)-u*sin(a),r*sin(a)+u*cos(a),z) for u in (-.257,.257)
                       for r,z in [(.424,.667),(.46,.717),(.465,.812),(.437,.856),(.408,.854)]]
-                s.loft([face[:5],face[5:]],steel,[ink])
-            for side in (-1,1):
-                section(s,[(-.28,.31),(.26,.31),(.306,.383),(.21,.706),(-.208,.706),(-.304,.61)],
-                        [(side*.442,1),(side*.46,.94)],"X",0,[body])
-                for y in (-.17,.12):
-                    section(s,[(y,.34),(y+.085,.34),(y+.13,.58),(y+.049,.58)],
-                            [(side*.458,1),(side*.466,1)],"X",0,[copper])
+                s.loft([face[:5],face[5:]],steel,[trap])
+                # A shallow flared throat surrounds the optical slot. Four
+                # slanted heat fins sit below it, with an insulated return.
+                def fold(u,r,z):
+                    return (r*cos(a)-u*sin(a),r*sin(a)+u*cos(a),z)
+                for j in range(4):
+                    h=.263+j*.092
+                    s.loft([[fold(u,r,h+z) for r,z in
+                            ((.433,0),(.492,.009),(.52,.034),(.506,.057),(.446,.086))]
+                            for u in (-.237,.237)],body,[steel])
+                for k in (-1,1):
+                    s.loft([[fold(k*u,r,z) for r,z in ((.443,.24),(.506,.28),(.495,.73),
+                            (.467,.862),(.382,.904),(.413,.646))] for u in (.231,.287)],steel,[body])
+                    s.loft([[fold(k*u,r,z) for r,z in ((.486,.425),(.513,.471),
+                            (.504,.65),(.484,.665))] for u in (.222,.293)],body,[copper])
+                s.loft([[fold(u,r,z) for r,z in ((.425,.84),(.486,.864),(.436,.903),
+                        (.347,.951),(.348,.907))] for u in (-.255,.255)],steel,[alloy])
         else:
             for x in (-.235,.235):
                 for y in (-.235,.235):

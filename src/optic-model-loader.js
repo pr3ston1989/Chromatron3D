@@ -254,6 +254,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   if(polished.has(mat))return;
   polished.add(mat);
   switch(mat.name){
+   case 'Absorber cells':
+    illumination?.apply(mat,{absorber:true});
+    break;
    case 'Phase well':
     illumination?.apply(mat,{well:true});
     break;

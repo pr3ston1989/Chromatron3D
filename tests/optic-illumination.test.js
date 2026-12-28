@@ -94,6 +94,9 @@ test('deck paint keeps optical and metal light separate while sharing the ray ma
    return material;
   };
   const trim=surface('wall','Diamond cut edges');
+  const traps=surface('wall','Absorber cells');
+  assert.match(traps.customProgramCacheKey(),/\|absorber/);
+  assert.notEqual(traps.customProgramCacheKey(),trim.customProgramCacheKey());
   assert.match(trim.customProgramCacheKey(),/\|trim/);
   assert.equal(trim,surface('wall','Diamond cut edges'));
   const glass=surface('splitter','Splitter crown glass');

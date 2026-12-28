@@ -25,12 +25,12 @@ export function createOpticIllumination(THREE,cells,pitch){
   }
   map.needsUpdate=true;
  }
- function apply(material,{prism=false,trim=false,well=false}={}){
+ function apply(material,{prism=false,trim=false,well=false,absorber=false}={}){
   if(treated.has(material))return;
   treated.add(material);
   const previous=material.onBeforeCompile;
   const cacheKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':'');
+  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':absorber?'|absorber':'');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
@@ -65,6 +65,14 @@ export function createOpticIllumination(THREE,cells,pitch){
      vec4 lo=floor(texture2D(opticRays,(texel+vec2(.25,.5))/opticGrid.x)*255.+.5);
      vec4 hi=floor(texture2D(opticRays,(texel+vec2(.75,.5))/opticGrid.x)*255.+.5);
      float height=beamSurface.y-.78;
+     ${absorber?`
+     // Carry the colour of the hit to the corresponding shutter on top.
+     // The orientation is fixed in the world, even under the overhead camera.
+     if(beamSurface.y>.95){
+      int face=int(floor(8.5+atan(local.x,-local.y)*1.273239545))&7;
+      int rgb=int(face<4?lo[face]:hi[face-4]);
+      return vec3(rgb&1,(rgb>>1)&1,(rgb>>2)&1)*.92;
+     }`:''}
      ${well?`
      // Carry the actual spectrum into the recessed centre, even when the
      // entrance is hidden by a pole shoe. The three lobes follow the scrolls.
