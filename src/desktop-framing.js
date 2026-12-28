@@ -36,3 +36,30 @@ export function createDesktopFraming(distance,limit){
  const orbit=view(),top=view();
  return {orbit,top,clear(){orbit.clear();top.clear()}};
 }
+
+// Keep OS/browser zoom and international keyboard layouts intact. A bare
+// equals key is convenient for laptop keyboards where + needs Shift.
+export function zoomDirection({key,code,ctrlKey,altKey,metaKey,isComposing}){
+ if(ctrlKey||altKey||metaKey||isComposing)return 0;
+ if(key==='+'||key==='='||code==='NumpadAdd')return -1;
+ if(key==='-'||key==='−'||code==='NumpadSubtract')return 1;
+ return 0;
+}
+
+// Pan only as far as needed to keep the optical head and the selection
+// brackets between the two side cards, the header and the tray. All inputs
+// are CSS pixels, including the space occupied by a scaled desktop HUD.
+export function revealDestination(foot,top,width,headerBottom,dockTop){
+ // Include the outer corners of a highlighted tile at maximum zoom.
+ const rail=Math.min(width*.36,width*.29+(dockTop-headerBottom)*.14);
+ const pad=(dockTop-headerBottom)*.10;
+ const dx=top.x-foot.x,dy=top.y-foot.y;
+ const fit=(at,offset,lo,hi)=>{
+  const left=lo-Math.min(0,offset),right=hi-Math.max(0,offset);
+  if(right<left)return (left+right)/2;
+  return Math.min(right,Math.max(left,at));
+ };
+ const x=fit(foot.x,dx,rail,width-rail);
+ const y=fit(foot.y,dy,headerBottom+pad,dockTop-pad);
+ return Math.abs(x-foot.x)+Math.abs(y-foot.y)<1?null:{x,y};
+}

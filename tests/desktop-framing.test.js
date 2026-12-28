@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDesktopFraming} from '../src/desktop-framing.js';
+import {createDesktopFraming,zoomDirection,revealDestination} from '../src/desktop-framing.js';
+
+test('zoom shortcuts leave browser shortcuts alone and accept keypad keys',()=>{
+ assert.equal(zoomDirection({key:'+',shiftKey:true}),-1);
+ assert.equal(zoomDirection({key:'='}),-1);
+ assert.equal(zoomDirection({key:'-'}),1);
+ assert.equal(zoomDirection({code:'NumpadAdd'}),-1);
+ assert.equal(zoomDirection({code:'NumpadSubtract'}),1);
+ for(const mod of ['metaKey','ctrlKey','altKey','isComposing']){
+  assert.equal(zoomDirection({key:'-',[mod]:true}),0);
+ }
+});
+
+test('keyboard pan protects the optic from both HUD cards without moving a centred tile',()=>{
+ for(const [w,h,s] of [[1093,614,1],[1280,720,1],[1366,768,1],[1920,1080,1],[2560,1440,1.25],[3840,2160,1.85]]){
+  const reveal=(x,y)=>revealDestination({x,y},{x:x+34*s,y:y-58*s},w,52*s,h-94*s);
+  assert.equal(reveal(w/2,h/2),null);
+  const a=reveal(0,0),b=reveal(w,h);
+  assert.ok(a.x>=308*s+64*s&&a.y>110*s);
+  assert.ok(w-b.x>=372*s&&h-b.y>100*s);
+  assert.equal(reveal(a.x,a.y),null);
+  assert.equal(reveal(b.x,b.y),null);
+ }
+});
 
 test('desktop zoom follows a world point through eased frames and recedes to the original centre',()=>{
  const {orbit,top}=createDesktopFraming(44,9.75);

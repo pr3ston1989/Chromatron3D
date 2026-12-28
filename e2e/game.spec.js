@@ -238,6 +238,92 @@ test('desktop zoom stays on a receiver, dismisses its compact reading and return
  expect((await brief.boundingBox()).height).toBeGreaterThan(10);
 });
 
+test('receiver shortcut tracks distant readings when zoomed on a laptop',async({page})=>{
+ test.setTimeout(120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1280,height:720});
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>window.__debug);
+ await page.evaluate(()=>{
+  window.__debug.switchCampaign('master');
+  window.__debug.loadLevel(7);
+ });
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ const pieces=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await pieces();
+ await page.keyboard.press('i');
+ await expect(page.locator('#receiver-next')).toBeFocused();
+ const label=page.locator('#receiver-name');
+ const initial=await label.textContent();
+ await page.evaluate(()=>{
+  for(let i=0;i<4;i++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
+   {key:'+',code:'Equal',shiftKey:true,bubbles:true,cancelable:true}));
+ });
+ await page.keyboard.press('ArrowLeft');
+ await expect(label).not.toHaveText(initial);
+ const [x,y]=(await label.textContent()).match(/\d+/g).map(Number);
+ expect(x).toBeLessThan(3);
+ expect(y).toBeGreaterThan(10);
+ const visible=([x,y])=>page.evaluate(([x,y])=>[0,1.52].every(h=>{
+  const p=window.chromatron.projectCell(x,y,h);
+  return !!document.elementFromPoint(p.x,p.y)?.closest('#scene');
+ }),[x,y]);
+ expect(await visible([x,y])).toBe(true);
+ await page.keyboard.press('ArrowRight');
+ await expect(label).toHaveText(initial);
+ expect(await visible(initial.match(/\d+/g).map(Number))).toBe(true);
+ await page.keyboard.press('i');
+ await expect(page.locator('#receiver-card')).toBeHidden();
+ await expect(page.locator('#undo')).toBeDisabled();
+ expect(await pieces()).toEqual(before);
+});
+
+test('keyboard zoom follows all four corners without changing the level or undo history',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:1093,height:614});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-coach-dismissed','yes'));
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron?.getVisualStats().environment.status==='ready');
+ const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+ const project=()=>page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.keyboard.press('c');
+ await page.keyboard.press('1');
+ const home=await project();
+ const cell=page.locator('#board-cell-status');
+ const check=async(x,y)=>{
+  await expect(cell).toContainText('('+x+', '+y+')');
+  await expect.poll(()=>page.evaluate(([x,y])=>{
+   const base=window.chromatron.projectCell(x,y);
+   const roof=window.chromatron.projectCell(x,y,1.52);
+   return [base,roof].every(p=>!!document.elementFromPoint(p.x,p.y)?.closest('#scene'));
+  },[x,y])).toBe(true);
+ };
+ // Send the middle of a held arrow burst without waiting for a GPU frame
+ // between repeats. The last real keypress still has to land on the canvas.
+ const advance=async(code,n)=>{
+  await page.evaluate(([code,n])=>{
+   for(let i=1;i<n;i++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
+    {key:code==='Equal'?'=':code,code,repeat:true,bubbles:true,cancelable:true}));
+  },[code,n]);
+  await page.keyboard.press(code);
+ };
+ await advance('Equal',4);
+ await advance('ArrowLeft',7);await advance('ArrowUp',7);
+ await check(0,0);
+ const moved=await project();
+ expect(Math.abs(moved.x-home.x)).toBeGreaterThan(150);
+ await advance('ArrowRight',14);await check(14,0);
+ await advance('ArrowDown',14);await check(14,14);
+ await advance('ArrowLeft',14);await check(0,14);
+ await page.keyboard.press('Minus');
+ await check(0,14);
+ await page.keyboard.press('Home');
+ await expect.poll(project).toEqual(home);
+ await expect(page.locator('#undo')).toBeDisabled();
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces)).toEqual(before);
+});
+
 test('receiver preview follows tray rotation without playing a move',async({page},testInfo)=>{
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));

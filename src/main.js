@@ -54,7 +54,7 @@ import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interac
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
 import {createPortalGuide,isPortal,portalExits,portalLabel} from './portal-guide.js';
-import {createDesktopFraming} from './desktop-framing.js';
+import {createDesktopFraming,revealDestination,zoomDirection} from './desktop-framing.js';
 import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
@@ -1208,6 +1208,7 @@ function inspectReceiver(part){
  $('receiver-toggle').setAttribute('aria-expanded','true');
  refreshReceiver();
  if(phoneBoard.matches)refreshOverheadLayout(part);
+ else revealBoardCell(part);
 }
 function syncAnalyzer(){
  $('analysis-panel').classList.toggle('hidden',!analysisActive);
@@ -1881,6 +1882,7 @@ function updatePlacementPreview(e){
 // drawing the forecast. Keyboard focus stays attached to its logical tile.
 function refreshPointerProjection(){
  if(!projectionChanged)return;
+ if(keyboardCursor.visible)revealBoardCell(keyboardCell);
  projectionChanged=false;
  if(!placementPreview.visible)return;
  const pointer=previewCell;
@@ -2091,6 +2093,17 @@ function refreshKeyboardCursor(){
   portalFocus&&!keyboardTarget?.occupied&&portalLabel(portalExits(pieces,gate,keyboardCell,action?keyboardForecast?.portalSegments:currentResult?.segments),language),
   keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
+ revealBoardCell(keyboardCell);
+}
+function revealBoardCell({x,y}){
+ if(!desktopOptics.matches||cameraTween||down||trayGesture||activeZoom().current>=defaultZoom-.1)return;
+ const destination=revealDestination(projectSymbol(x,y),projectSymbol(x,y,1.52),innerWidth,
+  overheadHeader.getBoundingClientRect().bottom,overheadDock.getBoundingClientRect().top);
+ if(!destination)return;
+ // Use the same plane intersection as middle-button panning. This works
+ // for each biome's oblique composition and the separate overhead view.
+ activeView().drag(vec(x,y,0),boardPoint(destination.x,destination.y));
+ updateCamera();
 }
 function focusKeyboardBoard(){
  if(!keyboardCursor.visible&&selected&&!selected.inTray)keyboardCell={x:selected.x,y:selected.y};
@@ -2330,6 +2343,17 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
+ const zoomStep=zoomDirection(e);
+ if(zoomStep&&desktopOptics.matches&&!e.target.isContentEditable&&!down&&!trayGesture&&!cameraTween&&!won){
+  e.preventDefault();
+  const focus=keyboardCursor.visible?keyboardCell:
+   inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):
+   placementPreview.visible?previewCell:selected&&!selected.inTray?selected:null;
+  const anchor=focus?projectSymbol(focus.x,focus.y):null;
+  hideOpticTooltip();
+  setBoardZoom(activeZoom().target+zoomStep*5.5,anchor&&{clientX:anchor.x,clientY:anchor.y});
+  return;
+ }
  if(e.code==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!phoneBoard.matches&&
     !down&&!trayGesture&&!cameraTween){
   e.preventDefault();
@@ -2349,6 +2373,7 @@ document.addEventListener('keydown',e=>{
    if(!e.repeat&&isFreeCell(pieces,selected,x,y)&&move(x,y,true)){
     keyboardCell={x,y};
     refreshKeyboardCursor();
+    if(!keyboardCursor.visible)revealBoardCell(selected);
     if(phoneBoard.matches&&cameraTop)refreshOverheadLayout(selected);
    }
    return;
@@ -2363,6 +2388,15 @@ document.addEventListener('keydown',e=>{
    focusKeyboardBoard();
    $('equipment-slots').querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  return;
+ }
+ if(e.code==='KeyI'&&desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&
+    !e.repeat&&!e.isComposing&&!e.target.isContentEditable&&!down&&!trayGesture&&!won){
+  e.preventDefault();
+  if(inspectedReceiver!==null){closeReceiver(true);return}
+  const underCursor=keyboardCursor.visible&&keyboardOccupant();
+  inspectReceiver(underCursor?.type==='target'?underCursor:receiverOrder(pieces,currentResult)[0]);
+  if(inspectedReceiver!==null)$($('receiver-nav').hidden?'receiver-close':'receiver-next').focus({preventScroll:true});
   return;
  }
  if(handleBoardKeyboard(e))return;
@@ -2395,6 +2429,7 @@ function openSettings({currentTarget:button}){
  $('settings-content').scrollTop=0;
 }
 $('orbital-settings').onclick=openSettings;
+$('receiver-toggle').setAttribute('aria-keyshortcuts','I');
 $('receiver-toggle').onclick=()=>{
   if(inspectedReceiver){closeReceiver(true);return}
   inspectReceiver(receiverOrder(pieces,currentResult)[0]);
