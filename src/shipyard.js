@@ -33,7 +33,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
  sky.visible=false;
  scene.add(sky);
  let wanted=false,status='idle',nodes,drift=0;
- const trafficTime={value:0};
+ const trafficTime={value:0},acoustics={seconds:0};
  const torch={value:new THREE.Vector3()};
  function sync(){
   root.visible=sky.visible=wanted&&status==='ready';
@@ -135,6 +135,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
    scout.rotation.y=-.34;
    const courier=createCampaignTraffic(THREE,craft,stationFlights.shipyard);
    root.add(courier.root);
+   acoustics.traffic=courier;
    mountOuterTrail(THREE,root,rocks,true);
    const pierAtmosphere=mountPierAtmosphere(THREE,root,'shipyard',trafficTime);
    nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder,pierAtmosphere};
@@ -153,6 +154,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
  function update(seconds,still){
   if(!root.visible)return;
   const t=still?0:seconds;
+  acoustics.seconds=t;
   trafficTime.value=t;
   nodes.pierAtmosphere?.();
   nodes.galleryMotion(t);
@@ -166,6 +168,6 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
   scout.position.set(33.2+drift*2.4+Math.sin(t*.13)*3,1.6+Math.sin(t*.24)*.30,-8.7+Math.cos(t*.13)*2.3);
   positionYardTug(tug,t,drift);
  }
- return {setLevel,update,isVisible:()=>root.visible,getStatus:()=>status,
+ return {setLevel,update,acoustics,isVisible:()=>root.visible,getStatus:()=>status,
   getGantryTravel:()=>root.visible?nodes.gantry.position.x-nodes.gantryOrigin:null};
 }

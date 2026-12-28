@@ -68,6 +68,7 @@ export function createCampaignTraffic(THREE,source,spec){
   flightSun:{value:new THREE.Vector2(...spec.shadow.sun)}
  }:null;
  const count=spec.count??1;
+ const centre=new THREE.Vector3();
  const from=new THREE.Vector3(...spec.from),to=new THREE.Vector3(...spec.to);
  const direction=to.clone().sub(from).normalize();
  const side=new THREE.Vector3(direction.z,0,-direction.x);
@@ -130,6 +131,7 @@ export function createCampaignTraffic(THREE,source,spec){
     shadow.flightAxis.value.set(Math.sin(heading+yaw),Math.cos(heading+yaw),
      spec.shadow.span*dummy.scale.x,spec.shadow.length*dummy.scale.x);
    }
+   if(i===Math.floor(count/2))centre.copy(dummy.position);
    dummy.updateMatrix();
    for(const {mesh,base,rotor} of parts){
     matrix.multiplyMatrices(dummy.matrix,base);
@@ -141,7 +143,7 @@ export function createCampaignTraffic(THREE,source,spec){
  }
  root.name=spec.model;
  update(0,true);
- return {root,update,shadow};
+ return {root,update,shadow,centre,spec};
 }
 
 export const stationFlights={

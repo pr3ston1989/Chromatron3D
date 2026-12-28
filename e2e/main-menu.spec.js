@@ -30,11 +30,11 @@ test('sound mixer loads local audio on demand, remembers silence and resumes a s
  await expect.poll(loops).toBe(1);
  await expect.poll(state).toBe('running');
  await expect.poll(()=>page.evaluate(()=>window.sounds.some(s=>!s.loop&&s.seconds===3))).toBe(true);
- await expect.poll(()=>audio.length).toBe(4);
+ await expect.poll(()=>audio.length).toBe(5);
  expect(audio.every(status=>status===200)).toBe(true);
  for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
   await page.setViewportSize({width,height});
-  for(const name of ['music','air','effects','instruments']){
+  for(const name of ['music','air','lasers','effects','instruments']){
    await expect(page.locator('#mix-'+name)).toBeInViewport({ratio:1});
   }
  }
@@ -43,6 +43,7 @@ test('sound mixer loads local audio on demand, remembers silence and resumes a s
  await music.press('Home');
  await expect(music).toHaveValue('0');
  await page.locator('#mix-air').press('Home');
+ await page.locator('#mix-lasers').press('ArrowRight');
  await page.locator('#mix-instruments').press('End');
  await page.locator('#mix-effects').press('Home');
  await toggle.click();
@@ -57,7 +58,8 @@ test('sound mixer loads local audio on demand, remembers silence and resumes a s
  await expect(page.locator('#mix-air')).toHaveValue('0');
  await expect(page.locator('#mix-instruments')).toHaveValue('100');
  await expect(page.locator('#mix-effects')).toHaveValue('0');
- await expect.poll(()=>audio.length).toBe(2);
+ await expect(page.locator('#mix-lasers')).toHaveValue('37');
+ await expect.poll(()=>audio.length).toBe(3);
  // Both backgrounds are muted. Only an instrument preview should play.
  await page.locator('#mix-instruments').press('ArrowLeft');
  await expect.poll(state).toBe('running');

@@ -32,13 +32,13 @@ for(let i=0;i<2;i++){
    assert.equal(count,42);
    const durations=await page.evaluate(async()=>{
     const ctx=new OfflineAudioContext(2,1,48000);
-    return Promise.all(['orrery.mp3','optics.wav','instruments.wav','shipyard.mp3','shipyard-air.ogg'].map(async name=>{
+    return Promise.all(['orrery.mp3','optics.wav','instruments.wav','shipyard.mp3','shipyard-air.ogg','score/shipyard-2.mp3','beam.ogg','events.ogg','photon.ogg'].map(async name=>{
      const audio=await fetch('/audio/'+name);
      if(!audio.ok)throw Error('Missing local audio '+name);
      return Math.round((await ctx.decodeAudioData(await audio.arrayBuffer())).duration);
     }));
    });
-   assert.deepEqual(durations,[96,3,7,44,18]);
+   assert.deepEqual(durations,[96,3,7,44,18,132,16,60,16]);
    console.log('Offline music and effects decoded');
    await cards.first().click();
    await page.waitForFunction(()=>window.chromatron.getVisualStats().beamSegments>0);

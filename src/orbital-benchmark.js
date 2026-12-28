@@ -201,6 +201,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
  const sky=createOrbitalSky(THREE,{dawn:true});
  sky.visible=false;scene.add(sky);
  const galleryClock={value:0};
+ const acoustics={seconds:0,extra:{position:new THREE.Vector3()}};
+ let tender;
  let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,pierAtmosphere,probe,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
@@ -256,6 +258,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
     beltGroup.add(belt);
    });
    patrol=createDockPatrol(THREE,dock,beltGroup);
+   tender=dock.getObjectByName('Survey_tender');
    const finished=new Set();
    root.traverse(mesh=>{
     if(!mesh.isMesh)return;
@@ -274,6 +277,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    mountOuterTrail(THREE,root,rocks.scene,false);
    probe=createCampaignTraffic(THREE,craft.scene,stationFlights.observatory);
    root.add(probe.root);
+   acoustics.traffic=probe;
    gallery.getObjectByName('Gallery_carriage').traverse(node=>{if(node.isMesh)node.castShadow=false});
    gallery.getObjectByName('Tracking_wings').traverse(node=>{if(node.isMesh)node.castShadow=false});
    relayMotion(0);
@@ -289,9 +293,11 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
  function update(delta,still,camera){
   if(!root.visible)return;
   elapsed=still?0:elapsed+delta;
+  acoustics.seconds=elapsed;
   galleryClock.value=elapsed;
   pierAtmosphere?.();
   patrol(elapsed);
+  tender.getWorldPosition(acoustics.extra.position);
   probe.update(elapsed,still);
   relayMotion(elapsed);
   galleryMotion(elapsed);
@@ -300,5 +306,5 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
   for(const prop of root.children)if(prop.userData.clearSight)
    prop.visible=prop.position.x*camera.x+prop.position.z*camera.z<30;
  }
- return {setLevel,update,isVisible:()=>root.visible,getStatus:()=>status};
+ return {setLevel,update,acoustics,isVisible:()=>root.visible,getStatus:()=>status};
 }

@@ -16,7 +16,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
-import {createSoundscape,defaultMix,mixValue,receiverCue} from './soundscape.js';
+import {createSoundscape,defaultMix,mixValue} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
 import {inspectLight,colorName,channels,compareSpectrum,receiverOrder} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
@@ -569,7 +569,7 @@ function rebuildBeams(){
  disposeGroupChildren(beamGroup);
  currentResult=trace(pieces);
  boardOverlayDirty=true;
- if(audioEnabled)soundscape.effect(receiverCue(pieces,prior,currentResult));
+ soundscape.updateBoard(pieces,prior,currentResult,vec);
  lightContacts(currentResult);
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
  laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits);
@@ -1271,7 +1271,7 @@ function inspectReceiver(part){
  if(!part)return;
  hideLevelIntro();
  boardOverlayDirty=true;
- inspectedReceiver=part.id;playCue('inspect');
+ inspectedReceiver=part.id;playCue('inspect',null,1,part);
  $('toast').classList.remove('show');
  hideOpticTooltip();
  $('receiver-card').hidden=false;
@@ -1511,12 +1511,15 @@ function move(x,y,reposition=false,rotation=selected?.rot){
 function returnToTray(){
  if(!selected||selected.inTray||!movable.has(selected.type))return;
  wheelRotation.reset();
- const type=selected.type;
- saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow',type);
+ const {type,x,y}=selected;
+ saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow',type,1,{x,y});
 }
 let toastTimeout;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2600)}
-const playCue=soundscape.effect;
+function playCue(event,type,dir,point=type?selected:null){
+ const at=point&&!point.inTray?vec(point.x,point.y):undefined;
+ soundscape.effect(event,type,dir,at);
+}
 
 let cameraTween=null,cameraTop=phoneBoard.matches,overheadBlend=Number(cameraTop),overheadFrame=null;
 let phoneOrbitFrame=null;
@@ -2970,7 +2973,7 @@ for(const channel of Object.keys(defaultMix)){
   const saved=storage.getItem(key);
   // Respect an existing mute when migrating the old two-channel mixer.
   if(saved===null&&channel==='instruments')value=mixValue(storage.getItem('chromatron-volume-effects'),value);
-  if(saved===null&&channel==='air'&&storage.getItem('chromatron-volume-effects')==='0')value=0;
+  if(saved===null&&(channel==='air'||channel==='lasers')&&storage.getItem('chromatron-volume-effects')==='0')value=0;
   value=mixValue(saved,value);
  }catch{}
  function adjust(){
@@ -2985,11 +2988,12 @@ for(const channel of Object.keys(defaultMix)){
  input.onchange=()=>{
   store(key,input.value);
   if(channel==='effects'){
-   // A change to Actions must not change the other two sliders on reload.
-   for(const name of ['air','instruments'])store('chromatron-volume-'+name,$('mix-'+name).value);
+   // A change to Actions must not change the other sliders on reload.
+   for(const name of ['air','instruments','lasers'])store('chromatron-volume-'+name,$('mix-'+name).value);
   }
   if(channel==='effects')playCue('place');
   if(channel==='instruments')playCue('inspect');
+  if(channel==='lasers')playCue('previewLaser');
  };
 }
 // Direct board links bypass the main menu. Unlock saved audio only on a real gesture.
@@ -3120,6 +3124,11 @@ function renderFrame(time){
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
+ if(audioEnabled){
+  const sceneAudio=orbitalScene.isVisible()?orbitalScene.acoustics:
+   shipyard.isVisible()?shipyard.acoustics:campaignArt.acoustics;
+  soundscape.frame(camera,cameraTarget,sceneAudio,skyMeteor.mesh,still);
+ }
  if(victoryFX && (still||!victoryFX.update((time-victorySince)*.001))){
   victoryFX.dispose();victoryFX=null;
  }

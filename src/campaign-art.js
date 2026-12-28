@@ -353,6 +353,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    return {mesh,id,anchor,yaw,role,pivot,moon,ropeway,press};
   });
 
+  record.acoustics={seconds:0,traffic:record.traffic,
+   extra:record.props.find(p=>p.role==='manta'||p.id==='frost-icefall'||p.role==='press')?.mesh,
+   furnace:record.props.find(p=>p.id==='forge-tapping-furnace')?.mesh};
   record.plantingSurfaces=plantings?record.props.filter(prop=>prop.id==='garden-terrace').map(prop=>prop.mesh):[];
   record.instances=[];
   scatter?.updateMatrixWorld(true);
@@ -450,6 +453,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
  function update(seconds,still,camera){
   if(!active)return;
   const t=still?0:seconds;
+  active.acoustics.seconds=t;
   active.scenicTime.value=t;
   active.pierAtmosphere?.();
   active.traffic?.update(seconds,still);
@@ -483,7 +487,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     mesh.visible=mesh.position.x*camera.x+mesh.position.z*camera.z<8;
   }
  }
- return {setLevel,update,isVisible:()=>Boolean(active),getStatus:()=>requested?.status??null,
+ return {setLevel,update,get acoustics(){return active?.acoustics},isVisible:()=>Boolean(active),getStatus:()=>requested?.status??null,
   getMotionTimes:()=>({finishTime:active?.scenicTime.value??null,poolTime:active?.pool?.material.uniforms.seconds.value??null,
    visibleTraffic:active?.traffic?.root.visible?active.traffic.root.name:null,
    outletAngle:active?.props.find(prop=>prop.role==='outlet')?.pivot.rotation.y??null,

@@ -130,21 +130,27 @@ in the desktop dependencies.
 
 ## Music and effects
 
-Enable **Sound** in Settings. Four sliders are remembered locally.
+Enable **Sound** in Settings. Five sliders are remembered locally.
 
-* **Music** plays *Orrery* in the menu and a dedicated instrumental theme in
-  each of the eight biomes. The same theme continues across consecutive
-  puzzles in that biome. Switching worlds crossfades the tracks.
-* **Ambience** controls each location separately from the score, from quiet
-  docking machinery and garden birds to underwater currents.
+* **Music** plays *Orrery* in the menu and cycles through three original
+  pieces per biome. Each set plays without repeats. More matched receivers
+  bring out the bass and detail and influence which piece comes next.
+  Level changes within the same biome keep the music playing. Switching
+  worlds crossfades the tracks.
+* **Ambience** controls both the background and moving objects. Passes,
+  docking, cracking ice and foundry machinery follow the scene clock.
+  Reduced motion silences these events.
+* **Lasers** controls the low beam hum and the brief responses to changes in
+  light paths. Previews stay silent. A move triggers at most two path sounds.
 * **Actions** covers handling, undo, redo, hints, resets and victory.
 * **Instruments** adds the sound of the selected optic and the room reflection.
   A rising chime signals a newly matched receiver and a falling pulse signals
   a lost match. Turn this channel up and mute Actions for a quieter workspace.
 
-The original recordings in `public/audio` were made with Sound. The two
-sample banks and current loops load on demand after a user gesture and work
-offline in the desktop edition. Muting a loop skips its download next time.
+The original recordings in `public/audio` were made with Sound. Localized
+effects follow the camera. The game loads sample banks and tracks on demand
+after a user gesture and works offline in the desktop edition. Short biome
+themes remain available as a fallback if a full track cannot be loaded.
 Hiding the tab pauses playback.
 
 ## Controls
