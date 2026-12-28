@@ -189,7 +189,10 @@ const opticModels=createOpticModelLoader(THREE,{
  modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
  onReady(type){
   if(guidedStage===3)refreshHintGuide();
-  if(previewPiece?.type===type&&placementPreview.visible)previewInstrument(previewPiece);
+  if(previewPiece?.type===type){
+   if(placementPreview.visible)previewInstrument(previewPiece);
+   else if(keyboardPreview.visible)previewInstrument(previewPiece,keyboardTarget,keyboardPreview);
+  }
   if(modelRefresh||!pieces.some(p=>p.type===type&&!p.inTray))return;
   modelRefresh=requestAnimationFrame(()=>{modelRefresh=0;rebuildPieces()});
  }
@@ -1817,26 +1820,28 @@ const showReceiverBadges=createReceiverBadges(world,vec,T);
 let placementForecast=null,keyboardForecast=null,guideForecast=null,previewCell=null;
 const activeForecast=()=>controlForecast??(placementPreview.visible?placementForecast:
  keyboardCursor.visible&&placingByCell()?keyboardForecast:guideForecast);
-const placementPreview=new THREE.Group();
+const placementPreview=new THREE.Group(),keyboardPreview=new THREE.Group();
+keyboardPreview.visible=false;
+world.add(keyboardPreview);
 placementPreview.visible=false;
 world.add(placementPreview);
 let keyboardTarget=null;
 const placementTarget=()=>placementPreview.visible?previewCell:keyboardCursor.visible?keyboardTarget:null;
 let previewModel=null,previewPiece=null;
-function previewInstrument(piece){
+// Both inputs borrow the same catalogue model. Only the pointer preview
+// is reprojected from client coordinates while zooming.
+function previewInstrument(piece,cell=previewCell,holder=placementPreview){
  if(previewPiece!==piece||!previewModel){
-  if(previewModel)placementPreview.remove(previewModel);
+  previewModel?.removeFromParent();
   previewPiece=piece;
   previewModel=opticModels.cloneOptic(piece.type,pieceColor(piece),{deck:activeEnvironment?.deck});
-  if(previewModel){
-   previewModel.position.y=0;
-   placementPreview.add(previewModel);
-  }
+  if(previewModel)previewModel.position.y=0;
  }
  if(previewModel){
+  if(previewModel.parent!==holder)holder.add(previewModel);
   previewModel.rotation.y=-piece.rot*Math.PI/4;
   // Leave the actual instrument visible on blocked cells and at the pickup point.
-  previewModel.visible=!previewCell.occupied&&(piece.inTray||piece.x!==previewCell.x||piece.y!==previewCell.y);
+  previewModel.visible=!cell.occupied&&(piece.inTray||piece.x!==cell.x||piece.y!==cell.y);
  }
 }
 
@@ -2037,6 +2042,7 @@ function keyboardOccupant(){
  return cellOccupant(keyboardCell);
 }
 function refreshKeyboardCursor(){
+ keyboardPreview.visible=false;
  if(!keyboardCursor.visible)return;
  const {x,y}=keyboardCell;
  keyboardCursor.position.copy(vec(x,y,.062));
@@ -2045,6 +2051,11 @@ function refreshKeyboardCursor(){
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
  keyboardTarget=action?{x,y,occupied:!isFreeCell(pieces,selected,x,y)}:null;
+ if(desktopOptics.matches&&keyboardTarget&&!keyboardTarget.occupied){
+  keyboardPreview.position.copy(vec(x,y,.075));
+  previewInstrument(selected,keyboardTarget,keyboardPreview);
+  keyboardPreview.visible=true;
+ }
  keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
   keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
@@ -2958,7 +2969,7 @@ window.chromatron={
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({projectedSpans:activeForecast()?.path?.spans.length??0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
-   modelVisible:Boolean(placementPreview.visible&&previewModel?.visible)},
+   modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},

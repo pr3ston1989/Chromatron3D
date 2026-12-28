@@ -105,7 +105,9 @@ view** button switches back to the orbital camera.
 - **Click** a movable optic on the board to select it. Clicking the same optic again does not rotate it.
 - **Click a tray optic**, then click an empty tile to place it. After placement it remains selected for rotation, but no longer follows empty-board clicks.
 - **Number keys** on desktop pick the matching tray card and focus the board.
-  Use the arrow keys to aim and **Enter** to place. Each of the first ten
+  Move the preview with the arrow keys and turn it with **Q / E**. The model
+  appears on free tiles and clears occupied tiles. Press **Enter** to place it.
+  Each of the first ten
   types keeps its shortcut (1–9, then 0) even if an earlier card runs out.
 - **Q / E** or the visible **↶ / ↷ buttons** rotate the selected optic 45° in opposite directions.
 - **Pick an angle** on desktop by clicking the degree readout. Hover over any of

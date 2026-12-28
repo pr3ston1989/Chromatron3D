@@ -264,6 +264,25 @@
  }
  #app .optic-workbench #transform-caption[data-destination="free"] {--tile-ink:#81ffdd}
  #app .optic-workbench #transform-caption[data-destination="blocked"] {--tile-ink:#ff9eaa}
+ /* The keyboard status already announces the destination and its contents. */
+ #app #play-surface:has(.board-keyboard.active) #transform-caption[data-destination] {display:none}
+ #app .board-keyboard.active {
+  top:auto;bottom:calc(var(--dock-raised) + 10px);width:min(25vw,310px);
+  border:1px solid #7698bd99;border-radius:12px;padding:8px 10px;
+  background:linear-gradient(120deg,#162d46f7,#081524fa);color:#bdd4e9;
+  font:500 11px/1.35 var(--pilot-font);
+ }
+ #app #board-cell-status {
+  margin-bottom:4px;color:#dcf6ff;font:650 13px/1.25 var(--pilot-font);
+  font-variant-numeric:tabular-nums;
+ }
+ /* Leave both lower corners of the overhead grid visible on laptops. */
+ #app.board-overhead .board-keyboard.active {
+  left:1.2vw;width:min(22vw,310px);
+ }
+ #app.board-overhead.game-hud #play-surface:has(.board-keyboard.active) .optic-workbench {
+  right:1.2vw;width:clamp(252px,22vw,324px);
+ }
  #app #phone-optic-note {
   display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:28px;padding:2px 3px;
   color:#e7f2ff;background:none;border:0;text-align:left;letter-spacing:.025em;

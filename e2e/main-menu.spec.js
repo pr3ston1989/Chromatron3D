@@ -250,7 +250,11 @@ test('keyboard navigation selects tray and board optics and places and moves the
  await page.keyboard.press('ArrowDown');
  await expect(cell).toContainText('Pole (7, 8)');
  const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
- expect(await target()).toMatchObject({x:7,y:8,occupied:false});
+ await expect.poll(target).toMatchObject({x:7,y:8,occupied:false,modelVisible:true});
+ for(let i=0;i<5;i++)await page.keyboard.press('ArrowUp');
+ expect(await target()).toEqual({x:7,y:3,occupied:true,modelVisible:false});
+ for(let i=0;i<5;i++)await page.keyboard.press('ArrowDown');
+ expect(await target()).toEqual({x:7,y:8,occupied:false,modelVisible:true});
  await page.keyboard.press('Enter');
  expect(await target()).toBeNull();
  await expect(cell).toContainText('LUSTRO');
@@ -258,7 +262,9 @@ test('keyboard navigation selects tray and board optics and places and moves the
  await expect(page.locator('#rotation-angle')).toHaveText('045°');
  await page.keyboard.press('Space');
  await expect(page.locator('#relocate')).toHaveAttribute('aria-pressed','true');
+ expect(await target()).toMatchObject({x:7,y:8,modelVisible:false});
  await page.keyboard.press('ArrowRight');
+ expect(await target()).toMatchObject({x:8,y:8,modelVisible:true});
  await page.keyboard.press('Enter');
  const mirror=()=>page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='mirror'));
  expect(await mirror()).toMatchObject({x:8,y:8,rot:1,inTray:false});
