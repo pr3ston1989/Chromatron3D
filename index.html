@@ -328,6 +328,11 @@
    <div class="settings-content" id="settings-content">
     <div class="settings-row"><label for="menu-language" data-i18n="menuLanguage">Język</label><select id="menu-language"><option value="pl">Polski</option><option value="en">English</option></select></div>
     <div class="settings-row"><label for="menu-quality" data-i18n="graphicsQualityAria">Jakość grafiki</label><select id="menu-quality"></select></div>
+    <label class="motion-option" for="menu-still">
+     <span><strong id="motion-title" data-i18n="motionTitle">Ogranicz animacje 3D</strong>
+      <small id="motion-note" data-i18n="motionHint">Oszczędzaj energię, gdy obmyślasz ruch.</small></span>
+     <input type="checkbox" id="menu-still" aria-labelledby="motion-title" aria-describedby="motion-note">
+    </label>
     <div class="settings-row"><span id="menu-symbols-label" data-i18n="boardSymbols">Symbole w widoku z góry</span><button id="menu-symbols" class="ui-button" type="button" aria-pressed="true" aria-labelledby="menu-symbols-label"></button></div>
     <div class="settings-row"><span id="menu-sound-label" data-i18n="soundAria">Dźwięk</span><button id="menu-audio" class="ui-button" type="button" aria-pressed="false" aria-labelledby="menu-sound-label"></button></div>
     <div id="sound-mix" hidden>

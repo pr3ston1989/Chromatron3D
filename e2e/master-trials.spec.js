@@ -62,7 +62,8 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
 });
 
 test('expert atlas offers the new trials in order after the former finale',async({page},testInfo)=>{
- test.setTimeout(150000);
+ // Cold-loading six different scenes on the CI software renderer.
+ test.setTimeout(process.env.CI?240000:150000);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-graphics-quality','performance');

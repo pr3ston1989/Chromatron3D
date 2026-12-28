@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 import {openTools} from './hud-tools.js';
 
 test('receiver follows the incoming leg that adds an extra channel, including live turns',async({page},testInfo)=>{
- test.setTimeout(100000);
+ test.setTimeout(process.env.CI?180000:100000);
  await page.setViewportSize({width:1366,height:768});
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-start-campaign','demo');
@@ -101,7 +101,13 @@ test('the playable campaign and Kepler share their header, inventory and context
  await page.locator('#menu-play').click();
  const campaign=await chrome();
  expect(campaign.header).toEqual([0,1366,52]);
- expect(campaign.dock).toEqual([0,1366,768,73]);
+ // The rail now reserves two lines for longer labels. Check the actual
+ // responsive card height and both insets, even with a one-item tray.
+ expect(campaign.dock.slice(0,3)).toEqual([0,1366,768]);
+ const slot=await page.locator('#equipment-slots button.inventory-item').first().boundingBox();
+ expect(slot.height).toBeCloseTo(768*.0835,1);
+ expect(campaign.dock[3]).toBe(slot.height+18);
+ expect(768-slot.y-slot.height).toBe(9);
  expect(campaign.brand).toContain('CHROMATRON');
  await expect(page.locator('#mission-world')).toBeInViewport();
  await expect(page.locator('.header #camera-preset')).toBeVisible();

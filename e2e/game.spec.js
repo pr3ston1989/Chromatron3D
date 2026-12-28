@@ -828,7 +828,8 @@ test('scenery uses the authored station and retains it across the atlas',async({
 test('real planar mirror reflections and GPU quality presets are switchable',async({page})=>{
  // Mirror quality requires GPU-intensive render targets: SwiftShader on CI
  // is software-rendered and may be much slower than a normal laptop GPU.
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?210000:120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{
   if(/INVALID_|WebGLProgram: Shader Error|X3595/.test(message.text()))errors.push(message.text());

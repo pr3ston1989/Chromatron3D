@@ -18,6 +18,8 @@ To play the 200 classic puzzles in 3D, supply your own copies of the original Wi
 
 Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Press **F11** for full screen. Desktop progress and local imports are separate from browser saves.
 
+On desktop, **Settings → Reduce 3D motion** keeps a still image while you think. The board updates on input, previews, model loads and camera changes. The system preference for reduced motion takes precedence. You can use this with any graphics quality.
+
 Leave Graphics on **Auto** for laptops. **Ultra** is opt-in. It loads a separate set of 21 Blender meshes, supports up to three live 512 px mirror reflections, 3072 px directional shadows where enabled and supersampling up to a total of 3840 × 2160 pixels. Actual frame rate depends on the GPU. The desktop interface scales with available window space after Windows display scaling. **Shift + arrow** moves a selected movable instrument one square in the corresponding view direction.
 
 **Cinematic** and **Ultra** also reflect the instruments in the playing surface.

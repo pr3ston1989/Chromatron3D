@@ -931,7 +931,14 @@ for(const [width,height] of [[320,568],[390,844]]){
   await page.goto('/?play=1');
   const brand=page.locator('#main-menu-toggle');
   await expect(brand).toBeInViewport({ratio:1});
-  expect(await brand.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(95);
+  if(width<=375){
+   await expect(brand).toHaveAccessibleName(/menu gry/i);
+   const box=await brand.boundingBox();
+   expect(box.width).toBe(44);
+   expect(box.height).toBeGreaterThanOrEqual(44);
+   await expect(brand.locator('img')).toBeInViewport({ratio:1});
+   expect(await brand.evaluate(el=>getComputedStyle(el,'::after').display)).toBe('none');
+  }else expect((await brand.boundingBox()).width).toBeGreaterThan(95);
   const map=page.locator('#phone-camera-map'),zoom=page.locator('#phone-magnify');
   await expect(map).toHaveAttribute('aria-pressed','true');
   const project=(x,y)=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);

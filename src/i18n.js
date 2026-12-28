@@ -1,6 +1,7 @@
 export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
+    motionTitle:'Ogranicz animacje 3D',motionHint:'Oszczędzaj energię, gdy obmyślasz ruch.',motionSystem:'Włączone w ustawieniach systemu.',
     masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 42',
     phoneStow:'Odłóż',phoneOpticInfo:'{name}. Opis działania',
     phoneGoal:'Cel',phoneGoalLabel:'Cel poziomu',
@@ -79,6 +80,7 @@ const strings = {
     typeLaser:'LASER',typeMirror:'LUSTRO',typeFilter:'FILTR',typeSplitter:'ROZDZIELACZ',typePrism:'PRYZMAT',typeTarget:'REZONATOR',typeBender:'ZAKRZYWIACZ',typeDoppler:'DOPPLER',typeTangler:'SPLĄTYWACZ',typeWall:'BARIERA',typeConduit:'KANAŁ',typeTeleporter:'TELEPORTER'
   },
   en:{
+    motionTitle:'Reduce 3D motion',motionHint:'Save power while planning your next move.',motionSystem:'Enabled in system preferences.',
     masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 42',
     phoneStow:'Stow',phoneOpticInfo:'{name}. How it works',
     phoneGoal:'Goal',phoneGoalLabel:'Level goal',

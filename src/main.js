@@ -87,7 +87,7 @@ const transientStorage=debugData&&{
  removeItem:key=>debugData.delete(key)
 };
 const pilotStorage={
- getItem:key=>localStorage.getItem('kepler:'+key)??(['chromatron-reborn-language','chromatron-graphics-quality','chromatron-audio'].includes(key)?localStorage.getItem(key):null),
+ getItem:key=>localStorage.getItem('kepler:'+key)??(['chromatron-reborn-language','chromatron-graphics-quality','chromatron-still-board','chromatron-audio'].includes(key)?localStorage.getItem(key):null),
  setItem:(key,value)=>localStorage.setItem('kepler:'+key,value),
  removeItem:key=>localStorage.removeItem('kepler:'+key)
 };
@@ -168,6 +168,18 @@ const world=new THREE.Group();scene.add(world);
 function mesh(geo,mat,parent=world){const m=new THREE.Mesh(geo,mat);parent.add(m);return m;}
 const setOverheadGrid=createOverheadGrid(THREE,world,{cells:GRID,tileSize:T});
 scene.add(new THREE.HemisphereLight(0xc7efff,0x243448,.58));
+// A still frame remains on the canvas until the board, camera, guides
+// or a resource changes. DOM-only operations do not need a continuous
+// WebGL pass. The normal animated view always renders at display cadence.
+let sceneDirty=true;
+function invalidateScene(){sceneDirty=true}
+const loaded=THREE.DefaultLoadingManager.onLoad;
+THREE.DefaultLoadingManager.onLoad=function(){
+ loaded?.call(this);
+ invalidateScene();
+};
+document.addEventListener('visibilitychange',invalidateScene);
+renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
 const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation);
 const campaignArt=createCampaignArt(THREE,scene,world,{loader:sceneryLoader,onReady:syncBoardPresentation});
@@ -182,7 +194,7 @@ const shipyard=createShipyard(THREE,scene,world,{
 });
 const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
 sceneryLoader.load(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url).href,
- ({scene:rail})=>collectorField.setRail(rail));
+ ({scene:rail})=>{collectorField.setRail(rail);invalidateScene()});
 let modelRefresh=0;
 const detailModels=import.meta.glob('../assets/models/precision/*.glb',{eager:true,import:'default',query:'?url'});
 const benchModels=import.meta.glob('../assets/models/optical-bench/*.glb',{eager:true,import:'default',query:'?url'});
@@ -193,6 +205,7 @@ const opticModels=createOpticModelLoader(THREE,{
  baseUrl:import.meta.env.BASE_URL+'models/optics/',portraitUrl:import.meta.env.BASE_URL+'portraits/',
  modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
  onReady(type){
+  invalidateScene();
   if(guidedStage===3)refreshHintGuide();
   if(previewPiece?.type===type){
    if(placementPreview.visible)previewInstrument(previewPiece);
@@ -286,7 +299,24 @@ const deckReflection=createDeckReflection(THREE,componentGroup);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 let componentRebuilds=0;
 const opticTweens=[];
-const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const systemMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let pauseAnimation=false;
+try{pauseAnimation=gameStorage().getItem('chromatron-still-board')==='on'}catch{}
+const reducedMotion={get matches(){return pauseAnimation||systemMotion.matches}};
+function syncMotion(){
+ const toggle=$('menu-still');
+ toggle.checked=reducedMotion.matches;
+ toggle.disabled=systemMotion.matches;
+ $('motion-note').dataset.i18n=systemMotion.matches?'motionSystem':'motionHint';
+ $('motion-note').textContent=t(language,$('motion-note').dataset.i18n);
+ invalidateScene();
+}
+systemMotion.addEventListener('change',syncMotion);
+$('menu-still').onchange=event=>{
+ pauseAnimation=event.target.checked;
+ store('chromatron-still-board',pauseAnimation?'on':'off');
+ syncMotion();
+};
 const beamGroup=new THREE.Group();world.add(beamGroup);
 const hintMarker=mesh(new THREE.TorusGeometry(.49,.05,8,36),new THREE.MeshBasicMaterial({
  color:0xc992ff,transparent:true,opacity:.9,depthWrite:false,depthTest:false
@@ -380,6 +410,7 @@ function pieceColor({type,color}){
 }
 // Original premium optic meshes: luminous emitters, crystal targets and readable reflective mirrors.
 function rebuildPieces(){
+ invalidateScene();
  opticShadows.update(pieces);
  componentRebuilds++;
  // Capture current *visual* poses before rebuilding so interaction remains
@@ -575,6 +606,7 @@ function showScreen(id,focusId,opener=document.activeElement){
  if(focusId)$(focusId).focus();
 }
 function closeScreen(id,restore=true){
+ invalidateScene();
  if(!screenVisible(id))return;
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
@@ -586,7 +618,7 @@ function closeScreen(id,restore=true){
  else $(top).querySelector('button:not(:disabled)')?.focus();
 }
 function keepScreenFocus(event,id){
- const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range],a[href],details > summary')]
+ const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range],input[type=checkbox]:not(:disabled),a[href],details > summary')]
   .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
  if(!controls.length)return;
  const first=controls[0],last=controls.at(-1),active=document.activeElement;
@@ -1177,6 +1209,7 @@ function closeReceiver(restoreFocus=false){
   (button.closest('details:not([open])')?.querySelector('summary')??button).focus();
  }
 }
+$('receiver-card').addEventListener('click',invalidateScene);
 function refreshReceiver(){
  if(!inspectedReceiver)return;
  const part=pieces.find(piece=>piece.id===inspectedReceiver);
@@ -1875,7 +1908,11 @@ function updatePlacementPreview(e){
  if(!dest){placementPreview.visible=false;return}
  const {x,y}=dest;
  const occupied=!isFreeCell(pieces,piece,x,y);
- previewCell={x,y,occupied,clientX:e.clientX,clientY:e.clientY};
+ // Sub-tile motion changes the pointer anchor for the next zoom,
+ // but leaves the projected placement and active laser path intact.
+ if(placementPreview.visible&&previewPiece===piece&&previewCell.x===x&&previewCell.y===y&&previewCell.occupied===occupied){
+  previewCell.clientX=e.clientX;previewCell.clientY=e.clientY;
+ }else previewCell={x,y,occupied,clientX:e.clientX,clientY:e.clientY};
  placementForecast=occupied?null:previewMove(pieces,currentResult,piece,x,y);
  placementPreview.position.copy(vec(x,y,.075));
  previewInstrument(piece);
@@ -2063,6 +2100,7 @@ const keyboardCursor=new THREE.LineLoop(hoverOutline.geometry,
 keyboardCursor.visible=false;keyboardCursor.renderOrder=19;world.add(keyboardCursor);
 let keyboardCell={x:HALF,y:HALF};
 function setKeyboardCursor(visible){
+ invalidateScene();
  if(visible){placementPreview.visible=false;hideOpticTooltip();setHoverGlow(null)}
  keyboardCursor.visible=visible;
  $('board-keyboard').classList.toggle('active',visible);
@@ -2139,8 +2177,14 @@ renderer.domElement.addEventListener('focus',()=>{
 });
 renderer.domElement.addEventListener('blur',()=>setKeyboardCursor(false));
 function setHoverGlow(piece){
- hoverOutline.visible=Boolean(piece&&!piece.inTray&&movable.has(piece.type)&&!placingByCell()&&!keyboardCursor.visible);
- if(hoverOutline.visible)hoverOutline.position.copy(vec(piece.x,piece.y,.045));
+ const visible=Boolean(piece&&!piece.inTray&&movable.has(piece.type)&&!placingByCell()&&!keyboardCursor.visible);
+ if(visible!==hoverOutline.visible)invalidateScene();
+ hoverOutline.visible=visible;
+ if(visible){
+  const next=vec(piece.x,piece.y,.045);
+  if(!hoverOutline.position.equals(next))invalidateScene();
+  hoverOutline.position.copy(next);
+ }
 }
 renderer.domElement.addEventListener('pointermove',e=>{
  if(boardTouches.has(e.pointerId)){
@@ -2726,6 +2770,7 @@ $('menu-symbols').onclick=()=>{
  syncMenuSettings();boardOverlayDirty=true;
 };
 function syncMenuSettings(){
+ syncMotion();
  $('menu-symbols').textContent=t(language,showBoardSymbols?'symbolsOn':'symbolsOff');
  $('menu-symbols').setAttribute('aria-pressed',String(showBoardSymbols));
  $('menu-audio').textContent=t(language,wantsAudio?'soundOn':'soundOff');
@@ -2815,6 +2860,12 @@ function trackFrameRate(time){
  fpsFrames=0;fpsMark=time;
 }
 let lastSceneryFrame;
+let drawnForecast=null,drawnTarget=null,drawnPortal=null;
+function needsStillFrame(){
+ return sceneDirty||projectionChanged||boardOverlayDirty||cameraTween||opticTweens.length||
+  levelTransition||victoryFX||activeZoom().current!==activeZoom().target||
+  drawnForecast!==activeForecast()||drawnTarget!==placementTarget()||drawnPortal!==pointedPortal;
+}
 function animate(time){
  requestAnimationFrame(animate);
  if(!manualFrames)renderFrame(time);
@@ -2823,9 +2874,13 @@ function renderFrame(time){
  if(document.hidden||screenVisible('main-menu')||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
  }
- if(!manualFrames)trackFrameRate(time);
  const still=debugFrozen||reducedMotion.matches;
- const animationTime=debugFrozen?0:time;
+ if(!manualFrames&&still){
+  // Idle intervals are intentional. Never count them as slow GPU frames.
+  fpsMark=fpsFrames=0;
+  if(!needsStillFrame())return;
+ }else if(!manualFrames)trackFrameRate(time);
+ const animationTime=still?0:time;
  const sceneryDelta=Math.min(.25,Math.max(0,(time-(lastSceneryFrame??time))*.001));
  lastSceneryFrame=time;
  const openSky=isKepler()||activeEnvironment?.id==='shipyard';
@@ -2850,21 +2905,21 @@ function renderFrame(time){
   const a=opticTweens[i];
   const fraction=Math.min(1,Math.max(0,(time-a.start)/a.duration));
   const e=easeOutCubic(fraction);
-  applyOpticTween(a,debugFrozen?1:e);
-  if(debugFrozen||fraction===1){
+  applyOpticTween(a,still?1:e);
+  if(still||fraction===1){
    opticTweens.splice(i,1);
    if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
   }
  }
  if(cameraTween){
-  const f=debugFrozen?1:Math.max(0,Math.min(1,(time-cameraTween.time)/520)),ease=f*f*(3-2*f);
+  const f=still?1:Math.max(0,Math.min(1,(time-cameraTween.time)/520)),ease=f*f*(3-2*f);
   yaw=cameraTween.yaw0+(cameraTween.yaw1-cameraTween.yaw0)*ease;
   pitch=cameraTween.pitch0+(cameraTween.pitch1-cameraTween.pitch0)*ease;
   overheadBlend=THREE.MathUtils.lerp(cameraTween.blend0,cameraTween.blend1,ease);
   if(f===1)cameraTween=null;
   updateCamera();
  }
- for(const p of componentGroup.children)for(const c of p.children)if(c.userData.spin)c.rotation.y=debugFrozen?0:(time-start)*.001;
+ for(const p of componentGroup.children)for(const c of p.children)if(c.userData.spin)c.rotation.y=still?0:(time-start)*.001;
  if(hintMarker.visible)hintMarker.scale.setScalar(still?1:1+.07*Math.sin(animationTime*.006));
  hintVisuals.update(animationTime,still);
  refreshPointerProjection();
@@ -2886,13 +2941,13 @@ function renderFrame(time){
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
- if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
+ if(victoryFX && (still||!victoryFX.update((time-victorySince)*.001))){
   victoryFX.dispose();victoryFX=null;
  }
  // ── Level transition fog+exposure animation ──
  if(levelTransition){
   const lt=levelTransition;
-  const elapsed=debugFrozen?lt.duration:time-lt.start;
+  const elapsed=still?lt.duration:time-lt.start;
   const half=lt.duration/2;
   if(elapsed<half){
    // Phase 1: fog in, exposure down
@@ -2916,6 +2971,10 @@ function renderFrame(time){
  deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0);
  relief.prepare(composer);
  composer.render();
+ sceneDirty=false;
+ drawnForecast=still?forecast:null;
+ drawnTarget=still?alignment:null;
+ drawnPortal=still?pointedPortal:null;
  if($('scene').hasAttribute('data-pending'))delete $('scene').dataset.pending;
  // The DOM overlay and WebGL frame must publish the same camera projection.
  syncBoardOverlay();
@@ -2935,6 +2994,7 @@ function pickGuidedPiece({kind,pieceId},focus){
  if(phoneBoard.matches&&cameraTop)refreshOverheadLayout(focus);
 }
 function showHintGuide(hint,reveal=false){
+ invalidateScene();
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
  const exact=guidedStage===3&&hint?.verified&&hint.instruction;
  guideForecast=exact?hint.forecast:null;
@@ -3043,7 +3103,7 @@ if(!startsInGame)openMainMenu();
 window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
- getVisualStats:()=>({portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
+ getVisualStats:()=>({reducedMotion:reducedMotion.matches,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
@@ -3087,6 +3147,7 @@ if(debugEnabled){
    return true;
   },
   freezeAnimations(freeze,{onDemand=false}={}){
+   invalidateScene();
    debugFrozen=Boolean(freeze);
    manualFrames=debugFrozen&&onDemand;
    if(debugFrozen)hideLevelIntro();

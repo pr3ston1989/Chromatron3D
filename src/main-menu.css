@@ -123,6 +123,33 @@
 #toast { z-index: 22; }
 #settings-overlay .settings-modal { width: min(540px, 100%); }
 .settings-content { display: grid; gap: 7px; color-scheme: dark; }
+.motion-option {display:none}
+@media (min-width:961px) and (min-height:501px) {
+ .settings-content .motion-option {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:54px;padding:6px 12px;color:#dce8f4;cursor:pointer;
+  border:1px solid #7998b049;background:#17283b;border-radius:8px;
+ }
+ .motion-option small {display:block;margin-top:3px;color:#acc4da;font-size:12px}
+ .motion-option input {
+  flex:none;appearance:none;width:40px;height:24px;margin:0;
+  background:#0b1524;border:1px solid #64809c;border-radius:14px;cursor:pointer;
+ }
+ .motion-option input::after {
+  content:"";display:block;width:16px;height:16px;margin:3px;border-radius:50%;
+  background:#b3cae0;
+ }
+ .motion-option input:checked {background:#143c49;border-color:#5ce2f9}
+ .motion-option input:checked::after {transform:translateX(16px);background:#82efff}
+ .motion-option:has(:checked) {background:#122c40;border-color:#4597aa}
+ .motion-option:has(:focus-visible) {outline:2px solid var(--amber);outline-offset:-2px}
+ .motion-option:has(:disabled), .motion-option input:disabled {cursor:default}
+ .motion-option input:disabled {opacity:.72}
+}
+@media (forced-colors:active) {
+ .motion-option input {appearance:auto}
+ .motion-option input::after {display:none}
+}
 #sound-mix:not([hidden]) {
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
  padding:8px 12px 0;background:#0b1725;border:1px solid #7998b049;border-radius:8px;
