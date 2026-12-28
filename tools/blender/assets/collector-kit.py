@@ -72,6 +72,23 @@ def perimeter():
 
 
 class Receiver(Casting):
+    def exchange(self):
+        # A light pipe in a stepped recess follows the rake of the hull.
+        # The two return ribs bridge the pipe to the polished upper sill.
+        def strip(rows,mat):
+            self.loft([[(x*u,1.115+.59*z+depth,z+dz) for u,depth,dz in [
+                (-1,-.068,0),(-1,.018,0),(-.86,.066,0),(.86,.066,0),
+                (1,.018,0),(1,-.068,0)]] for z,x in rows],mat)
+        strip([(.44,.49),(.61,.71),(.969,.78),(1.028,.77)],dark)
+        for side in (-1,1):
+            self.loft([[(side*(x+u),d+v,z) for u,v in [
+                (-.1,-.12),(-.1,.046),(-.055,.091),(.07,.091),(.116,.032),(.116,-.12)]]
+                for x,d,z in [(.42,1.285,.296),(.66,1.548,.61),(.781,1.776,1.01),
+                              (.796,1.73,1.19),(.807,1.632,1.286)]],dark,[shell,trim,bright,shell])
+        self.loft([[(x,1.115+.59*z+depth,z) for z,depth in [
+            (.68,.041),(.68,.083),(.712,.105),(.838,.105),(.875,.083),(.875,.041)]]
+            for x in (-.68,-.52,.52,.68)],trim,[trim,light,trim])
+
     def cradle(self):
         # The heel penetrates the hull. A return lip crimps over the deck's bevel.
         self.stack([(0,.68,.67,.26,0),(.23,.82,.79,.43,1),
@@ -100,6 +117,11 @@ class Receiver(Casting):
                 self.stack([(1.46,1.02,.061,.49-.07*i,1),
                             (1.54,1.02,.054,.46-.07*i,2)],k*(.66+i*.157))
             self.ring(0,1.082,.463,.049,1.52,.083,k*pi/2-1.11,k*pi/2+1.11,9,trim)
+        # A segmented aperture around a slightly convex relay lens.
+        self.dial(0,1.082,[(1.66,.152,0),(1.717,.132,3),(1.75,.081,4)],12)
+        for i in range(6):
+            a=tau*i/6
+            self.ring(0,1.082,.235,.034,1.603,.078,a+.09,a+.82,3,bright)
 
     def shipyard(self):
         # Inductive cable reel between split bearing blocks.
@@ -109,10 +131,11 @@ class Receiver(Casting):
             x=i*.187
             self.loft([[(x+v,1.09+r*cos(a),1.25+r*sin(a))
                         for v,r in [(-.066,.363),(.066,.363),(.066,.39),(.03,.419),(-.066,.419)]]
-                       for a in [pi*j/9 for j in range(10)]],light if abs(i)==3 else trim)
+                       for a in [pi*(.15+.7*j/6) for j in range(7)]],light if abs(i)==3 else trim)
         for k in (-1,1):
             self.stack([(1.36,1.09,.135,.48,1),(1.56,1.09,.134,.411,2),
                         (1.68,1.09,.105,.25,1)],.925*k)
+            self.stack([(1.669,1.09,.082,.201,0),(1.711,1.09,.072,.178,3)],.925*k)
 
     def frost(self):
         # Canted white heat exchangers with amber defrost elements.
@@ -123,6 +146,11 @@ class Receiver(Casting):
                        (.76,h),(1.24,h),(1.68,1.39),(1.56,1.3))]
                        for u in (-.069,.069)],bright,[trim if abs(i)%2 else bright])
         self.stack([(1.28,1.699,.8,.046,4),(1.36,1.66,.768,.047,4)])
+        for k in (-1,1):
+            self.pipe([(k*.906,.616,1.458),(k*.987,.703,1.646),(k*.98,1.205,1.64),
+                       (k*.957,1.514,1.547),(k*.79,1.686,1.319)],.073,trim)
+            for i in range(2):
+                self.dial(k*.979,.785+i*.317,[(1.564,.092,0),(1.711,.093,1),(1.751,.064,2)],8)
 
     def forge(self):
         # Shielded furnace vent, glowing mouth behind swept graphite shutters.
@@ -135,7 +163,12 @@ class Receiver(Casting):
         for k in (-1,1):
             self.pipe([(k*.82,.51,1.44),(k*.82,.71,1.69),(k*.82,1.47,1.69),
                        (k*.82,1.8,1.23),(k*.66,1.72,.92)],.067,trim)
-        self.stack([(.93,1.675,.45,.048,4),(1.17,1.74,.61,.039,4)])
+        for side in (-1,1):
+            for i in range(3):
+                self.loft([[(side*(.67-.065*i)+x,d+u,z) for x,u in
+                    [(-.059,-.048),(.049,-.048),(.057,.044),(-.061,.044)]]
+                    for d,z in [(.599+.262*i,1.46),(.718+.262*i,1.675),(.811+.262*i,1.705)]],
+                    dark,[trim,bright])
 
     def heliostat(self):
         # Fan of leaf-shaped mirrors converging on a sunstone.
@@ -145,6 +178,8 @@ class Receiver(Casting):
                        [(.12,1.51,.053,.045),(.686,1.56,.133,.079),
                         (.914,1.541,.087,.052),(1.068,1.51,.013,.024)]],trim if i%2 else bright,bright)
         self.dial(0,.74,[(1.48,.29,1),(1.62,.277,2),(1.68,.211,4),(1.74,.098,4)])
+        for a in (.27,.81,2.33,2.87):
+            self.ring(0,.74,.27,.034,1.58,.108,a-.24,a+.24,4,trim)
 
     def grotto(self):
         # Faceted geode set between platinum claws.
@@ -158,6 +193,10 @@ class Receiver(Casting):
         for k in (-1,1):
             self.pipe([(k*1.01,.54,1.46),(k*.65,.675,1.591),(0,.597,1.612),
                        (k*.497,1.56,1.54),(k*1.03,1.44,1.48)],.039,bright)
+            for i in range(3):
+                x=k*(.31+.237*i)
+                self.lathe([(x,1.407,1.41,.138,.185),(x,1.405,1.529,.111,.125),
+                            (x*1.17,1.42,1.692-.053*i,.027,.049,.4)],dark,6,bands=[bright,light])
 
     def abyss(self):
         # Twin pressure gauges sunk into the housing, linked by a copper return.
@@ -169,6 +208,11 @@ class Receiver(Casting):
                 a=pi*(i+.5)/2
                 self.dial(x+.409*cos(a),1.09+.409*sin(a),
                           [(1.533,.064,0),(1.615,.054,2)],6)
+            # Separate pressure needles and central retaining pins.
+            self.loft([[(x+k*r,1.09+.32*r+u,z) for u,z in
+                       [(-w,1.69),(0,1.735),(w,1.69),(0,1.656)]]
+                       for r,w in [(-.133,.06),(.099,.047),(.304,.008)]],shell,[dark,bright])
+            self.dial(x,1.09,[(1.694,.091,0),(1.752,.081,2),(1.765,.042,0)],8)
         self.pipe([(-.95,1.42,1.48),(-.72,1.73,1.38),(0,1.82,1.29),
                    (.72,1.73,1.38),(.95,1.42,1.48)],.056,bright)
 
@@ -184,12 +228,17 @@ class Receiver(Casting):
             self.ring(0,1.073,.404,.031,1.532,.076,a+.19,a+pi-.19,10,bright)
         self.pipe([(-.714,1.073,1.494),(-.463,1.073,1.62),(.398,1.073,1.62),
                    (.72,1.073,1.484)],.036,bright)
+        for k in (-1,1):
+            self.loft([[(x,1.073+k*u,z+v) for x,v in [(-w,0),(0,.04),(w,0),(0,-.045)]]
+                       for u,z,w in [(.046,1.647,.079),(.163,1.604,.058),(.446,1.598,.009)]],
+                      dark,[bright,light if k>0 else trim])
 
 
 perimeter()
 for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary'):
     model=Receiver()
     model.cradle()
+    model.exchange()
     getattr(model,key)()
     model.export_part("intake_"+key,1600)
 folder=MODELS/'scenery'

@@ -92,5 +92,5 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
   return {...trim.stats(),segments:rail?.count??0,boundary:half,contactSlots:slots*4,
    litContacts:masks.reduce((n,mask)=>n+Number(mask!==0),0)};
  }
- return {group,updateHits,setRail:trim.setRail,setBiome:trim.setBiome,align:trim.align,getStats};
+ return {group,updateHits,setRail:trim.setRail,setBiome:trim.setBiome,align:trim.align,lightSupport:trim.lightSupport,getStats};
 }

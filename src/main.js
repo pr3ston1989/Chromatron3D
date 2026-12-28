@@ -181,10 +181,12 @@ THREE.DefaultLoadingManager.onLoad=function(){
 document.addEventListener('visibilitychange',invalidateScene);
 renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
-const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation);
-const campaignArt=createCampaignArt(THREE,scene,world,{loader:sceneryLoader,onReady:syncBoardPresentation});
+const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
+const {lightSupport}=collectorField;
+const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation,lightSupport);
+const campaignArt=createCampaignArt(THREE,scene,world,{loader:sceneryLoader,onReady:syncBoardPresentation,lightSupport});
 const shipyard=createShipyard(THREE,scene,world,{
- loader:sceneryLoader,
+ loader:sceneryLoader,lightSupport,
  assets:{
   platform:new URL('../assets/models/overhaul-platform-shipyard.glb',import.meta.url).href,
   dock:new URL('../assets/models/scenery/shipyard-graving-dock.glb',import.meta.url).href,
@@ -192,7 +194,6 @@ const shipyard=createShipyard(THREE,scene,world,{
  },
  onReady:syncBoardPresentation
 });
-const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
 sceneryLoader.load(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url).href,
  ({scene:rail})=>{collectorField.setRail(rail);invalidateScene()});
 let modelRefresh=0;

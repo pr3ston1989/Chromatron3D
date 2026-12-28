@@ -194,7 +194,7 @@ export function createOrbitalSky(THREE,{planet=[-.12,-.88,-1.01],sun=[.27,-.36,-
 }
 
 const urls=import.meta.glob(['../assets/models/benchmark/kepler-service-dock.glb','../assets/models/benchmark/station/*.glb'],{eager:true,import:'default',query:'?url'});
-export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
+export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSupport){
  const root=new THREE.Group();
  root.name=orbitalArt.en;
  root.visible=false;world.add(root);
@@ -215,7 +215,11 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    loader.loadAsync(new URL('../assets/models/scenery/ambient-relay-probe.glb',import.meta.url).href)])
    .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
-   bays?.traverse(node=>{if(node.isMesh)lightGallery(node.material,'observatory',galleryClock)});
+   bays?.traverse(node=>{
+    if(!node.isMesh)return;
+    lightGallery(node.material,'observatory',galleryClock);
+    lightSupport?.(node.material);
+   });
    mountServiceRing(THREE,dock,radiator.scene,-.46);
    mountVerge(THREE,root,fittings);
    deck.traverse(mesh=>{

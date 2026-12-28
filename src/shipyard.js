@@ -23,7 +23,7 @@ const serviceArmUrl=new URL('../assets/models/scenery/shipyard-service-arm.glb',
 const courierUrl=new URL('../assets/models/scenery/ambient-quay-courier.glb',import.meta.url).href;
 
 /** One cached decorative layer, loaded atomically while the regular stage remains playable. */
-export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
+export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSupport}){
  const root=new THREE.Group();
  root.name='Orbital Shipyard';
  root.userData.scenicOnly=true;
@@ -122,7 +122,11 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
      applyOpticFinish(THREE,mesh.material,'brushed');
     lightShipyard(mesh.material,trafficTime,torch);
    });
-   bays?.traverse(node=>{if(node.isMesh)lightGallery(node.material,'shipyard',trafficTime)});
+   bays?.traverse(node=>{
+    if(!node.isMesh)return;
+    lightGallery(node.material,'shipyard',trafficTime);
+    lightSupport?.(node.material);
+   });
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
     tint:0x55c7fc,size:.18,length:.41,opacity:.64,rate:1.65

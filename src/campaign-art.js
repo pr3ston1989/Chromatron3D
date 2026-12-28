@@ -140,7 +140,7 @@ function gradientSky(THREE){
 }
 
 /** Lazy family cache. Returning to a level just repositions existing objects. */
-export function createCampaignArt(THREE,scene,world,{loader,onReady}){
+export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport}){
  const sky=gradientSky(THREE);
  scene.add(sky);
  const cache=new Map(),sources=new Map();
@@ -258,6 +258,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    sanctuary?.(finish);
    probe.apply(finish);
    lightGallery(finish,definition.id,record.scenicTime);
+   lightSupport?.(finish);
   });
   mountServiceRing(THREE,root,gallery,galleryBase(definition.id));
   record.pierAtmosphere=mountPierAtmosphere(THREE,root,definition.id,record.scenicTime);

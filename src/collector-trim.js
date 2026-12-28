@@ -1,3 +1,5 @@
+import {volumeSwitch} from './scenic-light.js';
+
 // Blender uses the same five finishes on the ruler, mitre and outboard units.
 // Keep the original baked cavity and vertex normals, but submit each repeating
 // module in one draw instead of a separate pass for every coating.
@@ -12,6 +14,55 @@ const finishes={
  abyss:      [0x112c3c,0x23606b,0xf4a678,0x468caf,0x68ffe6],
  sanctuary:  [0x382334,0x784c50,0xeda873,0x297979,0xffd68d]
 };
+
+// Travel is measured along the rail, then down into the exchange. A stopped
+// clock preserves the steady light without leaving a frozen bright packet.
+const railWave=`
+ float railWave(float seconds,float travel){
+  if(seconds<0.)return 0.;
+  return 1.-smoothstep(.0,.93,abs(mod(seconds*3.1-travel+2.,12.)-2.));
+ }
+`;
+
+// Shade the structure behind each bay. Use the same linear RGB values and
+// phase as the physical light pipe. No point lights or per-ray scene nodes.
+function bindExchange(material,links,station,linkTime,enabled){
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>key+'|exchange';
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled});
+  const header='varying vec3 bayPosition; uniform bool bayEnabled;\n';
+  shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`
+   bayPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+   #include <project_vertex>`);
+  shader.fragmentShader=header+railWave+`
+   uniform vec4 bayLinks[8];
+   uniform float bayStation,bayClock;
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   if(bayEnabled && bayPosition.y<-.4){
+    bool eastWest=abs(bayPosition.x)>abs(bayPosition.z);
+    vec2 face=eastWest?bayPosition.zx:bayPosition.xz;
+    float lateral=abs(face.x)-bayStation;
+    // Outside the cone the normal gallery shading remains untouched.
+    if(abs(lateral)<2.65){
+     int index=(eastWest?4:0)+(face.y>0.?2:0)+(face.x>0.?1:0);
+     vec4 lead=bayLinks[index];
+     float drop=-bayPosition.y-.65;
+     float range=abs(face.y)-11.40;
+     vec3 toStrip=vec3(-sign(face.x)*lateral,drop,-sign(face.y)*range);
+     vec3 facing=mat3(viewMatrix)*(eastWest?toStrip.zyx:toStrip);
+     float cosine=max(0.,dot(normal,facing)*inversesqrt(.06+dot(facing,facing)));
+     float spread=.42+.22*max(0.,drop);
+     float lobe=exp(-lateral*lateral/(spread*spread)-.61*range*range);
+     float beam=lobe*(1.-smoothstep(2.,2.65,abs(lateral)))/(1.+.26*drop*drop);
+     float wave=railWave(bayClock,abs(lead.w-bayStation)+1.58+drop);
+     outgoingLight+=lead.rgb*beam*(.17+.59*cosine)*(.48+.52*wave);
+    }
+   }
+   #include <opaque_fragment>`);
+ };
+}
 
 function casting(THREE,model){
  const vertices=[],normals=[],finish=[],indices=[];
@@ -51,7 +102,7 @@ function collectorPaint(THREE,uniforms){
      layer==2?vec3(.28,.53,0.):layer==1?vec3(.39,.43,0.):vec3(.62,.19,0.);
     bezel=(instanceMatrix*vec4(position,1.)).xyz;
    `);
-  shader.fragmentShader=header+`
+  shader.fragmentShader=header+railWave+`
    uniform sampler2D contacts;
    uniform float slots,pitch,linkTime,station;
    uniform vec4 links[8];
@@ -88,11 +139,14 @@ function collectorPaint(THREE,uniforms){
      float travel=abs(abs(along)-source);
      float excess=travel+abs(alongBay)-route;
      float guide=1.-smoothstep(.0,.22,excess);
-     float pulse=linkTime<0.?0.:1.-smoothstep(.0,.93,
-      abs(mod(linkTime*3.1-travel+2.,12.)-2.));
+     float pulse=railWave(linkTime,travel);
      float window=response.z*(1.-smoothstep(.32,.43,offset));
      float receiver=smoothstep(.35,.52,offset)*exp(-1.45*alongBay*alongBay);
-     vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z));
+     float transfer=railWave(linkTime,route+max(0.,offset-.35)+max(0.,-bezel.y)*.45);
+     float pipe=response.z*smoothstep(.78,1.36,offset)*(1.-smoothstep(-.65,-.48,bezel.y));
+     vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z+.41*transfer));
+     outgoingLight*=1.-.86*pipe*step(.01,dot(link.rgb,link.rgb));
+     signal+=link.rgb*pipe*(.58+transfer);
      outgoingLight+=signal;
      // Four short confirmation bars, one at either end of each guide.
      float d=abs(along-(horizontal?address.x:address.y));
@@ -190,5 +244,6 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
   else address.value.set(0,0,0);
  }
- return {setRail,setBiome,align,contactsChanged,stats:()=>({world,bays:bays?.count??0})};
+ const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE));
+ return {setRail,setBiome,align,contactsChanged,lightSupport,stats:()=>({world,bays:bays?.count??0})};
 }

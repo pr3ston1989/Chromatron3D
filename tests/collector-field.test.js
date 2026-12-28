@@ -5,6 +5,8 @@ import {PNG} from 'pngjs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCollectorField} from '../src/collector-field.js';
+import {lightGallery} from '../src/gallery-light.js';
+import {volumeSwitch} from '../src/scenic-light.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
@@ -81,6 +83,22 @@ test('all eight collector housings are outboard, share one contact map and reuse
  field.align(null);
  assert.equal(guide.z,0);
  const links=shader.uniforms.links.value;
+ for(const {id} of CAMPAIGN_WORLDS){
+  const support=new THREE.MeshStandardMaterial();
+  support.name=id+' Light';
+  lightGallery(support,id,{value:0});
+  field.lightSupport(support);
+  const under={...THREE.ShaderLib.standard,uniforms:{}};
+  support.onBeforeCompile(under);
+  assert.equal(under.uniforms.bayLinks.value,links);
+  assert.equal(under.uniforms.bayClock,shader.uniforms.linkTime);
+  assert.equal(under.uniforms.bayStation,shader.uniforms.station);
+  assert.equal(under.uniforms.bayEnabled,volumeSwitch(THREE));
+  assert.match(under.vertexShader,/modelMatrix\*instanceMatrix/);
+  assert.match(under.fragmentShader,/bayPosition.y<-.4/);
+  assert.match(under.fragmentShader,/reflectedRail/);
+  support.dispose();
+ }
  const first=links[0];
  field.updateHits([{nx:1,ny:-.5,color:1},{nx:6,ny:-.5,color:2},{nx:12,ny:-.5,color:4}]);
  assert.equal(first.w,6*1.3);
