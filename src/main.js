@@ -3,6 +3,7 @@ import {SceneRelief} from './scene-relief.js';
 import {createMovePreview,previewLabel,moveForecast} from './move-preview.js';
 import {createReceiverBadges} from './receiver-badges.js';
 import {createForecastRibbons} from './forecast-ribbons.js';
+import {createAnglePicker} from './angle-picker.js';
 import {bindPreviewControl} from './preview-control.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -1059,6 +1060,7 @@ function scrollEquipment(direction){
 $('equipment-prev').onclick=()=>scrollEquipment(-1);
 $('equipment-next').onclick=()=>scrollEquipment(1);
 new ResizeObserver(syncEquipmentScroll).observe($('inventory'));
+const desktopOptics=matchMedia('(min-width:961px) and (orientation:landscape)');
 const compactTrayLabels={multiFilter:'trayMultiFilter',dualReflector:'trayDualReflector',
  quadBender:'trayQuadBender',primaryLogicGate:'trayPrimaryLogicGate'};
 function renderInventory(){
@@ -1071,10 +1073,14 @@ function renderInventory(){
  slots.id='equipment-slots';slots.className='equipment-slots';
  slots.addEventListener('scroll',syncEquipmentScroll,{passive:true});
  el.append(slots);
- const groups=new Map();
+ // Assign by level order including placed pieces. Taking the last mirror
+ // must not change the shortcut for the filter next to it.
+ const groups=new Map(),shortcuts=new Map();
  for(const piece of pieces){
-  if(!piece.inTray||!movable.has(piece.type))continue;
+  if(!movable.has(piece.type))continue;
   const key=slotKey(piece);
+  if(!shortcuts.has(key)&&shortcuts.size<10)shortcuts.set(key,String((shortcuts.size+1)%10));
+  if(!piece.inTray)continue;
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(piece);
  }
@@ -1088,6 +1094,8 @@ function renderInventory(){
   item.type='button';
   item.dataset.opticType=type;
   item.dataset.slot=slotKey(candidates[0]);
+  const shortcut=shortcuts.get(item.dataset.slot);
+  if(shortcut)item.setAttribute('aria-keyshortcuts',shortcut);
   item.title=label+' — '+opticDescription(type,language);
   item.setAttribute('aria-description',opticDescription(type,language));
   item.addEventListener('mouseenter',e=>showInventoryMechanics(type,e.clientX,e.clientY));
@@ -1276,6 +1284,7 @@ function updatePlacementCaption(cell,forecast){
  if(caption.dataset.destination!==status)caption.dataset.destination=status;
 }
 function syncTransformTools(){
+ anglePicker.close();
  clearControlPreview();
  const tools=$('transform-tools');
  tools.classList.toggle('hidden',!selected);
@@ -2292,6 +2301,17 @@ document.addEventListener('keydown',e=>{
    return;
   }
  }
+ if(desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&/^[0-9]$/.test(e.key)&&
+    !e.repeat&&!e.isComposing&&!e.target.isContentEditable&&!down&&!trayGesture&&!won){
+  const slot=$('equipment-slots').querySelector('[aria-keyshortcuts="'+e.key+'"]');
+  if(slot){
+   e.preventDefault();
+   slot.click();
+   focusKeyboardBoard();
+   $('equipment-slots').querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  return;
+ }
  if(handleBoardKeyboard(e))return;
  if(e.code==='Escape'){
   if(inspectedReceiver){closeReceiver(true);return}
@@ -2450,6 +2470,9 @@ function previewControl(dir){
  $('control-preview').textContent=action+' · '+(summary||t(language,result.path?'pathPreview':'pathUnchanged'));
  return true;
 }
+const anglePicker=createAnglePicker($('rotation-angle'),{
+ desktop:desktopOptics,current:()=>selected,preview:previewControl,clear:clearControlPreview,commit:rotate
+});
 for(const [id,dir] of [['turn-left',-1],['turn-right',1],['return-tray',0]]){
  bindPreviewControl($(id),()=>previewControl(dir),clearControlPreview,dir?()=>rotate(dir):returnToTray);
 }
@@ -2763,7 +2786,7 @@ function renderFrame(time){
  guideGroup.visible=!path;
  const alignment=placementTarget();
  placementGuide.setCell(alignment);
- collectorField.align(alignment);
+ collectorField.align(alignment,still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance'?-1:time*.001);
  if(placingByCell()&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);

@@ -17,9 +17,10 @@ const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium
 // World-space directions keep both fixed in the scene when the camera orbits.
 function lacquer(shader){
  shader.uniforms.skyTint={value:this.userData.skyTint};
+ shader.uniforms.sillTint={value:this.userData.sillTint};
  shader.vertexShader='varying float standHeight;\n'+shader.vertexShader.replace(
   '#include <begin_vertex>','#include <begin_vertex>\n standHeight=position.y;');
- shader.fragmentShader='varying float standHeight;\nuniform vec3 skyTint;\n'+shader.fragmentShader
+ shader.fragmentShader='varying float standHeight;\nuniform vec3 skyTint,sillTint;\n'+shader.fragmentShader
   .replace('#include <opaque_fragment>',`
    {
     vec3 eye=normalize(vViewPosition);
@@ -31,6 +32,9 @@ function lacquer(shader){
     float foot=smoothstep(.005,.36,standHeight);
     outgoingLight*=mix(.53,1.,foot)*(.85+.21*sky);
     outgoingLight+=skyTint*(.42+.58*foot)*(.072*sky+.14*rail+.34*rim*rim*rim);
+    // A soft return from the coloured bench below the neutral key light.
+    float sill=1.-smoothstep(.04,.31+min(.21,fwidth(ridge)),abs(ridge+.66));
+    outgoingLight+=sillTint*foot*(.11*sill+.035*(1.-sky));
    }
    #include <opaque_fragment>`);
 }
@@ -287,7 +291,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    polish(painted);
    if(['Anodized cobalt','Brushed titanium','Satin porcelain'].includes(material.name)){
     painted.userData.skyTint=new THREE.Color(housings[deck]['Diamond cut edges']??0xb1cff1);
+    painted.userData.sillTint=new THREE.Color(housings[deck]['Copper fittings']);
     painted.onBeforeCompile=lacquer;
+    illumination?.apply(painted,{trim:true});
    }
    variants.set(deck,painted);
   }

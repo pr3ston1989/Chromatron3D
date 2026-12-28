@@ -104,7 +104,14 @@ view** button switches back to the orbital camera.
 
 - **Click** a movable optic on the board to select it. Clicking the same optic again does not rotate it.
 - **Click a tray optic**, then click an empty tile to place it. After placement it remains selected for rotation, but no longer follows empty-board clicks.
+- **Number keys** on desktop pick the matching tray card and focus the board.
+  Use the arrow keys to aim and **Enter** to place. Each of the first ten
+  types keeps its shortcut (1–9, then 0) even if an earlier card runs out.
 - **Q / E** or the visible **↶ / ↷ buttons** rotate the selected optic 45° in opposite directions.
+- **Pick an angle** on desktop by clicking the degree readout. Hover over any of
+  the eight angles or use arrow keys to see the beam path for a placed optic.
+  Click or press **Enter** to turn in one undoable move. **Escape** closes the
+  picker and keeps the instrument selected. You can also set a tray angle before placement.
 - **Preview a turn** by hovering over a rotation button or moving keyboard focus to it.
   On touchscreens hold the arrow to inspect the path and release to cancel.
   A short tap rotates the instrument.

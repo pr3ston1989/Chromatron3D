@@ -84,6 +84,7 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
    pixels[4*i+2]=Math.round(255*color.b);pixels[4*i+3]=255;
   }
   texture.needsUpdate=true;
+  trim.contactsChanged();
  }
  const trim=createCollectorTrim(THREE,group,cells,tileSize,material.uniforms);
  function getStats(){

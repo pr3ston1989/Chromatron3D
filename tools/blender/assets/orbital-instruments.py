@@ -166,6 +166,22 @@ def emitter(s):
                     [(side*.254,.99),(side*.267,1)],"X",z+.065,[ink])
         s.cable([(side*.19,-.27,.61,.029),(side*.235,-.18,.53,.035),
                  (side*.192,.11,.44,.029),(side*.15,.215,.29,.024)],bronze,7)
+    # A tapered dorsal sight bridges the three cooling fins. Its inset
+    # arrow uses the same glass as the exit pupil, visible from above.
+    s.loft([[(x*w,y,h+dz) for x,dz in [(-1,-.078),(-1,-.022),(-.74,0),
+            (.74,0),(1,-.022),(1,-.078)]] for y,w,h in
+            [(-.369,.098,1.076),(-.279,.146,1.123),(.046,.146,1.123),
+             (.25,.102,1.084),(.331,.064,1.048)]],body,[alloy,body,steel,alloy])
+    for k in (-1,1):
+        s.loft([[(k*x+v,y,h+dz) for v,dz in
+                 [(-.033,-.021),(-.026,.009),(.025,.009),(.033,-.021)]]
+                for x,y,h in [(.092,-.155,1.123),(.088,-.078,1.123),
+                              (.04,.046,1.123),(.007,.113,1.11)]],signal)
+        # Two swept heat shields frame the sight without blocking the bore.
+        s.loft([[(k*(x+dx),y,h+dh) for dx,dh in
+                 [(-.029,-.094),(-.034,0),(.002,.027),(.035,.007),(.029,-.11)]]
+                for x,y,h in [(.166,-.358,1.01),(.208,-.259,1.074),
+                              (.201,.039,1.061),(.156,.18,1.002)]],bronze,[alloy,porcelain,bronze])
 
 def receiver(s):
     if ultra:
@@ -309,6 +325,16 @@ def filter_wheel(s):
         sleeve(s,"Y",(0,side*.407,.88),[(side*d,r) for d,r in
                [(-.024,.071),(.024,.081),(.046,.060),(.047,.036),(-.02,.035)]],
                [steel,alloy,bronze,ink,body],12)
+        # Segment the colored glass around both faces. Leave slots at
+        # the trunnions and an uninterrupted clear aperture along X.
+        for i in range(4):
+            rings=[]
+            steps=14 if ultra else 6
+            for j in range(steps+1):
+                a=i*pi/2+.24+1.09*j/steps
+                rings.append([(side*x,r*cos(a),axis[2]+r*sin(a)) for x,r in
+                   [(.076,.319),(.112,.319),(.14,.343),(.135,.373),(.078,.39)]])
+            s.loft(rings,filter_index,[bronze]+[filter_index]*(steps-2)+[alloy])
 
 def reflector(s,curved=False):
     mount(s);yoke(s,"Y",.65)
@@ -358,6 +384,17 @@ def reflector(s,curved=False):
             sleeve(s,"Y",(arc(1)+.135,side*.469,.943),[(side*d,r) for d,r in
                    [(-.015,.104),(.035,.106),(.055,.078),(.055,.041),(-.015,.04)]],
                    [body,alloy,bronze,ink,steel],14)
+            # A continuous split spring behind the scooped silver surface.
+            # The two curled ends silhouette the curve even from the back.
+            rings=[]
+            for x,y,h,r in [(.135,.012,.932,.048),(.167,.161,.966,.061),
+                            (.135,.302,1.051,.071),(.044,.412,1.165,.068),
+                            (-.096,.487,1.214,.062),(-.212,.503,1.249,.039)]:
+                rings.append([(x+r*u,side*(y+.43*r*u),h+r*v) for u,v in
+                    [(-1,-1.23),(-1,.37),(-.56,1),(.48,1),(1,.51),(1,-1.15)]])
+            s.loft(rings,steel,[body,bronze,bronze,alloy,porcelain])
+            s.cable([(.124,side*.16,.23,.053),(.218,side*.139,.44,.049),
+                     (.237,side*.124,.849,.039),(.167,side*.161,.965,.048)],steel,8)
     else:
         outline=[(-.405,-.22),(-.316,-.304),(.326,-.304),(.405,-.20),
                  (.405,.203),(.317,.302),(-.315,.302),(-.405,.205)]
@@ -395,6 +432,16 @@ def reflector(s,curved=False):
             sleeve(s,"Y",(0,sign*.354,.721),[(sign*d,r) for d,r in
                    [(-.054,.105),(.041,.122),(.073,.092),(.076,.056),(.022,.048),(-.048,.047)]],
                    [body,alloy,bronze,ink,steel,body],16)
+            # Squared ceramic end shoes follow the clipped glass corners.
+            # The dark rear and single bright lip identify the silver side.
+            s.loft([[back(d,sign*(y+u),h+v) for d,u,v in
+                    [(-.052,-.038,.017),(-.079,.009,.025),(-.046,.044,.008),
+                     (.067,.048,-.008),(.109,.015,-.029),(.086,-.043,-.021)]]
+                    for y,h in [(.227,.304),(.329,.301),(.403,.218),(.407,.092)]],
+                   body,[bronze,porcelain,steel])
+        s.loft([[back(d,y,h) for d,h in [(-.06,.273),(-.115,.302),(-.101,.345),
+                (-.073,.362),(-.009,.343),(.011,.289)]] for y in
+                [-.292,-.233,.233,.292]],alloy,[bronze,porcelain,bronze])
 
 def splitter(s):
     mount(s,True)
@@ -410,6 +457,18 @@ def splitter(s):
         # chamfer is opaque; both sloping tables remain optical glass.
         s.loft(rings,split_glass,[split_glass,split_glass,steel])
         s.finishes[-1]=s.palette.index(split_glass)
+        # Diverging enamel wings sit on the sloping crown above the
+        # entrance windows. Two tips, with daylight between them.
+        for sign in (-1,1):
+            ridge=[]
+            for x,y,w,h in [(.098,.246,.05,1.00),(.207,.177,.052,1.082),
+                            (.327,.097,.06,1.185),(.443,.036,.047,1.242),
+                            (.503,.028,.027,1.231)]:
+                ridge.append([(side*x,sign*(y+u*w),h+v) for u,v in
+                    [(-1,-.077),(-1,.01),(-.52,.038),(.64,.038),(1,.012),(1,-.078)]])
+            s.loft(ridge,body,[bronze,porcelain,porcelain,bronze])
+        sleeve(s,"Z",(side*.451,0,0),[(1.151,.097),(1.205,.108),(1.259,.088),
+               (1.273,.055),(1.239,.042),(1.157,.041)],[body,bronze,alloy,ink,ink,steel],10)
         # Two raised silver chevrons follow the inclined V. The central
         # splitter film remains visible through the window between them.
         for end in (-1,1):

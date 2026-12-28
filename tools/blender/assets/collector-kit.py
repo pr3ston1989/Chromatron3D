@@ -82,6 +82,14 @@ class Receiver(Casting):
             self.stack([(.25,1.02,.08,.19,0),(.86,1.42,.156,.23,3),
                         (1.17,1.42,.163,.22,1),(1.46,1.03,.15,.61,2),
                         (1.51,1.0,.102,.54,1)],k*1.1)
+            # A socket straddles the deck lip. Its bent, insulated lead lands
+            # on the matching cheek of the cradle, outside the optical field.
+            self.stack([(1.32,.366,.154,.117,0),(1.552,.366,.154,.117,1),
+                        (1.593,.366,.119,.099,2)],k*1.095)
+            self.pipe([(k*1.095,.395,1.51),(k*1.095,.55,1.655),
+                       (k*1.145,.695,1.678),(k*1.145,1.335,1.587),
+                       (k*1.143,1.496,1.459),(k*1.08,1.542,1.303)],.063,trim)
+            self.stack([(1.587,.346,.081,.05,0),(1.611,.346,.076,.044,4)],k*1.095)
 
     def observatory(self):
         # Interrupted graduated rings register the phase of a relay link.

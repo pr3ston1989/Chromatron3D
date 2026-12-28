@@ -53,7 +53,8 @@ function collectorPaint(THREE,uniforms){
    `);
   shader.fragmentShader=header+`
    uniform sampler2D contacts;
-   uniform float slots,pitch;
+   uniform float slots,pitch,linkTime,station;
+   uniform vec4 links[8];
    uniform vec3 address;
    vec3 incidence(float u,float channel,float at){
     float delta=(at-u)*pitch;
@@ -78,6 +79,21 @@ function collectorPaint(THREE,uniforms){
      float stripe=smoothstep(.22,.96,normal.y);
      outgoingLight+=coating*(response.z*.84+.34*rim*rim+.17*stripe);
      outgoingLight+=spill*exp(-1.9*max(0.,offset))*(.4+stripe);
+     // Carry the closest strike down the inlaid guide to its outboard bay.
+     // No light crosses the play surface or wraps around a corner.
+     vec4 link=links[int(side)*2+int(step(0.,along))];
+     float source=link.w;
+     float alongBay=abs(along)-station;
+     float route=abs(station-source);
+     float travel=abs(abs(along)-source);
+     float excess=travel+abs(alongBay)-route;
+     float guide=1.-smoothstep(.0,.22,excess);
+     float pulse=linkTime<0.?0.:1.-smoothstep(.0,.93,
+      abs(mod(linkTime*3.1-travel+2.,12.)-2.));
+     float window=response.z*(1.-smoothstep(.32,.43,offset));
+     float receiver=smoothstep(.35,.52,offset)*exp(-1.45*alongBay*alongBay);
+     vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z));
+     outgoingLight+=signal;
      // Four short confirmation bars, one at either end of each guide.
      float d=abs(along-(horizontal?address.x:address.y));
      float mark=(1.-smoothstep(.24,.30+fwidth(d),d))*(1.-smoothstep(.35,.42,offset));
@@ -92,7 +108,10 @@ function collectorPaint(THREE,uniforms){
 export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const samplesRGB={value:roles.map(()=>new THREE.Color())};
  const address={value:new THREE.Vector3()};
- const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address});
+ const stationSlot=10; // half-cell intervals from the centre
+ const station={value:stationSlot*uniforms.pitch.value},linkTime={value:-1};
+ const links={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
+ const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links});
  const half=cells*tileSize/2;
  const pose=new THREE.Object3D();
  const batch=(geometry,count,name,arrange)=>{
@@ -119,7 +138,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   if(!bays){
    bays=batch(geo,8,'collector-bays',i=>{
     const a=Math.floor(i/2)*Math.PI/2;
-    const d=(i%2?1:-1)*5*tileSize;
+    const d=(i%2?1:-1)*station.value;
     return [d*Math.cos(a)-half*Math.sin(a),-1.42,-d*Math.sin(a)-half*Math.cos(a),a];
    });
   }else{
@@ -147,10 +166,29 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   finishes[id].forEach((value,i)=>samplesRGB.value[i].setHex(value));
   intake();
  }
- function align(cell){
+ // Scan the four 31-texel rows only when the simulated path changes.
+ // A central strike can feed either half. Break ties towards the centre.
+ function contactsChanged(){
+  const data=uniforms.contacts.value.image.data;
+  for(let i=0;i<8;i++){
+   const out=links.value[i],start=Math.floor(i/2)*uniforms.slots.value+cells;
+   out.set(0,0,0,0);
+   let best=Infinity;
+   for(let j=0;j<=cells;j++){
+    const p=(start+(i%2?j:-j))*4;
+    if(!(data[p]||data[p+1]||data[p+2]))continue;
+    const distance=Math.abs(j-stationSlot);
+    if(distance>=best)continue;
+    best=distance;
+    out.set(data[p]/255,data[p+1]/255,data[p+2]/255,j*uniforms.pitch.value);
+   }
+  }
+ }
+ function align(cell,seconds=-1){
+  linkTime.value=seconds;
   const center=(cells-1)/2;
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
   else address.value.set(0,0,0);
  }
- return {setRail,setBiome,align,stats:()=>({world,bays:bays?.count??0})};
+ return {setRail,setBiome,align,contactsChanged,stats:()=>({world,bays:bays?.count??0})};
 }

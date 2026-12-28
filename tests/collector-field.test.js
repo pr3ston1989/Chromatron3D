@@ -80,6 +80,25 @@ test('all eight collector housings are outboard, share one contact map and reuse
  assert.equal(guide.z,-1);
  field.align(null);
  assert.equal(guide.z,0);
+ const links=shader.uniforms.links.value;
+ const first=links[0];
+ field.updateHits([{nx:1,ny:-.5,color:1},{nx:6,ny:-.5,color:2},{nx:12,ny:-.5,color:4}]);
+ assert.equal(first.w,6*1.3);
+ assert.ok(first.x>first.y&&first.x>first.z);
+ assert.ok(links[1].z>links[1].x&&links[1].w===5*1.3);
+ assert.ok(links.slice(2).every(link=>link.lengthSq()===0));
+ field.align(null,3.8);
+ assert.equal(shader.uniforms.linkTime.value,3.8);
+ field.align(null);
+ assert.equal(shader.uniforms.linkTime.value,-1);
+ field.updateHits([{nx:7,ny:14.5,color:7},{nx:-.5,ny:-.5,color:1}]);
+ assert.deepEqual(links[2].toArray(),links[3].toArray());
+ assert.ok(links[2].x>0&&links[2].w===0);
+ assert.equal(first,links[0]);
+ assert.deepEqual(first.toArray(),links[4].toArray());
+ assert.equal(first.w,9.75);
+ field.updateHits([]);
+ assert.ok(links.every(link=>link.lengthSq()===0));
 });
 
 test('all 22 live bench models have cell-sized footprints, authored materials and stock portraits',()=>{

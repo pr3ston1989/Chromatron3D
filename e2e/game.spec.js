@@ -363,6 +363,84 @@ test('turn and stow previews respect the actual beam, wallet and undo stack',asy
  expect((await read())[0].pieces.find(p=>p.type==='mirror').inTray).toBe(true);
 });
 
+test('desktop angle picker previews, cancels and records a direct turn only once',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.locator('#inventory [data-slot=mirror]').click();
+ const cell=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.mouse.click(cell.x,cell.y);
+ const read=()=>page.evaluate(()=>[window.chromatron.getState(),window.chromatron.getPuzzleTools()]);
+ const initial=await read();
+ const trigger=page.locator('#choose-angle'),options=page.locator('#angle-options');
+ const preview=page.locator('#control-preview');
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768],[1920,1080]]){
+  await page.setViewportSize({width,height});
+  await trigger.click();
+  await expect(options).toBeVisible();
+  expect(await options.locator('button').evaluateAll(nodes=>nodes.filter(node=>{
+   const r=node.getBoundingClientRect();
+   return r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||
+    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==node;
+  }).map(b=>b.textContent))).toEqual([]);
+  await options.getByText('45°',{exact:true}).hover();
+  await expect(preview).toContainText('045° · Po ruchu 1/1');
+  await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().projectedSpans)).toBe(2);
+  expect(await read()).toEqual(initial);
+  await page.keyboard.press('Escape');
+  await expect(options).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(preview).toBeEmpty();
+ }
+ await page.keyboard.press('Enter');
+ await expect(options.getByText('0°',{exact:true})).toBeFocused();
+ await expect(preview).toBeEmpty();
+ await page.keyboard.press('ArrowLeft');
+ await expect(preview).toContainText('315°');
+ await page.keyboard.press('ArrowLeft');
+ await expect(preview).toContainText('270°');
+ await page.keyboard.press('Enter');
+ await expect(trigger).toHaveText('270°');
+ await expect(options).toBeHidden();
+ await trigger.click();
+ await options.getByText('270°',{exact:true}).click();
+ await page.locator('#undo').click();
+ expect((await read())[0].pieces).toEqual(initial[0].pieces);
+ await page.locator('#redo').click();
+ expect((await read())[0].pieces.find(p=>p.type==='mirror').rot).toBe(6);
+});
+
+test('desktop tray shortcuts stay with each type after placement and undo',async({page})=>{
+ await page.setViewportSize({width:1093,height:614});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1&debug=1');
+ await page.waitForFunction(()=>window.__debug);
+ await page.evaluate(()=>{
+  // This checks the DOM, board focus and history. No camera animation
+  // or continuous frames are needed to navigate the tray on a CPU runner.
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.__debug.switchCampaign('master',0);
+  window.__debug.loadLevel(5);
+ });
+ const tray=page.locator('#equipment-slots');
+ const doppler=tray.locator('[data-slot=doppler]');
+ const mirror=tray.locator('[data-slot=mirror]');
+ await expect(doppler).toHaveAttribute('aria-keyshortcuts','2');
+ await expect(mirror).toHaveAttribute('aria-keyshortcuts','3');
+ await page.keyboard.press('2');
+ await expect(doppler).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#scene canvas')).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(doppler).toHaveCount(0);
+ await expect(mirror).toHaveAttribute('aria-keyshortcuts','3');
+ await page.keyboard.press('2');
+ await expect(mirror).toHaveAttribute('aria-pressed','false');
+ await page.keyboard.press('3');
+ await expect(mirror).toHaveAttribute('aria-pressed','true');
+ await page.keyboard.press('Control+z');
+ await expect(doppler).toHaveAttribute('aria-keyshortcuts','2');
+ await expect(mirror).toHaveAttribute('aria-keyshortcuts','3');
+});
+
 test('first puzzle teaches the three interactions and can be solved using the UI',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?play=1');

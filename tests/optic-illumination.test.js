@@ -36,7 +36,8 @@ test('deck paint keeps optical and metal light separate while sharing the ray ma
  const loader=createOpticModelLoader(THREE,{illumination:light,baseUrl:'',
   loader:{load:(uri,ok)=>ok(models[uri.split('.')[0]])}});
  for(const kind of Object.keys(models))loader.load(kind);
- for(const deck of ['drydock','kepler','sanctuary','forge']){
+ const returns=new Set();
+ for(const deck of ['drydock','kepler','sanctuary','forge','abyss','polar','grotto','garden']){
   const surface=(type,name)=>{
    let material;
    const model=type==='wall'?loader.instanceWalls([{x:0}],()=>new THREE.Vector3(),deck):
@@ -58,7 +59,11 @@ test('deck paint keeps optical and metal light separate while sharing the ray ma
   assert.notEqual(glass.customProgramCacheKey(),trim.customProgramCacheKey());
   const silver=surface('mirror','Silvered aperture');
   assert.notEqual(glass.customProgramCacheKey(),silver.customProgramCacheKey());
+  const housing=surface('mirror','Anodized cobalt');
+  assert.match(housing.customProgramCacheKey(),/\|trim/);
+  returns.add(housing.userData.sillTint.getHex());
  }
+ assert.equal(returns.size,8);
  light.map.dispose();
 });
 

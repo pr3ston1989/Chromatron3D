@@ -273,7 +273,11 @@ listwy, 140 na narożnik i 1600 na oprawę. Oprawy mają zaczepy 1,42 m
 poniżej pola gry. Moduł `src/collector-trim.js` dobiera oprawę i pięć
 wykończeń do biomu. Łączy części o różnych materiałach w jedną siatkę
 dla każdego z trzech typów geometrii. Światło odbite na metalu i bariera
-korzystają z tej samej mapy trafień. Cztery
+korzystają z tej samej mapy trafień. Dwa wygięte przewody prowadzą od
+gniazd w listwie do boków oprawy. Każda oprawa reaguje na najbliższe
+trafienie na swojej połowie boku. Trafienie dokładnie pośrodku może
+zasilić obie oprawy. W trybie wydajności i przy ograniczeniu ruchu
+pozostaje stałe podświetlenie. Cztery
 płaszczyzny pochłaniające w `src/collector-field.js` pobierają pozycję
 i kolor każdego trafienia z wyniku symulacji. Wariant stacji z galerią
 przekaźnika i pancerzem pokładu można odtworzyć przez uruchomienie
