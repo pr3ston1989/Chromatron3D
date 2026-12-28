@@ -13,6 +13,7 @@ test('score hands over on the audio clock and moving sources follow the scene',a
   const start=AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start=function(...args){
    if(!this.loop)probe.effects.push([Math.round(this.buffer.duration),args[1]]);
+   if(Math.round(this.buffer.duration)===60)this.addEventListener('ended',()=>{probe.parked=true});
    start.apply(this,args);
   };
   const panner=AudioContext.prototype.createPanner;
@@ -63,7 +64,12 @@ test('score hands over on the audio clock and moving sources follow the scene',a
   window.frame(1.7,7);
   return window.probe.panners[1].positionX.value>5;
  });
- await page.evaluate(()=>window.frame(1.9,7,true));
+ await page.evaluate(()=>{
+  // The final parked frame can arrive within the same audio tick.
+  window.frame(1.8,7);
+  window.frame(1.9,7,true);
+ });
+ await page.waitForFunction(()=>window.probe.parked,null,{timeout:1500});
  const samples=await page.evaluate(()=>window.probe.effects.filter(([duration])=>duration>=16));
  expect(samples).toEqual([[16,2],[60,48]]);
  await page.evaluate(()=>window.stopMix());

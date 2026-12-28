@@ -249,7 +249,7 @@ export function createSoundscape(){
   reflect.gain.value=0;
   setBiome(world);
   document.addEventListener('visibilitychange',()=>{
-   sceneTime=null;
+   pauseScene();
    if(!enabled)return;
    if(document.hidden)void ctx.suspend().catch(()=>{});
    else void ctx.resume().catch(()=>{});
@@ -362,20 +362,23 @@ export function createSoundscape(){
   const level={ice:.37,shoal:.43,press:.24,glider:.18,meteor:.42,lava:.36};
   play('air',clip,(speed[name]??1)*[1,.935,1.09][take%3],level[name]??.32,0,'scenery',point);
  }
+ function pauseScene(){
+  if(sceneTime!==null)damp('scenery');
+  sceneTime=null;meteorPoint=null;
+ }
  function frame(camera,target,scene,meteor,still){
   view=camera;focus=target;
   if(!enabled||inMenu||!ctx||ctx.state!=='running'||document.hidden)return;
-  if(ctx.currentTime-lastFrame<1/24)return;
+  // In reduced motion we might only render once. Never skip that last update.
+  if(!still&&ctx.currentTime-lastFrame<1/24)return;
   lastFrame=ctx.currentTime;
   if(beam&&board?.origin){
    const {x,y,z}=board.origin;
    const [side]=spatialPosition(x,y,z,view,focus);
    approach(beamPan.pan,Math.min(.4,Math.max(-.4,side/24)));
   }
-  if(still||!scene||!mix.air){
-   if(sceneTime!==null)damp('scenery');
-   sceneTime=null;meteorPoint=null;
-  }else{
+  if(still||!scene||!mix.air)pauseScene();
+  else{
    sceneEvents(world,lastScene===scene?sceneTime:null,scene,sceneryEvent);
    lastScene=scene;sceneTime=scene.seconds;
    if(meteor?.visible){
@@ -438,5 +441,5 @@ export function createSoundscape(){
    case 'select':action(alternate?'click2':'click',1.14,.36);break;
   }
  }
- return {setEnabled,effect,setBiome,setMenu,setMix,updateBoard,frame};
+ return {setEnabled,effect,setBiome,setMenu,setMix,updateBoard,frame,pauseScene};
 }

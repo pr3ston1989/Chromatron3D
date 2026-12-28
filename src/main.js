@@ -175,7 +175,7 @@ scene.add(new THREE.HemisphereLight(0xc7efff,0x243448,.58));
 // A still frame remains on the canvas until the board, camera, guides
 // or a resource changes. DOM-only operations do not need a continuous
 // WebGL pass. The normal animated view always renders at display cadence.
-let sceneDirty=true;
+let sceneDirty=true,drawnStill=false;
 function invalidateScene(){sceneDirty=true}
 const loaded=THREE.DefaultLoadingManager.onLoad;
 THREE.DefaultLoadingManager.onLoad=function(){
@@ -3055,13 +3055,16 @@ function animate(time){
 }
 function renderFrame(time){
  if(document.hidden||screenVisible('main-menu')||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+  if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
  }
  const still=debugFrozen||reducedMotion.matches;
  if(!manualFrames&&still){
   // Idle intervals are intentional. Never count them as slow GPU frames.
   fpsMark=fpsFrames=0;
-  if(!needsStillFrame())return;
+  // A fast preference toggle can be coalesced into a single media event.
+  // Park the last moving frame before idling, even without an invalidation.
+  if(drawnStill&&!needsStillFrame())return;
  }else if(!manualFrames)trackFrameRate(time);
  const animationTime=still?0:time;
  const sceneryDelta=Math.min(.25,Math.max(0,(time-(lastSceneryFrame??time))*.001));
@@ -3159,6 +3162,7 @@ function renderFrame(time){
  deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0);
  relief.prepare(composer);
  composer.render();
+ drawnStill=still;
  sceneDirty=false;
  drawnForecast=still?forecast:null;
  drawnTarget=still?alignment:null;
