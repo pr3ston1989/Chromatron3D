@@ -514,12 +514,12 @@ def splitter(s):
                [ink,steel,bronze,ink,body],12)
 
 def prism(s):
-    flint=make_material("Dispersive flint","steel",.17,.12,shade=1)
-    edge=make_material("Ground flint bevel","titanium",.63,.16)
+    flint=make_material("Dispersive flint","cyan",.09,.095,.07,shade=-1)
+    edge=make_material("Ground flint bevel","cyan",.32,.12,.17,shade=1)
     flint.surface_render_method="BLENDED"
     flint.use_backface_culling=True
     bsdf=flint.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Alpha"].default_value=.69
+    bsdf.inputs["Alpha"].default_value=.79
     bsdf.inputs["Coat Weight"].default_value=.72
     bsdf.inputs["Coat Roughness"].default_value=.12
     # Three large polished windows around the horizontal beam plane. The
@@ -527,20 +527,32 @@ def prism(s):
     outline=[(-.329,-.374),(-.269,-.437),(.474,-.052),
              (.474,.052),(-.269,.437),(-.329,.374)]
     def rim(scale,z,pitch=0):
-        return [(x*scale,y*scale,z+pitch*x) for x,y in outline]
+        return [(x*scale,y*scale,z+pitch*x*scale) for x,y in outline]
+    # A pavilion, a thin frosted girdle and two different angles of crown
+    # return distinct reflections. The top table stays clear of the clamps.
     s.loft([rim(scale,z,pitch) for scale,z,pitch in [
-        (.84,.426,0),(1,.516,0),(1,.995,.27),(.959,1.041,.27),
-        (.806,1.111,.27),(.786,1.117,.27)]],flint,[edge,flint,edge,flint,edge])
-    s.finishes[-1]=s.palette.index(flint)
-    # Triangular bezel, machined as three mitred strips on the pitched
-    # crown. An open centre keeps the refraction path visible from above.
+        (.76,.429,0),(.948,.483,0),(1,.541,0),(1,.957,.27),(.987,.982,.27),
+        (.918,1.026,.27),(.810,1.067,.27),(.742,1.111,.27),(.560,1.153,.27),
+        (.534,1.158,.27)]],flint,[flint,edge,flint,edge,flint,edge,flint,flint,flint])
+    # Paired retaining jaws leave the centre of each side uncovered.
+    # The ink channel between two polished lips reads at board scale.
+    def crown(i,j,t,r,h):
+        x,y=[(a*(1-t)+b*t)*r for a,b in zip(outline[i],outline[j])]
+        return (x,y,1.067+.27*x+h)
     for i,j in [(1,2),(3,4),(5,0)]:
-        edge_rings=[]
-        for t in (0,.081,.19,.81,.919,1):
-            x,y=[a*(1-t)+b*t for a,b in zip(outline[i],outline[j])]
-            edge_rings.append([(x*r,y*r,1.117+.27*x*r+h) for r,h in [
-                (.741,-.023),(.741,.006),(.774,.020),(.853,.002),(.882,-.03),(.838,-.062)]])
-        s.loft(edge_rings,steel,[bronze,edge,alloy,edge,bronze])
+        for start,end in ((0,.324),(.676,1)):
+            jaws=[]
+            for t,drop in [(start,.017),(start+.036,0),(end-.036,0),(end,.017)]:
+                jaws.append([crown(i,j,t,r,h-drop) for r,h in [
+                    (.768,-.018),(.768,.044),(.795,.054),(.830,.039),
+                    (.895,.015),(.919,.001),(.919,-.064),(.812,-.063)]])
+            s.loft(jaws,steel,[body,alloy,bronze,ink,alloy,body,steel])
+        if ultra:
+            for t in (.093,.225,.775,.907):
+                x,y,z=crown(i,j,t,.856,.030)
+                s.lathe([(x,y,z+h,r,r) for h,r in [
+                    (-.019,.016),(.003,.016),(.009,.012),(.009,.007),(.004,.006)]],
+                    body,8,bands=[steel,alloy,bronze,ink])
     # Three floating seating pads sit on a levelling stage. Recess the
     # dark backing under the glass so the cut edges stand out over pale decks.
     mount(s,True)
@@ -583,18 +595,19 @@ def prism(s):
         a=tau*i/10
         s.cable([(-.434,.099*cos(a),.299+.099*sin(a),.008),
                  (-.482,.099*cos(a+.10),.299+.099*sin(a+.10),.008)],ink,5)
-    # Pockets at the three corners hold the flint from above its windows.
-    # Their toes follow the crown facet and leave the wide top table open.
+    # Chiselled corner caps tie the jaws together above the windows.
     for i,j in [(0,1),(2,3),(4,5)]:
-        clip=[]
-        for lift in (-.003,.014):
-            ring=[]
-            for corner,r in [(i,.815),(j,.815),(j,.955),(i,.955)]:
-                x,y=outline[corner]
-                z=1.041+(.959-r)*(.070/.153)+.27*x
-                ring.append((x*r,y*r,z+lift))
-            clip.append(ring)
-        s.loft(clip,bronze,[alloy])
+        cap=[]
+        for r,h,t in [(.721,.043,.19),(.757,.069,.04),(.866,.047,-.10),
+                      (.996,-.046,-.06),(1.025,-.087,.06),(1.018,-.141,.12)]:
+            cap.append([crown(i,j,u,r,h+d) for u,d in [
+                (t,-.040),(t,0),(1-t,0),(1-t,-.040)]])
+        s.loft(cap,body,[alloy,bronze,bronze,alloy,body])
+    # A collet below the apex carries the very tip of the glass.
+    s.loft([[(x,y,z) for x,y in [(.37,-w),(.469,-w),(.51,-w*.49),
+                                  (.51,w*.49),(.469,w),(.37,w)]]
+            for z,w in [(.48,.081),(.527,.079),(.568,.051),(.578,.039)]],
+           body,[ink,bronze,alloy])
 
 def filter_portraits(model,view):
     # Only tint the two pieces of optical glass. Rendering the original mesh
@@ -629,6 +642,7 @@ def portrait(name,model):
     view=(-1.18,-1.45,1.23)
     if name in ("laser","logicGate","primaryLogicGate"):view=(-1.3,1.48,1.0)
     if name=="splitter":view=(-.28,-1.85,1.10)
+    if name=="prism":view=(-.71,-1.53,1.73)
     if name=="filter":view=(-1.85,-.76,1.08)
     if name=="primaryLogicGate":view=(-.85,-1.81,1.51)
     if name=="starburst":view=(-.35,-1.07,1.97)

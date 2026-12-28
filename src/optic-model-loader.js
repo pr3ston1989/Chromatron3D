@@ -149,6 +149,50 @@ function shadeCrystal(shader,finish,powered){
   #include <opaque_fragment>`);
 }
 
+// In the flint, project the refracted eye ray onto the three long sides
+// and the seat. The first surface seen through the crown gives a moving
+// internal reflection without another scene render or a screen texture.
+function cutFlint(shader){
+ shader.vertexShader='varying vec3 cutPosition, flintX, flintZ;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+   cutPosition=position;
+   flintX=modelViewMatrix[0].xyz;
+   flintZ=modelViewMatrix[2].xyz;`);
+ shader.fragmentShader='varying vec3 cutPosition, flintX, flintZ;\n'+shader.fragmentShader
+  .replace('#include <opaque_fragment>',`
+  {
+   vec3 eye=normalize(vViewPosition);
+   vec3 glassRay=refract(-eye,normal,.65);
+   vec2 axisLen=vec2(dot(flintX,flintX),dot(flintZ,flintZ));
+   vec2 advance=vec2(dot(flintX,glassRay),dot(flintZ,glassRay))/axisLen;
+   float down=-dot(glassRay,normalize(cross(flintZ,flintX)));
+   vec2 p=cutPosition.xz;
+   vec3 walls=vec3(.385*p.x+.743*p.y,.385*p.x-.743*p.y,-p.x);
+   vec3 speed=vec3(.385*advance.x+.743*advance.y,.385*advance.x-.743*advance.y,-advance.x);
+   vec3 distanceToWall=(vec3(.2212,.2212,.329)-walls)/max(speed,vec3(.0001));
+   float side=min(distanceToWall.x,min(distanceToWall.y,distanceToWall.z));
+   float seat=(cutPosition.y-.433)/max(.0001,down);
+   float travel=min(side,seat);
+   vec2 foot=p+travel*advance;
+   float seam=side-seat;
+   float aa=clamp(fwidth(seam),.018,.16);
+   float wall=smoothstep(-aa,aa,-seam);
+   vec3 interior=mix(vec3(.016,.16,.28),vec3(.065,.55,.60),smoothstep(-.30,.26,foot.y+.34*foot.x));
+   vec3 returnTint=mix(vec3(.09,.31,.64),vec3(.11,.84,.83),step(distanceToWall.y,distanceToWall.x));
+   interior=mix(interior,returnTint,wall*.73);
+   // Only the edge of the caustic has chromatic separation. The colour
+   // and position of the signal itself come from the optical simulation.
+   vec3 fringe=1.-smoothstep(vec3(.0),vec3(.034+aa),abs(vec3(seam)+vec3(.026,0.,-.026)));
+   vec3 R=reflect(-eye,normal);
+   float line=R.y+.28*R.x+.39*p.y+.71*(cutPosition.y-.78);
+   float strip=exp(-19.*abs(line-.35))+.4*exp(-34.*abs(line-.49));
+   float rim=pow(1.-clamp(abs(dot(normal,eye)),0.,1.),3.);
+   outgoingLight=outgoingLight*.24+interior*(.91-.53*clamp(travel,0.,1.))
+     +fringe*vec3(.26,.64,.92)+vec3(.58,.93,1.)*(strip*.75+rim*.36);
+  }
+  #include <opaque_fragment>`);
+}
+
 function reflectedGlass(shader){
  shader.vertexShader='varying vec3 cutPosition;\n'+shader.vertexShader
   .replace('#include <begin_vertex>','#include <begin_vertex>\n cutPosition=position;');
@@ -271,9 +315,13 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
     mat.onBeforeCompile=polishedSilver;
     illumination?.apply(mat);
     break;
-   case 'Dispersive flint':case 'Splitter crown glass':case 'Optical coating':
+   case 'Dispersive flint':
+    mat.onBeforeCompile=cutFlint;
+    illumination?.apply(mat,{prism:true});
+    break;
+   case 'Splitter crown glass':case 'Optical coating':
     mat.onBeforeCompile=reflectedGlass;
-    illumination?.apply(mat,{prism:mat.name==='Dispersive flint'});
+    illumination?.apply(mat);
     break;
   }
  }

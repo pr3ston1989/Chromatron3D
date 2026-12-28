@@ -172,16 +172,25 @@ test('the splitter glass and axial stops match the traced beam from every direct
  }
 });
 
-test('the prism has a clear, ray-lit window on each RGB path in both dispersion tables',async()=>{
- const bytes=await readFile(new URL('../assets/models/optical-bench/prism.glb',import.meta.url));
+for(const tier of ['optical-bench','precision'])
+test(`the ${tier} prism has a clear crown and a ray-lit window on each RGB path in both dispersion tables`,async()=>{
+ const bytes=await readFile(new URL(`../assets/models/${tier}/prism.glb`,import.meta.url));
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
  const illumination=createOpticIllumination(THREE,15,1.3);
- const catalog=createOpticModelLoader(THREE,{modelUrls:{prism:'prism'},illumination,
-  loader:{load:(_,ready)=>ready(gltf)}});
+ const catalog=createOpticModelLoader(THREE,{modelUrls:{prism:'optical-bench'},detailUrls:{prism:'precision'},illumination,
+  loader:{load:(name,ready)=>{assert.equal(name,tier);ready(gltf)}}});
+ catalog.setPrecision(tier==='precision');
  catalog.load('prism');
  const origin=new THREE.Vector3(0,.78,0);
  for(const deck of ['kepler','sanctuary'])for(const sourceGame of [undefined,1]){
   const model=catalog.cloneOptic('prism',new THREE.Color(0xffffff),{deck});
+  assert.equal(model.userData.precision,tier==='precision');
+  model.updateMatrixWorld(true);
+  const overhead=new THREE.Raycaster(new THREE.Vector3(0,2,0),new THREE.Vector3(0,-1,0));
+  const table=overhead.intersectObject(model,true)[0];
+  assert.equal(table.object.material.name,'Dispersive flint');
+  assert.ok(table.point.y>1.14&&table.point.y<1.17);
+  assert.ok(table.object.material.color.b>table.object.material.color.r*2);
   for(let rot=0;rot<8;rot++){
    model.rotation.y=-rot*Math.PI/4;
    model.updateMatrixWorld(true);
