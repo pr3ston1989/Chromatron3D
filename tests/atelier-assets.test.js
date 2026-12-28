@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
 import {lightGallery,galleryLamp} from '../src/gallery-light.js';
+import {mountPierAtmosphere} from '../src/pier-atmosphere.js';
 import {createGroundContact} from '../src/scree.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -368,6 +369,19 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
   assert.ok(bounds.max.y<-.2&&Math.abs(bounds.min.y+3.5)<.001,id+' clearance');
   assert.ok(bounds.min.z<9.5&&bounds.max.z>12&&bounds.max.z<13,id+' mounting depth');
   assert.ok(bounds.min.x>-2.25&&bounds.max.x<2.25,id+' clear of adjacent couplers');
+  const api={...THREE},quality=volumeSwitch(api);
+  assert.equal(mountPierAtmosphere(api,new THREE.Group(),id,clock),undefined);
+  const sync=mountPierAtmosphere(api,root,id,clock);
+  const field=root.getObjectByName('Pier light · '+id);
+  assert.equal(field.visible,false,id+' disabled below cinematic');
+  assert.equal(field.material.uniforms.clock,clock);
+  assert.ok(bounds.containsPoint(field.material.uniforms.origin.value),id+' anchored to the lamp');
+  assert.ok(field.geometry.isInstancedBufferGeometry&&field.geometry.instanceCount===52);
+  assert.equal(field.material.depthWrite,false);
+  assert.equal(field.material.depthTest,true);
+  assert.doesNotMatch(field.material.vertexShader,/undefined|NaN/);
+  quality.value=true;sync();assert.equal(field.visible,true);
+  quality.value=false;sync();assert.equal(field.visible,false);
  }
 });
 

@@ -128,6 +128,13 @@ const lanternProfiles={
  sanctuary:['1.,.49,.12', '2.14','.66+.34*sin(1.23*t+.67*cos(t*2.7))']
 };
 
+// The optical centre and the clock are shared by the glass, the cast
+// light on the mounting sill, and the air around each individual lamp.
+export function lampAnchor(world){
+ const [colour,height]=lanternProfiles[world];
+ return {height:Number(height)-3.50,radius:10.65+.82,colour:colour.split(',').map(Number)};
+}
+
 // The second UV set marks the driven parts of the Blender assembly.
 // x is the mechanical coupling (-1 for an opposing shaft), y the phase
 // of the individual petal, reed or pendant. The bracket stays stationary.
@@ -190,7 +197,7 @@ function lightLantern(material,world,clock){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.lanternTime=clock;
-  const header='uniform float lanternTime; varying vec3 fittingP; varying vec2 drivePulse;\n';
+ const header='uniform float lanternTime; varying vec3 fittingP, toLamp; varying vec2 drivePulse; varying float lampTime;\n';
   shader.vertexShader=header+`
    #ifndef USE_UV1
     attribute vec2 uv1;
@@ -198,6 +205,7 @@ function lightLantern(material,world,clock){
    mat2 turnLamp(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
    void driveLamp(inout vec3 p,inout vec3 n){
     float time=lanternTime+1.713*float(gl_InstanceID);
+    lampTime=time;
     float phase=6.283185*uv1.y;
     drivePulse=vec2(abs(uv1.x),.5+.5*cos(time*1.41-phase));
     if(abs(uv1.x)<.5)return;
@@ -210,10 +218,15 @@ function lightLantern(material,world,clock){
    .replace('#include <begin_vertex>',`
     #include <begin_vertex>
     transformed=carried;
-    fittingP=carried-vec3(0.,0.,.82);`);
+    fittingP=carried-vec3(0.,0.,.82);
+    toLamp=vec3(0.,${height},0.)-fittingP;
+    #ifdef USE_INSTANCING
+     toLamp=mat3(instanceMatrix)*toLamp;
+    #endif
+    toLamp=mat3(modelViewMatrix)*toLamp;`);
   shader.fragmentShader=reflectedRail+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
-    float t=lanternTime;
+    float t=lampTime;
     vec2 q=fittingP.xz;
     float energy=${cycle};
     vec3 glow=vec3(${colour});
@@ -224,6 +237,10 @@ function lightLantern(material,world,clock){
     float highlight=drivePulse.x*drivePulse.y;
     outgoingLight+=glow*highlight*(.066+.21*rim*rim);
     outgoingLight+=glow*pool*(.105+.25*energy+.26*rim*rim);
+    // Let each cut catch the lamp on its inward-facing lip. The outward
+    // faces retain the cold environment reflection above the horizon.
+    float inward=max(0.,dot(normal,toLamp*inversesqrt(max(dot(toLamp,toLamp),.0001))));
+    outgoingLight+=glow*pool*inward*(.19+.23*energy);
     outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,pool*energy);
     ${luminous?'outgoingLight+=totalEmissiveRadiance*(.72*energy-.32);':''}
    }
@@ -242,12 +259,12 @@ export function lightGallery(material,world,clock){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.galleryClock=clock;
-  shader.vertexShader='varying vec3 galleryPosition;\n'+shader.vertexShader.replace(
-   '#include <begin_vertex>','#include <begin_vertex>\n galleryPosition=position;');
-  shader.fragmentShader=reflectedRail+'varying vec3 galleryPosition; uniform float galleryClock;\n'+shader.fragmentShader.replace(
+  shader.vertexShader='varying vec3 galleryPosition; varying float galleryPhase;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\n galleryPosition=position;galleryPhase=1.713*float(gl_InstanceID);');
+  shader.fragmentShader=reflectedRail+'varying vec3 galleryPosition; varying float galleryPhase; uniform float galleryClock;\n'+shader.fragmentShader.replace(
    '#include <opaque_fragment>',`
    {
-    float t=galleryClock;
+    float t=galleryClock+galleryPhase;
     float u=abs(galleryPosition.x);
     float y=galleryPosition.y+(${galleryBase(world).toFixed(3)});
     float pier=min(u,abs(u-7.24));
@@ -261,7 +278,10 @@ export function lightGallery(material,world,clock){
     outgoingLight+=tint*source*(.085+.26*lip);
     vec2 q=vec2(galleryPosition.x,galleryPosition.z-11.47);
     float distance2=dot(q,q)+(y+3.50-${height})*(y+3.50-${height});
-    outgoingLight+=vec3(${lamp})*exp(-.39*distance2)*(.09+.16*(${cycle}));
+    float radiance=${cycle};
+    float pool=exp(-.33*distance2);
+    float grazing=smoothstep(.35,1.,edge);
+    outgoingLight+=vec3(${lamp})*pool*(.135+.235*radiance+.105*grazing);
     ${lit?'outgoingLight+=totalEmissiveRadiance*(source*.57-.14);':''}
    }
    #include <opaque_fragment>`);

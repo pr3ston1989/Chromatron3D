@@ -3,6 +3,7 @@ import {scenerySeed} from './campaign-worlds.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {lightShipyard} from './shipyard-lighting.js';
 import {lightGallery} from './gallery-light.js';
+import {mountPierAtmosphere} from './pier-atmosphere.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -131,7 +132,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
    const courier=createCampaignTraffic(THREE,craft,stationFlights.shipyard);
    root.add(courier.root);
    mountOuterTrail(THREE,root,rocks,true);
-   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder};
+   const pierAtmosphere=mountPierAtmosphere(THREE,root,'shipyard',trafficTime);
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder,pierAtmosphere};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -148,6 +150,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady}){
   if(!root.visible)return;
   const t=still?0:seconds;
   trafficTime.value=t;
+  nodes.pierAtmosphere?.();
   nodes.galleryMotion(t);
   nodes.inspect(t);
   positionWelder(nodes.welder,torch.value,t);

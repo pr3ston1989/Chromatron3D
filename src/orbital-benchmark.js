@@ -7,6 +7,7 @@ import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-tra
 import {createCampaignTraffic,stationFlights} from './campaign-traffic.js';
 import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
 import {lightGallery} from './gallery-light.js';
+import {mountPierAtmosphere} from './pier-atmosphere.js';
 import {dishUrl,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery,radiatorUrl} from './station-gallery.js';
 
 export const orbitalArt={
@@ -200,7 +201,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
  const sky=createOrbitalSky(THREE,{dawn:true});
  sky.visible=false;scene.add(sky);
  const galleryClock={value:0};
- let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,probe,elapsed=0;
+ let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,pierAtmosphere,probe,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
   if(!enabled)elapsed=0;
@@ -277,6 +278,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
    for(const name of ['Survey_tender','Tracking_reflector'])
     dock.getObjectByName(name).traverse(node=>{node.castShadow=false});
    carriage.traverse(node=>{node.castShadow=false});
+   pierAtmosphere=mountPierAtmosphere(THREE,root,'observatory',galleryClock);
    status='ready';sync();onReady();
   }).catch(error=>{status='error';console.error('Orbital station',error);sync();onReady()});
  }
@@ -284,6 +286,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady){
   if(!root.visible)return;
   elapsed=still?0:elapsed+delta;
   galleryClock.value=elapsed;
+  pierAtmosphere?.();
   patrol(elapsed);
   probe.update(elapsed,still);
   relayMotion(elapsed);

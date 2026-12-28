@@ -21,6 +21,7 @@ import {createForgeLighting} from './forge-lighting.js';
 import {createSanctuaryLighting} from './sanctuary-lighting.js';
 import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js';
 import {lightGallery} from './gallery-light.js';
+import {mountPierAtmosphere} from './pier-atmosphere.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -259,6 +260,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
    lightGallery(finish,definition.id,record.scenicTime);
   });
   mountServiceRing(THREE,root,gallery,galleryBase(definition.id));
+  record.pierAtmosphere=mountPierAtmosphere(THREE,root,definition.id,record.scenicTime);
   record.pool=definition.id==='grotto'?createGrottoPool(THREE,probe.uniforms):createBiomeBasin(THREE,definition.id);
   if(record.pool)root.add(record.pool);
   record.props=fixtures.map((source,i)=>{
@@ -448,6 +450,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady}){
   if(!active)return;
   const t=still?0:seconds;
   active.scenicTime.value=t;
+  active.pierAtmosphere?.();
   active.traffic?.update(seconds,still);
   sky.material.uniforms.time.value=t;
   if(active.pool)active.pool.material.uniforms.seconds.value=t;
