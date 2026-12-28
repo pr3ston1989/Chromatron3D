@@ -2002,6 +2002,51 @@ test('each non-orbital biome shares continuous modeled ground between the piers 
  }
 });
 
+test('millrace and meridian architecture remain outside the playing field',async()=>{
+ for(const [world,name,limit,slots] of [
+  ['heliostat','heliostat-millrace',17000,10],
+  ['sanctuary','sanctuary-zenith',19500,8]
+ ]){
+  const {models}=CAMPAIGN_WORLDS.find(w=>w.id===world);
+  const scene=await loadScenery(models.find(([id])=>id===name));
+  let triangles=0,draws=0;
+  const v=new Vector3();
+  scene.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   draws++;
+   triangles+=mesh.geometry.index.count/3;
+   const {position,color}=mesh.geometry.attributes;
+   assert.equal(position.count,color.count,'keep the baked contact shading');
+   for(let i=0;i<position.count;i++){
+    v.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+    assert.ok(v.y<-.6&&Math.max(Math.abs(v.x),Math.abs(v.z))>8,name+' enters the board');
+   }
+  });
+  assert.ok(triangles>0&&triangles<=limit&&draws<=slots,name+' exceeds its scenery budget');
+ }
+});
+
+test('the heliostat stair meets the hillside and the spill reaches the millpond',async()=>{
+ const {models}=CAMPAIGN_WORLDS.find(w=>w.id==='heliostat');
+ const [trim,terrain,dish,mill]=await Promise.all(
+  ['heliostat-millrace','heliostat-terrain','heliostat-optical-collector','heliostat-waterworks']
+   .map(name=>loadScenery(models.find(([id])=>id===name))));
+ const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+ let last=Infinity;
+ for(let i=0;i<6;i++){
+  ray.ray.origin.copy(dish.localToWorld(new Vector3(0,5,2.94+1.05*i/5)));
+  const step=ray.intersectObject(trim,true)[0].point.y;
+  assert.ok(step<last,'each tread descends toward the path');
+  last=step;
+ }
+ const landing=last-ray.intersectObject(terrain,true)[0].point.y;
+ assert.ok(landing>0&&landing<.10,'the final step rests on the slope');
+ const spill=new Box3();
+ trim.traverse(mesh=>{if(mesh.material?.name==='Millrace whitewater')spill.expandByObject(mesh)});
+ for(const p of [[1.38,5.16,.37],[-3.19,.86,.37]])
+  assert.ok(spill.containsPoint(mill.localToWorld(new Vector3(...p))),'overfall reaches both water surfaces');
+});
+
 test('the garden waterwheel joins an open headrace and a grounded stone basin',async()=>{
  const loader=new GLTFLoader(),{models}=campaignWorld('demo',1);
  const placed=async id=>{
@@ -2104,6 +2149,22 @@ test('sanctuary water clock, prism and gardens share a walkable hillside',async(
  const [cx,,cz]=clock.position.toArray();
  const arm=clock.getObjectByName('Clepsydra_pointer');
  assert.ok(arm);
+ // Rotation about the upright spindle preserves distance from the centre
+ // of the meridian. A cylindrical bound would treat the tip like the taller hub.
+ const hoop=await loadScenery(models.find(([name])=>name==='sanctuary-zenith'));
+ const centre=arm.getWorldPosition(new Vector3()).setY(-11.18);
+ const point=new Vector3();
+ let reach=0,clearance=Infinity;
+ for(const part of [arm,hoop])part.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const {position}=mesh.geometry.attributes;
+  for(let i=0;i<position.count;i++){
+   const distance=point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld).distanceTo(centre);
+   if(part===arm)reach=Math.max(reach,distance);
+   else clearance=Math.min(clearance,distance);
+  }
+ });
+ assert.ok(reach>2.6&&clearance-reach>.08,'the arch clears the pointer throughout the rotation');
  const water=[],streams=[];
  clock.traverse(node=>{
   if(node.material?.name==='Clepsydra pool')water.push(node);

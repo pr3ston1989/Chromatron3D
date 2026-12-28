@@ -467,7 +467,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;
    if(role==='clepsydra')pivot.rotation.y=-t*Math.PI/30;
-   if(role==='waterwheel'&&pivot)pivot.rotation.z=-t*.34;
+   // The race feeds the top buckets from local +X toward the millpond at -X.
+   if(role==='waterwheel'&&pivot)pivot.rotation.z=t*.34;
    if(role==='radiometer'&&pivot)pivot.rotation.x=Math.sin(t*.32)*.31;
    if(role==='corer')pivot.rotation.y=t*1.72;
    if(role==='blastFan')pivot.rotation.y=t*.83;

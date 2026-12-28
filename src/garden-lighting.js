@@ -46,6 +46,18 @@ const finishes={
   outgoingLight*=mix(vec3(.74,.97,.94),vec3(1.09,1.04,.89),crown);
   outgoingLight=canopy(outgoingLight,point,n,vec3(.113,.139,.032)*(.22+.78*direct));
  `,
+ spill:`
+  // Travel from the sluice to the paddles, then down into the millpond.
+  vec2 mill=point.xz-vec2(22.55,6.65);
+  float along=dot(mill,vec2(.872745,.488177))+point.y;
+  float across=dot(mill,vec2(-.488177,.872745));
+  float phase=along+gardenTime*1.35;
+  float jet=sin(2.4*phase+3.1*sin(6.7*across+sin(.83*phase)));
+  float foam=smoothstep(.52,.98,jet*.55+sin(27.*across+phase*1.7+jet)*.45);
+  float plunge=1.-smoothstep(-7.93,-6.84,point.y);
+  outgoingLight*=vec3(.34,.66,.72)*(.83+.12*jet);
+  outgoingLight+=vec3(.49,.74,.71)*(.04+.43*foam+.33*plunge)*(.43+.57*direct);
+ `,
  water:`
   vec2 flow=vec2(point.x+.32*point.z,point.z-.32*point.x);
   float drift=sin(flow.x*2.7+flow.y*1.3-gardenTime*.75);
@@ -102,6 +114,7 @@ const finishes={
 function finishFor(name){
  if(/^(Talus |Hillside |Ochre limestone|Dry limestone|Pale limestone|heliostat )/.test(name))return 'hillside';
  if(name==='Terrain · heliostat')return 'ground';
+ if(name==='Millrace whitewater')return 'spill';
  if(['Garden running water','Irrigation current','Runnel water'].includes(name))return 'water';
  if(/canopy|needle pads|foliage|crown|sage leaves|olive tips|sunlit tips|reed leaves/i.test(name))return 'leaves';
  if(name==='Heliostat coated glass'||name==='Heliostat shadowed panes')return 'mirror';

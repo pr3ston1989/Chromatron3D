@@ -71,6 +71,24 @@ Wymiary plików GLB wynikają z ich obwiedni przed skalowaniem instancji.
 
 Siatki żeber, piasty i piaskowcowego cokołu dodano w edytorze Blendera do istniejącego heliostatu. Liście i korony krzewu wymodelowano w osobnym pliku. Eksporty w `assets/models/scenery` zachowują płaskie cieniowanie, materiały bez tekstur obrazkowych i podstawę na osi Y=0. Krzewy współdzielą siatkę i są osadzane na powierzchni tarasów.
 
+### Młyn i galerie obserwacyjne w kampanii
+
+| Zestaw | Źródło i model w grze | Trójkąty / limit | Materiały |
+| --- | --- | ---: | ---: |
+| Ogród heliostatów | [Blender](../assets/models/scenery/heliostat-millrace.blend) · [GLB](../assets/models/scenery/heliostat-millrace.glb) | 16 598 / 17 000 | 10 |
+| Sanktuarium soczewek | [Blender](../assets/models/scenery/sanctuary-zenith.blend) · [GLB](../assets/models/scenery/sanctuary-zenith.glb) | 18 864 / 19 500 | 8 |
+
+W Ogrodzie śluza zasila koło od strony dodatniej osi X młyna. Stopnie pod kolektorem i mury oporowe korzystają z wysokości gruntu z `heliostat-terrain.blend`. W Sanktuarium podpory dachów stoją na filarach `sanctuary-highlands`. Łuk południka omija obracającą się wskazówkę zegara wodnego. Widoki kontrolne to „Zerwana więź” (E26) i „Wieczne południe” (E05).
+
+Po zmianie modeli bazowych uruchom odpowiedni skrypt w Blenderze z katalogu projektu. Wysokość wypisaną jako `World anchor` wpisz w `src/campaign-worlds.js` jako współrzędną Y zestawu. Następnie przelicz mapę oświetlenia danego biomu.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/heliostat-millrace.py
+node tools/bake-garden-light.mjs
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/sanctuary-zenith.py
+node tools/bake-sanctuary-light.mjs
+```
+
 ### Zestawy otoczenia
 
 | Zestaw i lokacja | Model / rozmiar | Limit trójkątów na model |

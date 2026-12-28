@@ -35,6 +35,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['heliostat-outcrops',[0,-18.4915,0],1,0],
     ['heliostat-optical-collector',[-10.5,-9.1,-13.4],1.25,Math.PI-.26],
     ['heliostat-waterworks',[22.55,-8.98,6.65],1.17,-.51,'waterwheel'],
+    ['heliostat-millrace',[0,-13.39160,0],1,0],
     ['heliostat-orchard',[-16.4,-14.9532,3.1],[1.04,1.02,1.10],-.38],
     ['heliostat-garden-spring',[9.7,-9.65,15.8],1.27,-.68],
     ['heliostat-ravine',[21.5,-14.7,-16.0],1.34,-.43]
@@ -253,7 +254,8 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['sanctuary-terrace',[-12.75,-13.03,-10.8],.92,-.82],
     ['sanctuary-leaf-court',[-12.6,-13.43,-7.4],1.02,1.60],
     ['sanctuary-leaf-court',[43,-20.49,-8],1.55,-.40],
-    ['sanctuary-highlands',[0,-19.88867,0],1,0]
+    ['sanctuary-highlands',[0,-19.88867,0],1,0],
+    ['sanctuary-zenith',[0,-13.78,0],1,0]
    ]
   })
 ]);

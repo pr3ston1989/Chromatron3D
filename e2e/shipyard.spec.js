@@ -39,6 +39,7 @@ for(const [name,level,channel] of [
  await expect.poll(magnitude).toBe(0);
  await page.emulateMedia({reducedMotion:'no-preference'});
  await expect.poll(magnitude,{timeout:15000}).toBeGreaterThan(.10);
+ if(channel==='waterwheelAngle')expect(await motion()).toBeGreaterThan(0);
  await page.emulateMedia({reducedMotion:'reduce'});
  await expect.poll(magnitude).toBe(0);
 });
