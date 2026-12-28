@@ -65,13 +65,40 @@ test('receiver labels follow committed light, release on blur and never intercep
  await expect(layer).toBeHidden();
 });
 
+// A white star raises the darkest channel. A bright saturated facet or
+// incoming beam alone should not look like the white confirmation.
+function coreWhite({data,width},{x,y,r}){
+ let sum=0,count=0;
+ for(let j=Math.floor(y-r);j<=y+r;j++)for(let i=Math.floor(x-r);i<=x+r;i++){
+  if(Math.hypot(i+.5-x,j+.5-y)>r*.32)continue;
+  const offset=(j*width+i)*4;
+  sum+=Math.min(data[offset],data[offset+1],data[offset+2]);
+  count++;
+ }
+ expect(count).toBeGreaterThan(3);
+ return sum/count;
+}
+
+async function receiverCuts(page){
+ return page.evaluate(()=>{
+  const {projectCell,getState}=window.chromatron;
+  const {pieces,result}=getState(),received=new Map(result.received);
+  return pieces.filter(p=>p.type==='target').map(({x,y,color,id})=>{
+   const a=projectCell(x,y,.908);
+   const dx=projectCell(x+.2,y,.908),dy=projectCell(x,y+.2,.908);
+   // Magnitude of the projection of the two board axes onto screen X.
+   return {...a,r:Math.hypot(dx.x-a.x,dy.x-a.x)*1.44,color,id,lit:received.get(id)===color};
+  });
+ });
+}
+
 test('powered crystals retain all six hues around a white star in the grotto',async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:1366,height:768});
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
- await page.evaluate(moves=>{
+ await page.evaluate(()=>{
   const d=window.__debug;
   d.freezeAnimations(true,{onDemand:true});
   const q=document.querySelector('#graphics-quality');
@@ -79,22 +106,23 @@ test('powered crystals retain all six hues around a white star in the grotto',as
   q.dispatchEvent(new Event('change'));
   d.switchCampaign('master',0);
   d.loadLevel(23);
-  for(const move of moves)if(!d.applyMove(move))throw Error('Rejected campaign move');
- },MASTER_LEVELS[22].solution.slice(0,-2));
+ });
  await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ await page.waitForLoadState('networkidle');
+ const before=await captureFrame(page);
+ const resting=(await receiverCuts(page)).filter(p=>!p.lit);
+ await page.evaluate(moves=>{
+  for(const move of moves)if(!window.__debug.applyMove(move))throw Error('Rejected campaign move');
+ },MASTER_LEVELS[22].solution.slice(0,-2));
  await page.locator('#cancel-selection').click();
  await page.waitForLoadState('networkidle');
  const frame=await captureFrame(page);
- const cuts=await page.evaluate(()=>{
-  const {projectCell,getState}=window.chromatron;
-  const {pieces,result}=getState(),received=new Map(result.received);
-  return pieces.filter(p=>p.type==='target'&&received.get(p.id)===p.color).map(({x,y,color})=>{
-   const a=projectCell(x,y,.908);
-   const dx=projectCell(x+.2,y,.908),dy=projectCell(x,y+.2,.908);
-   // Magnitude of the projection of the two board axes onto screen X.
-   return {...a,r:Math.hypot(dx.x-a.x,dy.x-a.x)*1.44,color};
-  });
- });
+ const cuts=(await receiverCuts(page)).filter(p=>p.lit);
+ const switches=resting.filter(p=>p.color!==7&&cuts.some(c=>c.id===p.id));
+ expect(switches.length).toBeGreaterThan(4);
+ for(const p of switches){
+  expect(coreWhite(frame,cuts.find(c=>c.id===p.id))-coreWhite(before,p),'Star on '+p.id).toBeGreaterThan(90);
+ }
  for(let mask=1;mask<=6;mask++){
   const group=cuts.filter(p=>p.color===mask).map(p=>facetColor(frame,p));
   expect(group.length).toBeGreaterThan(0);

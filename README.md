@@ -27,6 +27,13 @@ The floor reuses a single 512 or 768 px image projected from the current viewpoi
 It updates as the camera or instruments move. **Auto**, **Balanced** and **Performance**
 skip this pass. The floor treatment is independent of the playable mirrors.
 
+The prism has an open triangular crown and refracts the view towards its three
+polished faces. The light entering those faces comes from the current beam
+paths. A coloured receiver keeps a dark centre until its incoming light matches
+the requested colour exactly. A white four-point glint then appears. A receiver
+that calls for darkness shows a hollow ring instead. Hold **X** to check colour
+labels or select a receiver to inspect its incoming channels.
+
 To build locally on Windows with Node 22.12+ and npm, run the following in the repository root.
 
 ```powershell

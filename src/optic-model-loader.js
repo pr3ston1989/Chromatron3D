@@ -73,21 +73,19 @@ function shadeCrystal(shader,finish,powered){
   }
   vec3 back=jewelPosition+inside*distanceToExit;
   vec3 bounce=reflect(inside,returnNormal);
-  // Trace back towards the table. Each crown terrace appears once more
-  // inside the stone; filter the image of its lip at subpixel sizes.
-  vec2 table=back.xz+bounce.xz*(.432-back.y)/max(.14,bounce.y);
-  vec2 q=abs(table);
-  float radius=max(max(q.x,q.y),(q.x+q.y)/1.42);
-  float spread=clamp(fwidth(radius),.006,.09);
-  float lip=min(abs(radius-.199),min(abs(radius-.284),abs(radius-.378)));
-  float stepImage=(1.-smoothstep(.009,.009+spread,lip))*
-                  (.009/(.009+spread)) * smoothstep(.10,.29,bounce.y);
+  // Reflect one broad key and a narrow rim across the pavilion. Repeating
+  // the stepped crown inside each of the eight facets produces stripes
+  // when the entire stone fits into a few dozen pixels on a laptop.
+  float key=dot(bounce,normalize(vec3(-.53,.72,.39)));
+  float feather=clamp(fwidth(key),.015,.15);
+  float gleam=smoothstep(.86-feather,.996,key);
+  float bevel=smoothstep(.75,.99,dot(face,normalize(vec3(.64,.55,.49))));
   float skylight=smoothstep(.04,.88,bounce.y);
-  float facet=smoothstep(.45,.94,dot(bounce,normalize(vec3(-.53,.72,.39))));
+  float facet=smoothstep(.28,.91,key);
   float path=clamp(distanceToExit,0.,.95);
   float neutral=min(diffuse.r,min(diffuse.g,diffuse.b));
-  vec3 body=diffuseColor.rgb*(.065+.54*facet+.20*skylight)+
-            diffuse*diffuse*(.018+.22*facet+.32*neutral)*(1.-.65*path);
+  vec3 body=diffuseColor.rgb*(.08+.73*facet+.23*skylight)+
+            diffuse*diffuse*(.025+.32*facet+.36*neutral)*(1.-.67*path);
   vec3 reflected=reflect(incoming,face);
   float rim=pow(1.-clamp(dot(-incoming,face),0.,1.),3.);
   float strip=smoothstep(.82,.985,dot(reflected,normalize(vec3(-.42,.84,.34))));
@@ -98,8 +96,8 @@ function shadeCrystal(shader,finish,powered){
   float girdleLight=exp(-8.*abs(jewelPosition.y+.026))*(.37+.63*facet);
   vec3 flash=mix(diffuse,vec3(1.),.77);
   outgoingLight=body+totalEmissiveRadiance*(.06+.65*caustic+.62*girdleLight)+
-    mix(diffuse,vec3(1.),.41)*stepImage*1.22+
-    flash*(.15*rim+.78*strip+.39*fill)+min(outgoingLight,vec3(1.))*.023;
+    mix(diffuse,vec3(1.),.27)*gleam*.53+
+    flash*(.16*rim+.68*strip+.34*fill+.15*bevel)+min(outgoingLight,vec3(1.))*.023;
   ${finish==='faceted'?`
   // The collet reflects a broken band into the pavilion. Keep its tint
   // tied to the target, even on a deck with complementary lighting.
@@ -122,7 +120,24 @@ function shadeCrystal(shader,finish,powered){
   float spark=1.-smoothstep(.295-aa,.295+aa,star);
   float heart=exp(-23.*dot(crown,crown));
   float belt=exp(-34.*abs(jewelPosition.y-.026));
-  vec3 unlit=outgoingLight*(.33+.21*skylight)+diffuse*(.052+.072*facet)+flash*rim*.14;
+  float crownLight=smoothstep(-.83,.81,dot(face,normalize(vec3(-.56,.54,.63))));
+  // An oblique reflection broken by the individual facet normals. Keep
+  // this below the confirmation star and off the middle of the table.
+  float keyLine=jewelImage.y-.42*jewelImage.x+.071*reflected.x-.036*reflected.y;
+  float soft=clamp(fwidth(keyLine)*.56,.008,.075);
+  float ribbon=1.-smoothstep(.007,.026+soft,abs(keyLine-.257));
+  float shoulder=smoothstep(.15,.35,length(jewelImage));
+  float arcLight=ribbon*shoulder*(.14+.59*crownLight);
+  float lower=smoothstep(.085,.35,-jewelImage.y+.26*jewelImage.x);
+  vec3 unlit=outgoingLight*(.18+.16*skylight+.22*crownLight)
+    +diffuse*(.035+.055*facet+.34*lower*skylight)
+    +flash*(rim*.115+.08*bevel+.13*gleam+arcLight);
+  // Preserve a saturated, darker centre for idle receivers. Even when
+  // the camera catches the key light on a cyan facet, a white highlight
+  // here must mean that the player supplied the exact colour.
+  float centre=1.-smoothstep(.10,.31,length(jewelImage));
+  float peak=max(unlit.r,max(unlit.g,unlit.b));
+  unlit=mix(unlit,unlit*(.12+.88*diffuse)/(1.+1.72*peak),centre);
   // Keep the jewel's own hue around the white star. Compress the energy
   // in the coloured facets before bloom so even a yellow or cyan crown has
   // room for the highlight, including under the warmer ACES key.
@@ -130,7 +145,7 @@ function shadeCrystal(shader,finish,powered){
   vec3 stone=outgoingLight*(.49+.21*facet)*(.08+.92*diffuse)
     +diffuse*(.18+.26*heart+.14*belt);
   stone/=1.+.62*max(stone.r,max(stone.g,stone.b));
-  vec3 lit=stone*(1.-.39*surround)+flash*(.12*belt+.045*strip+2.55*spark);
+  vec3 lit=stone*(1.-.39*surround)+flash*(.12*belt+.045*strip+.36*arcLight+2.55*spark);
   // White on white loses the confirmation mark. Let the cut beside the
   // reflection return the dark interior of the collet, even in a white ray.
   float white=smoothstep(.86,.99,neutral);
