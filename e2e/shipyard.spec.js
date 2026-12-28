@@ -1,6 +1,8 @@
 import {selectQuality} from './hud-tools.js';
 import {expect,test} from '@playwright/test';
 import {captureFrame,luminance,projectCells} from './frame.js';
+import {campaignWorld} from '../src/campaign-worlds.js';
+import {exhibits} from '../src/kinetic-stations.js';
 
 for(const [name,level,channel] of [
  ['garden waterwheel',2,'waterwheelAngle'],
@@ -85,6 +87,10 @@ test('abyss gas streams and manta share the reef clock and park with reduced mot
   const scenes=[];
   window.mantaPosition=()=>scenes.map(scene=>scene.getObjectByName('abyss-manta'))
     .find(Boolean)?.parent.position.toArray();
+  window.turtlePose=()=>{
+   const turtle=scenes.map(scene=>scene.getObjectByName('abyss-hawksbill')).find(Boolean);
+   return [turtle.position.toArray(),turtle.getObjectByName('Flipper_L').rotation.z];
+  };
   window.__THREE_DEVTOOLS__=new EventTarget();
   window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
    if(detail.isScene)scenes.push(detail);
@@ -114,14 +120,20 @@ test('abyss gas streams and manta share the reef clock and park with reduced mot
  const manta=()=>page.evaluate(()=>window.mantaPosition());
  const start=await manta();
  expect(start).toHaveLength(3);
+ const turtle=()=>page.evaluate(()=>window.turtlePose());
+ const resting=await turtle();
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>window.__debug.renderPreviewAt(2.5));
  expect(await streams()).toEqual(parked.map(stream=>({...stream,time:2.5})));
  expect(await manta()).not.toEqual(start);
+ const swimming=await turtle();
+ expect(swimming[0]).not.toEqual(resting[0]);
+ expect(swimming[1]).not.toEqual(resting[1]);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.evaluate(()=>window.__debug.renderPreviewAt(3));
  expect(await streams()).toEqual(parked);
  expect(await manta()).toEqual(start);
+ expect(await turtle()).toEqual(resting);
 });
 
 test('polar bridge keeps its authored PBR finishes at its campaign placement',async({page})=>{
@@ -164,6 +176,18 @@ const serviceFittings={
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
  test.setTimeout(process.env.CI?60000*levels.length:120000);
+ await page.addInitScript(()=>{
+  const scenes=[];
+  window.__THREE_DEVTOOLS__=new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+   if(detail.isScene)scenes.push(detail);
+  });
+  window.landmarkCentre=name=>{
+   const actor=scenes.map(scene=>scene.getObjectByName(name)).find(Boolean);
+   const pivot=actor.getObjectByName('Rotor')??actor;
+   return pivot.getWorldPosition(pivot.position.clone()).toArray();
+  };
+ });
  const shaderErrors=[];
  page.on('console',message=>{
   if(message.type()==='error'&&/WebGLProgram|WebGLShader/.test(message.text()))shaderErrors.push(message.text());
@@ -178,6 +202,8 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   await page.evaluate(n=>{window.__debug.loadLevel(n);window.__debug.freezeAnimations(true,{onDemand:true})},level);
   await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
   if(level===1)expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
+  const model=exhibits[campaignWorld('demo',level-1).id].model;
+  const centre=await page.evaluate(name=>window.landmarkCentre(name),model);
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -186,7 +212,7 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    expect(await page.evaluate(()=>window.__debug.getSceneryOcclusion()),`Demo ${level} · ${width} × ${height}`).toEqual([]);
    if(width>=1093&&serviceFittings[level]){
     const fittings=await page.evaluate(points=>points.map(([x,y,z])=>
-     window.chromatron.projectCell(7+x/1.3,7+z/1.3,y)),serviceFittings[level]);
+     window.chromatron.projectCell(7+x/1.3,7+z/1.3,y)),[...serviceFittings[level],centre]);
     for(const point of fittings){
      expect(point.x).toBeGreaterThan(12);
      expect(point.x).toBeLessThan(width-12);

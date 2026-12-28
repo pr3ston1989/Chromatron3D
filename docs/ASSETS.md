@@ -112,6 +112,31 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/frost-
 node tools/bake-frost-light.mjs
 ```
 
+### Mechanizmy i ruch wokół planszy
+
+| Biom i poziom | Źródło i model | Trójkąty / limit na model | Zastosowanie |
+| --- | --- | ---: | --- |
+| Ogród · E26 | [heliostat-corolla](../assets/models/scenery/heliostat-corolla.blend) · [GLB](../assets/models/scenery/heliostat-corolla.glb) | 2 064 / 2 400 | Obracająca się przysłona na osi lustra słonecznego |
+| Sanktuarium · E05 | [sanctuary-ecliptic](../assets/models/scenery/sanctuary-ecliptic.blend) · [GLB](../assets/models/scenery/sanctuary-ecliptic.glb) | 3 428 / 4 500 | Sfera armilarna nad zegarem wodnym |
+| Grota · E23 | [grotto-carousel](../assets/models/scenery/grotto-carousel.blend) · [GLB](../assets/models/scenery/grotto-carousel.glb) | 2 576 / 3 300 | Koło próbek na obiektywie spektrometru |
+| Laboratorium · E06 | [frost-anemometer](../assets/models/scenery/frost-anemometer.blend) · [GLB](../assets/models/scenery/frost-anemometer.glb) | 1 384 / 2 400 | Wiatromierz na dachu laboratorium |
+| Kuźnia · E36 | [forge-turbovent](../assets/models/scenery/forge-turbovent.blend) · [GLB](../assets/models/scenery/forge-turbovent.glb) | 1 870 / 2 900 | Dwie nasady turbinowe na kominach |
+| Głębiny · E24 | [abyss-hawksbill](../assets/models/scenery/abyss-hawksbill.blend) · [GLB](../assets/models/scenery/abyss-hawksbill.glb) | 2 290 / 3 900 | Żółw szylkretowy nad rafą |
+| Stocznia · E22 | [shipyard-array](../assets/models/scenery/shipyard-array.blend) · [GLB](../assets/models/scenery/shipyard-array.glb) | 1 404 / 2 800 | Antena na belce nad torem zbiornika |
+| Obserwatorium · E28 | [observatory-sentry](../assets/models/scenery/observatory-sentry.blend) · [GLB](../assets/models/scenery/observatory-sentry.glb) | 1 456 / 3 600 | Dron kontrolujący cewki bramy |
+
+Wszystkie osiem plików powstaje w [kinetic-stations.py](../tools/blender/assets/kinetic-stations.py). Uruchom z katalogu projektu.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kinetic-stations.py
+```
+
+[kinetic-stations.js](../src/kinetic-stations.js) osadza modele we współrzędnych ich konstrukcji nośnych. Węzły `Rotor` obracają się wokół rzeczywistych osi, a `Flipper_L` i `Flipper_R` wokół barków. Nasady w Kuźni współdzielą geometrię. Zegar sceny steruje ruchem i światłem, a przy ograniczonym ruchu przyjmuje czas zero. Cieniowanie modeli korzysta z wypalonych w Blenderze zagłębień i współdzielonych materiałów metali. Ruchome części nie rzucają stałego cienia na wypalonej mapie.
+
+[landmark-lights.js](../src/landmark-lights.js) rysuje poświaty jedną grupą instancji na aktywny biom w trybach filmowym i Ultra. Odbite światło jest ograniczone do wybranych obudów. Cień żółwia przesuwa się zgodnie z kierunkiem światła na rafie.
+
+Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
+
 ### Zestawy otoczenia
 
 | Zestaw i lokacja | Model / rozmiar | Limit trójkątów na model |

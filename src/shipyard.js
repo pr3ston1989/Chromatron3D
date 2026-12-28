@@ -4,6 +4,7 @@ import {applyPanelSurface} from './panel-surface.js';
 import {lightShipyard} from './shipyard-lighting.js';
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
+import {mountExhibit} from './kinetic-stations.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -17,6 +18,7 @@ const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',impor
 const slipwayUrl=new URL('../assets/models/scenery/shipyard-slipway.glb',import.meta.url).href;
 const refitUrl=new URL('../assets/models/scenery/shipyard-refit.glb',import.meta.url).href;
 const outfittingUrl=new URL('../assets/models/scenery/shipyard-outfitting.glb',import.meta.url).href;
+const arrayUrl=new URL('../assets/models/scenery/shipyard-array.glb',import.meta.url).href;
 const fendersUrl=new URL('../assets/models/scenery/shipyard-fenders.glb',import.meta.url).href;
 const tankUrl=new URL('../assets/models/scenery/shipyard-tank-cradle.glb',import.meta.url).href;
 const tugUrl=new URL('../assets/models/scenery/shipyard-cargo-tug.glb',import.meta.url).href;
@@ -43,9 +45,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
-   courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl,outfittingUrl].map(load);
+   courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl,outfittingUrl,arrayUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL)])
-  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,outfitting,gallery,bays,rocks])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,outfitting,array,gallery,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('shipyard'));
    mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
@@ -117,8 +119,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
    }
    root.add(platform,scout,tug);
    const finished=new Set();
+   const track=mountExhibit(THREE,'shipyard',array,terminal,[{mesh:outfitting}]);
    root.traverse(mesh=>{
-    if(!mesh.isMesh||finished.has(mesh.material))return;
+    if(!mesh.isMesh||mesh.material.isShaderMaterial||finished.has(mesh.material))return;
     finished.add(mesh.material);
     if(mesh.geometry.getAttribute('uv')&&/ (bevel|body)$/.test(mesh.material.name))
      applyOpticFinish(THREE,mesh.material,'brushed');
@@ -140,7 +143,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
    acoustics.traffic=courier;
    mountOuterTrail(THREE,root,rocks,true);
    const pierAtmosphere=mountPierAtmosphere(THREE,root,'shipyard',trafficTime);
-   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder,pierAtmosphere};
+   nodes={scout,tug,courier,gantry,gantryOrigin,galleryMotion,reelMotion,inspect,tank,welder,pierAtmosphere,track};
    status='ready';
   }).catch(error=>{status='error';console.error('Orbital shipyard',error)}).then(()=>{
    sync();
@@ -161,6 +164,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
   nodes.pierAtmosphere?.();
   nodes.galleryMotion(t);
   nodes.inspect(t);
+  nodes.track(t);
   positionWelder(nodes.welder,torch.value,t);
   positionTankCradle(nodes.tank,t);
   nodes.reelMotion(t);

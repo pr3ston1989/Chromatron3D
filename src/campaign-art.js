@@ -22,6 +22,7 @@ import {createSanctuaryLighting} from './sanctuary-lighting.js';
 import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js';
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
+import {exhibits,mountExhibit} from './kinetic-stations.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -166,7 +167,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery){
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   const probe=createScenicProbe(THREE,definition.id);
@@ -353,6 +354,21 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    return {mesh,id,anchor,yaw,role,pivot,moon,ropeway,press};
   });
 
+  const spec=exhibits[definition.id];
+  const host=spec.host?record.props.find(prop=>prop.id===spec.host).mesh:root;
+  const receivers=record.props.filter(prop=>spec.nearby?.includes(prop.id));
+  const finishes=new Set();
+  exhibit.traverse(node=>{
+   if(!node.isMesh||finishes.has(node.material))return;
+   finishes.add(node.material);
+   garden?.(node.material);
+   cavern?.(node.material,spec.model);
+   glacier?.(node.material);
+   forge?.(node.material);
+   sanctuary?.(node.material);
+   ocean?.(node.material);
+  });
+  record.exhibit=mountExhibit(THREE,definition.id,exhibit,host,receivers);
   record.acoustics={seconds:0,traffic:record.traffic,
    extra:record.props.find(p=>p.role==='manta'||p.id==='frost-icefall'||p.role==='press')?.mesh,
    furnace:record.props.find(p=>p.id==='forge-tapping-furnace')?.mesh};
@@ -436,8 +452,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     const foundation=load(urlFor(scenery,'scenery/biome-deck-'+(definition.masonry?'arcade':'truss')));
     const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
     const gallery=loadPierGallery(loader,definition.id);
-    Promise.all([deck,scatter,foundation,traffic,kit,gallery,...props]).then(([base,detail,supports,trafficModel,fittings,bays,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel,fittings,bays);
+    const exhibit=load(urlFor(scenery,'scenery/'+exhibits[definition.id].model));
+    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,...models])=>{
+     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor);
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{
@@ -456,6 +473,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   active.acoustics.seconds=t;
   active.scenicTime.value=t;
   active.pierAtmosphere?.();
+  active.exhibit(t);
   active.traffic?.update(seconds,still);
   sky.material.uniforms.time.value=t;
   if(active.pool)active.pool.material.uniforms.seconds.value=t;

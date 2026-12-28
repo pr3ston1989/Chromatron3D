@@ -5,6 +5,7 @@ import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
 import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-traffic.js';
 import {createCampaignTraffic,stationFlights} from './campaign-traffic.js';
+import {mountExhibit} from './kinetic-stations.js';
 import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
@@ -202,7 +203,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
  sky.visible=false;scene.add(sky);
  const galleryClock={value:0};
  const acoustics={seconds:0,extra:{position:new THREE.Vector3()}};
- let tender;
+ let tender,inspection;
  let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,pierAtmosphere,probe,elapsed=0;
  const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
  function setLevel(enabled){
@@ -216,8 +217,9 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    loader.loadAsync(radiatorUrl),loadPierGallery(loader,'observatory'),loader.loadAsync(chondriteURL),
    loader.loadAsync(new URL('../assets/models/scenery/ambient-relay-probe.glb',import.meta.url).href),
    loader.loadAsync(new URL('../assets/models/scenery/observatory-downlink.glb',import.meta.url).href),
-   loader.loadAsync(new URL('../assets/models/scenery/observatory-interlock.glb',import.meta.url).href)])
-   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft,downlink,interlock])=>{
+   loader.loadAsync(new URL('../assets/models/scenery/observatory-interlock.glb',import.meta.url).href),
+   loader.loadAsync(new URL('../assets/models/scenery/observatory-sentry.glb',import.meta.url).href)])
+   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft,downlink,interlock,sentry])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
    bays?.traverse(node=>{
     if(!node.isMesh)return;
@@ -281,6 +283,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    relayMotion=createRelayMotion(station);
    dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
    finishObservatory({deck,dock,gate,station,beltGroup,dish:dish.scene});
+   inspection=mountExhibit(THREE,'observatory',sentry.scene,gate);
    mountOuterTrail(THREE,root,rocks.scene,false);
    probe=createCampaignTraffic(THREE,craft.scene,stationFlights.observatory);
    root.add(probe.root);
@@ -304,6 +307,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
   galleryClock.value=elapsed;
   pierAtmosphere?.();
   patrol(elapsed);
+  inspection(elapsed);
   tender.getWorldPosition(acoustics.extra.position);
   probe.update(elapsed,still);
   relayMotion(elapsed);

@@ -94,6 +94,11 @@ const finishes={
  `,
  manta:`
   outgoingLight+=vec3(.031,.153,.197)*fresnel;
+ `,
+ turtle:`
+  // Warm shell under turquoise water, with a thin edge of filtered sunlight.
+  outgoingLight*=vec3(1.39,1.14,.91);
+  outgoingLight+=vec3(.083,.24,.18)*fresnel+.088*sparkle*diffuseColor.rgb;
  `
 };
 
@@ -103,6 +108,7 @@ function surface(name){
  if(name==='Bathyal coated glass')return 'glass';
  if(name==='Bathyal sonar dome')return 'dome';
  if(name.startsWith('Manta '))return 'manta';
+ if(/Hawksbill|Ivory plastron|Tortoiseshell|Obsidian pupil/.test(name))return 'turtle';
  if(/Laminaria|Eelgrass|Kelp/.test(name))return 'flora';
  if(/Gorgonian|Foliose|Reef (vermilion|apricot|new|violet)|anemone|Sea fan|Sea pen|Vase sponge/.test(name))return 'coral';
  if(/Reef wall|marl|ooze|undercut|bedding|crust|mineral|basalt|limestone|silt|sulfide|exposed beds|bank deposits|weathered joints|crest/.test(name))return 'stone';

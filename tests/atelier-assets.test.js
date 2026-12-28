@@ -22,6 +22,7 @@ import {animateVegetation} from '../src/vegetation-motion.js';
 import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
+import {exhibits,mountExhibit} from '../src/kinetic-stations.js';
 import {swimManta,createSeawater} from '../src/seawater.js';
 import {applyLandmarkFinish,createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
@@ -1999,6 +2000,55 @@ test('each non-orbital biome shares continuous modeled ground between the piers 
    const contact=ray.intersectObjects(ground,true)[0];
    assert.ok(contact?.point.y>=y,`${id}, ${name} rests on its terrain (${contact?.point.y.toFixed(2)} vs ${y})`);
   }
+ }
+});
+
+// Exercise the real GLBs with their parent transform and material hooks.
+test('campaign mechanisms articulate around their seats and park reproducibly',async()=>{
+ const limits={heliostat:2400,sanctuary:4500,grotto:3300,frost:2400,
+  forge:2900,abyss:3900,shipyard:2800,observatory:3600};
+ const orbital={
+  observatory:['../benchmark/station/transit-gate',[-10.1,-4.75,-12.6],1.02,.06],
+  shipyard:['shipyard-transfer-dock',[-5.8,-7.55,-19.5],1.22,0]
+ };
+ for(const {id,models=[]} of CAMPAIGN_WORLDS){
+  const spec=exhibits[id],actor=await loadScenery([spec.model]);
+  let triangles=0;
+  actor.traverse(node=>{
+   if(!node.isMesh)return;
+   assert.ok(node.geometry.getAttribute('color')&&node.geometry.getAttribute('uv'),id);
+   triangles+=node.geometry.index.count/3;
+  });
+  assert.ok(triangles>0&&triangles<=limits[id],spec.model);
+  const host=id==='abyss'?new THREE.Group():await loadScenery(orbital[id]??models.find(m=>m[0]===spec.host));
+  const nearby=id==='forge'?[{id:'forge-furnace-bank',mesh:await loadScenery(models.find(m=>m[0]==='forge-furnace-bank'))}]:[];
+  const pose=mountExhibit(THREE,id,actor,host,nearby);
+  const rotor=actor.getObjectByName('Rotor'),flipper=actor.getObjectByName('Flipper_L');
+  const moving=rotor??flipper??actor;
+  const shader={uniforms:{},fragmentShader:'#include <opaque_fragment>'};
+  let receiver;
+  host.traverse(node=>{if(node.isMesh&&!receiver)receiver=node.material});
+  receiver.onBeforeCompile(shader);
+  if(id!=='abyss')assert.ok(shader.uniforms.stationFocus,id+' misses local lighting');
+  const bounds=new Box3(),centre=new Vector3();
+  pose(0);
+  moving.updateWorldMatrix(true,false);
+  const initial=moving.matrixWorld.clone();
+  const pivot=rotor?.getWorldPosition(new Vector3());
+  let moved=false;
+  for(let i=1;i<=48;i++){
+   pose(i*.83);
+   actor.updateWorldMatrix(true,true);
+   moved||=!moving.matrixWorld.equals(initial);
+   if(rotor)assert.ok(rotor.getWorldPosition(centre).distanceTo(pivot)<1e-5,id+' slipped from its bearing');
+   bounds.setFromObject(actor,true);
+   assert.ok(bounds.max.x<-9.75||bounds.min.x>9.75||bounds.max.z<-9.75||bounds.min.z>9.75,id+' enters deck');
+   if(id==='abyss')assert.ok(bounds.max.y<0&&bounds.min.y>-5,'turtle leaves the water above the reef');
+  }
+  assert.ok(moved,id+' static');
+  pose(0);
+  actor.updateWorldMatrix(true,true);
+  assert.deepEqual(moving.matrixWorld.elements,initial.elements,id+' must reset on reduced motion');
  }
 });
 
