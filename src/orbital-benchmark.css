@@ -222,8 +222,14 @@
  #app .optic-workbench .transform-heading {display:flex;flex-wrap:wrap;gap:2px 6px;margin-bottom:5px}
  #app .optic-workbench .transform-caption {display:none}
  #app .optic-workbench:has(#relocate:is([hidden],[aria-pressed=true])) .transform-caption {
-  display:block;order:3;flex:0 0 100%;font:650 10px/1.35 var(--pilot-font);color:#ffdc95;
+  display:block;order:3;flex:0 0 100%;font:650 10px/16px var(--pilot-font);color:var(--tile-ink,#ffdc95);
  }
+ #app .optic-workbench .transform-heading #transform-caption:is([data-destination="free"],[data-destination="blocked"]) {
+  font:600 12px/16px var(--pilot-font);font-variant-numeric:tabular-nums;letter-spacing:0;
+  border-left:3px solid currentColor;padding-left:7px;
+ }
+ #app .optic-workbench #transform-caption[data-destination="free"] {--tile-ink:#81ffdd}
+ #app .optic-workbench #transform-caption[data-destination="blocked"] {--tile-ink:#ff9eaa}
  #app #phone-optic-note {
   display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:28px;padding:2px 3px;
   color:#e7f2ff;background:none;border:0;text-align:left;letter-spacing:.025em;

@@ -5,6 +5,7 @@ import {PNG} from 'pngjs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCollectorField} from '../src/collector-field.js';
+import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {COLORS,trace} from '../src/optics.js';
@@ -33,6 +34,52 @@ test('the physical field intersects every outgoing edge ray, including corners',
  }
  field.updateHits([]);
  assert.equal(tex.image.data.filter((v,i)=>i%4!==3&&v!==0).length,0);
+});
+
+test('all eight collector housings are outboard, share one contact map and reuse their buffers',async()=>{
+ const bytes=readFileSync(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+ const field=createCollectorField(THREE,new THREE.Group(),{cells:15,tileSize:1.3,palette:COLORS});
+ field.setBiome('forge');
+ field.setRail(scene);
+ const parts=field.group.children.filter(m=>m.isInstancedMesh);
+ assert.deepEqual(parts.map(m=>m.count),[60,4,8]);
+ const [ruler,corner,bays]=parts;
+ assert.equal(ruler.material,corner.material);
+ assert.equal(bays.material,corner.material);
+ const shader={...THREE.ShaderLib.standard,uniforms:{}};
+ ruler.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.contacts.value,field.group.getObjectByName('collector-membrane').material.uniforms.contacts.value);
+ const geometries=new Map(),swatches=new Set();
+ for(const {id} of CAMPAIGN_WORLDS){
+  field.setBiome(id);
+  assert.equal(field.getStats().world,id);
+  geometries.set(id,bays.geometry);
+  swatches.add(shader.uniforms.samplesRGB.value[1].getHex());
+  assert.ok(bays.geometry.index.count/3<=1600);
+  for(const part of parts){
+   for(let i=0;i<part.count;i++){
+    const matrix=new THREE.Matrix4();
+    part.getMatrixAt(i,matrix);
+    const bounds=part.geometry.boundingBox??new THREE.Box3().setFromBufferAttribute(part.geometry.attributes.position);
+    const b=bounds.clone().applyMatrix4(matrix);
+    const reaches=[b.min.x,-b.max.x,b.min.z,-b.max.z];
+    assert.ok(Math.max(...reaches)>=9.75-1e-5,id+' inside deck');
+    assert.ok(b.max.y<.45&&b.min.y<=0&&b.max.y>0,id+' touches plinth below beam');
+   }
+  }
+ }
+ assert.equal(new Set(geometries.values()).size,8);
+ assert.equal(swatches.size,8);
+ field.setBiome('forge');
+ assert.equal(bays.geometry,geometries.get('forge'));
+ const guide=shader.uniforms.address.value;
+ field.align({x:2,y:7,occupied:false});
+ assert.deepEqual(guide.toArray(),[-6.5,0,1]);
+ field.align({x:2,y:7,occupied:true});
+ assert.equal(guide.z,-1);
+ field.align(null);
+ assert.equal(guide.z,0);
 });
 
 test('all 22 live bench models have cell-sized footprints, authored materials and stock portraits',()=>{

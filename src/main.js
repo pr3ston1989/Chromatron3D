@@ -174,7 +174,7 @@ const shipyard=createShipyard(THREE,scene,world,{
  onReady:syncBoardPresentation
 });
 const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
-sceneryLoader.load(new URL('../assets/models/field-rail.glb',import.meta.url).href,
+sceneryLoader.load(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url).href,
  ({scene:rail})=>collectorField.setRail(rail));
 let modelRefresh=0;
 const detailModels=import.meta.glob('../assets/models/precision/*.glb',{eager:true,import:'default',query:'?url'});
@@ -258,6 +258,7 @@ function applyLevelEnvironment(){
  const art=artForLevel(levelIndex);
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
+ collectorField.setBiome(art.scene==='kepler'?'observatory':art.id);
  scene.background.setHex(art.sky??art.fog);
  renderer.toneMapping=isKepler()?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=isKepler()?1.06:1.23;
@@ -1257,6 +1258,23 @@ function updateCoach(){
  $('coach-detail').textContent=t(language,label+(touch?'TouchDetail':'Detail'));
  $('coach').setAttribute('aria-label',t(language,label));
 }
+// A drag suppresses the hover tooltip. Keep its prediction in the workbench
+// and rebuild the text only when the tile, forecast or interaction changes.
+let captionTile,captionForecast,captionLanguage;
+function updatePlacementCaption(cell,forecast){
+ const reading=cell&&!phoneBoard.matches;
+ if(reading&&cell===captionTile&&forecast===captionForecast&&language===captionLanguage)return;
+ captionTile=reading?cell:null;
+ captionForecast=forecast;
+ captionLanguage=language;
+ const caption=$('transform-caption');
+ const text=reading?cellAddress(cell)+' · '+(cell.occupied?t(language,'tipOccupied'):
+  previewLabel(forecast,language)||t(language,'boardEmpty')):
+  t(language,relocation?'relocateCaption':placementMode?'placementCaption':'selectedCaption');
+ if(caption.textContent!==text)caption.textContent=text;
+ const status=reading?(cell.occupied?'blocked':'free'):'';
+ if(caption.dataset.destination!==status)caption.dataset.destination=status;
+}
 function syncTransformTools(){
  clearControlPreview();
  const tools=$('transform-tools');
@@ -1264,7 +1282,7 @@ function syncTransformTools(){
  $('relocate').hidden=!selected||selected.inTray;
  $('relocate').setAttribute('aria-pressed',String(relocation));
  if(selected){
-  $('transform-caption').textContent=t(language,relocation?'relocateCaption':placementMode?'placementCaption':'selectedCaption');
+  updatePlacementCaption(null);
   $('rotation-angle').textContent=String(selected.rot*45).padStart(3,'0')+'°';
  }
  const showGuides=Boolean(selected && !selected.inTray && ['mirror','bender','splitter'].includes(selected.type));
@@ -2743,7 +2761,10 @@ function renderFrame(time){
  showProjectedPath(path,still?0:time*.001);
  laserVisuals?.preview(path);
  guideGroup.visible=!path;
- placementGuide.setCell(placementTarget());
+ const alignment=placementTarget();
+ placementGuide.setCell(alignment);
+ collectorField.align(alignment);
+ if(placingByCell()&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
  if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
@@ -2999,7 +3020,7 @@ if(debugEnabled){
    scene.updateMatrixWorld(true);
    const meshes=[];
    scenery.traverseVisible(node=>{if(node.isMesh)meshes.push(node)});
-   collectorField.group.traverseVisible(node=>{if(node.name==='collector-cassettes')meshes.push(node)});
+   collectorField.group.traverseVisible(node=>{if(node.isInstancedMesh)meshes.push(node)});
    const sight=new THREE.Raycaster();
    const hits=[];
    for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){

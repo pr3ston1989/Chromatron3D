@@ -1,3 +1,5 @@
+import {createCollectorTrim} from './collector-trim.js';
+
 // The screen lies on the exact four termination planes returned by trace().
 // Each row of the little contact texture describes one side in half-cell steps,
 // which also covers diagonals and simultaneous hits at a corner.
@@ -24,8 +26,12 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
    varying vec3 field;
    vec3 hit(float i){
     float d=length(vec2((field.x-i)*pitch,field.y-.78));
+    float width=max(.012,.65*fwidth(d));
+    float ring=1.-smoothstep(.012,.016+width,abs(d-.19));
+    float beam=(field.x-i)*pitch;
+    float bleed=exp(-92.*beam*beam)*(1.-smoothstep(.13,.74,field.y));
     return texture2D(contacts,vec2((i+.5)/slots,(field.z+.5)/4.)).rgb*
-     (1.45*exp(-125.*d*d)+.66*exp(-44.*abs(d-.23)));
+     (1.7*exp(-120.*d*d)+.65*ring+.32*exp(-9.*d*d)+.48*bleed);
    }
    void main(){
     float top=1.-smoothstep(.008,.032+fwidth(field.y),abs(field.y-1.0));
@@ -33,7 +39,7 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
     float notch=(1.-smoothstep(.035,.08,abs(fract(field.x*.5)-.5)))*(1.-smoothstep(.18,.29,field.y));
     float cell=clamp(floor(field.x),0.,slots-1.);
     vec3 light=hit(cell);
-    if(cell+1.<slots)light+=hit(cell+1.);
+    light+=hit(cell+1.)*step(cell+1.,slots-1.);
     float energy=max(light.r,max(light.g,light.b));
     vec3 cold=vec3(.12,.44,.60);
     float ink=.067+.40*top+.12*bottom+.25*notch;
@@ -79,27 +85,11 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
   }
   texture.needsUpdate=true;
  }
- function setRail(source){
-  const pose=new THREE.Object3D(), matrix=new THREE.Matrix4();
-  source.updateMatrixWorld(true);
-  source.traverse(node=>{
-   if(!node.isMesh)return;
-   const rail=new THREE.InstancedMesh(node.geometry,node.material,cells*4);
-   rail.name='collector-cassettes';
-   for(let side=0;side<4;side++)for(let i=0;i<cells;i++){
-    pose.position.fromArray(position(side,(i-(cells-1)/2)*tileSize,0));
-    pose.rotation.y=[0,Math.PI,Math.PI/2,-Math.PI/2][side];
-    pose.scale.x=tileSize/1.3;
-    pose.updateMatrix();rail.setMatrixAt(side*cells+i,matrix.multiplyMatrices(pose.matrix,node.matrixWorld));
-   }
-   rail.computeBoundingSphere();
-   group.add(rail);
-  });
- }
+ const trim=createCollectorTrim(THREE,group,cells,tileSize,material.uniforms);
  function getStats(){
   const rail=group.getObjectByName('collector-cassettes');
-  return {segments:rail?.count??0,boundary:half,contactSlots:slots*4,
+  return {...trim.stats(),segments:rail?.count??0,boundary:half,contactSlots:slots*4,
    litContacts:masks.reduce((n,mask)=>n+Number(mask!==0),0)};
  }
- return {group,updateHits,setRail,getStats};
+ return {group,updateHits,setRail:trim.setRail,setBiome:trim.setBiome,align:trim.align,getStats};
 }

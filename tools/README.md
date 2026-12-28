@@ -259,7 +259,21 @@ a rozproszone światło pada na płaszczyznę pokładu. Moduł
 `src/beam-profile.js` łączy kolejne odcinki o wspólnym kolorze
 i kierunku aż do urządzenia lub bariery. Ślad cząstek zachowuje kierunek emisji.
 
-Listwę bariery eksportuje `tools/blender/assets/field-rail.py`. Cztery
+Listwę bariery, narożniki i osiem wariantów opraw eksportuje
+`tools/blender/assets/collector-kit.py`. Uruchom skrypt w Blenderze w trybie tła.
+
+```powershell
+& 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/assets/collector-kit.py
+```
+
+W `assets/models/scenery/collector-kit.blend` części są rozstawione do edycji.
+W `collector-kit.glb` każda ma lokalny początek na podstawie i oś +Y Blendera
+skierowaną na zewnątrz planszy. Budżety wynoszą 220 trójkątów na odcinek
+listwy, 140 na narożnik i 1600 na oprawę. Oprawy mają zaczepy 1,42 m
+poniżej pola gry. Moduł `src/collector-trim.js` dobiera oprawę i pięć
+wykończeń do biomu. Łączy części o różnych materiałach w jedną siatkę
+dla każdego z trzech typów geometrii. Światło odbite na metalu i bariera
+korzystają z tej samej mapy trafień. Cztery
 płaszczyzny pochłaniające w `src/collector-field.js` pobierają pozycję
 i kolor każdego trafienia z wyniku symulacji. Wariant stacji z galerią
 przekaźnika i pancerzem pokładu można odtworzyć przez uruchomienie

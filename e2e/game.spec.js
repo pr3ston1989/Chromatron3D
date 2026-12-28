@@ -262,15 +262,26 @@ test('receiver preview follows tray rotation without playing a move',async({page
  await expect.poll(preview).toBe(1);
  await expect(page.locator('#optic-tooltip')).toContainText('Po ruchu 1/1');
  const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
+ const caption=page.locator('#transform-caption');
  for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
   await page.setViewportSize({width,height});
   await hover(7,3);
   await expect.poll(preview).toBe(0);
   await expect.poll(target).toEqual({x:7,y:3,occupied:true,modelVisible:false});
+  await expect(caption).toHaveText('7, 3 · Pole zajęte');
+  await expect(caption).toHaveAttribute('data-destination','blocked');
+  const blockedInk=await caption.evaluate(el=>getComputedStyle(el).color);
   expect(await path()).toEqual([0,0]);
   await hover(7,7);
   await expect.poll(preview).toBe(1);
   await expect.poll(target).toEqual({x:7,y:7,occupied:false,modelVisible:true});
+  await expect(caption).toContainText('7, 7 · Po ruchu 1/1');
+  await expect(caption).toHaveAttribute('data-destination','free');
+  await expect(caption).toBeVisible();
+  expect(await caption.evaluate(el=>getComputedStyle(el).color)).not.toBe(blockedInk);
+  await page.mouse.move(8,8);
+  await expect(caption).toHaveText('WYBIERZ POLE NA PLANSZY');
+  await hover(7,7);
   expect(await path()).toEqual([1,8]);
  }
  await page.screenshot({path:testInfo.outputPath('preview.png')});
@@ -577,6 +588,7 @@ test('physical laser absorber walls stop rays at their visible edge',async({page
  const result=await page.evaluate(()=>window.chromatron.getState().result);
  const stats=await page.evaluate(()=>window.chromatron.getVisualStats());
  expect(stats.absorberStructure.segments).toBe(60);
+ expect(stats.absorberStructure.bays).toBe(8);
  expect(stats.absorberStructure.contactSlots).toBe(124);
  expect(stats.absorberStructure.litContacts).toBeGreaterThan(0);
  expect(stats.absorberStructure.boundary).toBeCloseTo(9.75,3);

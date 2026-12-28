@@ -1,0 +1,193 @@
+"""Paired perimeter collectors. Blender +Y faces outboard, Z=1.42 is deck level.
+The kit uses the same five coatings as the field rail. Recolour at installation.
+"""
+import sys
+from pathlib import Path
+from math import cos, sin, pi, tau
+
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.blender.style import MODELS, Sculpture, reset_scene, make_material
+from tools.blender.orbital_finish import finish_surface
+from tools.style import clipped_rectangle, export
+
+reset_scene()
+coats = [make_material("Collector " + name, color, metal, rough, emit)
+         for name, color, metal, rough, emit in [
+             ("lining", "obsidian", .19, .62, 0), ("shell", "steel", .43, .39, 0),
+             ("fillet", "titanium", .53, .28, 0), ("inlay", "copper", .29, .38, 0),
+             ("window", "cyan", .09, .27, 1.1)]]
+dark, shell, bright, trim, light = coats
+parts = []
+
+
+class Casting(Sculpture):
+    def stack(self, rows, x=0):
+        """Profile rows give elevation, distance outside edge, half extents and finish."""
+        rings = [[(x+a,d+b,z) for a,b in clipped_rectangle(w,l,min(w,l)*.54)]
+                 for z,d,w,l,_ in rows]
+        self.loft(rings,coats[rows[0][-1]],[coats[row[-1]] for row in rows[1:]])
+
+    def dial(self,x,d,rows,n=12):
+        self.lathe([(x,d,z,r,r) for z,r,_ in rows],coats[rows[0][-1]],n,
+                   bands=[coats[k] for z,r,k in rows[1:]],phase=pi/n)
+
+    def ring(self,x,d,r,w,z,h,begin,end,steps,mat):
+        self.loft([[(x+(r+u)*cos(a),d+(r+u)*sin(a),z+v)
+                    for u,v in ((-w,0),(w,0),(w,h*.68),(w*.60,h),(-w,h))]
+                   for a in [begin+(end-begin)*i/steps for i in range(steps+1)]],mat)
+
+    def pipe(self,path,r,mat):
+        self.cable([(x,d,z,r) for x,d,z in path],mat,6)
+
+    def export_part(self,name,budget):
+        obj=self.object(name)
+        finish_surface(obj,reach=.24)
+        obj.data.calc_loop_triangles()
+        count=len(obj.data.loop_triangles)
+        assert count<=budget and abs(min(v.co.z for v in obj.data.vertices))<1e-6,(name,count)
+        assert min(v.co.y for v in obj.data.vertices)>=0
+        assert min(f.area for f in obj.data.polygons)>1.e-8
+        print("CAST",name,count)
+        parts.append(obj)
+
+
+def perimeter():
+    # Recessed guide light, ceramic lining and continuous polished bevel.
+    m=Casting()
+    section=[(0,.01),(0,.061),(.035,.118),(.108,.118),(.137,.079),
+             (.219,.079),(.249,.126),(.344,.126),(.412,.054),(.412,0)]
+    m.loft([[(x,y,h) for y,h in section] for x in (-.65,.65)],shell)
+    m.stack([(.076,.179,.596,.039,0),(.085,.179,.586,.037,0)])
+    m.stack([(.084,.179,.452,.026,4),(.094,.179,.438,.024,4)])
+    m.stack([(.122,.297,.639,.044,2),(.135,.297,.63,.039,2)])
+    m.stack([(.072,.19,.062,.197-.013,0),(.143,.19,.061,.17,3),(.161,.19,.047,.142,2)],x=-.551)
+    m.export_part("ruler",220)
+    cap=Casting()
+    cap.stack([(0,.204,.204,.204,0),(.115,.204,.204,.204,1),
+               (.154,.204,.175,.175,2)],x=.204)
+    cap.dial(.204,.204,[(.153,.14,0),(.188,.128,3),(.206,.087,4)],8)
+    cap.export_part("mitre",140)
+
+
+class Receiver(Casting):
+    def cradle(self):
+        # The heel penetrates the hull. A return lip crimps over the deck's bevel.
+        self.stack([(0,.68,.67,.26,0),(.23,.82,.79,.43,1),
+                    (1.01,1.05,1.24,.66,0),(1.19,1.07,1.39,.67,1),
+                    (1.28,1.07,1.37,.66,2),(1.38,1.07,1.28,.6,1)])
+        self.stack([(1.36,1.02,1.18,.61,0),(1.47,1.02,1.15,.59,0)])
+        for k in (-1,1):
+            self.stack([(.25,1.02,.08,.19,0),(.86,1.42,.156,.23,3),
+                        (1.17,1.42,.163,.22,1),(1.46,1.03,.15,.61,2),
+                        (1.51,1.0,.102,.54,1)],k*1.1)
+
+    def observatory(self):
+        # Interrupted graduated rings register the phase of a relay link.
+        self.dial(0,1.082,[(1.43,.57,1),(1.50,.58,2),(1.53,.47,0),
+                            (1.54,.34,4),(1.61,.29,1),(1.67,.17,2)],16)
+        for k in (-1,1):
+            for i in range(3):
+                self.stack([(1.46,1.02,.061,.49-.07*i,1),
+                            (1.54,1.02,.054,.46-.07*i,2)],k*(.66+i*.157))
+            self.ring(0,1.082,.463,.049,1.52,.083,k*pi/2-1.11,k*pi/2+1.11,9,trim)
+
+    def shipyard(self):
+        # Inductive cable reel between split bearing blocks.
+        self.loft([[(x,1.09+.38*cos(i*tau/12),1.25+.38*sin(i*tau/12))
+                    for i in range(12)] for x in (-.91,.91)],dark)
+        for i in range(-4,5):
+            x=i*.187
+            self.loft([[(x+v,1.09+r*cos(a),1.25+r*sin(a))
+                        for v,r in [(-.066,.363),(.066,.363),(.066,.39),(.03,.419),(-.066,.419)]]
+                       for a in [pi*j/9 for j in range(10)]],light if abs(i)==3 else trim)
+        for k in (-1,1):
+            self.stack([(1.36,1.09,.135,.48,1),(1.56,1.09,.134,.411,2),
+                        (1.68,1.09,.105,.25,1)],.925*k)
+
+    def frost(self):
+        # Canted white heat exchangers with amber defrost elements.
+        for i in range(-4,5):
+            x=.212*i
+            h=1.74-.022*abs(i)
+            self.loft([[(x+u,d,z) for d,z in ((.48,1.45),(.55,h-.08),
+                       (.76,h),(1.24,h),(1.68,1.39),(1.56,1.3))]
+                       for u in (-.069,.069)],bright,[trim if abs(i)%2 else bright])
+        self.stack([(1.28,1.699,.8,.046,4),(1.36,1.66,.768,.047,4)])
+
+    def forge(self):
+        # Shielded furnace vent, glowing mouth behind swept graphite shutters.
+        self.stack([(1.42,1.04,.98,.46,4),(1.501,1.04,.97,.45,4)])
+        for i in range(4):
+            d=.67+i*.204
+            self.loft([[(x,d+dy,h) for dy,h in ((-.09,1.51),(-.076,1.571),
+                       (.043,1.653),(.094,1.65),(.04,1.564))]
+                       for x in (-.92,.92)],shell,[dark])
+        for k in (-1,1):
+            self.pipe([(k*.82,.51,1.44),(k*.82,.71,1.69),(k*.82,1.47,1.69),
+                       (k*.82,1.8,1.23),(k*.66,1.72,.92)],.067,trim)
+        self.stack([(.93,1.675,.45,.048,4),(1.17,1.74,.61,.039,4)])
+
+    def heliostat(self):
+        # Fan of leaf-shaped mirrors converging on a sunstone.
+        for i in range(-4,5):
+            a=pi*.5+i*.334
+            self.blade([(r*cos(a),.58+r*sin(a),h,w,v) for r,h,w,v in
+                       [(.12,1.51,.053,.045),(.686,1.56,.133,.079),
+                        (.914,1.541,.087,.052),(1.068,1.51,.013,.024)]],trim if i%2 else bright,bright)
+        self.dial(0,.74,[(1.48,.29,1),(1.62,.277,2),(1.68,.211,4),(1.74,.098,4)])
+
+    def grotto(self):
+        # Faceted geode set between platinum claws.
+        for i in range(-3,4):
+            x=i*.278
+            dy=.124*cos(i*pi)
+            z=1.826-.075*abs(i)
+            self.lathe([(x,1.01,1.426,.162,.371),(x,1.01,1.55,.155,.31),
+                       (x*1.033,1.01+dy,z,.046,.078,.40)],trim,5,
+                       bands=[shell,trim if i else light])
+        for k in (-1,1):
+            self.pipe([(k*1.01,.54,1.46),(k*.65,.675,1.591),(0,.597,1.612),
+                       (k*.497,1.56,1.54),(k*1.03,1.44,1.48)],.039,bright)
+
+    def abyss(self):
+        # Twin pressure gauges sunk into the housing, linked by a copper return.
+        for k in (-1,1):
+            x=k*.51
+            self.dial(x,1.09,[(1.45,.49,0),(1.514,.489,1),(1.58,.413,2),
+                              (1.59,.334,0),(1.675,.287,4),(1.72,.134,3)])
+            for i in range(4):
+                a=pi*(i+.5)/2
+                self.dial(x+.409*cos(a),1.09+.409*sin(a),
+                          [(1.533,.064,0),(1.615,.054,2)],6)
+        self.pipe([(-.95,1.42,1.48),(-.72,1.73,1.38),(0,1.82,1.29),
+                   (.72,1.73,1.38),(.95,1.42,1.48)],.056,bright)
+
+    def sanctuary(self):
+        # A graduated meridian and its brass pointer.
+        for k in (-1,1):
+            for i in range(3):
+                x=k*(.573+i*.192)
+                self.stack([(1.464,1.02,.103,.461,1),(1.584-i*.031,1.02,.047,.4-i*.063,3)],x)
+        self.dial(0,1.073,[(1.469,.537,2),(1.509,.521,1),(1.53,.442,3),
+                            (1.56,.163,2),(1.678,.096,4)],16)
+        for a in (0,pi):
+            self.ring(0,1.073,.404,.031,1.532,.076,a+.19,a+pi-.19,10,bright)
+        self.pipe([(-.714,1.073,1.494),(-.463,1.073,1.62),(.398,1.073,1.62),
+                   (.72,1.073,1.484)],.036,bright)
+
+
+perimeter()
+for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary'):
+    model=Receiver()
+    model.cradle()
+    getattr(model,key)()
+    model.export_part("intake_"+key,1600)
+folder=MODELS/'scenery'
+export("collector-kit",parts,folder)
+# In the editable file spread variants out, keeping their object origins at the heel.
+for i,part in enumerate(parts):
+    part.location=((i%4)*3.6,(i//4)*2.5,0)
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(folder/'collector-kit.blend'),compress=True)
