@@ -298,6 +298,8 @@ test('transit hub shows possible exits only while pointing at or placing a porta
  await page.keyboard.press(key);
  await page.keyboard.press('ArrowRight');
  await expect(page.locator('#board-cell-status')).toContainText('Możliwe wyjścia');
+ await expect(page.locator('#board-cell-status')).toContainText('Światło z (3, 7)');
+ await expect(page.locator('#board-keyboard-help')).not.toContainText('Q i E');
  await expect.poll(links).toBe(4);
  await expect(page.locator('#choose-angle')).toBeHidden();
  await expect(page.locator('#turn-left')).toBeHidden();
@@ -318,6 +320,7 @@ test('transit hub shows possible exits only while pointing at or placing a porta
  await page.keyboard.press(key);
  await hover(8,7);
  await expect(page.locator('#placement-prompt')).toContainText('(8, 13)');
+ await expect(page.locator('#placement-prompt')).toContainText('Światło z (3, 7)');
  const span=()=>page.evaluate(()=>{
   const a=window.chromatron.projectCell(2,7),b=window.chromatron.projectCell(12,7);
   return Math.hypot(a.x-b.x,a.y-b.y);

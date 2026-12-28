@@ -176,6 +176,23 @@ test('large trays expose paging controls at laptop and compact screen sizes',asy
   await slots.evaluate(el=>{el.scrollLeft=0});
   await expect(previous).toBeDisabled();
   await expect(next).toBeEnabled();
+  if(width>=961){
+   // Paging should never put a button over a live board cell. Leave
+   // both the history and the hint control clickable at laptop widths.
+   const rail=await page.evaluate(()=>{
+    const box=s=>document.querySelector(s).getBoundingClientRect();
+    const left=box('#equipment-prev'),right=box('#equipment-next');
+    const items=box('#equipment-slots'),dock=box('.game-dock');
+    const overflow=Array.from(document.querySelectorAll('#equipment-slots .equipment-name'))
+     .filter(label=>{
+      const b=label.getBoundingClientRect(),parent=label.parentElement.getBoundingClientRect();
+      return b.left<parent.left-1||b.right>parent.right+1||b.bottom>parent.bottom+1;
+     }).map(label=>label.textContent);
+    return [left.top>=dock.top,right.top>=dock.top,left.right<=items.left,right.left>=items.right,
+     left.left>=box('.dock-history').right,right.right<=box('.hud-bottom').left,overflow];
+   });
+   expect(rail).toEqual([true,true,true,true,true,true,[]]);
+  }
   await next.click();
   await expect(previous).toBeEnabled();
   await expect.poll(scroll).toBeGreaterThan(0);

@@ -76,6 +76,60 @@
 }
 #receiver-labels:not([hidden]) ~ #board-symbols [data-optic-type=target] {visibility:hidden}
 @media (min-width:961px) and (orientation:landscape) {
+ /* A fixed rail keeps the camera still as short and long labels come
+    and go. The key, stock and illustrated optic have separate space. */
+ #app.game-hud {
+  --slot-width:clamp(86px,7.55vw,118px);
+  --slot-height:clamp(58px,8.35vh,78px);
+  --slot-label:clamp(10px,.82vw,12px);
+  --dock-raised:calc(var(--slot-height) + 18px);
+ }
+ #app.game-hud .game-dock .equipment-slots {
+  height:calc(var(--slot-height) + 2px);max-width:min(61vw,calc(100vw - 460px),1100px);
+  scrollbar-width:none;gap:clamp(4px,.5vw,9px);scroll-padding-inline:1px;
+ }
+ #app.game-hud #inventory button.inventory-item {
+  width:var(--slot-width);flex-basis:var(--slot-width);
+  height:var(--slot-height);min-height:0;
+  grid-template-rows:1fr calc(var(--slot-label) * 2.12);grid-template-columns:minmax(0,1fr);
+  padding:1px 3px 3px;place-items:center;
+  border:1px solid #6185a677;border-radius:9px;
+  background:radial-gradient(ellipse at 50% 24%,#37537266,transparent 71%),
+             linear-gradient(#1a304a,#101f32);
+  box-shadow:inset 0 1px #acd5fa18;
+ }
+ #app.game-hud #inventory button.inventory-item .equipment-name {
+  font:650 var(--slot-label)/1.06 var(--pilot-font);letter-spacing:0;
+  align-self:center;text-wrap:balance;color:#dcecff;
+ }
+ #app.game-hud #inventory button.inventory-item .component-icon {
+  width:56%;height:100%;min-height:0;overflow:visible;
+  display:grid;place-items:center;
+ }
+ #app.game-hud #inventory button.inventory-item .component-icon img {
+  width:100%;height:100%;min-height:0;transform:scale(1.29);
+  filter:drop-shadow(0 2px 3px #010910aa);pointer-events:none;
+ }
+ #app.game-hud #inventory button.inventory-item strong {
+  font:650 calc(var(--slot-label) + 1px)/1 var(--pilot-font);
+  color:#e4f4ff;padding:2px 3px;background:#071929d9;
+ }
+ #app.game-hud #inventory button.inventory-item:is(:hover,:focus-visible) {
+  border-color:#92daff;background:linear-gradient(150deg,#284863,#11243a);
+ }
+ #app.game-hud #inventory button.inventory-item.selected {
+  border-color:#67ebff;color:#fff;
+  background:radial-gradient(ellipse at 50% 100%,#12799885,transparent 76%),#112c42;
+  box-shadow:inset 0 -3px #60eaff,inset 0 0 15px #44defb30;
+ }
+ #app.game-hud #inventory button.selected .equipment-name {color:white}
+ #app.game-hud #equipment-scroll:not([hidden]) {
+  inset:1px -40px;justify-content:space-between;align-items:stretch;padding:0;
+  pointer-events:none;
+ }
+ #app.game-hud #equipment-scroll button {
+  pointer-events:auto;width:34px;height:auto;font-size:26px;border-radius:8px;
+ }
  #app.game-hud .mission-progress {position:relative}
  #app.game-hud #toggle-labels {
   display:block;position:absolute;inset:-1px;border-radius:inherit;pointer-events:auto;
@@ -240,10 +294,14 @@
 @media (min-width:961px) and (orientation:landscape) {
  #app #placement-prompt:not(:empty) {
   display:block;order:4;flex:0 0 100%;font:550 11px/1.3 var(--pilot-font);
-  color:#c6def2;letter-spacing:0;text-transform:none;
+  color:#c6def2;letter-spacing:0;text-transform:none;white-space:pre-line;text-wrap:pretty;
  }
- #app .optic-tooltip.portal-info {
-  left:auto;top:auto;right:1.5vw;bottom:calc(var(--dock-raised) + 10px);width:min(22vw,310px);
+ #app .optic-tooltip:is(.portal-info,.inventory-info) {
+  left:auto;top:auto;right:1.5vw;width:min(23vw,calc(310px * var(--hud-scale,1)));
+  bottom:calc((var(--dock-raised) + 10px) * var(--hud-scale,1));
+ }
+ #app:has(#receiver-card:not([hidden]),.board-keyboard.active) .optic-tooltip:is(.portal-info,.inventory-info) {
+  right:auto;left:1.5vw;
  }
  #app.game-hud #play-surface .optic-workbench {
   display:flex;flex-direction:column;gap:6px;bottom:calc(var(--dock-raised) + 10px);
@@ -281,6 +339,7 @@
   font:500 11px/1.35 var(--pilot-font);
  }
  #app #board-cell-status {
+  white-space:pre-line;
   margin-bottom:4px;color:#dcf6ff;font:650 13px/1.25 var(--pilot-font);
   font-variant-numeric:tabular-nums;
  }

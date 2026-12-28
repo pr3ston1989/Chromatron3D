@@ -203,7 +203,7 @@ test('large desktop HUD scales without displacing the board or the workbench',as
    return [Math.round(header.height),Math.round(tray.width),title.top>header.bottom,
     tools.bottom<=dock.top,Math.abs(dock.bottom-innerHeight)<2,
     Boolean(item?.closest('[data-slot=mirror]')),Boolean(document.elementFromPoint(board.x,board.y)?.closest('#scene'))];
-  })).toEqual([Math.round(52*scale),Math.round(88*scale),true,true,true,true,true]);
+  })).toEqual([Math.round(52*scale),Math.round(118*scale),true,true,true,true,true]);
  }
 });
 

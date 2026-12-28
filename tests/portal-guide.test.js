@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {DX,DY,trace} from '../src/optics.js';
 import {createPortalGuide,portalExits,portalLabel} from '../src/portal-guide.js';
+import {createMovePreview} from '../src/move-preview.js';
 
 const gate=(x,y,type='teleporter')=>({x,y,type,id:15*y+x,rot:0});
 test('portal alignment agrees with all eight simulator headings, including walls and competing exits',()=>{
@@ -16,9 +17,27 @@ test('portal alignment agrees with all eight simulator headings, including walls
   const exits=portalExits(board,origin);
   assert.deepEqual(exits,[{x:close.x,y:close.y,span:4,dir}]);
   const {segments}=trace(board);
+  assert.equal(portalExits(board,origin,origin,segments)[0].flow,1);
+  const back=portalExits(board,close,close,segments);
+  assert.equal(back.find(e=>e.dir===(dir+4)%8).flow,2);
+  assert.equal(back.find(e=>e.dir===dir).flow,undefined,'emergence alone never triggers another jump');
   assert.ok(segments.some(b=>b.x===close.x&&b.y===close.y));
   assert.ok(!segments.some(b=>b.x===end.x&&b.y===end.y));
  }
+});
+
+test('a portal preview reads two-way traffic through an intervening wall without applying the move',()=>{
+ const origin={...gate(3,2,'mobileTeleporter'),inTray:true};
+ const peer=gate(10,7);
+ const laser=(x,rot)=>({...gate(x,7,'laser'),rot,color:1});
+ const pieces=[origin,peer,gate(6,7,'wall'),laser(1,2),laser(13,6)];
+ const snapshot=structuredClone(pieces);
+ const trial=createMovePreview()(pieces,trace(pieces),origin,3,7);
+ const links=portalExits(pieces,origin,{x:3,y:7},trial.portalSegments);
+ assert.deepEqual(links,[{x:10,y:7,dir:2,span:7,flow:3}]);
+ assert.match(portalLabel(links,'pl'),/W obie strony/);
+ assert.match(portalLabel(links,'en'),/Both ways/);
+ assert.deepEqual(pieces,snapshot);
 });
 
 test('moving an instrument never counts its own pickup point or a blocked destination',()=>{
@@ -26,8 +45,8 @@ test('moving an instrument never counts its own pickup point or a blocked destin
  const pieces=[peer,origin,gate(6,5)];
  const links=portalExits(pieces,origin,{x:7,y:7});
  assert.equal(links.length,1);
- assert.match(portalLabel(links,'pl'),/wyjścia.*\(1, 1\)/);
- assert.match(portalLabel(links,'en'),/exits.*\(1, 1\)/);
+ assert.match(portalLabel(links,'pl'),/wyjścia.*\(1,\u00a01\)/);
+ assert.match(portalLabel(links,'en'),/exits.*\(1,\u00a01\)/);
  assert.deepEqual(portalExits(pieces,origin,{x:7,y:7,occupied:true}),[]);
  assert.deepEqual(portalExits(pieces,gate(7,7,'mirror')),[]);
 });

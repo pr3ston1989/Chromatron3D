@@ -34,6 +34,7 @@ export function moveForecast(pieces,before,after,placed){
  const result=receiverChanges(pieces,before,after);
  if(!result)return null;
  result.path=changedPath(before,after);
+ if(placed?.type==='mobileTeleporter')result.portalSegments=after.segments;
  if(result.path){
   // The lens and perimeter shaders must follow the same projected rays.
   result.path.segments=after.segments;

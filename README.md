@@ -69,9 +69,13 @@ On a laptop, select the instrument name above the rotation controls to
 expand or collapse its description without moving the buttons.
 When placing a piece, the same controls show the destination, whether it
 is occupied and the beam forecast. Hover over a portal or aim a movable
-one with the pointer or arrow keys to see its possible exits. Violet
-dashes connect the first portal on each straight or diagonal heading,
-even through walls. Only a beam entering along that heading takes the jump.
+one with the pointer or arrow keys to see its possible exits. The first
+portal on each straight or diagonal heading is reachable even through walls.
+Mint arrows show the direction of light in the current or previewed layout.
+Violet dashes show other possible connections. A movable portal needs no
+rotation, so the wheel zooms the view while it is selected.
+On a wall, the eight shutters around the central stop mark show which
+side absorbs each colour, including in the overhead view.
 The information button checks unmet goals first, then matched receivers.
 Use the two chevrons to browse in either direction, or press Left or Right
 while a control inside the card has focus. A gold ring marks an unmet goal

@@ -1106,7 +1106,7 @@ function renderInventory(){
   item.dataset.slot=slotKey(candidates[0]);
   const shortcut=shortcuts.get(item.dataset.slot);
   if(shortcut)item.setAttribute('aria-keyshortcuts',shortcut);
-  item.title=label+' — '+opticDescription(type,language);
+  if(!desktopOptics.matches)item.title=label+' — '+opticDescription(type,language);
   item.setAttribute('aria-description',opticDescription(type,language));
   item.addEventListener('mouseenter',e=>showInventoryMechanics(type,e.clientX,e.clientY));
   item.addEventListener('mouseleave',hideOpticTooltip);
@@ -1299,7 +1299,7 @@ function updatePlacementCaption(cell,forecast){
  let prompt='';
  if(reading&&desktopOptics.matches&&!cell.occupied){
   const piece=draggedPiece??selected;
-  prompt=isPortal(piece)?portalLabel(portalExits(pieces,piece,cell),language):
+  prompt=isPortal(piece)?portalLabel(portalExits(pieces,piece,cell,forecast?.portalSegments),language):
    !draggedPiece?t(language,relocation?'tipRelocate':'tipPlace'):'';
  }
  if(placementPrompt.textContent!==prompt)placementPrompt.textContent=prompt;
@@ -1895,10 +1895,11 @@ function refreshTurnPreview(){
  if(!down&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(previewCell);
 }
 function hideOpticTooltip(){pointedPortal=null;$('optic-tooltip').classList.add('hidden')}
-function positionOpticTooltip(x,y){
+function positionOpticTooltip(x,y,inventory=false){
  const tooltip=$('optic-tooltip');
  tooltip.classList.toggle('portal-info',Boolean(pointedPortal));
- if(pointedPortal){tooltip.style.left='';tooltip.style.top='';return}
+ tooltip.classList.toggle('inventory-info',inventory);
+ if(pointedPortal||inventory){tooltip.style.left='';tooltip.style.top='';return}
  tooltip.style.left='0px';tooltip.style.top='0px';
  const b=tooltip.getBoundingClientRect();
  const width=Math.min(innerWidth-18,b.width||320);
@@ -1915,7 +1916,7 @@ function showInventoryMechanics(type,x,y){
  const tip=$('optic-tooltip');
  tip.textContent=message;tip.dataset.optic=type;
  tip.classList.remove('hidden','blocked');
- positionOpticTooltip(x,y);
+ positionOpticTooltip(x,y,desktopOptics.matches);
 }
 function showOpticTooltip(e,hovered){
  const tooltip=$('optic-tooltip');
@@ -1943,7 +1944,7 @@ function showOpticTooltip(e,hovered){
     t(language,'spectralNeed')+' '+colour(required)+' · '+t(language,'spectralReceived')+' '+colour(received));
   }else{
    if(p.type==='filter'||p.type==='laser')message+=' · '+colorName(p.color,language);
-   if(pointedPortal)message+='\n'+portalLabel(portalExits(pieces,p),language);
+   if(pointedPortal)message+='\n'+portalLabel(portalExits(pieces,p,p,currentResult?.segments),language);
    message+='\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
   }
  }
@@ -2082,8 +2083,12 @@ function refreshKeyboardCursor(){
  }
  keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
  const gate=action?selected:part;
+ const portalFocus=desktopOptics.matches&&isPortal(gate);
+ const help=portalFocus?(language==='pl'?'Strzałki zmieniają pole. Enter zatwierdza. Miętowe strzałki wskazują kierunek światła, fioletowe kreski pozostałe połączenia.':
+  'Use arrows to move and Enter to confirm. Mint arrows show light flow. Violet dashes mark other connections.'):t(language,'boardKeyboardHelp');
+ if($('board-keyboard-help').textContent!==help)$('board-keyboard-help').textContent=help;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
-  desktopOptics.matches&&!keyboardTarget?.occupied&&isPortal(gate)&&portalLabel(portalExits(pieces,gate,keyboardCell),language),
+  portalFocus&&!keyboardTarget?.occupied&&portalLabel(portalExits(pieces,gate,keyboardCell,action?keyboardForecast?.portalSegments:currentResult?.segments),language),
   keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
 }
@@ -2834,7 +2839,8 @@ function renderFrame(time){
  guideGroup.visible=!path;
  const alignment=placementTarget();
  const gate=alignment?draggedPiece??selected:keyboardCursor.visible?keyboardOccupant():pointedPortal;
- portals.show(currentResult,pieces,desktopOptics.matches?gate:null,alignment??gate);
+ portals.show(currentResult,pieces,desktopOptics.matches?gate:null,alignment??gate,
+  alignment?forecast?.portalSegments??null:currentResult?.segments);
  placementGuide.setCell(portals.count?null:alignment);
  const staticLighting=still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance';
  collectorField.align(alignment,staticLighting?-1:time*.001);
