@@ -7,7 +7,7 @@ test.beforeEach(async({page})=>{
  });
 });
 
-test('sound mixer loads local audio on demand, remembers silence and resumes a single loop',async({page},testInfo)=>{
+test('sound mixer loads local audio on demand, remembers silence and resumes a single score',async({page},testInfo)=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{
   const start=AudioBufferSourceNode.prototype.start;
@@ -29,20 +29,37 @@ test('sound mixer loads local audio on demand, remembers silence and resumes a s
  await toggle.click();
  await expect.poll(loops).toBe(1);
  await expect.poll(state).toBe('running');
- expect(await page.evaluate(()=>window.sounds.some(s=>!s.loop&&s.seconds===3))).toBe(true);
- expect(audio).toEqual([200,200]);
+ await expect.poll(()=>page.evaluate(()=>window.sounds.some(s=>!s.loop&&s.seconds===3))).toBe(true);
+ await expect.poll(()=>audio.length).toBe(4);
+ expect(audio.every(status=>status===200)).toBe(true);
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  for(const name of ['music','air','effects','instruments']){
+   await expect(page.locator('#mix-'+name)).toBeInViewport({ratio:1});
+  }
+ }
  await toggle.press('Tab');
  await expect(music).toBeFocused();
  await music.press('Home');
  await expect(music).toHaveValue('0');
+ await page.locator('#mix-air').press('Home');
+ await page.locator('#mix-instruments').press('End');
+ await page.locator('#mix-effects').press('Home');
  await toggle.click();
  await expect.poll(state).toBe('suspended');
  await toggle.click();
  await expect.poll(state).toBe('running');
  expect(await loops()).toBe(1);
+ audio.length=0;
  await page.reload();
  await page.locator('#menu-settings').click();
  await expect(music).toHaveValue('0');
+ await expect(page.locator('#mix-air')).toHaveValue('0');
+ await expect(page.locator('#mix-instruments')).toHaveValue('100');
+ await expect(page.locator('#mix-effects')).toHaveValue('0');
+ await expect.poll(()=>audio.length).toBe(2);
+ // Both backgrounds are muted. Only an instrument preview should play.
+ await page.locator('#mix-instruments').press('ArrowLeft');
  await expect.poll(state).toBe('running');
  expect(await loops()).toBe(0);
  await music.press('End');

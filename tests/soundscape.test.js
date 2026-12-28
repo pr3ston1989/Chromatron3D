@@ -1,6 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {receiverCue,mixValue} from '../src/soundscape.js';
+import {receiverCue,mixValue,createLoop,instrumentSounds,soundtrack} from '../src/soundscape.js';
+import {movable} from '../src/optics.js';
+import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
+import {statSync} from 'node:fs';
+
+test('every movable optic has a distinct voicing and every location has two local layers',()=>{
+ assert.deepEqual(new Set(Object.keys(instrumentSounds)),movable);
+ assert.equal(new Set(Object.values(instrumentSounds).map(String)).size,movable.size);
+ const files=new Set();
+ for(const {id} of CAMPAIGN_WORLDS){
+  const {music,air}=soundtrack(id);
+  assert.deepEqual(soundtrack(id,true),{music:'orrery.mp3',air});
+  for(const name of [music,air]){
+   assert.ok(statSync(new URL('../public/audio/'+name,import.meta.url)).size>50000);
+   files.add(name);
+  }
+ }
+ assert.equal(files.size,16);
+ assert.deepEqual(soundtrack('kepler'),soundtrack('observatory'));
+});
+
+test('loop changes abort stale loads, preserve the current phase and retire one fading tail',async()=>{
+ const pending={},started=[],stops=[];
+ const ctx={currentTime:10,
+  createGain:()=>({connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}}}),
+  createBufferSource:()=>({connect:bus=>bus,start(){started.push(this.buffer)},stop(at){stops.push([this.buffer,at])}})
+ };
+ const change=createLoop(ctx,{},(file,signal)=>new Promise(resolve=>{pending[file]={signal,resolve}}));
+ async function finish(file){
+  const request=change(file);
+  pending[file].resolve(file);
+  await request;
+ }
+ await finish('ice');
+ const stale=change('garden');
+ await change('ice');
+ assert.equal(pending.garden.signal.aborted,true);
+ pending.garden.resolve('garden');
+ await stale;
+ assert.deepEqual(started,['ice']);
+ await finish('forge');
+ await finish('abyss');
+ assert.deepEqual(stops,[['ice',11.15],['ice',undefined],['forge',11.15]]);
+ const muted=change('cave');
+ await change(null);
+ pending.cave.resolve('cave');
+ await muted;
+ assert.deepEqual(started,['ice','forge','abyss']);
+ assert.deepEqual(stops.at(-1),['abyss',11.15]);
+});
 
 const pieces=[{id:'a',type:'target',color:1},{id:'b',type:'target',color:0}];
 const result=(a,b)=>({received:new Map([['a',a],['b',b]])});

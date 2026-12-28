@@ -293,7 +293,7 @@ function applyLevelEnvironment(){
  shipyard.setLevel(art?.id==='shipyard',currentCampaign(),levelIndex);
  campaignArt.setLevel(isKepler()||art?.id==='shipyard'?null:art,currentPackId,levelIndex);
  syncBoardPresentation();
- soundscape.setBiome(activeEnvironment.id);
+ soundscape.setBiome(isKepler()?'observatory':activeEnvironment.id);
  cinematic.setBiome(isKepler()?orbitalArt.id:activeEnvironment.id);
 }
 $('scene-retry').onclick=()=>location.reload();
@@ -657,12 +657,12 @@ function playFromMainMenu(){
 function openMainMenu(){
  if(orbitalPilot){location.assign(location.pathname);return}
  hideLevelIntro();
- syncMainMenu();showScreen('main-menu','menu-play');
+ syncMainMenu();showScreen('main-menu','menu-play');soundscape.setMenu(true);
 }
 function enterGame(showArrival=true){
  const opened=screenVisible('main-menu');
  hasPlayed=true;store('chromatron-play-entered','yes');
- closeScreen('main-menu');
+ closeScreen('main-menu');soundscape.setMenu(false);
  if(opened&&wantsAudio&&!audioEnabled)void applySound(true);
  if(winPending&&won)openVictory();
  else if(opened&&showArrival)showLevelIntro();
@@ -1242,7 +1242,7 @@ function inspectReceiver(part){
  if(!part)return;
  hideLevelIntro();
  boardOverlayDirty=true;
- inspectedReceiver=part.id;
+ inspectedReceiver=part.id;playCue('inspect');
  $('toast').classList.remove('show');
  hideOpticTooltip();
  $('receiver-card').hidden=false;
@@ -1368,7 +1368,7 @@ function syncTransformTools(){
 function clearSelection(){wheelRotation.reset();selected=null;placementMode=false;relocation=false;draggedPiece=null;refreshSelection()}
 function selectFromTray(p){
  if(!p?.inTray||!movable.has(p.type))return;
- selected=p;placementMode=true;relocation=false;wheelRotation.reset();closeFocusDrawers();refreshSelection();playCue('select')
+ selected=p;placementMode=true;relocation=false;wheelRotation.reset();closeFocusDrawers();refreshSelection();playCue('select',p.type)
 }
 function snapshot(){return pieces.map(p=>({...p}))}
 function syncUndoButtons(){
@@ -1404,7 +1404,7 @@ function select(p){
  if(!movable.has(p.type)){toast(t(language,'selectLocked'));return}
  // Clicking the same optic again is intentionally inert: rotation is explicit.
  if(selected===p && !placementMode&&!relocation)return;
- selected=p;placementMode=Boolean(p.inTray);relocation=false;wheelRotation.reset();refreshSelection();playCue('select')
+ selected=p;placementMode=Boolean(p.inTray);relocation=false;wheelRotation.reset();refreshSelection();playCue('select',p.type)
 }
 function animateRotationTo(piece,previousRotation,dir){
  const group=componentGroup.children.find(g=>g.userData.piece?.id===piece.id);
@@ -1451,7 +1451,7 @@ function rotate(dir){
   refreshTurnPreview();
   syncTransformTools();
   persistDraft();
-  playCue('turn');
+  playCue('turn',selected.type,dir);
   return;
  }
  animateRotationTo(selected,previousRotation,dir);
@@ -1465,7 +1465,7 @@ function rotate(dir){
  renderAnalyzer();updateCoach();syncTransformTools();
  refreshHintGuide();
  persistDraft();
- playCue('turn');
+ playCue('turn',selected.type,dir);
 }
 function move(x,y,reposition=false,rotation=selected?.rot){
  if(!selected)return false;
@@ -1474,14 +1474,16 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!selected.inTray&&!reposition)return false;
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
+ const cue=selected.inTray?'place':'move',type=selected.type;
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
- placementMode=false;relocation=false;draggedPiece=null;update();playCue('place');
+ placementMode=false;relocation=false;draggedPiece=null;update();playCue(cue,type);
  return true;
 }
 function returnToTray(){
  if(!selected||selected.inTray||!movable.has(selected.type))return;
  wheelRotation.reset();
- saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow');
+ const type=selected.type;
+ saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow',type);
 }
 let toastTimeout;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2600)}
@@ -2643,7 +2645,7 @@ function resetLevel(allowLocked=false){
  selected=null;placementMode=false;relocation=false;wheelRotation.reset();
  closeScreen('win',false);closeScreen('hint-overlay',false);hideLevelIntro();
  update();
- if(changed)toast(t(language,'resetUndo'));
+ if(changed){toast(t(language,'resetUndo'));playCue('reset')}
  return true;
 }
 $('reset').onclick=()=>resetLevel();
@@ -2870,10 +2872,17 @@ async function applySound(enabled){
   toast(t(language,'audioUnavailable'));
  }
 }
-for(const channel of ['music','effects']){
+for(const channel of Object.keys(defaultMix)){
  const input=$('mix-'+channel),key='chromatron-volume-'+channel;
  let value=defaultMix[channel];
- try{value=mixValue(gameStorage().getItem(key),value)}catch{}
+ try{
+  const storage=gameStorage();
+  const saved=storage.getItem(key);
+  // Respect an existing mute when migrating the old two-channel mixer.
+  if(saved===null&&channel==='instruments')value=mixValue(storage.getItem('chromatron-volume-effects'),value);
+  if(saved===null&&channel==='air'&&storage.getItem('chromatron-volume-effects')==='0')value=0;
+  value=mixValue(saved,value);
+ }catch{}
  function adjust(){
   const level=Number(input.value);
   $('value-'+channel).textContent=level+'%';
@@ -2885,7 +2894,12 @@ for(const channel of ['music','effects']){
  input.oninput=adjust;
  input.onchange=()=>{
   store(key,input.value);
+  if(channel==='effects'){
+   // A change to Actions must not change the other two sliders on reload.
+   for(const name of ['air','instruments'])store('chromatron-volume-'+name,$('mix-'+name).value);
+  }
   if(channel==='effects')playCue('place');
+  if(channel==='instruments')playCue('inspect');
  };
 }
 // Direct board links bypass the main menu. Unlock saved audio only on a real gesture.

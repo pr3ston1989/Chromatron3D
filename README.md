@@ -128,16 +128,22 @@ in the desktop dependencies.
 
 ## Music and effects
 
-Turn **Sound** on in Settings. Use **Music** and **Effects** independently.
-The two levels are saved locally. Setting music to zero before the next
-session keeps the soundtrack out of memory while preserving action sounds.
-Changing levels keeps the music playing. Switching tabs pauses it.
+Enable **Sound** in Settings. Four sliders are remembered locally.
 
-The original 96-second instrumental *Orrery* and the glass and mechanical
-samples in `public/audio` were made for this game with Sound. The game
-loads them locally on demand. A turn alternates between small clicks.
-The rising chime confirms a newly satisfied receiver, the lower click
-signals a lost connection, and the longer flourish celebrates a win.
+* **Music** plays *Orrery* in the menu and a dedicated instrumental theme in
+  each of the eight biomes. The same theme continues across consecutive
+  puzzles in that biome. Switching worlds crossfades the tracks.
+* **Ambience** controls each location separately from the score, from quiet
+  docking machinery and garden birds to underwater currents.
+* **Actions** covers handling, undo, redo, hints, resets and victory.
+* **Instruments** adds the sound of the selected optic and the room reflection.
+  A rising chime signals a newly matched receiver and a falling pulse signals
+  a lost match. Turn this channel up and mute Actions for a quieter workspace.
+
+The original recordings in `public/audio` were made with Sound. The two
+sample banks and current loops load on demand after a user gesture and work
+offline in the desktop edition. Muting a loop skips its download next time.
+Hiding the tab pauses playback.
 
 ## Controls
 
