@@ -6,11 +6,10 @@ from tools.style import make_material as swatch
 
 
 def add_specialties(builders, mount, sleeve, section, materials, *, precision=False):
-    ink, body, steel, alloy, porcelain, copper, glass, violet = materials
+    ink, body, steel, alloy, porcelain, copper, glass, violet, lens = materials
     phase = make_material("Phase well", "plum", .35, .14, .16)
     filament = make_material("Quartz filament", "lilac", .24, .20, .58, shade=1)
     trap = make_material("Absorber cells", "obsidian", .23, .36)
-    lens = make_material("Signal lens", "cyan", .19, .105, .055, shade=-1)
     silver = make_material("Twin silver", "titanium", .88, .10, shade=2)
 
     def iris(s, axis, xyz, radius, depth, outer, inner, sides=16):

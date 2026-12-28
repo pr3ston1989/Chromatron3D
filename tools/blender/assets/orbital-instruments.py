@@ -30,6 +30,7 @@ filter_index=make_material("Filter index glass","cyan",.20,.23,.21)
 signal=make_material("glow","cyan",.16,.19,1.10)
 gem=make_material("Resonance crystal","cyan",.12,.17,.27)
 witness=make_material("Receiver lock","cyan",.18,.27,.28)
+port_lens=make_material("Signal lens","cyan",.19,.105,.055,shade=-1)
 violet=make_material("Dielectric violet","amethyst",.41,.22)
 # The splitter shell is one front-face alpha pass; the internal film remains
 # solid and picks up the actual ray at the point where it branches.
@@ -336,6 +337,27 @@ def filter_wheel(s):
                    [(.076,.319),(.112,.319),(.14,.343),(.135,.373),(.078,.39)]])
             s.loft(rings,filter_index,[bronze]+[filter_index]*(steps-2)+[alloy])
 
+def light_pipe(s,port,distance,z,span,wide,foot):
+    """Recessed cut-glass window centred over one real half-ray.
+
+    The long axis is radial, including on the two inclined splitter halves.
+    Keep the angular width of the glass below half a 45-degree detent.
+    """
+    a=port*pi/4
+    def contour(h,k):
+        steps=5 if ultra else 2
+        ring=[]
+        for side in (-1,1):
+            for j in range(steps+1):
+                theta=pi*(j/steps-.5)
+                u=distance+side*k*(span-wide+wide*cos(theta))
+                v=side*k*wide*sin(theta)
+                ring.append((u*sin(a)+v*cos(a),u*cos(a)-v*sin(a),h))
+        return ring
+    s.loft([contour(z+dz,k) for dz,k in [
+        (-foot,.83),(-.035,1),(-.008,1),(.009,.88),(.009,.72),(.002,.63),
+        (.017,.59),(.026,.43)]],ink,[body,bronze,alloy,ink,steel,port_lens,port_lens])
+
 def reflector(s,curved=False):
     mount(s);yoke(s,"Y",.65)
     if curved:
@@ -395,6 +417,22 @@ def reflector(s,curved=False):
             s.loft(rings,steel,[body,bronze,bronze,alloy,porcelain])
             s.cable([(.124,side*.16,.23,.053),(.218,side*.139,.44,.049),
                      (.237,side*.124,.849,.039),(.167,side*.161,.965,.048)],steel,8)
+        # A scalloped front rim follows the scoop. Its far horn also takes
+        # the fourth, axial port, unlike a three-way flat reflector.
+        lip=[]
+        steps=36 if ultra else 18
+        for i in range(steps+1):
+            t=i*2/steps-1
+            z=.935+.248*t*t
+            x=arc(t)+.25*(z-.78)
+            lip.append([(x+u,.47*t,z+v) for u,v in [
+                (-.012,-.037),(-.099,-.003),(-.131,.024),(-.124,.05),
+                (-.109,.064),(.008,.064),(.031,.041),(.025,-.014)]])
+        s.loft(lip,steel)
+        for side in (-1,1):
+            light_pipe(s,6+side,.235,1.055,.084,.057,.105)
+        light_pipe(s,6,.124,1.013,.071,.042,.084)
+        light_pipe(s,4,.439,1.283,.078,.059,.117)
     else:
         outline=[(-.405,-.22),(-.316,-.304),(.326,-.304),(.405,-.20),
                  (.405,.203),(.317,.302),(-.315,.302),(-.405,.205)]
@@ -442,6 +480,23 @@ def reflector(s,curved=False):
         s.loft([[back(d,y,h) for d,h in [(-.06,.273),(-.115,.302),(-.101,.345),
                 (-.073,.362),(-.009,.343),(.011,.289)]] for y in
                 [-.292,-.233,.233,.292]],alloy,[bronze,porcelain,bronze])
+        # The brow overhangs the silver side only. A row of three flush
+        # windows exposes its orientation even at a vertical camera angle.
+        s.loft([[(x,y,h) for x,h in [
+            (.037,1.197),(-.163,1.172),(-.211,1.206),(-.211,1.231),
+            (-.185,1.252),(-.042,1.252),(.009,1.237)]]
+            for y in (-.26,-.223,.223,.26)],body,[bronze,body,bronze])
+        for i in (5,6,7):
+            light_pipe(s,i,.212 if i!=6 else .14,1.261,.072,.048,.077)
+        # Slotted focus wheel seated into the dark rear plate.
+        sleeve(s,"X",(.212,0,.853),[(0,.069),(.011,.084),(.049,.084),
+               (.06,.073),(.06,.046),(.048,.038),(0,.038)],
+               [ink,bronze,alloy,steel,ink,body,ink],14)
+        for k in range(8 if ultra else 4):
+            a=k*tau/(8 if ultra else 4)
+            s.loft([[(x,r*cos(t),.853+r*sin(t)) for x,r in [
+                (.232,.079),(.235,.092),(.253,.092),(.257,.078)]]
+                for t in (a-.09,a+.09)],steel)
 
 def splitter(s):
     mount(s,True)
@@ -469,6 +524,11 @@ def splitter(s):
             s.loft(ridge,body,[bronze,porcelain,porcelain,bronze])
         sleeve(s,"Z",(side*.451,0,0),[(1.151,.097),(1.205,.108),(1.259,.088),
                (1.273,.055),(1.239,.042),(1.157,.041)],[body,bronze,alloy,ink,ink,steel],10)
+        # The two rising Vs carry separate sets of three indicators. Keep
+        # the space above the film open so the split remains legible.
+        light_pipe(s,4-2*side,.447,1.282,.069,.056,.064)
+        for direction in (-1,1):
+            light_pipe(s,4-2*side+direction,.297,1.128,.088,.061,.123)
         # Two raised silver chevrons follow the inclined V. The central
         # splitter film remains visible through the window between them.
         for end in (-1,1):
@@ -635,7 +695,7 @@ builders={"laser":emitter,"target":receiver,
           "splitter":splitter,"prism":prism}
 from tools.blender.optical_specialties import add_specialties
 add_specialties(builders, mount, sleeve, section,
-                (ink,body,steel,alloy,porcelain,bronze,glass,violet), precision=ultra)
+                (ink,body,steel,alloy,porcelain,bronze,glass,violet,port_lens), precision=ultra)
 models=[]
 
 def portrait(name,model):

@@ -10,6 +10,40 @@ import {COLORS,DX,DY,trace} from '../src/optics.js';
 import ports from '../src/optic-ports.json' with {type:'json'};
 
 for(const tier of ['optical-bench','precision'])
+test(`${tier}: the crown indicators match the working directions of the three redirectors`,async()=>{
+ const illumination=createOpticIllumination(THREE,15,1.3);
+ for(const [type,windows] of Object.entries({
+  mirror:{5:.212,6:.14,7:.212},bender:{4:.439,5:.235,6:.124,7:.235},
+  splitter:{1:.297,2:.447,3:.297,5:.297,6:.447,7:.297}
+ })){
+  const glb=await readFile(new URL(`../assets/models/${tier}/${type}.glb`,import.meta.url));
+  const asset=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');
+  const loader=createOpticModelLoader(THREE,{modelUrls:{[type]:type},illumination,loader:{load:(_,done)=>done(asset)}});
+  loader.load(type);
+  const head=loader.cloneOptic(type,new THREE.Color(),{deck:'kepler'});
+  for(let rot=0;rot<8;rot++){
+   head.rotation.y=-rot*Math.PI/4;
+   head.updateMatrixWorld(true);
+   for(let axis=0;axis<8;axis++){
+    const port=(axis+rot)%8;
+    const dir=new THREE.Vector3(DX[port],0,DY[port]).normalize();
+    const {segments}=trace([{type,x:7,y:7,rot},
+     {type:'laser',x:7+DX[port],y:7+DY[port],rot:(port+4)%8,color:1}]);
+    const label=type+' / '+axis+' / '+rot;
+    assert.equal(segments.some(s=>s.x===7&&s.y===7),axis in windows,label);
+    if(!(axis in windows))continue;
+    const origin=dir.multiplyScalar(1.05*windows[axis]);
+    origin.y=2;
+    const light=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(head,true)[0];
+    assert.equal(light?.object.material.name,'Signal lens',label);
+    assert.ok(light.object.material.customProgramCacheKey().includes('|socket'),label);
+   }
+  }
+ }
+ illumination.map.dispose();
+});
+
+for(const tier of ['optical-bench','precision'])
 test(`${tier}: diagonal gate inputs and radial couplers admit light through their lenses`,async()=>{
  const illumination=createOpticIllumination(THREE,15,1.3);
  const octants=[0,1,2,3,4,5,6,7];
