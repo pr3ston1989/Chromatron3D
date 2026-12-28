@@ -29,6 +29,7 @@ class Lantern(Sculpture):
     def __init__(self, world):
         super().__init__()
         self.world=world
+        self.drives={}
         self.coats=[]
         for i,swatch in enumerate(('172132',*PALETTES[world])):
             rgb=tuple((int(swatch[j:j+2],16)/255)**2.2 for j in (0,2,4))
@@ -52,6 +53,21 @@ class Lantern(Sculpture):
         self.blade([(r*cos(angle),-.82-r*sin(angle),z,w,h) for r,z,w,h in rows],
                    self.coats[k],self.coats[edge])
 
+    def drive(self,start,weight=1,phase=0):
+        # A separate UV pair keeps all moving parts on the original five
+        # materials. The first UV set retains physical machining scale.
+        for i in range(start,len(self.vertices)):
+            self.drives[i]=(weight,phase)
+
+    def arc(self,x,d,r,z,start,end,w,h,k,steps):
+        # Curved strap with a bevel catching the key light.
+        rings=[]
+        for i in range(steps+1):
+            a=start+(end-start)*i/steps
+            rings.append([(x+(r+u*w)*cos(a),-d-(r+u*w)*sin(a),z+v*h)
+                         for u,v in ((-1,-1),(1,-1),(1,.32),(.45,1),(-1,1))])
+        self.loft(rings,self.coats[k])
+
     def bracket(self):
         # The sloping cheek follows the loading line into the heel.
         self.plate([(0,-.84,.5,.5,0),(.21,-.78,.65,.56,1),
@@ -68,6 +84,7 @@ class Lantern(Sculpture):
         # Gimballed star tracker with a concave segmented mirror and feed.
         self.revolved(0,.82,[(1.4,.65,0),(1.6,.69,1),(1.7,.58,2),(1.83,.41,0),
                             (1.94,.39,4),(2.14,.42,1)],16)
+        rotor=len(self.vertices)
         for i in range(12):
             a=tau*(i+.025)/12
             b=tau*(i+.975)/12
@@ -80,13 +97,30 @@ class Lantern(Sculpture):
             a=tau*i/3
             self.cable_run([(cos(a),.82+sin(a),2.43),(0,.82,2.94)],.045,2)
         self.revolved(0,.82,[(2.8,.12,0),(2.97,.19,2),(3.10,.13,4)],10)
+        # Azimuth race and three illuminated notches over the feed struts.
+        self.arc(0,.82,1.083,2.597,0,tau,.056,.073,1,36)
+        self.arc(0,.82,.427,2.118,0,tau,.023,.023,2,18)
+        for i in range(3):
+            a=i*tau/3
+            self.arc(0,.82,1.087,2.667,a-.31,a+.31,.039,.028,4 if i==0 else 2,5)
+            self.cable_run([(.27*cos(a),.82+.27*sin(a),2.02),
+                            (.93*cos(a),.82+.93*sin(a),2.39),
+                            (1.09*cos(a),.82+1.09*sin(a),2.66)],.045,1,6)
+        self.drive(rotor)
 
     def shipyard(self):
         # Two capstans share the same drive housing and a striped cable guide.
         self.plate([(1.43,.57,1.03,.82,0),(1.64,.57,1.1,.89,3),(1.86,.57,1,.81,1)])
         for k in (-1,1):
+            rotor=len(self.vertices)
             self.revolved(k*.6,.71,[(1.78,.48,0),(1.94,.56,2),(2.15,.42,0),(2.39,.42,3),
                          (2.47,.54,4),(2.72,.57,1),(2.82,.46,2),(2.84,.29,0),(2.88,.18,4)],12)
+            # Six recessed dogs grip the cable. The brass dog marks a turn.
+            for j in range(6):
+                a=j*tau/6
+                self.arc(k*.6,.71,.39,2.84,a-.33,a+.33,.09,.05,3 if j==0 else 1,3)
+            self.revolved(k*.6,.71,[(2.845,.119,1),(2.93,.115,2),(2.95,.069,0)],8)
+            self.drive(rotor,k)
             for i in range(2):
                 z=2.11+i*.18
                 self.cable_run([(k*1.6,-.51,z),(k*1.12,.46,z),(k*.98,1.02,z),
@@ -107,6 +141,16 @@ class Lantern(Sculpture):
             a=.21+i*.271
             x,d=.75*cos(a),.8+.75*sin(a)
             self.revolved(x,d,[(2.3-.22*sin(4*i),.014,3),(2.58,.089,3),(2.72,.11,2)],5)
+        # Raised radome, sweep lamp and fixed snow guards.
+        self.revolved(0,.8,[(3.01,.36,0),(3.12,.31,1),(3.21,.23,3),(3.25,.126,4)],12)
+        for i in range(6):
+            a=tau*i/6
+            self.cable_run([(r*cos(a),.8+r*sin(a),z) for r,z in
+                           ((.26,3.126),(.45,3.07),(.81,2.78),(.80,2.68))],.041,1,5)
+        rotor=len(self.vertices)
+        self.arc(0,.8,.588,2.147,-.74,.74,.032,.091,4,8)
+        self.arc(0,.8,.617,2.147,2.1,4.2,.032,.095,1,10)
+        self.drive(rotor)
 
     def forge(self):
         # A crucible suspended by a copper yoke. The molten meniscus sits
@@ -122,6 +166,14 @@ class Lantern(Sculpture):
             self.cable_run([(k*.7,.82,2.14),(k*1.21,.82,2.14),(k*1.53,.39,2.14),
                             (k*1.53,-.42,2.14),(k*1.22,-.91,1.61)],.155,2,8)
             self.cable_run([(k*1.53,.18,2.14),(k*1.53,-.18,2.14)],.17,4,8)
+        for i in range(6):
+            a=i*tau/6
+            self.arc(0,.82,.955,2.737,a-.36,a+.36,.079,.053,1,4)
+        # Slag islands follow the convection current inside the lip.
+        for j in range(3):
+            start=len(self.vertices)
+            self.arc(0,.82,.26+.143*j,2.53-j*.009,j*2.7,j*2.7+1.27,.063,.023,3,7)
+            self.drive(start,1,j*.27)
 
     def heliostat(self):
         # Two offset rings of faceted mirrors redirect light into the receiver.
@@ -131,10 +183,16 @@ class Lantern(Sculpture):
             a=tau*i/10
             self.leaf(a,[(.19,1.74,.06,.02),(.67,1.77,.23,.095),
                          (1.04,1.87,.29,.12),(1.44,2.15,.04,.027)],3,1)
+            iris=len(self.vertices)
             self.leaf(a+.31,[(.23,1.89,.06,.03),(.53,2.11,.16,.07),
                              (.78,2.53,.188,.07),(.97,2.86,.024,.021)],2,1)
+            self.leaf(a+.31,[(.46,2.148,.014,.026),(.72,2.525,.067,.028),
+                             (.91,2.809,.014,.014)],3,1)
+            self.drive(iris,1,i/10)
             self.cable_run([(.38*cos(a),.82+.38*sin(a),1.85),
                             (1.17*cos(a),.82+1.17*sin(a),2.04)],.035,2,5)
+        self.arc(0,.82,.86,1.846,0,tau,.033,.036,2,20)
+        self.revolved(0,.82,[(2.37,.19,4),(2.49,.25,2),(2.68,.17,4),(2.75,.05,4)],10)
 
     def grotto(self):
         # Tuned crystal reeds in individual brass shoes, highest towards the back.
@@ -148,7 +206,11 @@ class Lantern(Sculpture):
             for r,b,z in ((.18,0,1.86),(.163,.19,h-.23),(.017,.30,h)):
                 rings.append([((.75+b)*cos(a)+r*cos(tau*j/6),-.82-(.75+b)*sin(a)+r*sin(tau*j/6),
                                z+.059*cos(j*2.7)) for j in range(6)])
+            reed=len(self.vertices)
             self.loft(rings,self.coats[3],[self.coats[3],self.coats[2]])
+            self.leaf(a,[(.831,1.92,.036,.027),(1.,h-.24,.095,.102),(1.14,h-.102,.018,.01)],3,4)
+            self.drive(reed,1,i/9)
+            self.arc(0,.82,.974,1.718,a-.226,a+.226,.056,.069,1,4)
         self.revolved(0,.82,[(1.66,.35,0),(2.18,.46,4),(2.86,.14,4),(2.92,.025,2)],7)
 
     def abyss(self):
@@ -158,11 +220,17 @@ class Lantern(Sculpture):
             a=2.39996*i
             r=.22+.84*(i/17)**.63
             h=3.11-.88*r+.16*sin(a*4)
+            polyp=len(self.vertices)
             self.leaf(a,[(.31*r,1.65,.073,.03),(.79*r,1.95,.162,.083),
                          (1.24*r,h-.12,.105,.05),(1.28*r,h,.03,.021)],3,2)
             x,d=1.28*r*cos(a),.82+1.28*r*sin(a)
             self.revolved(x,d,[(h-.1,.073,4),(h,.094,4),(h+.106,.027,4)],6)
+            if i>=9:
+                self.leaf(a,[(.63*r,1.81,.056,.018),(1.11*r,1.979,.148,.055),
+                             (1.45*r,h-.168,.019,.016)],3,4)
+            self.drive(polyp,1,i/17)
         self.revolved(0,.82,[(1.68,.22,0),(2.34,.28,1),(2.6,.25,4),(2.77,.087,4)],9)
+        self.arc(0,.82,.851,1.674,0,tau,.045,.045,2,16)
 
     def sanctuary(self):
         # A miniature of the copper observatory roofs beyond the court.
@@ -175,12 +243,24 @@ class Lantern(Sculpture):
                             ((.7,1.75),(.57,2.26),(.93,2.51))],.059,1)
             self.cable_run([(r*cos(a),.82+r*sin(a),h) for r,h in
                             ((.89,2.56),(.61,2.86),(.24,3.05))],.036,2,5)
+            # Pendants suspended from the copper eaves.
+            drop=len(self.vertices)
+            x,d=.92*cos(a),.82+.92*sin(a)
+            self.revolved(x,d,[(1.96,.028,2),(2.045,.108,4),(2.166,.086,1),
+                               (2.21,.028,2),(2.536,.028,2)],6)
+            self.drive(drop,1,i/8)
+        self.arc(0,.82,.777,2.625,0,tau,.028,.03,2,24)
+        self.arc(0,.82,.328,2.99,0,tau,.023,.023,2,14)
 
     def build(self):
         self.bracket()
         getattr(self,self.world)()
         model=self.object(self.world+'-lantern')
         finish_surface(model,reach=.38)
+        drive=model.data.uv_layers.new(name='Motion')
+        for loop in model.data.loops:
+            weight,phase=self.drives.get(loop.vertex_index,(0,0))
+            drive.data[loop.index].uv=(weight,1-phase)
         folder=MODELS/'scenery'
         export_model(model,2200,folder)
         bpy.context.preferences.filepaths.save_version=0

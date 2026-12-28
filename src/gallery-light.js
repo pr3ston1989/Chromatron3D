@@ -128,21 +128,89 @@ const lanternProfiles={
  sanctuary:['1.,.49,.12', '2.14','.66+.34*sin(1.23*t+.67*cos(t*2.7))']
 };
 
+// The second UV set marks the driven parts of the Blender assembly.
+// x is the mechanical coupling (-1 for an opposing shaft), y the phase
+// of the individual petal, reed or pendant. The bracket stays stationary.
+const drives={
+ observatory:`
+  float tilt=.108*sin(.48*time);
+  vec3 r=p-vec3(0.,2.05,.82);
+  r.yz=turnLamp(tilt)*r.yz;
+  n.yz=turnLamp(tilt)*n.yz;
+  mat2 pan=turnLamp(.82*sin(.31*time));
+  r.xz=pan*r.xz;
+  n.xz=pan*n.xz;
+  p=r+vec3(0.,2.05,.82);`,
+ shipyard:`
+  vec2 pivot=vec2(.6*uv1.x,.71);
+  mat2 drum=turnLamp(uv1.x*2.7*sin(.55*time));
+  p.xz=pivot+drum*(p.xz-pivot);
+  n.xz=drum*n.xz;`,
+ frost:`
+  vec2 pivot=vec2(0.,.8);
+  mat2 sweep=turnLamp(.99*time);
+  p.xz=pivot+sweep*(p.xz-pivot);
+  n.xz=sweep*n.xz;`,
+ forge:`
+  vec2 pivot=vec2(0.,.82);
+  mat2 eddy=turnLamp((.54-.37*uv1.y)*time);
+  p.xz=pivot+eddy*(p.xz-pivot);
+  p.y+=.012*sin(2.1*time+phase);
+  n.xz=eddy*n.xz;`,
+ heliostat:`
+  vec2 radial=vec2(cos(phase+.31),sin(phase+.31));
+  vec3 hinge=vec3(.23*radial.x,1.89,.82+.23*radial.y);
+  vec3 arm=p-hinge;
+  mat2 rise=turnLamp(.16*sin(.68*time+.6*cos(phase))-.06);
+  vec2 reach=vec2(dot(radial,arm.xz),arm.y);
+  vec2 normalArm=vec2(dot(radial,n.xz),n.y);
+  vec2 a=rise*reach-reach,b=rise*normalArm-normalArm;
+  p+=vec3(a.x*radial.x,a.y,a.x*radial.y);
+  n+=vec3(b.x*radial.x,b.y,b.x*radial.y);`,
+ grotto:`
+  float bend=.047*sin(1.38*time-phase)*smoothstep(1.91,2.77,p.y);
+  p.xz+=bend*vec2(cos(phase),sin(phase));`,
+ abyss:`
+  float tip=smoothstep(1.82,2.91,p.y);
+  p.xz+=tip*vec2(.106*sin(1.5*time+1.3*p.z)+.065*sin(time+.4*phase),
+                  .087*sin(.95*time+phase));
+  p.y+=tip*.043*sin(.83*time+phase);`,
+ sanctuary:`
+  vec2 hinge=vec2(.92*cos(phase),2.536);
+  mat2 swing=turnLamp(.183*sin(1.8*time+.53*cos(phase))+.077*sin(2.7*time+phase));
+  p.xy=hinge+swing*(p.xy-hinge);
+  n.xy=swing*n.xy;`
+};
+
 function lightLantern(material,world,clock){
  const [colour,height,cycle]=lanternProfiles[world];
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const luminous=material.name.endsWith(' 4');
- const drift=world==='abyss'?'.088':world==='heliostat'?'.029':null;
  material.customProgramCacheKey=()=>key+'|pier-light-'+world+(luminous?'-core':'');
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.lanternTime=clock;
-  const header='uniform float lanternTime; varying vec3 fittingP;\n';
-  shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   fittingP=position-vec3(0.,0.,.82);
-   ${drift?`transformed.x+=${drift}*smoothstep(1.77,3.,position.y)*
-    sin(1.42*lanternTime+1.5*position.z+.72*position.x);`:''}`);
+  const header='uniform float lanternTime; varying vec3 fittingP; varying vec2 drivePulse;\n';
+  shader.vertexShader=header+`
+   #ifndef USE_UV1
+    attribute vec2 uv1;
+   #endif
+   mat2 turnLamp(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+   void driveLamp(inout vec3 p,inout vec3 n){
+    float time=lanternTime+1.713*float(gl_InstanceID);
+    float phase=6.283185*uv1.y;
+    drivePulse=vec2(abs(uv1.x),.5+.5*cos(time*1.41-phase));
+    if(abs(uv1.x)<.5)return;
+    ${drives[world]}
+   }
+  `+shader.vertexShader.replace('#include <beginnormal_vertex>',`
+    #include <beginnormal_vertex>
+    vec3 carried=position;
+    driveLamp(carried,objectNormal);`)
+   .replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    transformed=carried;
+    fittingP=carried-vec3(0.,0.,.82);`);
   shader.fragmentShader=reflectedRail+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
     float t=lanternTime;
@@ -153,6 +221,8 @@ function lightLantern(material,world,clock){
     float pool=1./(1.+2.4*dot(v,v));
     vec3 eye=normalize(vViewPosition);
     float rim=1.-clamp(dot(normal,eye),0.,1.);
+    float highlight=drivePulse.x*drivePulse.y;
+    outgoingLight+=glow*highlight*(.066+.21*rim*rim);
     outgoingLight+=glow*pool*(.105+.25*energy+.26*rim*rim);
     outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,pool*energy);
     ${luminous?'outgoingLight+=totalEmissiveRadiance*(.72*energy-.32);':''}

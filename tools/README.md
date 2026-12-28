@@ -138,9 +138,15 @@ na konstrukcji ustala `src/gallery-light.js`.
 & 'C:\Tools\blender-5.3.0-windows-x64\blender.exe' -b --python-exit-code 1 -P tools/blender/assets/pier-lanterns.py
 ```
 
-Budżet pojedynczego modelu wynosi 2200 trójkątów. Skaner ma 1020,
-kabestany 1196, latarnia polarna 1130, tygiel 1224, kolektor 1452,
-kryształy 1208, kolonia głębinowa 1696, a kapliczka 1128.
+Budżet pojedynczego modelu wynosi 2200 trójkątów. Skaner ma 1836,
+kabestany 1716, latarnia polarna 1630, tygiel 1728, kolektor 1994,
+kryształy 1856, kolonia głębinowa 2070, a kapliczka 1968.
+
+Pierwszy zestaw UV zachowuje skalę materiału. Drugi (`Motion`, w grze
+`uv1`) opisuje ruch. Współrzędna X równa 0 unieruchamia wspornik, 1
+włącza napęd, a −1 odwraca kierunek obrotu drugiego kabestanu. Y
+przesuwa w fazie poszczególne płatki, polipy i zawieszki. Przy ograniczonym
+ruchu zegar animacji pozostaje na zerze.
 
 ### Obiekty w ruchu
 
