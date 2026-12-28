@@ -141,7 +141,10 @@ composer.addPass(relief);
 composer.addPass(cinematic.pass);
 // WebGL's canvas antialias flag does not smooth postprocessed render targets.
 // Use native postprocessing AA: inexpensive FXAA for laptops, SMAA for HQ.
-const fxaaPass=new ShaderPass(FXAAShader);
+// The composer input has only level zero. FXAA stops searching each edge
+// independently, so implicit texture derivatives in its loop are undefined.
+const fxaaPass=new ShaderPass({...FXAAShader,fragmentShader:FXAAShader.fragmentShader
+ .replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')});
 const smaaPass=new SMAAPass();
 fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
 smaaPass.enabled=graphicsProfile.antialias==='smaa';

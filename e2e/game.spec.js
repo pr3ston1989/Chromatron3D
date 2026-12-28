@@ -831,7 +831,7 @@ test('real planar mirror reflections and GPU quality presets are switchable',asy
  test.setTimeout(120000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{
-  if(/INVALID_|WebGLProgram: Shader Error/.test(message.text()))errors.push(message.text());
+  if(/INVALID_|WebGLProgram: Shader Error|X3595/.test(message.text()))errors.push(message.text());
  });
  await page.setViewportSize({width:1024,height:720});
  await page.goto('/?play=1',{waitUntil:'domcontentloaded'});
