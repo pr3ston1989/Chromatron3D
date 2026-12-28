@@ -58,6 +58,40 @@
 .game-hud .mission-progress {display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--pilot-line);border-radius:22px;background:#0b192cbb;font:600 10px var(--pilot-font);letter-spacing:.05em}
 .game-hud .mission-progress::before {content:"";width:6px;height:6px;border-radius:50%;background:#77d9ec}
 .game-hud .mission-progress strong {color:#deefff;font:700 13px var(--pilot-font)}
+#toggle-labels,#receiver-labels[hidden] {display:none}
+#receiver-labels {
+ position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;
+ font:700 clamp(12px,.94vw,18px)/1 "Barlow Condensed",sans-serif;
+}
+#receiver-labels span {
+ position:absolute;top:0;left:0;background:#081525;color:#fff;
+ border:1px solid var(--spectrum);border-bottom-width:3px;border-radius:5px;
+ min-width:1.35em;text-align:center;padding:1px .21em;letter-spacing:.01em;
+ box-shadow:0 2px 6px #000b;
+}
+#receiver-labels span.matched::after {
+ content:"";position:absolute;top:-.48em;right:-.47em;
+ width:.83em;height:.83em;border:1px solid #073341;border-radius:50%;
+ background:#79ffcf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6l3 3 5-6' fill='none' stroke='%23062637' stroke-width='2'/%3E%3C/svg%3E") center/contain;
+}
+#receiver-labels:not([hidden]) ~ #board-symbols [data-optic-type=target] {visibility:hidden}
+@media (min-width:961px) and (orientation:landscape) {
+ #app.game-hud .mission-progress {position:relative}
+ #app.game-hud #toggle-labels {
+  display:block;position:absolute;inset:-1px;border-radius:inherit;pointer-events:auto;
+  background:none;color:#bceaff;box-shadow:none;padding:0;border:1px solid transparent;
+  cursor:pointer;
+ }
+ #app.game-hud #toggle-labels:is(:hover,:focus-visible,[aria-pressed=true]) {
+  border-color:#8ae8ff;box-shadow:inset 0 0 10px #5adff738;
+ }
+ .game-hud .mission-progress::before {
+  width:24px;height:16px;box-sizing:border-box;border-radius:4px;
+  background:#132b44;border:1px solid #5985a4;color:#a6eaff;
+  content:"RGB";text-align:center;font:700 10px/14px var(--pilot-font);
+ }
+ .game-hud .mission-progress:has([aria-pressed=true])::before {background:#83eeff;color:#081523}
+}
 #app.game-hud .game-dock {
  inset:auto 0 0;transform:none;width:100%;padding:7px var(--inset) max(8px,env(safe-area-inset-bottom));
  display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:12px;

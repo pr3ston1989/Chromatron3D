@@ -123,6 +123,10 @@ view** button switches back to the orbital camera.
 - On a touch screen, spread or pinch two fingers over the board to zoom. For tap placement, the optic is committed when you lift your finger.
 - With a placed optic selected, choose **Move** and then an empty tile to reposition it with two taps. The move can be undone.
 - **V** toggles the advanced beam analyzer: exact required/received colors, absorbed rays and RGB channel labels.
+- **Hold X** on desktop to read the required channels directly on each crystal.
+  **RG** means red plus green, **Ø** means no light, and a tick marks an exact
+  match in the current layout. Click the receiver counter to keep these labels
+  visible until the next level. Click it again to hide them.
 - **C** opens a straight overhead view fitted between the controls. Press **C** again to return to the previous angle and zoom. Shift+wheel or a two-finger pinch still zooms in either view.
 - Open the gear menu for the **RGB spectrum** inspector, beam analyzer and graphics controls.
 - **Ctrl+Z** undo, **Ctrl+Y / Ctrl+Shift+Z** redo, **Escape** closes the active dialog or deselects an optic. With the board idle, **Escape** opens the game menu.

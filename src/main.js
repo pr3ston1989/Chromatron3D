@@ -54,6 +54,7 @@ import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interac
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
 import {createDesktopFraming} from './desktop-framing.js';
+import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
@@ -511,6 +512,7 @@ function rebuildBeams(){
  if(laserVisuals)laserVisuals.dispose();
  disposeGroupChildren(beamGroup);
  currentResult=trace(pieces);
+ boardOverlayDirty=true;
  if(audioEnabled)soundscape.effect(receiverCue(pieces,prior,currentResult));
  lightContacts(currentResult);
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
@@ -554,6 +556,7 @@ function syncScreenFocus(){
  return top;
 }
 function showScreen(id,focusId,opener=document.activeElement){
+ receiverLabels.release();
  clearControlPreview();
  closePhoneGoal();
  if(!activeScreen()){cancelBoardGesture();finishTrayGesture(null,false);hideOpticTooltip()}
@@ -962,6 +965,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  }
 
  const l=levels[levelIndex];pieces=initialBoard(l);
+ receiverLabels.newBoard();
  keyboardCell={x:HALF,y:HALF};
  let restoredDraft=false;
  // Restore a private, validated per-level draft. Invalid or old versions
@@ -1423,9 +1427,14 @@ const phonePan={x:0,z:0};
 let manualCamera=false;
 let boardOverlayDirty=true;
 const symbolPoint=new THREE.Vector3();
-const boardSymbols=createBoardSymbols($('board-symbols'),(x,y)=>{
- symbolPoint.set((x-HALF)*T,0,(y-HALF)*T).project(camera);
+function projectSymbol(x,y,height=0){
+ symbolPoint.set((x-HALF)*T,height,(y-HALF)*T).project(camera);
  return {x:(symbolPoint.x+1)*innerWidth/2,y:(1-symbolPoint.y)*innerHeight/2};
+}
+const boardSymbols=createBoardSymbols($('board-symbols'),projectSymbol);
+const receiverLabels=createReceiverLabels({
+ button:$('toggle-labels'),layer:$('receiver-labels'),desktop:desktopOptics,
+ inGame:()=>!activeScreen(),refresh:()=>{boardOverlayDirty=true}
 });
 const drawPhoneOverview=createPhoneOverview($('phone-overview'),GRID,COLORS,(x,z)=>{
  phonePan.x=x*T;phonePan.z=z*T;updateCamera();
@@ -1448,6 +1457,7 @@ function syncBoardOverlay(){
  boardOverlayDirty=false;
  const marked=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,marked);
+ receiverLabels.update(pieces,currentResult,projectSymbol);
  if(phoneBoard.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
   const {across,down}=phoneMapSpan();
   drawPhoneOverview(pieces,currentResult?.segments??[],GRID/2+phonePan.x/T,GRID/2+phonePan.z/T,across,down);

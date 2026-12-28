@@ -1,0 +1,116 @@
+import {test,expect} from '@playwright/test';
+import {MASTER_LEVELS} from '../src/master-trials.js';
+import {captureFrame} from './frame.js';
+
+test.beforeEach(async({page})=>{
+ await page.addInitScript(cpu=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  if(cpu)Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>.8});
+ },Boolean(process.env.CI));
+});
+
+// Measure the crown around the confirmation star in screen space. A white
+// centre is intentional. The facets must still encode the required channels.
+function facetColor({data,width},{x,y,r}){
+ const totals=[0,0,0];
+ let count=0;
+ for(let j=Math.floor(y-r);j<=y+r;j++)for(let i=Math.floor(x-r);i<=x+r;i++){
+  const radius=Math.hypot(i+.5-x,j+.5-y)/r;
+  if(radius<.58||radius>1)continue;
+  const offset=(j*width+i)*4;
+  for(let c=0;c<3;c++)totals[c]+=data[offset+c];
+  count++;
+ }
+ expect(count).toBeGreaterThan(24);
+ return totals.map(value=>value/count);
+}
+
+test('receiver labels follow committed light, release on blur and never intercept a crystal',async({page})=>{
+ await page.setViewportSize({width:1093,height:614});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-start-campaign','demo');
+ });
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'RGB',startMovablesInTray:true,
+  pieces:[['laser',2,7,2,4],['target',7,3,0,4],['target',11,4,0,3],['mirror',7,9,0,0]]}]));
+ const layer=page.locator('#receiver-labels'),switcher=page.locator('#toggle-labels');
+ const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+ await page.keyboard.press('Control+x');
+ await expect(layer).toBeHidden();
+ await page.keyboard.down('x');
+ await expect(layer).toBeVisible();
+ await expect(layer.locator('span')).toHaveText(['B','RG']);
+ await expect(layer.locator('.matched')).toHaveCount(0);
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await expect(layer).toBeHidden();
+ await page.keyboard.up('x');
+ await switcher.click();
+ await expect(switcher).toHaveAttribute('aria-pressed','true');
+ await page.keyboard.press('x');
+ await expect(layer).toBeVisible();
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces)).toEqual(before);
+ await page.keyboard.press('1');
+ await page.keyboard.press('Enter');
+ await page.keyboard.press('e');
+ await expect(layer.locator('.matched')).toHaveCount(1);
+ await page.keyboard.press('Control+z');
+ await expect(layer.locator('.matched')).toHaveCount(0);
+ await page.keyboard.press('c');
+ await expect(page.locator('.board-symbol').first()).toBeVisible();
+ const box=await layer.locator('span').first().boundingBox();
+ await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+ await expect(page.locator('#receiver-card')).toBeVisible();
+ await switcher.click();
+ await expect(layer).toBeHidden();
+});
+
+test('powered crystals retain all six hues around a white star in the grotto',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:1366,height:768});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>Boolean(window.__debug));
+ await page.evaluate(moves=>{
+  const d=window.__debug;
+  d.freezeAnimations(true,{onDemand:true});
+  const q=document.querySelector('#graphics-quality');
+  q.value=window.devicePixelRatio<1?'performance':'balanced';
+  q.dispatchEvent(new Event('change'));
+  d.switchCampaign('master',0);
+  d.loadLevel(23);
+  for(const move of moves)if(!d.applyMove(move))throw Error('Rejected campaign move');
+ },MASTER_LEVELS[22].solution.slice(0,-2));
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ await page.locator('#cancel-selection').click();
+ await page.waitForLoadState('networkidle');
+ const frame=await captureFrame(page);
+ const cuts=await page.evaluate(()=>{
+  const {projectCell,getState}=window.chromatron;
+  const {pieces,result}=getState(),received=new Map(result.received);
+  return pieces.filter(p=>p.type==='target'&&received.get(p.id)===p.color).map(({x,y,color})=>{
+   const a=projectCell(x,y,.908);
+   const dx=projectCell(x+.2,y,.908),dy=projectCell(x,y+.2,.908);
+   // Magnitude of the projection of the two board axes onto screen X.
+   return {...a,r:Math.hypot(dx.x-a.x,dy.x-a.x)*1.44,color};
+  });
+ });
+ for(let mask=1;mask<=6;mask++){
+  const group=cuts.filter(p=>p.color===mask).map(p=>facetColor(frame,p));
+  expect(group.length).toBeGreaterThan(0);
+  const mean=[0,1,2].map(c=>group.reduce((sum,rgb)=>sum+rgb[c],0)/group.length);
+  const wanted=Math.min(...mean.filter((_,c)=>mask&(1<<c)));
+  const other=Math.max(...mean.filter((_,c)=>!(mask&(1<<c))));
+  expect(wanted-other,'mask '+mask+' sRGB '+mean.map(Math.round)).toBeGreaterThan(48);
+ }
+ await page.setViewportSize({width:1093,height:614});
+ await page.keyboard.down('x');
+ await page.evaluate(()=>window.__debug.renderStill());
+ const boxes=await page.locator('#receiver-labels span').evaluateAll(nodes=>
+  nodes.map(node=>node.getBoundingClientRect().toJSON()));
+ expect(boxes).toHaveLength(18);
+ for(const [i,a] of boxes.entries())for(const b of boxes.slice(0,i)){
+  expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);
+ }
+ await page.keyboard.up('x');
+});

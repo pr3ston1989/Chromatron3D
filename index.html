@@ -84,6 +84,7 @@
  </main>
  <div id="play-surface" inert>
  <div id="scene" data-pending="loading"><div id="scene-curtain"><img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt=""><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
+ <div id="receiver-labels" aria-hidden="true" hidden></div>
  <div id="board-symbols" aria-hidden="true" hidden></div>
  <div id="board-keyboard" class="board-keyboard">
   <span id="board-cell-status" role="status" aria-live="polite" aria-atomic="true"></span>
@@ -126,7 +127,7 @@
   </div>
   <div class="mission-objective">
    <button type="button" id="phone-overview" data-i18n-aria="phoneOverview" aria-label="Mapa zagadki. Dotknij, aby wycentrować widok."><canvas width="150" height="150" aria-hidden="true"></canvas></button>
-   <div class="mission-progress"><span data-i18n="resonators">AKTYWNE REZONATORY</span><strong id="counter">0 / 1</strong></div>
+   <div class="mission-progress"><span data-i18n="resonators">AKTYWNE REZONATORY</span><strong id="counter">0 / 1</strong><button type="button" id="toggle-labels" aria-controls="receiver-labels" aria-keyshortcuts="X" aria-pressed="false" data-i18n-title="labelSwitch" data-i18n-aria="labelSwitch"></button></div>
    <div class="progress-track"><div id="progress"></div></div>
    <div id="level-status" class="level-status" aria-live="polite"></div>
    <div id="draft-status" class="draft-status" role="status" aria-live="polite"></div>

@@ -118,19 +118,24 @@ function shadeCrystal(shader,finish,powered){
   // the four-point reflection through the table and the whole equator.
   vec2 crown=abs(jewelImage);
   float star=max(crown.x,crown.y)+2.95*min(crown.x,crown.y);
-  float aa=clamp(fwidth(star)*.48,.018,.14);
-  float spark=1.-smoothstep(.309-aa,.309+aa,star);
+  float aa=clamp(fwidth(star)*.43,.018,.137);
+  float spark=1.-smoothstep(.295-aa,.295+aa,star);
   float heart=exp(-23.*dot(crown,crown));
   float belt=exp(-34.*abs(jewelPosition.y-.026));
   vec3 unlit=outgoingLight*(.33+.21*skylight)+diffuse*(.052+.072*facet)+flash*rim*.14;
-  vec3 lit=outgoingLight*(.53+.22*facet)*(.32+.68*diffuse)+diffuse*(.19+.45*heart)
-    +flash*(.25*belt+.15*heart+3.2*spark);
+  // Keep the jewel's own hue around the white star. Compress the energy
+  // in the coloured facets before bloom so even a yellow or cyan crown has
+  // room for the highlight, including under the warmer ACES key.
+  float surround=1.-smoothstep(.39,.66+aa,star);
+  vec3 stone=outgoingLight*(.49+.21*facet)*(.08+.92*diffuse)
+    +diffuse*(.18+.26*heart+.14*belt);
+  stone/=1.+.62*max(stone.r,max(stone.g,stone.b));
+  vec3 lit=stone*(1.-.39*surround)+flash*(.12*belt+.045*strip+2.55*spark);
   // White on white loses the confirmation mark. Let the cut beside the
   // reflection return the dark interior of the collet, even in a white ray.
   float white=smoothstep(.86,.99,neutral);
-  float surround=1.-smoothstep(.41,.70+aa,star);
   vec3 silver=vec3(.86,.93,1.)*(.09+.19*facet+.10*skylight+.22*strip+.36*belt);
-  lit=mix(lit,silver*(1.-.72*surround)+vec3(3.2*spark),white);
+  lit=mix(lit,silver*(1.-.72*surround)+vec3(2.85*spark),white);
   // A zero-channel target is satisfied by darkness. Keep its silhouette
   // obsidian and confirm the match with a hollow ring instead of a star.
   if(max(diffuse.r,max(diffuse.g,diffuse.b))<.001){
@@ -374,9 +379,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
      mat.emissiveIntensity=.16;
     }else if(role==='Receiver lock'){
      mat.color.setHex(energized?0x8eabc2:0x091426);
-     if(energized)mat.emissive.copy(color).lerp(new THREE.Color(0xffffff),.39);
+     if(energized)mat.emissive.copy(color).lerp(new THREE.Color(0xffffff),.085);
      else mat.emissive.setHex(0);
-     mat.emissiveIntensity=energized?2.45:0;
+     mat.emissiveIntensity=energized?1.52:0;
     }
     lenses.set(key,mat);
    }
