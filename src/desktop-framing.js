@@ -46,6 +46,43 @@ export function zoomDirection({key,code,ctrlKey,altKey,metaKey,isComposing}){
  return 0;
 }
 
+// A temporary optical crop leaves the dolly, orbit and pan untouched.
+// The projection matrix changes for picking and reflections as well as the
+// visible frame. Hold the crop through pointer-up so a drop cannot shift.
+export function createInspection(){
+ let active=false,held=false,left=0,top=0;
+ const scale=1.85;
+ return {
+  get active(){return active},
+  begin(x,y){
+   if(active)return false;
+   left=x*(1-1/scale);
+   top=y*(1-1/scale);
+   active=held=true;
+   return true;
+  },
+  move(dx,dy){
+   left-=dx/scale;
+   top-=dy/scale;
+  },
+  release(defer=false){
+   held=false;
+   if(!active||defer)return false;
+   active=false;
+   return true;
+  },
+  finishGesture(){return !held&&this.release()},
+  project(camera,width,height,offset){
+   const x=active?left:0,y=offset+(active?top:0);
+   const w=active?width/scale:width,h=active?height/scale:height;
+   const view=camera.view;
+   if(!view?.enabled||view.fullWidth!==width||view.fullHeight!==height||
+      view.offsetX!==x||view.offsetY!==y||view.width!==w||view.height!==h)
+    camera.setViewOffset(width,height,x,y,w,h);
+  }
+ };
+}
+
 // Pan only as far as needed to keep the optical head and the selection
 // brackets between the two side cards, the header and the tray. All inputs
 // are CSS pixels, including the space occupied by a scaled desktop HUD.

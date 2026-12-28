@@ -1,6 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDesktopFraming,zoomDirection,revealDestination} from '../src/desktop-framing.js';
+import {PerspectiveCamera,Vector3} from 'three';
+import {createDesktopFraming,createInspection,zoomDirection,revealDestination} from '../src/desktop-framing.js';
+
+test('inspection preserves the pointer ray and the original projection during a drag and after release',()=>{
+ for(const [w,h] of [[1093,614],[1280,720],[1366,768],[2560,1440],[3840,2160]]){
+  const view=createInspection(),camera=new PerspectiveCamera(38,w/h,.05,400);
+  const x=.29*w,y=.74*h,offset=.13*h;
+  const project=()=>view.project(camera,w,h,offset);
+  const ray=()=>new Vector3(2*x/w-1,1-2*y/h,.5).unproject(camera);
+  project();
+  const initial=camera.projectionMatrix.clone(),point=ray();
+  assert.ok(view.begin(x,y));
+  assert.ok(!view.begin(w-x,h-y));
+  project();
+  assert.ok(Math.abs(camera.view.width*1.85-w)<1e-6);
+  assert.ok(ray().distanceTo(point)<1e-6);
+  assert.ok(!view.finishGesture());
+  view.move(40,-19);project();
+  const tracked=point.clone().project(camera);
+  assert.ok(Math.abs((tracked.x+1)*w/2-x-40)<1e-6);
+  assert.ok(Math.abs((1-tracked.y)*h/2-y+19)<1e-6);
+  assert.equal(view.release(true),false);
+  assert.equal(view.active,true);
+  assert.ok(view.finishGesture());
+  project();
+  assert.ok(initial.equals(camera.projectionMatrix));
+ }
+});
 
 test('zoom shortcuts leave browser shortcuts alone and accept keypad keys',()=>{
  assert.equal(zoomDirection({key:'+',shiftKey:true}),-1);

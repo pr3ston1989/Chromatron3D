@@ -41,6 +41,17 @@ you orbit the camera. Zoom follows the selected instrument into view. Use
 Selecting an instrument leaves the puzzle unchanged. The shortcuts stay out
 of the way while carrying an instrument or choosing a destination.
 
+Hold **Z** on the board for a temporary 1.85× close-up at the pointer or
+keyboard cursor. You can still select, turn and drag instruments. Release Z
+to restore the previous framing. If you release it during a drag, the close-up
+lasts until you drop the part. **Home** still resets the camera.
+
+The mirror, bender and splitter have three, four and six glass indicators
+respectively. Each shows the light travelling along its own axis. At the
+perimeter, eight collector housings take the colour of the closest strike
+on their section of rail. Cinematic and Ultra also project that colour onto
+the supporting structure below each housing.
+
 Both Blender model sets share the optical axes of the two logic gates, the
 dual reflector, complementor, starburst, multi-filter, twister and quad bender.
 In Cinematic and Ultra, each biome's four side mechanisms also drive a local

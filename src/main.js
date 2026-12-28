@@ -54,7 +54,7 @@ import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interac
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
 import {createPortalGuide,isPortal,portalExits,portalLabel} from './portal-guide.js';
-import {createDesktopFraming,revealDestination,zoomDirection} from './desktop-framing.js';
+import {createDesktopFraming,createInspection,revealDestination,zoomDirection} from './desktop-framing.js';
 import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
@@ -108,6 +108,8 @@ let projectionChanged=false;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
 const overheadZoom={current:defaultZoom,target:defaultZoom};
 const desktopViews=createDesktopFraming(defaultZoom,GRID*T/2);
+const inspection=createInspection();
+let inspectionPointer=null;
 const activeView=()=>cameraTop?desktopViews.top:desktopViews.orbit;
 let boardFocus=false;
 try{boardFocus=gameStorage().getItem('chromatron-board-focus')==='yes'}catch{}
@@ -156,7 +158,7 @@ $('scene').appendChild(renderer.domElement);
 renderer.domElement.tabIndex=0;
 renderer.domElement.setAttribute('role','application');
 renderer.domElement.setAttribute('aria-describedby','board-keyboard-help');
-renderer.domElement.setAttribute('aria-keyshortcuts','G [ ]');
+renderer.domElement.setAttribute('aria-keyshortcuts','G [ ] Z');
 const ambient=new THREE.AmbientLight(0xc8d6e1,.70);scene.add(ambient);
 const key=new THREE.DirectionalLight(0xffebce,1.67);key.position.set(-8,16,12);scene.add(key);
 renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -597,6 +599,7 @@ function syncScreenFocus(){
  return top;
 }
 function showScreen(id,focusId,opener=document.activeElement){
+ stopInspection();
  receiverLabels.release();
  clearControlPreview();
  closePhoneGoal();
@@ -983,6 +986,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   toast(t(language,'atlasLockedHint'));
   return false;
  }
+ inspection.release();inspectionPointer=null;
  cancelBoardGesture();finishTrayGesture(null,false);
  if(phoneBoard.matches)resetPhoneFraming();
  else{
@@ -1613,6 +1617,7 @@ function measureBoardFrame(){
  }
 }
 function toggleCameraPreset(manual=true){
+ stopInspection();
  if(manual)manualCamera=true;
  if(!cameraTop&&!cameraTween)orbitAngles={yaw,pitch};
  cameraTop=!cameraTop;
@@ -1635,7 +1640,7 @@ function updateCamera(previousZoom){
  const mobile=compactBoard.matches;
  const closeup=pilot&&!mobile?Math.max(0,Math.min(1,(viewportWidth-1040)/300,(innerHeight-575)/160)):0;
  $('app').classList.toggle('stage-closeup',closeup>.4);
- $('app').classList.toggle('inspecting-board',!phoneBoard.matches&&activeZoom().current<defaultZoom-.1);
+ $('app').classList.toggle('inspecting-board',inspection.active||!phoneBoard.matches&&activeZoom().current<defaultZoom-.1);
  // Portrait mode: fit a 15×15 board into the usable central viewport.
  const pilotMargin=pilot?2.13*(390/viewportWidth)*(innerHeight/844):1;
  const portraitScale=mobile?Math.max(1.55,720/Math.max(380,viewportWidth),pilotMargin):Math.max(1,pilotMargin);
@@ -1683,8 +1688,7 @@ function updateCamera(previousZoom){
  const portraitOffset=pilot&&viewportWidth<innerHeight?Math.min(88,Math.max(0,(innerHeight-600)*.35)):0;
  const orbitOffset=phoneFrame?.offset??(mobile?portraitOffset:innerHeight<470?42:30+innerHeight*(kepler?.045:.075)*closeup);
  const offset=THREE.MathUtils.lerp(orbitOffset,overheadFrame?.offset??orbitOffset,overheadBlend);
- if(camera.view?.fullWidth!==innerWidth||camera.view?.fullHeight!==innerHeight||camera.view?.offsetY!==offset)
-  camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight);
+ inspection.project(camera,innerWidth,innerHeight,offset);
  if(!phoneBoard.matches){
   const orbit=desktopViews.orbit,top=desktopViews.top;
   if(previousZoom!==undefined&&!cameraTween)activeView().zoom(previousZoom,activeZoom().current,boardPoint);
@@ -1780,6 +1784,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 let composerScale=renderer.getPixelRatio();
 function resize(){
+ inspection.release();
  const w=innerWidth,h=innerHeight;
  const scale=rasterScale(graphicsProfile,devicePixelRatio,w,h);
  if(renderer.getPixelRatio()!==scale.output)renderer.setPixelRatio(scale.output);
@@ -2025,6 +2030,7 @@ function endBoardTouch(e){
  return true;
 }
 function setBoardZoom(value,pointer){
+ stopInspection();
  const zoom=activeZoom();
  const phoneMap=cameraTop&&phoneBoard.matches;
  const minZoom=phoneMap?Math.min(14,defaultZoom*(overheadFrame?.size??innerWidth)/(GRID*48)):22;
@@ -2146,10 +2152,16 @@ function refreshKeyboardCursor(){
  revealBoardCell(keyboardCell);
 }
 function revealBoardCell({x,y}){
- if(!desktopOptics.matches||cameraTween||down||trayGesture||activeZoom().current>=defaultZoom-.1)return;
- const destination=revealDestination(projectSymbol(x,y),projectSymbol(x,y,1.52),innerWidth,
+ if(!desktopOptics.matches||cameraTween||down||trayGesture||(!inspection.active&&activeZoom().current>=defaultZoom-.1))return;
+ const foot=projectSymbol(x,y);
+ const destination=revealDestination(foot,projectSymbol(x,y,1.52),innerWidth,
   overheadHeader.getBoundingClientRect().bottom,overheadDock.getBoundingClientRect().top);
  if(!destination)return;
+ if(inspection.active){
+  inspection.move(destination.x-foot.x,destination.y-foot.y);
+  updateCamera();
+  return;
+ }
  // Use the same plane intersection as middle-button panning. This works
  // for each biome's oblique composition and the separate overhead view.
  activeView().drag(vec(x,y,0),boardPoint(destination.x,destination.y));
@@ -2224,6 +2236,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  }
  if(!e.isPrimary||down&&e.pointerId!==down.id)return;
  if(!down){
+  if(e.pointerType!=='touch')inspectionPointer={x:e.clientX,y:e.clientY};
   if(keyboardCursor.visible)setKeyboardCursor(false);
   updatePlacementPreview(e);
   const hovered=hit(e.clientX,e.clientY);
@@ -2332,6 +2345,7 @@ renderer.domElement.addEventListener('pointercancel',cancelBoardGesture);
 renderer.domElement.addEventListener('lostpointercapture',cancelBoardGesture);
 window.addEventListener('blur',()=>cancelBoardGesture());
 renderer.domElement.addEventListener('pointerleave',()=>{
+ inspectionPointer=null;
  if(!down)placementPreview.visible=false;
  setHoverGlow(null);hideOpticTooltip();
 });
@@ -2384,6 +2398,25 @@ $('inventory').addEventListener('lostpointercapture',e=>{
  if(e.target===$('inventory'))finishTrayGesture(e,false);
 });
 window.addEventListener('blur',()=>finishTrayGesture(null,false));
+// Hold Z to enlarge the actual 3D scene, including the picking projection.
+// A release during a drag must not change its destination before the drop.
+function refreshInspection(){
+ hideOpticTooltip();setHoverGlow(null);
+ updateCamera();invalidateScene();
+}
+function stopInspection(defer=false){
+ if(inspection.release(defer))refreshInspection();
+}
+function finishInspectionGesture(){
+ if(!down&&!trayGesture&&inspection.finishGesture())refreshInspection();
+}
+window.addEventListener('keyup',event=>{
+ if(event.code==='KeyZ')stopInspection(Boolean(down||trayGesture));
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])
+ window.addEventListener(event,finishInspectionGesture);
+window.addEventListener('blur',()=>{inspectionPointer=null;stopInspection()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopInspection()});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{
  e.preventDefault();
@@ -2412,9 +2445,21 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
+ if(e.code==='KeyZ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&
+    !cameraTween&&!down&&!trayGesture&&!won&&activeZoom().target===activeZoom().current){
+  const focus=keyboardCursor.visible?keyboardCell:
+   inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):null;
+  const anchor=focus?projectSymbol(focus.x,focus.y,.65):inspectionPointer??
+   (selected&&!selected.inTray?projectSymbol(selected.x,selected.y,.65):projectSymbol(HALF,HALF));
+  e.preventDefault();
+  if(inspection.begin(anchor.x,anchor.y))refreshInspection();
+  return;
+ }
  const zoomStep=zoomDirection(e);
  if(zoomStep&&desktopOptics.matches&&!e.target.isContentEditable&&!down&&!trayGesture&&!cameraTween&&!won){
   e.preventDefault();
+  stopInspection();
   const focus=keyboardCursor.visible?keyboardCell:
    inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):
    placementPreview.visible?previewCell:selected&&!selected.inTray?selected:null;
@@ -2426,6 +2471,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!phoneBoard.matches&&
     !down&&!trayGesture&&!cameraTween){
   e.preventDefault();
+  inspection.release();
   const zoom=activeZoom();
   zoom.target=zoom.current=defaultZoom;
   activeView().clear();
