@@ -9,9 +9,36 @@ export function createSelectionReticle(THREE,parent,point,tileSize){
  root.name='selection-precision-brackets';
  root.visible=false;
  parent.add(root);
- const trim=new THREE.MeshBasicMaterial({
-  color:0x9eeadd,transparent:true,opacity:.8,depthWrite:false,
-  depthTest:false,toneMapped:true
+ // One shared quad per corner. A dark keyline keeps the mint trim visible
+ // on snow and polished marble. Measure the stroke in framebuffer pixels
+ // so that the far edge stays readable on a scaled laptop screen.
+ const quad=new THREE.PlaneGeometry(tileSize*.32,tileSize*.32);
+ const trim=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
+  uniforms:{intensity:{value:1}},
+  vertexShader:`
+   varying vec2 corner;
+   void main(){
+    corner=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 corner;
+   uniform float intensity;
+   void main(){
+    vec2 p=corner-.28;
+    vec2 pixel=max(fwidth(p),vec2(.0001));
+    // Two capped arms, with the origin facing the outer corner.
+    vec2 d=abs(p-clamp(p,vec2(0.),vec2(.55)))/pixel;
+    vec2 delta=abs(p)/pixel;
+    float dist=min(length(vec2(d.x,delta.y)),length(vec2(delta.x,d.y)));
+    float w=clamp(.095/max(pixel.x,pixel.y),1.14,3.);
+    float core=1.-smoothstep(w-.48,w+.48,dist);
+    float edge=1.-smoothstep(w+.84,w+1.95,dist);
+    vec3 color=mix(vec3(.001,.008,.021),vec3(.016,1.,.76)*intensity,core);
+    gl_FragColor=vec4(color,edge*.96);
+    #include <colorspace_fragment>
+   }`
  });
  const floorMat=new THREE.MeshBasicMaterial({
   color:0x57bcd0,transparent:true,opacity:.055,depthWrite:false,
@@ -22,25 +49,16 @@ export function createSelectionReticle(THREE,parent,point,tileSize){
  floor.rotation.x=-Math.PI/2;
  floor.position.y=.004;
  floor.renderOrder=16;root.add(floor);
- const inset=tileSize*.38,arm=tileSize*.135,thickness=tileSize*.019;
- const parts=[];
+ const inset=tileSize*.34;
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  const corner=new THREE.Group();
+  const corner=new THREE.Mesh(quad,trim);
   corner.name='selection-corner';
   corner.position.set(sx*inset,.035,sz*inset);
+  corner.rotation.x=-Math.PI/2;
+  corner.scale.set(-sx,sz,1);
+  corner.renderOrder=17;
   root.add(corner);
-  const hx=new THREE.Mesh(new THREE.BoxGeometry(arm,.012,thickness),trim);
-  hx.position.x=-sx*arm*.5;
-  const hz=new THREE.Mesh(new THREE.BoxGeometry(thickness,.012,arm),trim);
-  hz.position.z=-sz*arm*.5;
-  hx.renderOrder=17;hz.renderOrder=17;
-  corner.add(hx,hz);
-  parts.push(corner);
  }
- const dot=new THREE.Mesh(new THREE.BoxGeometry(.052,.014,.052),
-  new THREE.MeshBasicMaterial({color:0xe7f7fc,transparent:true,opacity:.7,depthWrite:false,depthTest:false}));
- dot.position.set(-inset,.035,-inset);
- dot.renderOrder=18;root.add(dot);
  function setPiece(piece){
   root.visible=Boolean(piece&&!piece.inTray);
   if(root.visible){
@@ -53,15 +71,12 @@ export function createSelectionReticle(THREE,parent,point,tileSize){
   const phase=reducedMotion?0:time*.0024;
   const breathe=reducedMotion?0:.035*Math.sin(phase);
   floorMat.opacity=.060+breathe*.5;
-  trim.opacity=.79+breathe;
-  for(const part of parts){
-   part.scale.setScalar(reducedMotion?1:1+.018*Math.sin(phase));
-  }
+  trim.uniforms.intensity.value=1+breathe;
  }
  return {root,setPiece,update,
   dispose(){
    parent.remove(root);
-   root.traverse(c=>{if(c.geometry)c.geometry.dispose()});
-   trim.dispose();floorMat.dispose();dot.material.dispose();
+   quad.dispose();floor.geometry.dispose();
+   trim.dispose();floorMat.dispose();
   }};
 }

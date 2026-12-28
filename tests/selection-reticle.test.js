@@ -23,3 +23,22 @@ test('the selectable reticle never appears over an optic in the tray',()=>{
  assert.equal(r.root.visible,false);
  r.dispose();
 });
+
+test('one shared bracket mesh buffer follows selection and disposes once',()=>{
+ const r=createSelectionReticle(THREE,new THREE.Group(),(x,y,h)=>new THREE.Vector3(x,h,y),1.3);
+ const parts=r.root.children.filter(c=>c.name==='selection-corner');
+ const {geometry,material}=parts[0];
+ assert.ok(parts.every(c=>c.geometry===geometry&&c.material===material));
+ assert.equal(new Set(parts.map(c=>[c.scale.x,c.scale.y].join(','))).size,4);
+ assert.equal(material.depthWrite,false);
+ let releases=0;
+ geometry.addEventListener('dispose',()=>releases++);
+ for(let i=0;i<8;i++){
+  r.setPiece({id:i,x:3,y:i});
+  r.update(i*100,true);
+  assert.equal(material.uniforms.intensity.value,1);
+ }
+ assert.equal(releases,0);
+ r.dispose();
+ assert.equal(releases,1);
+});

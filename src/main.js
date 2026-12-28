@@ -156,7 +156,7 @@ $('scene').appendChild(renderer.domElement);
 renderer.domElement.tabIndex=0;
 renderer.domElement.setAttribute('role','application');
 renderer.domElement.setAttribute('aria-describedby','board-keyboard-help');
-renderer.domElement.setAttribute('aria-keyshortcuts','G');
+renderer.domElement.setAttribute('aria-keyshortcuts','G [ ]');
 const ambient=new THREE.AmbientLight(0xc8d6e1,.70);scene.add(ambient);
 const key=new THREE.DirectionalLight(0xffebce,1.67);key.position.set(-8,16,12);scene.add(key);
 renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -1379,8 +1379,14 @@ function restoreHistory(source,destination,cue){
  selected=pieces.find(p=>p.id===previous?.id)||null;
  placementMode=Boolean(selected?.inTray);
  relocation=false;
- update();
  const restoredPosition=previous&&selected&&!selected.inTray&&(previous.inTray||previous.x!==selected.x||previous.y!==selected.y);
+ // Undo a nudge with the cursor still on its instrument. Preserve a cursor
+ // the player has independently moved to inspect a different cell.
+ if(restoredPosition&&desktopOptics.matches&&keyboardCursor.visible&&
+    (previous.inTray||(keyboardCell.x===previous.x&&keyboardCell.y===previous.y)))
+  keyboardCell={x:selected.x,y:selected.y};
+ update();
+ if(restoredPosition&&!keyboardCursor.visible)revealBoardCell(selected);
  if(restoredPosition&&phoneBoard.matches&&cameraTop&&inspectedReceiver===null&&!guidedFocus)
   refreshOverheadLayout(selected);
  syncUndoButtons();playCue(cue);
@@ -2118,6 +2124,8 @@ function refreshKeyboardCursor(){
  let content=part?t(language,'type'+part.type[0].toUpperCase()+part.type.slice(1)):t(language,'boardEmpty');
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
+ const onSelection=desktopOptics.matches&&part&&part===selected&&!action&&!isPortal(part);
+ if(onSelection)content+=' · '+part.rot*45+'°';
  keyboardTarget=action?{x,y,occupied:!isFreeCell(pieces,selected,x,y)}:null;
  if(desktopOptics.matches&&keyboardTarget&&!keyboardTarget.occupied){
   keyboardPreview.position.copy(vec(x,y,.075));
@@ -2128,7 +2136,7 @@ function refreshKeyboardCursor(){
  const gate=action?selected:part;
  const portalFocus=desktopOptics.matches&&isPortal(gate);
  const help=portalFocus?(language==='pl'?'Strzałki zmieniają pole. Enter zatwierdza. Miętowe strzałki wskazują kierunek światła, fioletowe kreski pozostałe połączenia.':
-  'Use arrows to move and Enter to confirm. Mint arrows show light flow. Violet dashes mark other connections.'):t(language,'boardKeyboardHelp');
+  'Use arrows to move and Enter to confirm. Mint arrows show light flow. Violet dashes mark other connections.'):t(language,onSelection?'boardSelectionHelp':'boardKeyboardHelp');
  if($('board-keyboard-help').textContent!==help)$('board-keyboard-help').textContent=help;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
   portalFocus&&!keyboardTarget?.occupied&&portalLabel(portalExits(pieces,gate,keyboardCell,action?keyboardForecast?.portalSegments:currentResult?.segments),language),
@@ -2150,6 +2158,19 @@ function focusKeyboardBoard(){
  if(!keyboardCursor.visible&&selected&&!selected.inTray)keyboardCell={x:selected.x,y:selected.y};
  renderer.domElement.focus({preventScroll:true});
  setKeyboardCursor(true);
+}
+// The grid order is stable while orbiting or zooming. Use the same
+// selection and visibility rules as clicking a movable optical head.
+function stepPlacedOptic(direction){
+ const placed=pieces.filter(p=>!p.inTray&&movable.has(p.type))
+  .sort((a,b)=>a.y-b.y||a.x-b.x);
+ if(!placed.length)return;
+ const current=placed.indexOf(selected);
+ const next=current<0?(direction>0?0:placed.length-1):(current+direction+placed.length)%placed.length;
+ const part=placed[next];
+ keyboardCell={x:part.x,y:part.y};
+ select(part);
+ focusKeyboardBoard();
 }
 function handleBoardKeyboard(event){
  if(event.target!==renderer.domElement||event.ctrlKey||event.metaKey||event.altKey)return false;
@@ -2444,6 +2465,13 @@ document.addEventListener('keydown',e=>{
   const underCursor=keyboardCursor.visible&&keyboardOccupant();
   inspectReceiver(underCursor?.type==='target'?underCursor:receiverOrder(pieces,currentResult)[0]);
   if(inspectedReceiver!==null)$($('receiver-nav').hidden?'receiver-close':'receiver-next').focus({preventScroll:true});
+  return;
+ }
+ if((e.key==='['||e.key===']')&&desktopOptics.matches&&!e.defaultPrevented&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.isComposing&&
+    !e.target.isContentEditable&&!down&&!trayGesture&&!won&&!placingByCell()){
+  e.preventDefault();
+  stepPlacedOptic(e.key===']'?1:-1);
   return;
  }
  if(handleBoardKeyboard(e))return;

@@ -34,6 +34,19 @@ the requested colour exactly. A white four-point glint then appears. A receiver
 that calls for darkness shows a hollow ring instead. Hold **X** to check colour
 labels or select a receiver to inspect its incoming channels.
 
+Use **[** and **]** on a laptop or desktop to select the previous or next movable
+instrument already on the board. The order follows the grid by row, even when
+you orbit the camera. Zoom follows the selected instrument into view. Use
+**Shift + arrow** to nudge it, **Ctrl + Z** to undo and **Ctrl + Y** to redo.
+Selecting an instrument leaves the puzzle unchanged. The shortcuts stay out
+of the way while carrying an instrument or choosing a destination.
+
+Both Blender model sets share the optical axes of the two logic gates, the
+dual reflector, complementor, starburst, multi-filter, twister and quad bender.
+In Cinematic and Ultra, each biome's four side mechanisms also drive a local
+light effect, from the forge's sparks to bubbles outside the deep-sea chambers.
+Reduce 3D motion freezes these effects together with the mechanisms.
+
 To build locally on Windows with Node 22.12+ and npm, run the following in the repository root.
 
 ```powershell
