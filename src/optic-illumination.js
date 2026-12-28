@@ -25,12 +25,12 @@ export function createOpticIllumination(THREE,cells,pitch){
   }
   map.needsUpdate=true;
  }
- function apply(material,{prism=false,trim=false,well=false,absorber=false}={}){
+ function apply(material,{prism=false,trim=false,well=false,absorber=false,socket=false}={}){
   if(treated.has(material))return;
   treated.add(material);
   const previous=material.onBeforeCompile;
   const cacheKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':absorber?'|absorber':'');
+  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':absorber?'|absorber':socket?'|socket':'');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
@@ -65,6 +65,20 @@ export function createOpticIllumination(THREE,cells,pitch){
      vec4 lo=floor(texture2D(opticRays,(texel+vec2(.25,.5))/opticGrid.x)*255.+.5);
      vec4 hi=floor(texture2D(opticRays,(texel+vec2(.75,.5))/opticGrid.x)*255.+.5);
      float height=beamSurface.y-.78;
+     ${socket?`
+     // Every witness window sits directly above its own port. Use the
+     // incident half-ray at that port, never the union of the gate inputs.
+     // Fade through the midpoint during rotation instead of displaying
+     // a neighbouring channel on the way to the new detent.
+     float bearing=atan(local.x,-local.y)*1.273239545;
+     float nearest=floor(bearing+.5);
+     int index=int(nearest+8.)&7;
+     int bits=int(index<4?lo[index]:hi[index-4]);
+     vec3 signal=vec3(bits&1,(bits>>1)&1,(bits>>2)&1);
+     float aligned=1.-smoothstep(.26,.45,abs(bearing-nearest));
+     if(height>.145)return signal*(1.15*aligned);
+     return lightAt(local,height,lo,hi)+signal*(.21*aligned);
+     `:''}
      ${absorber?`
      // Carry the colour of the hit to the corresponding shutter on top.
      // The orientation is fixed in the world, even under the overhead camera.

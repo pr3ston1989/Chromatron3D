@@ -7,6 +7,46 @@ import {createOpticIllumination} from '../src/optic-illumination.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
 import {mountRealMirror} from '../src/mirror-reflections.js';
 import {COLORS,DX,DY,trace} from '../src/optics.js';
+import ports from '../src/optic-ports.json' with {type:'json'};
+
+for(const tier of ['optical-bench','precision'])
+test(`${tier}: diagonal gate inputs and radial couplers admit light through their lenses`,async()=>{
+ const illumination=createOpticIllumination(THREE,15,1.3);
+ const octants=[0,1,2,3,4,5,6,7];
+ for(const [type,axes] of Object.entries({
+  logicGate:[0,3,5],primaryLogicGate:[0,3,5],complementor:[0,2,4,6],
+  multiFilter:octants,starburst:octants,dualReflector:[1,2,3,5,6,7]
+ })){
+  const glb=await readFile(new URL(`../assets/models/${tier}/${type}.glb`,import.meta.url));
+  const gltf=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');
+  const catalog=createOpticModelLoader(THREE,{modelUrls:{[type]:type},illumination,loader:{load:(_,ready)=>ready(gltf)}});
+  catalog.load(type);
+  const model=catalog.cloneOptic(type,new THREE.Color(0xffffff),{deck:'kepler'});
+  const origin=new THREE.Vector3(0,.78,0);
+  for(const rot of octants){
+   model.rotation.y=-rot*Math.PI/4;
+   model.updateMatrixWorld(true);
+   for(const axis of axes){
+    const port=(axis+rot)%8;
+    const dir=new THREE.Vector3(DX[port],0,DY[port]).normalize();
+    const ray=new THREE.Raycaster(origin.clone().add(dir),dir.clone().negate(),0,1);
+    const hit=ray.intersectObject(model,true)[0];
+    const label=type+' / '+axis+' / '+rot;
+    assert.equal(hit?.object.material.name,type==='dualReflector'?'Twin silver':'Signal lens',label);
+    assert.ok(Math.abs((1-hit.distance)/1.05-ports[type][axis])<.001,label);
+    if(type==='dualReflector')continue;
+    assert.ok(hit.object.material.customProgramCacheKey().includes('|socket'),label);
+    if(type==='multiFilter'||type==='starburst')continue;
+    const radius=type==='complementor'?.148:axis===0?.184:.147;
+    const centre=dir.multiplyScalar((ports[type][axis]-.34*radius)*1.05);
+    centre.y=2;
+    const above=new THREE.Raycaster(centre,new THREE.Vector3(0,-1,0));
+    assert.equal(above.intersectObject(model,true)[0]?.object.material.name,'Signal lens','top '+label);
+   }
+  }
+ }
+ illumination.map.dispose();
+});
 
 test('a coated surface sees the incident and filtered colours on their respective sides',()=>{
  const light=createOpticIllumination(THREE,15,1.3);

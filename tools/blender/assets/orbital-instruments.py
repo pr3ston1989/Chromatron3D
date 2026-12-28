@@ -640,14 +640,16 @@ models=[]
 
 def portrait(name,model):
     view=(-1.18,-1.45,1.23)
-    if name in ("laser","logicGate","primaryLogicGate"):view=(-1.3,1.48,1.0)
+    if name=="laser":view=(-1.3,1.48,1.0)
+    if name=="logicGate":view=(-.43,-1.69,1.74)
     if name=="splitter":view=(-.28,-1.85,1.10)
     if name=="prism":view=(-.71,-1.53,1.73)
     if name=="filter":view=(-1.85,-.76,1.08)
-    if name=="primaryLogicGate":view=(-.85,-1.81,1.51)
+    if name=="primaryLogicGate":view=(-.47,-1.81,1.47)
+    if name=="multiFilter":view=(-.64,-1.25,2.1)
+    if name=="twister":view=(-1.36,-.72,1.88)
     if name=="starburst":view=(-.35,-1.07,1.97)
     if name=="mirror":view=(-1.76,-.94,1.08)
-    if name=="twister":view=(-1.36,-.72,1.86)
     if name=="tangler":view=(-1.23,-.83,1.70)
     if name in ("teleporter","mobileTeleporter"):view=(-1.03,-1.23,1.85)
     # Strip lights for polished glass and metal at small icon sizes. Keep

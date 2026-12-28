@@ -2,6 +2,7 @@
 from functools import partial
 from math import cos, pi, sin, tau
 from tools.blender.style import make_material, plate
+from tools.style import make_material as swatch
 
 
 def add_specialties(builders, mount, sleeve, section, materials, *, precision=False):
@@ -9,6 +10,8 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     phase = make_material("Phase well", "plum", .35, .14, .16)
     filament = make_material("Quartz filament", "lilac", .24, .20, .58, shade=1)
     trap = make_material("Absorber cells", "obsidian", .23, .36)
+    lens = make_material("Signal lens", "cyan", .19, .105, .055, shade=-1)
+    silver = make_material("Twin silver", "titanium", .88, .10, shade=2)
 
     def iris(s, axis, xyz, radius, depth, outer, inner, sides=16):
         sleeve(s,axis,xyz,[(-depth,.79*radius),(-depth,radius*.91),(-depth*.65,radius),
@@ -218,60 +221,111 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
                            (.231,.854),(.227,.782)],glass,violet)
             vortex(s,mobile)
 
+    def objective(s,a,reach,radius,hood,*,indicator=False):
+        """A radial lens and an open, turned bezel. Distance is to the
+        centre of the exposed glass, measured along the actual ray."""
+        n=16 if precision else 8
+        def ring(d,r):
+            return [((reach+d*radius)*cos(a)-radius*r*sin(u*tau/n)*sin(a),
+                     (reach+d*radius)*sin(a)+radius*r*sin(u*tau/n)*cos(a),
+                     .78+radius*r*cos(u*tau/n)) for u in range(n)]
+        profile=[(-1.35,.67),(-1.13,1),(-.85,1),(-.73,.90),(-.37,.90),
+                 (-.31,1.04),(-.13,1.04),(.08,.86),(.08,.73),(-.19,.67),(-1.35,.59)]
+        bands=[steel,hood,alloy,body,copper,hood,alloy,ink,steel,ink,body]
+        start=len(s.vertices)
+        for d,r in profile:
+            s.vertices.extend(ring(d,r))
+        for j,mat in enumerate(bands):
+            lo=start+n*j
+            hi=start+n*((j+1)%len(profile))
+            for u in range(n):
+                v=(u+1)%n
+                s.face((lo+u,lo+v,hi+v,hi+u),mat)
+        s.loft([ring(-1.04,.62),ring(-.19,.72),ring(-.043,.49),ring(0,.29)],
+               ink,[body,lens,lens])
+        if indicator:
+            x,y=(reach-.34*radius)*cos(a),(reach-.34*radius)*sin(a)
+            s.lathe([(x,y,.78+radius*h,r,r) for h,r in [
+                (.75,.065),(.98,.088),(1.24,.086),(1.43,.08),(1.51,.068),(1.58,.051)]],
+                body,12 if precision else 8,bands=[body,steel,copper,alloy,lens])
+
+    def selector(s):
+        # Eight labelled sockets in four opposed pairs. From +Y clockwise
+        # the axes transmit B, G, R and all channels, exactly as in trace().
+        mount(s,True)
+        tints=[swatch("Pass "+channel,channel,.12,.19,.19,tones={channel:{0:colour}})
+               for channel,colour in zip("BGRW",["306AFF","29FA23","FF252F","FFFFFF"])]
+        s.lathe([(0,0,z,r,r) for z,r in [(.21,.158),(.323,.254),(.438,.192),(.499,.307),
+            (.561,.39),(.612,.368),(.711,.302),(.868,.296),(.924,.22)]],
+            body,16,bands=[alloy,steel,copper,steel,alloy,body,body,ink])
+        for i in range(8):
+            a=pi*.5-i*pi/4
+            objective(s,a,.503,.133,steel)
+            sector(s,a,.703,[(.154,.859),(.388,.852),(.438,.913),(.442,.973),
+                   (.392,1.015),(.192,1.052)],body,copper,6)
+            sector(s,a,.51,[(.213,1.03),(.402,.978),(.405,1.02),(.367,1.047),
+                   (.232,1.072)],tints[i%4],alloy,8 if precision else 5)
+        sleeve(s,"Z",(0,0,1.014),[(-.186,.16),(-.036,.203),(.047,.177),(.07,.139),
+               (.064,.079),(-.095,.079)],[ink,steel,alloy,copper,body,ink],12)
+        s.lathe([(0,0,z,r,r) for z,r in [(.956,.094),(1.095,.072),(1.122,.048)]],
+                steel,8,bands=[body,alloy])
+
     def radial(s,kind):
         mount(s,True)
         count,curve={"starburst":(8,0),"twister":(3,1.03),"quadBender":(4,-.56),
-                     "multiFilter":(4,.09),"complementor":(4,0)}[kind]
+                     "complementor":(4,0)}[kind]
         s.lathe([(0,0,z,r,r) for z,r in [(.20,.19),(.27,.272),(.33,.22),(.66,.14),(.77,.24),(.87,.19)]],
                 ink,8,bands=[steel,alloy,body,steel,violet if kind=="complementor" else glass])
         for i in range(count):
             a=i*tau/count
             if kind in ("starburst","complementor"):
-                def nozzle(distance, radius):
-                    return [(distance*cos(a)-radius*sin(t*tau/8)*sin(a),
-                             distance*sin(a)+radius*sin(t*tau/8)*cos(a),
-                             .78+radius*cos(t*tau/8)) for t in range(8)]
-                s.loft([nozzle(r,w) for r,w in [(.13,.083),(.25,.090),(.32,.115),(.45,.083),(.46,.063)]],
-                       steel,[body,copper,violet if kind=="complementor" else steel,glass])
-                # Individual lens hoods, open at both ends.
-                profile=[(.341,.084),(.358,.128),(.408,.134),(.485,.098),
-                         (.492,.069),(.456,.057),(.341,.075)]
-                rings=[nozzle(r,w) for r,w in profile]
-                start=len(s.vertices)
-                s.vertices.extend(p for ring in rings for p in ring)
-                for n,mat in enumerate([body,alloy,porcelain,copper,ink,steel,body]):
-                    u=start+8*n
-                    v=start+8*((n+1)%len(rings))
-                    for j in range(8):
-                        k=(j+1)%8
-                        s.face((u+j,u+k,v+k,v+j),mat)
+                star=kind=="starburst"
+                reach=.528 if star and i%2==0 else .466
+                objective(s,a,reach,.114 if star else .148,
+                          porcelain if star else (violet if i%2 else copper),indicator=not star)
+                # Individual feed pipes meet the central barrel. The raised
+                # keels make the four long spokes obvious in the overhead view.
+                s.cable([(r*cos(a),r*sin(a),.78,w) for r,w in [
+                    (.128,.104),(.237,.098),(.291,.078),(reach-.088,.078)]],steel,8)
+                if star:
+                    s.blade([(r*cos(a),r*sin(a),h,w,.028) for r,h,w in [
+                        (.119,1.04,.025),(.237,.961,.068),(.317,.905,.053),
+                        (reach-.048,.875,.016)]],copper if i%2 else porcelain,alloy)
+                else:
+                    for side in (-1,1):
+                        s.cable([(r*cos(a)-side*w*sin(a),r*sin(a)+side*w*cos(a),h,.025)
+                                 for r,w,h in [(.128,.067,.972),(.264,.085,.936),(.374,.102,.858)]],
+                                copper,6)
             else:
                 path=[(.16,.0,.32,.074,.040),(.32,.22,.46,.089,.069),
                       (.39,.66,.67,.092,.070),(.39,1,.89,.067,.049),(.32,1.2,.97,.033,.028)]
-                coat=(violet,glass,porcelain,copper)[i%4] if kind=="multiFilter" else (steel if kind=="twister" else glass)
+                coat=steel if kind=="twister" else glass
                 s.blade([(r*cos(a+curve*t),r*sin(a+curve*t),z,w,h) for r,t,z,w,h in path],coat,copper)
-                if kind=="multiFilter":
-                    # Broad, separate glass shutters with bright leading edges.
-                    sector(s,a+.08,.89,[(.34,.54),(.405,.523),(.467,.596),
-                           (.464,.932),(.408,1.028),(.358,.98)],coat,alloy)
-                    sector(s,a+.08,.83,[(.342,.948),(.402,1.055),(.465,.954),(.439,.926)],
-                           steel,copper)
-                else:
-                    # Continuous swept vanes and an inset spine. The three
-                    # blades of a twister curl opposite the four of a bender.
-                    vanes=[]
-                    for j in range(10):
-                        t=j/9
-                        theta=a+curve*t*1.33
-                        r=.223+.236*sin(t*2.42)
-                        z=.31+.802*t
-                        w=.064+.04*sin(t*pi)
-                        vanes.append([((r+d)*cos(theta)-q*w*sin(theta),
-                                       (r+d)*sin(theta)+q*w*cos(theta),z+h)
-                                      for d,q,h in [(-.08,-1,0),(.013,-1,-.021),
-                                       (.047,-.56,.006),(.042,.78,.024),(-.011,1,.031),(-.093,.61,.006)]])
-                    s.loft(vanes,body,[steel,body,body,copper,coat,coat,coat,alloy,porcelain])
-                    s.cable([(*ring[2],.021) for ring in vanes],copper,6)
+                # Continuous swept vanes and an inset spine. The three
+                # blades of a twister curl opposite the four of a bender.
+                vanes=[]
+                steps=20 if precision else 10
+                for j in range(steps):
+                    t=j/(steps-1)
+                    theta=a+curve*t*1.33
+                    r=.223+.236*sin(t*2.42)
+                    z=.31+.802*t
+                    w=.064+.04*sin(t*pi)
+                    vanes.append([((r+d)*cos(theta)-q*w*sin(theta),
+                                   (r+d)*sin(theta)+q*w*cos(theta),z+h)
+                                  for d,q,h in [(-.08,-1,0),(.013,-1,-.021),
+                                   (.047,-.56,.006),(.042,.78,.024),(-.011,1,.031),(-.093,.61,.006)]])
+                s.loft(vanes,body,[[steel,body,body,copper,coat,coat,coat,alloy,porcelain][j*9//(steps-1)]
+                                   for j in range(steps-1)])
+                s.cable([(*ring[2],.021) for ring in vanes],copper,6)
+                # Inset blades follow the original scroll. The triangular
+                # tips point along the turn, clear of the horizontal beam.
+                s.blade([(r*cos(a+curve*k),r*sin(a+curve*k),z,w,.047) for r,k,z,w in [
+                    (.437,1.03,.916,.055),(.414,1.22,1.069,.093),(.361,1.42,1.142,.092),
+                    (.297,1.71,1.165,.063),(.284,1.91,1.137,.012)]],
+                    porcelain if kind=="twister" else silver,body)
+                if precision:
+                    s.cable([(*ring[4],.011) for ring in vanes],alloy,6)
             sector(s,a,tau/count*.79,[(.16,.258),(.261,.237),(.305,.288),
                    (.253,.393),(.212,.409)],body,copper,4)
         if kind=="complementor":
@@ -279,11 +333,18 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
             for i in (0,1):
                 sector(s,i*pi,2.88,[(.119,.94),(.203,.903),(.23,.983),
                        (.182,1.091),(.124,1.105)],violet if i else porcelain,copper,9)
+            # Opposed enamel halves distinguish the complementor from
+            # the eight-port distributor without imitating an active RGB cue.
+            for i,coat in enumerate([porcelain,body]):
+                sector(s,i*pi,pi-.09,[(.069,1.06),(.212,1.025),(.236,1.083),
+                       (.215,1.132),(.078,1.132)],coat,alloy,12 if precision else 7)
+            s.lathe([(0,0,z,r,r) for z,r in [(1.04,.058),(1.133,.075),(1.151,.048)]],
+                    ink,12,bands=[copper,glass])
         else:
             # Each free-standing head shows its own section from overhead.
-            sides={"starburst":8,"twister":3,"quadBender":4,"multiFilter":4}[kind]
+            sides={"starburst":8,"twister":3,"quadBender":4}[kind]
             s.lathe([(0,0,z,r,r) for z,r in [(.852,.154),(.889,.17),(.918,.131),(.926,.091)]],
-                    ink,sides,bands=[steel,porcelain,violet if kind=="multiFilter" else alloy],phase=pi/sides)
+                    ink,sides,bands=[steel,porcelain,alloy],phase=pi/sides)
             s.lathe([(0,0,z,r,r) for z,r in [(.91,.093),(.952,.147),(1.034,.137),(1.09,.064)]],
                     ink,sides,bands=[copper,glass,alloy],phase=pi/sides)
 
@@ -294,18 +355,20 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
                   (sign*.136,-.09,.77,.12),(0,.06,.78,.123)]
             s.cable(path,steel if sign>0 else copper,10)
             s.cable([(sign*.25,-.18,.22,.08),(sign*.23,-.21,.63,.064)],body,7)
-        iris(s,"Y",(0,.28,.78),.188,.144,porcelain,glass,12)
+        objective(s,pi/2,.511,.184,porcelain,indicator=True)
         for sign in (-1,1):
-            iris(s,"Y",(sign*.285,-.291,.78),.139,.038,copper,alloy,10)
+            objective(s,-pi/2+sign*pi/4,.528,.147,copper,indicator=True)
             # Forked insulated bus bars converge on the output throat.
             rail(s,"Y",[(y,sign*x,z,w,h) for y,x,z,w,h in [
                 (-.346,.284,.902,.074,.044),(-.288,.265,.951,.096,.073),
                 (-.161,.195,.976,.083,.074),(.051,.078,.953,.064,.045),
                 (.264,.054,.966,.043,.039)]],porcelain if primary else body,copper)
-            sleeve(s,"Y",(sign*.285,-.334,.78),[(-.065,.071),(-.072,.117),
-                   (-.043,.141),(.015,.139),(.02,.076)], [ink,alloy,steel,body,glass],12)
-        sleeve(s,"Y",(0,.419,.78),[(-.07,.154),(-.015,.207),(.041,.185),(.056,.136),
-               (.023,.112),(-.063,.105)],[steel,body,alloy,copper,ink,glass],16)
+            # A matching pair of rails meets at the top of the output barrel.
+            rail(s,"Y",[(y,sign*x,z,w,h) for x,y,z,w,h in [
+                (.317,-.326,.899,.027,.018),(.254,-.241,1.014,.042,.022),
+                (.193,-.127,1.043,.045,.027),(.063,.114,1.015,.041,.025),
+                (.035,.312,.964,.022,.018)]],copper,alloy)
+        s.cable([(0,.028,.78,.139),(0,.184,.78,.153),(0,.32,.78,.133)],steel,12)
         s.lathe([(0,.017,z,r,r) for z,r in [(.31,.114),(.57,.17),(.76,.217),(.94,.190),(1.07,.084)]],
                 body,3 if primary else 6,bands=[steel,body,violet if primary else glass,alloy],phase=pi/6)
         if primary:
@@ -317,14 +380,25 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
                          (.056,.092,.026,1.196),(.049,.073,.018,1.237)],
                       body,[alloy,coat,coat],center=(x,0))
         else:
-            iris(s,"Z",(0,.017,1.008),.186,.066,copper,glass,6)
+            iris(s,"Z",(0,.017,1.008),.186,.066,copper,glass,8)
+            s.lathe([(0,.017,z,r,r) for z,r in [(1.025,.105),(1.089,.101),(1.118,.062)]],
+                    body,8,bands=[glass,glass])
 
     def dual(s):
         mount(s)
         face=[(-.39,-.11),(-.26,-.23),(.27,-.23),(.40,-.09),(.40,.12),(.26,.23),(-.26,.23),(-.39,.11)]
         for sign in (-1,1):
             section(s,face,[(sign*.043,.81),(sign*.096,1),(sign*.13,.92),(sign*.135,.85)],
-                    "X",.78,[body,copper,glass])
+                    "X",.78,[body,copper,silver])
+            # Opposed silver faces share a central spine. The two exposed
+            # strips are also visible through the top-down camera.
+            rail(s,"Y",[(t,sign*x,z,w,h) for t,x,z,w,h in [
+                (-.305,.118,.886,.043,.039),(-.231,.154,.987,.049,.044),
+                (-.169,.151,1.032,.063,.029),(.169,.151,1.032,.063,.029),
+                (.231,.154,.987,.049,.044),(.305,.118,.886,.043,.039)]],silver,alloy)
+        rail(s,"Y",[(t,0,z,w,h) for t,z,w,h in [
+            (-.341,.86,.036,.058),(-.24,1.047,.042,.068),(-.151,1.071,.041,.067),
+            (.151,1.071,.041,.067),(.24,1.047,.042,.068),(.341,.86,.036,.058)]],body,copper)
         for y in (-.30,.30):
             s.cable([(0,y*.60,.22,.065),(0,y,.43,.080),(0,y,.74,.049)],steel,8)
         for sign in (-1,1):
@@ -404,7 +478,8 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     builders["conduit"]=conduit
     for kind in ("teleporter","mobileTeleporter","doppler","tangler"):
         builders[kind]=partial(waveguide,kind=kind)
-    for kind in ("complementor","multiFilter","twister","quadBender","starburst"):
+    builders["multiFilter"]=selector
+    for kind in ("complementor","twister","quadBender","starburst"):
         builders[kind]=partial(radial,kind=kind)
     builders.update(logicGate=partial(gate,primary=False),primaryLogicGate=partial(gate,primary=True),
                     dualReflector=dual,wall=partial(tile,wall=True),occupiedSquare=partial(tile,wall=False))

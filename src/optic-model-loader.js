@@ -326,7 +326,11 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
     mat.onBeforeCompile=machinedEdge;
     illumination?.apply(mat,{trim:true});
     break;
-   case 'Silvered aperture':case 'Front silver':
+   case 'Signal lens':
+    mat.onBeforeCompile=reflectedGlass;
+    illumination?.apply(mat,{socket:true});
+    break;
+   case 'Twin silver':case 'Silvered aperture':case 'Front silver':
     mat.onBeforeCompile=polishedSilver;
     illumination?.apply(mat);
     break;
