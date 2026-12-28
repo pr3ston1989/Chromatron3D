@@ -17,11 +17,12 @@
  #app .header {inset:0 0 auto;height:calc(50px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;gap:8px;background:#0c1524e8;border-bottom:1px solid #96bdd32b}
  #app .header .brand,#app .header #levels-button,#app .header #help {min-height:44px}
  #app .header .brand strong {font:650 13px/1.1 system-ui,sans-serif;letter-spacing:.04em}
- #app .header .brand {display:flex;gap:6px;align-items:center;min-width:max-content;padding-inline:0}
+ #app .header .brand {display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;padding-inline:0}
  #app .header .brand img {display:block;flex:none;width:28px;height:28px}
  #app .header .brand::after {content:'CHROMATRON';font:700 11px/1 system-ui;letter-spacing:.12em;color:#e1f3ff}
  #app .header .pilot-sector,#app .header .stage-navigation {display:none}
- #app .header #levels-button {margin-inline:auto;font:650 12px/1 system-ui,sans-serif;background:transparent;border:0;box-shadow:none;color:#f5d59a}
+ #app .header #levels-button {flex:none;margin-inline:auto;font:650 12px/1 system-ui,sans-serif;background:transparent;border:0;box-shadow:none;color:#f5d59a}
+ #app #toggle-labels {display:none}
  #app .header .header-right {margin-left:auto;align-items:center;gap:4px}
  #app .header #language,#app .header #audio,#app .header #fullscreen,#app .header #board-focus,#app .header #camera-preset {display:none}
  #app .header #help,#phone-tools summary {width:44px;min-height:44px;display:grid;place-items:center}
@@ -124,7 +125,7 @@
  #win .victory-stats span {font:650 10px/1.25 system-ui,sans-serif;letter-spacing:.025em}
  #win .win-reward {margin:9px 0;font:650 11px/1.3 system-ui,sans-serif!important;letter-spacing:.025em}
  #win .victory-actions {gap:6px}
- #win .victory-actions button {min-height:44px;border-radius:8px;font:650 12px/1.25 system-ui,sans-serif;letter-spacing:.025em}
+ #win .victory-actions button {min-height:46px;border-radius:8px;font:650 12px/1.25 system-ui,sans-serif;letter-spacing:.025em}
  #win #continue {min-height:54px}
  #win #continue strong {font:750 16px/1.2 system-ui,sans-serif;letter-spacing:.025em}
  #win-next {font:650 11px/1.25 system-ui,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
@@ -249,7 +250,10 @@
  #app.game-hud.phone-working:has(.coach:not(.hidden)) #phone-overview {grid-area:3 / 2;width:56px;height:56px}
 }
 @media (pointer:coarse) and (max-width:375px) and (orientation:portrait) {
- #app .header .brand::after {font-size:10px;letter-spacing:.05em}
+ /* Wide system fonts can expand the layout viewport past the canvas,
+    breaking both pointer projection and the bottom row of controls. */
+ #app .header .brand {flex:0 0 44px;justify-content:center}
+ #app .header .brand::after {display:none}
  /* Two cards fit without paging even when the system font is wider. */
  #app #inventory button.inventory-item {max-width:calc((100vw - 28px) / 2)}
  #phone-magnify {font-size:11px}

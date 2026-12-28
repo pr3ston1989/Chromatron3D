@@ -378,6 +378,10 @@ test('the portrait Abyss orbit frames the reef above the board and preserves a m
   window.__debug.freezeAnimations(true,{onDemand:true});
  });
  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
+ // Stress the header with wider metrics, as seen with the Linux system font.
+ await page.addStyleTag({content:'#app .header .brand::after{letter-spacing:.18em} #app .header #levels-button{font-size:14px}'});
+ await expect.poll(()=>page.evaluate(()=>[innerWidth,document.documentElement.scrollWidth])).toEqual([320,320]);
+ await expect(page.locator('#toggle-labels')).toBeHidden();
  const map=page.locator('#phone-camera-map'),orbit=page.locator('#phone-camera-orbit');
  const [,anchor,scale]=getCampaignWorld('abyss').models.find(([id])=>id==='abyss-fan-slope');
  const crown=[7+anchor[0]/1.3,7+anchor[2]/1.3,anchor[1]+4.2*scale];
