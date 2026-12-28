@@ -59,6 +59,7 @@ import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols} from './board-symbols.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
+import {createDeckReflection} from './deck-reflection.js';
 import {createWheelRotation,toWheelPixels} from './wheel-rotation.js';
 import './style.css';
 import './redesign.css';
@@ -278,6 +279,7 @@ function applyLevelEnvironment(){
 }
 $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
+const deckReflection=createDeckReflection(THREE,componentGroup);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 let componentRebuilds=0;
 const opticTweens=[];
@@ -1754,6 +1756,7 @@ function sceneryQuality(){
 function applyGraphicsQuality(){
  opticModels.setPrecision(graphicsMode==='ultra');
  opticShadows.setPrecision(graphicsMode==='ultra');
+ deckReflection.setQuality(graphicsMode);
  syncSceneShadows();
  graphicsProfile=profileFor(graphicsMode,autoLevel);
  cinematic.setQuality(sceneryQuality());
@@ -2866,6 +2869,7 @@ function renderFrame(time){
   }
  }
  if(debugEnabled)renderer.info.reset();
+ deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0);
  relief.prepare(composer);
  composer.render();
  if($('scene').hasAttribute('data-pending'))delete $('scene').dataset.pending;
@@ -2998,7 +3002,7 @@ window.chromatron={
  getVisualStats:()=>({portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
-  dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
+  dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},
  inspectPointer(clientX,clientY){

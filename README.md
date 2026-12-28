@@ -20,6 +20,11 @@ Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an in
 
 Leave Graphics on **Auto** for laptops. **Ultra** is opt-in. It loads a separate set of 21 Blender meshes, supports up to three live 512 px mirror reflections, 3072 px directional shadows where enabled and supersampling up to a total of 3840 × 2160 pixels. Actual frame rate depends on the GPU. The desktop interface scales with available window space after Windows display scaling. **Shift + arrow** moves a selected movable instrument one square in the corresponding view direction.
 
+**Cinematic** and **Ultra** also reflect the instruments in the playing surface.
+The floor reuses a single 512 or 768 px image projected from the current viewpoint.
+It updates as the camera or instruments move. **Auto**, **Balanced** and **Performance**
+skip this pass. The floor treatment is independent of the playable mirrors.
+
 To build locally on Windows with Node 22.12+ and npm, run the following in the repository root.
 
 ```powershell

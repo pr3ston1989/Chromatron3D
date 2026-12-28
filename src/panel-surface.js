@@ -1,3 +1,5 @@
+import {deckUniforms} from './deck-reflection.js';
+
 // Blender's linear sample packs tone, roughness and the two surface slopes.
 // A piece cut from the sheet covers one logical cell. Projecting it in metres
 // also works on the campaign GLBs, which ship without UVs on their top faces.
@@ -90,13 +92,21 @@ const surfaceSample=`
                     +.13*(1.-smoothstep(.25,3.8,railDistance)));
 `;
 
-function attach(material){
+// Reflectance and blur radius in metres. Honed stone spreads the image
+// further than sealed ice or the glazed panels of the undersea habitat.
+export const polishByWorld={
+ kepler:[.34,.075], observatory:[.34,.075], shipyard:[.42,.090],
+ heliostat:[.26,.124], sanctuary:[.33,.092], grotto:[.39,.079],
+ frost:[.46,.057], forge:[.31,.119], abyss:[.44,.065]
+};
+function attach(material,THREE){
  const state={kind:null,tex:{value:null},ready:{value:0},contrast:{value:0},inset:{value:0},relief:{value:1}};
+ state.polish={value:null};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|cut-panel';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,{panelSample:state.tex,panelReady:state.ready,
+  Object.assign(shader.uniforms,deckUniforms(THREE),{panelPolish:state.polish,panelSample:state.tex,panelReady:state.ready,
    panelContrast:state.contrast,panelInset:state.inset,panelRelief:state.relief});
   shader.vertexShader='varying vec2 panelXZ;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`
    #include <worldpos_vertex>
@@ -108,6 +118,9 @@ function attach(material){
   shader.fragmentShader=`
    varying vec2 panelXZ;
    uniform sampler2D panelSample;
+   uniform sampler2D reflectedInstruments;
+   uniform vec2 panelPolish;
+   uniform float reflectionScale;
    uniform float panelReady, panelContrast, panelInset, panelRelief;
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceSample)
    .replace('#include <roughnessmap_fragment>',
@@ -136,6 +149,18 @@ function attach(material){
      outgoingLight+=strength*source*(glint+aperture*(.018+.056*gloss));
     }
     #endif
+    if(reflectionScale>0. && field>0.){
+     vec3 sight=normalize(cameraPosition-vec3(panelXZ.x,0.,panelXZ.y));
+     float grazing=1.-clamp(sight.y,0.,1.);
+     float blur=panelPolish.y*(.72+roughnessFactor)*reflectionScale;
+     float lod=log2(max(1.,blur));
+     vec2 uv=.5+(panelXZ+relief*.066)*.05;
+     vec4 image=textureLod(reflectedInstruments,uv,lod);
+     // Keep the cut edges and inlays legible. Colour is premultiplied
+     // before mip generation, including the transparent border.
+     float gloss=panelPolish.x*(.47+grazing)*(1.-.77*lip)*(1.-insetMetal);
+     outgoingLight+=gloss*(image.rgb-outgoingLight*image.a);
+    }
     #include <opaque_fragment>`);
  };
  material.needsUpdate=true;
@@ -145,7 +170,8 @@ function attach(material){
 
 export function applyPanelSurface(THREE,material,world,inset=.043){
  const kind=families[world]??'ceramic';
- const state=surfaces.get(material)??attach(material);
+ const state=surfaces.get(material)??attach(material,THREE);
+ state.polish.value=polishByWorld[world]??polishByWorld.observatory;
  state.inset.value=inset;
  state.relief.value=({frost:.28,forge:.32,abyss:.32,sanctuary:.23,shipyard:.38})[world]??1;
  state.contrast.value=world==='frost'?.25:world==='sanctuary'?.20:finishes[kind].contrast;

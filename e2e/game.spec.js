@@ -744,6 +744,9 @@ test('real planar mirror reflections and GPU quality presets are switchable',asy
  // is software-rendered and may be much slower than a normal laptop GPU.
  test.setTimeout(120000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ page.on('console',message=>{
+  if(/INVALID_|WebGLProgram: Shader Error/.test(message.text()))errors.push(message.text());
+ });
  await page.setViewportSize({width:1024,height:720});
  await page.goto('/?play=1',{waitUntil:'domcontentloaded'});
  await expect(page.locator('#graphics-quality')).toHaveValue('auto');
@@ -757,11 +760,14 @@ test('real planar mirror reflections and GPU quality presets are switchable',asy
  await selectQuality(page,'performance');
  let stats=await page.evaluate(()=>window.chromatron.getVisualStats());
  expect(stats.planarReflections).toBe(0);
+ expect(stats.deckReflectionSize).toBe(0);
  expect(stats.pixelRatio).toBeLessThanOrEqual(1);
  await selectQuality(page,'cinematic');
  stats=await page.evaluate(()=>window.chromatron.getVisualStats());
  expect(stats.planarReflections).toBe(1);
  expect(stats.effectiveQuality).toBe('cinematic');
+ expect(stats.deckReflectionSize).toBe(512);
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().deckCaptures)).toBeGreaterThan(0);
  expect(stats.pixelRatio).toBeGreaterThanOrEqual(1);
  await page.screenshot({path:'test-results/chromatron-true-mirror.png',animations:'disabled'});
  await page.reload({waitUntil:'domcontentloaded'});
