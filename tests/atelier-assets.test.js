@@ -2002,6 +2002,75 @@ test('each non-orbital biome shares continuous modeled ground between the piers 
  }
 });
 
+test('six campaign settings keep the new field stations clear of the board and moving hardware',async()=>{
+ const earth=CAMPAIGN_WORLDS.flatMap(w=>w.models??[]);
+ const point=new Vector3();
+ for(const [id,budget,slots,origin] of [
+  ['grotto-resonance',13500,12],['frost-radome',14000,11],
+  ['forge-recuperator',13500,9],['abyss-diving-lock',16600,12],
+  ['shipyard-outfitting',14000,9,-3.70952],
+  ['observatory-downlink',11500,9,2.77],['observatory-interlock',8500,7,.12]
+ ]){
+  const asset=origin===undefined?earth.find(([name])=>name===id):[id,[0,origin,0]];
+  const scene=await loadScenery(asset);
+  let triangles=0,materials=0;
+  scene.traverse(node=>{
+   if(!node.isMesh)return;
+   materials++;
+   const {position,color,uv}=node.geometry.attributes;
+   assert.equal(position.count,color.count,id+' keeps the cavity bake');
+   assert.equal(position.count,uv.count,id+' keeps surface coordinates');
+   triangles+=node.geometry.index.count/3;
+   for(let i=0;i<position.count;i++){
+    const {x,y,z}=point.fromBufferAttribute(position,i).applyMatrix4(node.matrixWorld);
+    if(id==='observatory-downlink'){
+     // Radius and height stay invariant as the habitat rotates below the tracker.
+     assert.ok(Math.hypot(x,z)>5.78||y<4.64,'clear the tracking wings');
+    }else if(id==='observatory-interlock'){
+     assert.ok(Math.hypot(x,y-2.06)>3.63,'clear the travelling carriage');
+    }else{
+     // Only the return pipes may pass under the outer lip of the platform.
+     const underDeck=id==='forge-recuperator'&&y<-3.8;
+     assert.ok(Math.max(Math.abs(x),Math.abs(z))>(underDeck?8.5:9.75),id+' enters the board');
+     assert.ok(y<0,id+' rises above the deck');
+     if(id==='shipyard-outfitting'&&Math.abs(z)<3.15&&y>-2.19)
+      assert.ok(Math.abs(x+14.90)>2.7,'clear both scan rails');
+    }
+   }
+  });
+  assert.ok(triangles>0&&triangles<=budget&&materials<=slots,id+' exceeds its budget');
+ }
+});
+
+test('the radome legs enter the ice and smoke rises from the two modelled ducts',async()=>{
+ const models=CAMPAIGN_WORLDS.flatMap(w=>w.models??[]);
+ const [lab,terrain,annex,flue]=await Promise.all(
+  ['frost-optical-lab','frost-terrain','frost-radome','forge-recuperator'].map(
+   id=>loadScenery(models.find(([name])=>name===id))));
+ const down=new Vector3(0,-1,0),ray=new Raycaster(new Vector3(),down);
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3;
+  ray.ray.origin.copy(lab.localToWorld(new Vector3(-1.49+1.53*Math.cos(a),12,-5.25-1.53*Math.sin(a))));
+  const ground=ray.intersectObject(terrain,true)[0].point.y;
+  // Probe from below the ground, so the first front face is the buried foot.
+  const foot=new Raycaster(new Vector3(ray.ray.origin.x,-36,ray.ray.origin.z),new Vector3(0,1,0))
+   .intersectObject(annex,true)[0];
+  assert.ok(foot&&foot.point.y<ground,'radome leg '+i+' misses the ice');
+ }
+ const currents=CAMPAIGN_WORLDS.find(w=>w.id==='forge').currents;
+ for(const [x,z,radius] of [[-14.92,-16.30,.69*1.31],[12.74,14.43,.67*1.23]]){
+  const plume=currents.find(({origin:p})=>Math.hypot(p[0]-x,p[2]-z)<.1);
+  ray.ray.origin.set(x,1,z);
+  const throat=ray.intersectObject(flue,true)[0];
+  for(const side of [-1,1]){
+   ray.ray.origin.set(x+side*radius*.91,1,z);
+   const rim=ray.intersectObject(flue,true)[0];
+   assert.ok(plume&&rim&&Math.abs(rim.point.y-plume.origin[1])<.05,'smoke source meets the rim');
+   assert.ok(throat&&throat.point.y<rim.point.y-.15,'smoke rises from a recessed throat');
+  }
+ }
+});
+
 test('millrace and meridian architecture remain outside the playing field',async()=>{
  for(const [world,name,limit,slots] of [
   ['heliostat','heliostat-millrace',17000,10],

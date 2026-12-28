@@ -89,6 +89,29 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/sanctu
 node tools/bake-sanctuary-light.mjs
 ```
 
+### Otoczenie stanowisk badawczych i doków
+
+| Biom i przykładowy poziom ekspercki | Skrypt, źródło i model w grze | Trójkąty / limit | Materiały |
+| --- | --- | ---: | ---: |
+| Kryształowa grota · E23 | [grotto-resonance](../tools/blender/assets/grotto-resonance.py) · [Blender](../assets/models/scenery/grotto-resonance.blend) · [GLB](../assets/models/scenery/grotto-resonance.glb) | 7 688 / 13 500 | 12 |
+| Laboratorium polarne · E06 | [frost-radome](../tools/blender/assets/frost-radome.py) · [Blender](../assets/models/scenery/frost-radome.blend) · [GLB](../assets/models/scenery/frost-radome.glb) | 6 396 / 14 000 | 11 |
+| Kuźnia widmowa · E36 | [forge-recuperator](../tools/blender/assets/forge-recuperator.py) · [Blender](../assets/models/scenery/forge-recuperator.blend) · [GLB](../assets/models/scenery/forge-recuperator.glb) | 8 548 / 13 500 | 9 |
+| Optyka głębinowa · E24 | [abyss-diving-lock](../tools/blender/assets/abyss-diving-lock.py) · [Blender](../assets/models/scenery/abyss-diving-lock.blend) · [GLB](../assets/models/scenery/abyss-diving-lock.glb) | 13 032 / 16 600 | 12 |
+| Stocznia orbitalna · E22 | [shipyard-outfitting](../tools/blender/assets/shipyard-outfitting.py) · [Blender](../assets/models/scenery/shipyard-outfitting.blend) · [GLB](../assets/models/scenery/shipyard-outfitting.glb) | 9 084 / 14 000 | 9 |
+| Obserwatorium pryzmatyczne · E28 | [observatory-downlink](../tools/blender/assets/observatory-downlink.py) · [Blender](../assets/models/scenery/observatory-downlink.blend) · [GLB](../assets/models/scenery/observatory-downlink.glb) | 6 664 / 11 500 | 9 |
+| Obserwatorium pryzmatyczne · E28 | [observatory-interlock](../tools/blender/assets/observatory-interlock.py) · [Blender](../assets/models/scenery/observatory-interlock.blend) · [GLB](../assets/models/scenery/observatory-interlock.glb) | 4 770 / 8 500 | 7 |
+
+W Grocie łuk skalny otacza ujęcie wody, a podziałka przy spektrometrze wyznacza kąt pomiaru. W Laboratorium sześć podpór kopuły radarowej wchodzi w lodowiec. W Kuźni rury powrotne biegną pod krawędzią podestu, a dym unosi się z wylotów przy piecu i nad linią odlewniczą. W Głębinach dzwon śluzy stoi na palach przy wejściu do laboratorium. Gorgonie i gąbki porastają półki rafy.
+
+W Stoczni ramię narzędziowe i butle stoją poza torem skanera. W Obserwatorium anteny obracają się z pierścieniem `Habitat_rotor`, a cewki bramy zostawiają prześwit dla wózka. Te trzy modele mają lokalne punkty mocowania w `src/shipyard.js` i `src/orbital-benchmark.js`.
+
+Skrypty z tabeli uruchamiaj w Blenderze z katalogu projektu. Wspólne narzędzia do osadzania modeli na terenie i wypalania cieniowania wierzchołków są w [field_station.py](../tools/blender/field_station.py). Po zmianie geometrii pierwszych czterech zestawów sprawdź wysokość `World anchor` w `src/campaign-worlds.js` i przelicz oświetlenie właściwego biomu, np. dla Laboratorium.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/frost-radome.py
+node tools/bake-frost-light.mjs
+```
+
 ### Zestawy otoczenia
 
 | Zestaw i lokacja | Model / rozmiar | Limit trójkątów na model |

@@ -214,8 +214,10 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
   const kit=['station/station-deck','kepler-service-dock','station/relay-crown','station/belt-fragment','station/transit-gate'].map(load);
   Promise.all([...kit,loadStationGallery(loader,'observatory'),loader.loadAsync(dishUrl),loadWorkshop('kepler',loader),
    loader.loadAsync(radiatorUrl),loadPierGallery(loader,'observatory'),loader.loadAsync(chondriteURL),
-   loader.loadAsync(new URL('../assets/models/scenery/ambient-relay-probe.glb',import.meta.url).href)])
-   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft])=>{
+   loader.loadAsync(new URL('../assets/models/scenery/ambient-relay-probe.glb',import.meta.url).href),
+   loader.loadAsync(new URL('../assets/models/scenery/observatory-downlink.glb',import.meta.url).href),
+   loader.loadAsync(new URL('../assets/models/scenery/observatory-interlock.glb',import.meta.url).href)])
+   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft,downlink,interlock])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
    bays?.traverse(node=>{
     if(!node.isMesh)return;
@@ -236,6 +238,11 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    }
    const station=place(relay,25,-7,-5,1.12,.10);
    const gate=place(gantry,-10.1,-4.75,-12.6,1.02,.06);
+   // The feeds follow the habitat, independently of the pitching solar wings.
+   downlink.scene.position.y=2.77;
+   station.getObjectByName('Habitat_rotor').add(downlink.scene);
+   interlock.scene.position.y=.12;
+   gate.add(interlock.scene);
    gate.userData.clearSight=true;
    carriage=gate.getObjectByName('Inspection_carriage');
    // The Blender kit shares the centre of the logical deck. Its lowest

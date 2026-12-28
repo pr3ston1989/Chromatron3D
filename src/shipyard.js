@@ -16,6 +16,7 @@ const terminalUrl=new URL('../assets/models/scenery/shipyard-transfer-dock.glb',
 const berthUrl=new URL('../assets/models/scenery/shipyard-cargo-berth.glb',import.meta.url).href;
 const slipwayUrl=new URL('../assets/models/scenery/shipyard-slipway.glb',import.meta.url).href;
 const refitUrl=new URL('../assets/models/scenery/shipyard-refit.glb',import.meta.url).href;
+const outfittingUrl=new URL('../assets/models/scenery/shipyard-outfitting.glb',import.meta.url).href;
 const fendersUrl=new URL('../assets/models/scenery/shipyard-fenders.glb',import.meta.url).href;
 const tankUrl=new URL('../assets/models/scenery/shipyard-tank-cradle.glb',import.meta.url).href;
 const tugUrl=new URL('../assets/models/scenery/shipyard-cargo-tug.glb',import.meta.url).href;
@@ -42,9 +43,9 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
   status='loading';
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
-   courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl].map(load);
+   courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl,outfittingUrl].map(load);
   Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL)])
-  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,gallery,bays,rocks])=>{
+  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,outfitting,gallery,bays,rocks])=>{
    mountServiceRing(THREE,root,bays,galleryBase('shipyard'));
    mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
@@ -70,6 +71,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
     root.add(object);
    };
    place(terminal,-5.8,-7.55,-19.5,1.22,0);
+   place(outfitting,0,-3.70952,0,1,0);
    place(berth,3.45,-4.95,18.45,1.04,0);
    berth.add(refit.getObjectByName('Dispatch'));
    place(dock,33.2,-4.08,-2.4,1.10,0);
@@ -88,7 +90,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
    platform.add(fenders);
    terminal.add(tank);
    positionTankCradle(tank,0);
-   for(const base of [dock,berth,terminal,fenders])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
+   for(const base of [dock,berth,terminal,fenders,outfitting])base.traverse(part=>{if(part.isMesh)part.receiveShadow=true});
    // The working rail lands on the near walkway of the dry dock.
    const galleryMotion=placeStationGallery(THREE,root,gallery,...dryDockRailEnds(THREE,dock));
    const reelMotion=mountEdgeMachine(root,reel,'shipyard');
