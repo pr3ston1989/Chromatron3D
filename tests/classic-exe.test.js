@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {extractChromatron1Executable,extractChromatronExecutable,
  parsePE32,isValidLevel,scanLevelPointers,scanLevelOrder} from '../src/classic-exe.js';
-import {convertClassicPack} from '../src/classic-import.js';
+import {convertClassicPack,convertRetailLibrary} from '../src/classic-import.js';
 import {trace} from '../src/optics.js';
 
 // Synthetic PE32 fixture: contains NO copyrighted original game code or data.
@@ -75,6 +75,24 @@ function scanFixture(){
  for(let i=0;i<50;i++) data[offset(orderVA+i)]=49-i; // reverse order
  return data.buffer;
 }
+
+test('part I reads twelve extras separately and isolates damaged or unrecognised records',()=>{
+ const buffer=peFixture(),data=new DataView(buffer);
+ const offset=va=>0x200+va-0x40b000;
+ const grid=offset(0x40e65c);
+ for(let i=0;i<50;i++)data.setUint8(offset(0x40b168)+i,i===49?62:i+1);
+ for(let i=50;i<=62;i++)data.setUint32(grid+4*i,data.getUint32(grid,true),true);
+ data.setUint32(grid,0,true);
+ const raw=extractChromatron1Executable(buffer);
+ assert.deepEqual(raw.archive_order,Array.from({length:12},(_,i)=>50+i));
+ const library=convertRetailLibrary({...raw,detectedGame:1});
+ assert.equal(library.levels.length,50);
+ assert.equal(library.archive,undefined);
+ data.setUint32(grid+4*56,0,true);
+ const damaged=extractChromatron1Executable(buffer);
+ assert.deepEqual(damaged.archive_order,[]);
+ assert.equal(convertClassicPack(damaged).length,50);
+});
 
 test('unpacked synthetic PE32 puzzle records become a 50-stage original-format pack',()=>{
  const raw=extractChromatron1Executable(peFixture());

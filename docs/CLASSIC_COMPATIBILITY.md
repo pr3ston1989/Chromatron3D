@@ -1,6 +1,6 @@
 # Chromatron I–IV on the 3D board
 
-Run the Windows launcher with the four retail EXEs in `original/`. The localhost server automatically opens the original library. For a static deployment the file picker remains available in the atlas.
+Run the browser launcher from source with the four retail EXEs in `original/`. The localhost server automatically opens the original library. In the installed Windows app, portable app or static deployment use **Campaign → Import originals**. Each application has its own local storage.
 The importer reads the packed NRV2B streams, level tables and playable order
 in a local Web Worker. It also accepts previously unpacked files and level
 JSON. Each part appears separately in the atlas. The browser keeps the
@@ -16,12 +16,23 @@ original artwork, stage names and layouts are excluded from the distribution.
 | II | 50 | 50 | 50 |
 | III | 50 | 50 | 50 |
 | IV | 50 | 50 | 50 |
+| Archive I | 12 | 12 | 12 |
 
 Run `node --test tests/classic-retail.test.js` with the four locally owned
 files in `original/`. The public CI skips these private-file cases and runs
 synthetic decoder and optical regression fixtures. Playable order comes from
 each release's own 50-slot table. Published slots can point beyond record 50.
-The parser reads only the referenced records on the known builds.
+The four official campaigns keep their own ordering and progress.
+
+## Archive I
+
+The supported first Windows game has a 63-entry pointer table, including an empty slot and 12 records outside the playable order. Import `chromatron.exe` once more if your library predates 0.2.23. The old cache of 50 stages cannot supply the extra records. The importer validates all twelve boards and winning routes before exposing a separate Archive tab. Missing or unrecognised extras leave the main campaign intact.
+
+The distribution includes original English and Polish coaching, board and route fingerprints, and environment choices. The boards and reference moves come from the player's file. A fresh simulation must confirm a win before the guide can discard a redundant step. This changes neither the initial board nor the available instruments.
+
+On Archive 07 and 08 the HUD counts correctly lit red, green and blue receivers separately. When a diversion would break a connection the guide can stage up to five downstream bends first. The local test follows every guided placement from each starting board and checks each previously satisfied receiver on both long routes. It also checks five off-route drafts per puzzle. This does not prove that every possible draft can retain every connection.
+
+**Hints → Save checkpoint** stores a separate local return point on each of the two long puzzles. Restoring it is undoable and costs no credits. The normal autosave remains independent.
 
 The original records store placements. In part I, slot 16, one stored mirror
 does not win in its recorded position. The worker tries single-piece repairs

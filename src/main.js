@@ -29,6 +29,8 @@ import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
+import {prepareArchive,colourCounts} from './archive.js';
+import {archiveStories} from './archive-stories.js';
 import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
@@ -345,6 +347,7 @@ let wallet=normalizeWallet(null);
 let currentPackId=campaignProgressId(levels);
 const demoPackId=currentPackId;
 const classicLibrary=new Map();
+let archiveLevels=null;
 for(let game=1;!orbitalPilot&&game<=4;game++){
  try{
   const json=gameStorage().getItem('chromatron-classic-'+game);
@@ -354,7 +357,16 @@ for(let game=1;!orbitalPilot&&game<=4;game++){
   }
  }catch{}
 }
-if(!orbitalPilot)for(const {game,levels:pack} of globalThis.chromatronLocalCampaigns||[])classicLibrary.set(game,pack);
+if(!orbitalPilot){
+ try{
+  const cached=JSON.parse(gameStorage().getItem('chromatron-classic-archive'));
+  if(cached?.length===archiveStories.length)archiveLevels=prepareArchive(validateLevels(cached));
+ }catch{}
+ for(const {game,levels:pack,archive} of globalThis.chromatronLocalCampaigns||[]){
+  classicLibrary.set(game,pack);
+  if(game===1&&archive?.length===archiveStories.length)archiveLevels=archive;
+ }
+}
 delete globalThis.chromatronLocalCampaigns;
 const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
 let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
@@ -378,6 +390,7 @@ try{
  hasPlayed=gameStorage().getItem('chromatron-play-entered')==='yes'||Boolean(previous&&gameStorage().getItem('chromatron-reborn-level'));
  if(previous==='demo'&&preference)campaignPreference='demo';
  else if(previous==='master'&&!orbitalPilot)campaignPreference='master';
+ else if(previous==='archive'&&archiveLevels)campaignPreference='archive';
  else if(/^classic[1-4]$/.test(previous)&&classicLibrary.has(Number(previous.slice(7))))campaignPreference=previous;
  coachDismissed=gameStorage().getItem('chromatron-coach-dismissed')==='yes';
  wantsAudio=gameStorage().getItem('chromatron-audio')==='on';
@@ -561,6 +574,13 @@ function rebuildBeams(){
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
  laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits);
  $('counter').textContent=currentResult.active+' / '+currentResult.total;
+ const channels=$('archive-channels');
+ channels.hidden=!longArchive();
+ if(!channels.hidden){
+  colourCounts(pieces,currentResult).forEach((value,i)=>{
+   channels.children[i].textContent='RGB'[i]+' '+value;
+  });
+ }
  $('progress').style.width=(currentResult.total?currentResult.active/currentResult.total*100:0)+'%';
  if(!currentResult.won&&won){won=false;winPending=false;closeScreen('win',false);updateStatus();if(victoryFX){victoryFX.dispose();victoryFX=null}}
  if(currentResult.won&&!won){
@@ -735,7 +755,7 @@ function renderLevelAtlas(){
  grid.replaceChildren();
  const sectors=/^classic[1-4]$/.test(campaign);
  grid.classList.toggle('sector-grid',sectors);
- const illustrated=campaign==='demo'||campaign==='master';
+ const illustrated=campaign==='demo'||campaign==='master'||campaign==='archive';
  grid.classList.toggle('demo-grid',illustrated);
  grid.classList.toggle('master-grid',campaign==='master');
  showAtlasStage(stage(current),loc(pack[current].title,language));
@@ -769,13 +789,13 @@ function renderLevelAtlas(){
    try{hasDraft=Boolean(gameStorage().getItem(draftKey(packId,entry.index)))}catch{}
   }
   if(hasDraft)button.dataset.draft='true';
-  const showTitle=entry.unlocked||campaign==='master';
+  const showTitle=entry.unlocked||campaign==='master'||campaign==='archive';
   button.setAttribute('aria-label',label+': '+(showTitle?name+' · '+status+
    (hasDraft?' · '+t(language,'atlasInProgress'):''):status));
   button.title=entry.unlocked?name:t(language,'atlasLockedHint');
   const n=document.createElement('span');n.className='level-atlas-card-number';n.textContent=number;
   const title=document.createElement('strong');title.className='level-atlas-card-title';
-  title.textContent=name;
+  title.textContent=campaign==='archive'?archiveStories[entry.index].title[language]:name;
   const caption=document.createElement('span');caption.className='level-atlas-card-status';
   caption.textContent=(entry.index===current?t(language,'atlasNow')+' · ':'')+
    (hasDraft?t(language,'atlasInProgress')+' · ':'')+status;
@@ -880,23 +900,32 @@ function persistDraft(){
 }
 function packLabelKey(){
  if(levels===MASTER_LEVELS)return 'masterPack';
+ if(levels===archiveLevels)return 'archivePack';
  return levels[levelIndex]?.sourceGame?'originalPack':currentPackId===demoPackId?'prototype':'classicPack';
 }
 function currentCampaign(){
  if(levels===MASTER_LEVELS)return 'master';
+ if(levels===archiveLevels)return 'archive';
  for(const [game,pack] of classicLibrary)if(pack===levels)return 'classic'+game;
  return currentPackId===demoPackId?'demo':'imported';
 }
 let atlasCampaign=null;
 function campaignPack(key){
  if(key==='master')return MASTER_LEVELS;
+ if(key==='archive')return archiveLevels;
  if(key==='imported')return currentCampaign()==='imported'?levels:null;
  return key==='demo'?demoLevels:/^classic[1-4]$/.test(key)?classicLibrary.get(Number(key.slice(7))):null;
 }
 function syncCampaignTabs(){
  const campaign=(screenVisible('level-menu')&&atlasCampaign)||currentCampaign();
+ const importTip=archiveLevels?'':t(language,classicLibrary.has(1)?'archiveReimport':'archiveImport');
+ $('atlas-import').title=importTip;
+ $('import-classic').title=importTip;
+ document.querySelector('.level-atlas-note').textContent=t(language,
+  campaign==='classic1'&&!archiveLevels?'archiveReimport':'atlasHelp');
  for(const tab of document.querySelectorAll('.campaign-tab')){
   const key=tab.dataset.campaign;
+  if(key==='archive')tab.hidden=!archiveLevels;
   if(key.startsWith('classic'))tab.hidden=!classicLibrary.has(Number(key.slice(7)));
   if(key==='imported')tab.hidden=currentCampaign()!=='imported';
   const active=key===campaign;
@@ -2745,11 +2774,16 @@ async function handleDroppedFiles(fileList){
     classicLibrary.set(game,pack);
     store('chromatron-classic-'+game,JSON.stringify(pack));
    }
+   const archive=packs.find(pack=>pack.archive)?.archive;
+   if(archive){
+    archiveLevels=archive;
+    store('chromatron-classic-archive',JSON.stringify(archive));
+   }
    switchCampaign('classic'+Math.min(...groups.keys()));
   }else switchLevelPack(packs.flatMap(p=>p.levels));
   atlasCampaign=currentCampaign();renderLevelAtlas();
   closeScreen('help-overlay');
-  const message=t(language,'classicImportSuccess',{count:games.length});
+  const message=t(language,packs.some(p=>p.archive)?'archiveSuccess':'classicImportSuccess',{count:games.length});
   $('classic-import-status').textContent=message;toast(message);
  }catch(error){
   const message=t(language,'classicImportError',{message:String(error.message||error).slice(0,180)});
@@ -2779,6 +2813,62 @@ document.addEventListener('drop',e=>{
  e.preventDefault();dragCounter=0;$('drop-zone').classList.add('hidden');
  handleDroppedFiles(e.dataTransfer.files);
 });
+function longArchive(){
+ return levels===archiveLevels&&archiveStories[levelIndex]?.long;
+}
+// A manual checkpoint survives closing the game and is independent of the
+// continuously saved draft. Restoring is one undoable board edit.
+function checkpointKey(){return draftKey(currentPackId,levelIndex)+'-checkpoint'}
+function readCheckpoint(){
+ try{
+  const raw=gameStorage().getItem(checkpointKey());
+  const saved=restorePuzzleDraft(levels[levelIndex],pieces,raw,movable);
+  if(saved){
+   const result=trace(saved);
+   if(!result.won&&!result.truncated)return {saved,result,raw};
+  }
+ }catch{}
+ return null;
+}
+function syncCheckpoint(){
+ const box=$('archive-checkpoint');
+ box.hidden=!longArchive()||won;
+ if(box.hidden)return;
+ const saved=readCheckpoint(),draft=encodePuzzleDraft(levels[levelIndex],pieces,movable);
+ const same=saved&&saved.raw===draft;
+ $('archive-save').disabled=!draft||Boolean(same)||currentResult.truncated;
+ $('archive-restore').disabled=!saved||Boolean(same);
+ if(saved){
+  const tools=saved.saved.filter(p=>movable.has(p.type));
+  const placed=tools.filter(p=>!p.inTray).length;
+  $('archive-saved').textContent=t(language,'archiveSaved',{
+   placed:placed+'/'+tools.length,lit:saved.result.active+'/'+saved.result.total
+  });
+ }else $('archive-saved').textContent=language==='pl'?'Brak punktu powrotu':'No checkpoint';
+}
+$('archive-save').onclick=()=>{
+ if(!longArchive()||won||currentResult.truncated)return;
+ const raw=encodePuzzleDraft(levels[levelIndex],pieces,movable);
+ if(!raw)return;
+ try{gameStorage().setItem(checkpointKey(),raw)}
+ catch{
+  $('archive-saved').textContent=language==='pl'?'Zapis niedostępny':'Storage unavailable';
+  return;
+ }
+ syncCheckpoint();
+};
+$('archive-restore').onclick=()=>{
+ if(!longArchive()||won)return;
+ const saved=readCheckpoint();
+ if(!saved){syncCheckpoint();return}
+ saveHistory();
+ clearSelection();
+ closeReceiver();
+ pieces=saved.saved;
+ closeScreen('hint-overlay');
+ update();
+ playCue('undo');
+};
 function openHint(){
  hideLevelIntro();
  requestSolutionSearch();
@@ -3118,6 +3208,7 @@ function refreshHintGuide(reveal=false){
 function renderHints(){
  const root=$('hint-steps');
  if(!root)return;
+ syncCheckpoint();
  root.replaceChildren();
  const level=levels[levelIndex];
  const known=verifiedSolutionForCurrent();

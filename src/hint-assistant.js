@@ -9,6 +9,7 @@ import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
 import {lessonForMove,preserveWork} from './route-coach.js';
 import {cellAddress,turnSteps,turnLabel} from './hint-controls.js';
+import {archiveStory,archiveAdvice} from './archive.js';
 
 const cell=(x,y)=>x+','+y;
 const samePart=(one,two)=>one.type===two.type&&(one.type!=='filter'||one.color===two.color);
@@ -165,14 +166,22 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
   const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
   const solved=plan.result;
-  const {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
+  let {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
   if(action){
+   const archive=plan.moves===solution&&archiveStory(level,solution);
+   const advice=archive&&archiveAdvice(archive,plan,pieces,actual,action,lang);
+   if(advice?.prepare){action=advice.prepare;ray=null}
    const {part,x,y,rot,kind}=action,focus={x,y},name=label(part,lang);
    const entry=level.sourceGame&&classicTechnique(level,solution);
    const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry:plan.moves===solution?entry:null,
     remaining:plan.remaining,moves:plan.moves,showPath:step===3});
    const visual={beam:lesson.beam,crystal:lesson.crystal};
    const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};
+   if(archive&&step<3&&pieces.every(p=>p.inTray||!movable.has(p.type))){
+    const clue=step===1?archive.look:archive.try;
+    return {...reply(clue[lang],true),...visual};
+   }
+   if(step===1&&advice?.look)return {...reply(advice.look,true),...visual};
    if(authored)return {...reply(authored,true,step===1?null:focus),...visual};
    let editorial=null;
    if(!shifted&&!en&&step>1&&kind==='place'&&ray&&pieces.every(p=>!movable.has(p.type)||p.inTray)){
@@ -190,11 +199,12 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    if((level.sourceGame||master)&&step===2&&kind!=='remove'){
     const verb=kind==='turn'?(en?'Turn':'Obróć'):kind==='move'?(en?'Move':'Przenieś'):(en?'Place':'Ustaw');
     const where=en?' at the marked spot.':' w zaznaczonym miejscu.';
-    const body=[verb+' „'+name+'”'+where,lesson.experiment,lesson.check].filter(Boolean).join(' ');
+    const tactic=advice?.reason||lesson.experiment;
+    const body=[verb+' „'+name+'”'+where,tactic,lesson.check].filter(Boolean).join(' ');
     return {...reply(body,true,focus),...visual};
    }
    function exact(instruction){
-    const reason=editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
+    const reason=advice?.reason||editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
     return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason,
      forecast:lesson.forecast,action:{kind,pieceId:part.id}};
    }

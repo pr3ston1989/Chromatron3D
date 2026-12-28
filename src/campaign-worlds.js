@@ -1,4 +1,5 @@
 import {MASTER_WORLDS} from './master-trials.js';
+import {archiveStories} from './archive-stories.js';
 
 const world=(id,pl,en,legacyId,sky,haze,fog,key,edge,deck,art)=>Object.freeze({
  id,pl,en,legacyId,sky,haze,fog,key,edge,tileA:sky,accent:edge,deck,...art
@@ -264,6 +265,7 @@ export function campaignWorld(campaign,index){
  if(!Number.isInteger(index)||index<0)return null;
  if(campaign==='demo')return byId.get(worldOrder[index])??null;
  if(campaign==='master')return byId.get(MASTER_WORLDS[index])??null;
+ if(campaign==='archive')return byId.get(archiveStories[index]?.world)??null;
  // Standalone imports have no campaign chapter. Keep their atlas and
  // gameplay on the same authored scenes, including packs over eight maps.
  if(campaign==='imported')return byId.get(worldOrder[index%worldOrder.length]);

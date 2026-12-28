@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {extractChromatronExecutable} from '../src/classic-exe.js';
-import {convertClassicPack} from '../src/classic-import.js';
+import {convertClassicPack,convertRetailLibrary} from '../src/classic-import.js';
+import {archiveStories} from '../src/archive-stories.js';
+import {archiveStory,prepareArchive} from '../src/archive.js';
+import {validateLevels} from '../src/levels.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {trace} from '../src/optics.js';
 import {receiverInputs} from '../src/analysis.js';
@@ -74,6 +77,62 @@ function checkDrafts(level,seed){
   assert.ok(trace(pieces).won,'Guide stalled on draft '+trial+' of '+level.sourceGame+'/'+level.sourceIndex);
  }
 }
+
+const originalI=new URL('../original/chromatron.exe',import.meta.url);
+test('local retail Archive I wins via bilingual clues and protects completed connections on both long routes',
+ {skip:!existsSync(originalI)},()=>{
+ const raw=extractChromatronExecutable(readFileSync(originalI));
+ const {levels,archive}=convertRetailLibrary(raw);
+ assert.equal(levels.length,50);
+ assert.equal(archive.length,12);
+ assert.equal(new Set([...levels,...archive].map(l=>l.sourceIndex)).size,62);
+ assert.deepEqual(archive.map(l=>l.solution.length),[11,15,8,10,5,6,80,55,8,15,7,8]);
+ const previous=convertClassicPack({...raw,level_order:raw.archive_order},{game:1,strict:false});
+ const migrated=prepareArchive(validateLevels(JSON.parse(JSON.stringify(previous))));
+ assert.deepEqual(migrated.map(l=>l.solution),archive.map(l=>l.solution));
+ assert.equal(prepareArchive(archive.toReversed()),null);
+ for(const [index,level] of archive.entries()){
+  const story=archiveStories[index];
+  assert.equal(archiveStory(level),story);
+  assert.equal(archiveStory(level,level.solution.slice(1)),null);
+  const pieces=createPuzzlePieces(level);
+  for(const p of pieces)if(p.inTray)p.rot=0;
+  assert.equal(trace(pieces).won,false);
+  const seen=new Set(),last={};
+  for(let turn=0;turn<level.solution.length;turn++){
+   const before=trace(pieces);
+   const guide=contextualHint(level,pieces,3,'pl',level.solution,before);
+   assert.ok(guide.verified&&guide.preview&&guide.reason);
+   for(const lang of ['pl','en']){
+    const look=contextualHint(level,pieces,1,lang,level.solution,before);
+    const experiment=contextualHint(level,pieces,2,lang,level.solution,before);
+    assert.ok(look.verified&&experiment.verified);
+    assert.equal(look.focus,null);
+    assert.notEqual(look.body,last[lang]);
+    last[lang]=look.body;
+    seen.add(look.body);
+    assert.doesNotMatch(look.body+experiment.body,/\(\d+, \d+\)|\d+°|undefined|NaN/);
+    if(turn===0){
+     assert.equal(look.body,story.look[lang]);
+     assert.equal(experiment.body,story.try[lang]);
+    }
+   }
+   const part=pieces.find(p=>p.id===guide.action.pieceId);
+   assert.ok(part.inTray);
+   const {x,y,rot}=guide.preview;
+   Object.assign(part,{x,y,rot,inTray:false});
+   checkForecast(before,guide.forecast,pieces);
+   if(story.long){
+    const after=trace(pieces);
+    for(const t of pieces.filter(p=>p.type==='target'&&before.received.get(p.id)===p.color))
+     assert.equal(after.received.get(t.id),t.color,'Lost a lit receiver on '+(index+1)+' step '+(turn+1));
+   }
+  }
+  assert.ok(trace(pieces).won);
+  for(const beat of Object.values(story.beats))assert.ok(seen.has(beat.en)&&seen.has(beat.pl));
+  checkDrafts(level,3100+index);
+ }
+});
 
 for(const game of [1,2,3,4]){
  const file=new URL('../original/chromatron'+(game===1?'':game)+'.exe',import.meta.url);

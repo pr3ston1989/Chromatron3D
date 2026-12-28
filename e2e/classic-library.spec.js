@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {readLocalCampaigns} from '../scripts/local-campaigns.mjs';
 
 const files=['chromatron','chromatron2','chromatron3','chromatron4'].map(name=>resolve('original',name+'.exe'));
 test('fresh local game opens the first of four retail campaigns and restores the chosen game',async({page})=>{
@@ -40,7 +41,9 @@ test('fresh local game opens the first of four retail campaigns and restores the
  await expect(tab('demo')).toBeFocused();
  await expect(page.locator('#level-grid .level-atlas-card')).toHaveCount(8);
  await page.keyboard.press('End');
- await expect(tab('classic4')).toBeFocused();
+ await expect(tab('archive')).toBeFocused();
+ await expect(page.locator('#level-grid .level-atlas-card')).toHaveCount(12);
+ await expect(page.locator('#level-grid .level-atlas-card-title').first()).toHaveText('Powrót błękitu');
  expect(await page.evaluate(()=>window.chromatron.getCampaign())).toBe('classic1');
  for(const i of [1,2,3,4]){
   await tab('classic'+i).click();
@@ -67,4 +70,52 @@ test('fresh local game opens the first of four retail campaigns and restores the
  await page.locator('#level-grid [data-level-index="0"]').click();
  await expect(page.locator('#level-pack-label')).toHaveText('PROTOTYP');
  expect(errors).toEqual([]);
+});
+
+test('Archive checkpoints are separate from drafts, undoable and local to each long puzzle',async({page})=>{
+ test.skip(!existsSync(files[0]),'Requires a locally owned copy of part I');
+ test.setTimeout(180000);
+ const {archive}=readLocalCampaigns(resolve('original'))[0];
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>window.__debug);
+ await page.evaluate(()=>window.__debug.freezeAnimations(true,{onDemand:true}));
+ await page.locator('#levels-button').click();
+ await page.locator('#campaign-archive').click();
+ await page.locator('#level-grid button').first().click();
+ const open=()=>page.locator('#hint').click();
+ const close=()=>page.locator('#close-hint').click();
+ const save=page.locator('#archive-save'),restore=page.locator('#archive-restore');
+ await open();
+ await expect(save).toBeHidden();
+ await page.locator('#reveal-hint').click();
+ await expect(page.locator('#hint-steps')).toContainText('Co łączy cyjan i magentę?');
+ await close();
+ const placed=()=>page.evaluate(()=>window.chromatron.getState().pieces.filter(p=>!p.inTray).length);
+ const balance=()=>page.evaluate(()=>window.chromatron.getPuzzleTools().credits);
+ const initial=await balance();
+ for(const [width,height,n] of [[1366,768,7],[1280,720,8],[1093,614,7]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(n=>window.__debug.loadLevel(n),n);
+  const counts=page.locator('#archive-channels');
+  await expect(counts).toBeInViewport();
+  await expect(counts).toContainText(n===7?'B 0/19':'B 0/11');
+  const move=async k=>expect(await page.evaluate(m=>window.__debug.applyMove(m),archive[n-1].solution[k])).toBe(true);
+  const start=await placed();
+  if(width!==1093){
+   await move(0);
+   await open();
+   await expect(restore).toBeDisabled();
+   await save.click();
+   await expect(save).toBeDisabled();
+   await close();
+   await move(1);
+  }
+  await open();
+  await expect(restore).toBeInViewport();
+  await restore.click();
+  expect(await placed()).toBe(start+(width===1093?-1:1));
+  await page.locator('#undo').click();
+  expect(await placed()).toBe(start+(width===1093?0:2));
+  expect(await balance()).toBe(initial);
+ }
 });

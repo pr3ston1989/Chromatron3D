@@ -2,6 +2,7 @@ import {validateLevels} from './levels.js';
 import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
 import {movable} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
+import {prepareArchive} from './archive.js';
 export {CLASSIC_TYPE_NAMES};
 
 /**
@@ -94,6 +95,17 @@ export function convertClassicCollection(sources,{strict=true}={}){
   output.push(...convertClassicPack(data,{game,strict}));
  }
  return output;
+}
+export function convertRetailLibrary(raw){
+ const game=raw.detectedGame;
+ const levels=convertClassicPack(raw,{game});
+ if(game!==1||raw.archive_order?.length!==12)return {game,levels};
+ try{
+  const extras=convertClassicPack({...raw,level_order:raw.archive_order},{game,strict:false});
+  const archive=prepareArchive(extras);
+  if(archive)return {game,levels,archive};
+ }catch{/* An invalid bonus must not hide a playable retail library. */}
+ return {game,levels};
 }
 export function loadLevelBundle(json,{game=1}={}){
  const data=typeof json==='string'?JSON.parse(json):json;

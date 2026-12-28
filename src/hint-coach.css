@@ -12,11 +12,27 @@
 #hint-overlay .hint-step {padding:8px 14px;border-radius:4px}
 #hint-overlay .hint-step p {font:500 14px/1.45 var(--body);margin:4px 0;color:#ebf1ff}
 #hint-overlay .hint-step .eyebrow {display:flex;align-items:center;justify-content:space-between;gap:8px}
-#hint-overlay .pin-clue {
+#hint-overlay .pin-clue, #archive-checkpoint button {
   color:#a0eaff;background:#132b42;border:1px solid #396584;
   min-height:32px;padding:4px 12px;border-radius:6px;font:600 13px var(--body);cursor:pointer
 }
-#hint-overlay .pin-clue:is(:focus-visible,:hover) {color:white;background:#20577b;outline:1px solid #86ddff}
+#hint-overlay .pin-clue:is(:focus-visible,:hover),
+#archive-checkpoint button:enabled:is(:focus-visible,:hover) {color:white;background:#20577b;outline:1px solid #86ddff}
+#archive-checkpoint:not([hidden]) {
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
+ margin-block:8px;padding:8px;background:#102338;border-radius:6px;color:#cbe9ff;
+ font:600 13px var(--body);font-variant-numeric:tabular-nums;
+}
+#archive-saved {margin-right:auto}
+#archive-checkpoint button:disabled {opacity:.55;cursor:default}
+#archive-channels:not([hidden]) {
+ display:flex;gap:9px;font:600 12px var(--body);font-variant-numeric:tabular-nums;
+ letter-spacing:0;white-space:nowrap;border-right:1px solid #92b5d46b;padding-right:8px;
+}
+#archive-channels b:nth-child(1){color:#ff9797}
+#archive-channels b:nth-child(2){color:#77f7b5}
+#archive-channels b:nth-child(3){color:#8fcbff}
+#app .mission-progress:has(#archive-channels:not([hidden])) > span {display:none}
 #hint-overlay .hint-modal .ui-button {margin:6px 6px 0 0}
 #hint-overlay #skip-level {font-size:14px;letter-spacing:.02em}
 #app #hint-guide-copy {max-height: min(7em,17dvh);overflow-y:auto;overscroll-behavior:contain}

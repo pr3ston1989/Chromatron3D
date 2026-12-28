@@ -1,6 +1,6 @@
 import {unpackClassicImage} from './classic-packed.js';
 // Data addresses for the four local Windows retail releases. Index zero
-// can be a null pointer; only read records referenced by the playable order.
+// can be a null pointer. The first release also contains a separate archive.
 export const KNOWN_PROFILES=Object.freeze({
  1:{levelOrderVA:0x0040b168,levelPtrsVA:0x0040e65c,textPtrsVA:0x0040e758,maxLevels:120,playable:50},
  2:{levelOrderVA:0x40c178,levelPtrsVA:0x40e9e8,textPtrsVA:0x40eb98,namePtrsVA:0x40eac0,maxLevels:53,playable:50},
@@ -183,7 +183,13 @@ function extractWithProfile(pe,profile){
  if(total>profile.maxLevels)
   throw new Error('Unexpected original level count');
  const levels=Array(total).fill(null);
- for(const i of level_order){
+ const archive_order=[];
+ const tableEntries=(profile.textPtrsVA-profile.levelPtrsVA)/4;
+ if(profile===KNOWN_PROFILES[1]&&total===tableEntries&&tableEntries===63&&
+    readPointer(profile.levelPtrsVA)===0&&!level_order.includes(0)){
+  for(let i=1;i<tableEntries;i++)if(!level_order.includes(i))archive_order.push(i);
+ }
+ function readRecord(i){
   const gridPtr=readPointer(profile.levelPtrsVA+i*4);
   const textPtr=readPointer(profile.textPtrsVA+i*4);
   const text=textPtr?readAscii(textPtr):'';
@@ -199,9 +205,19 @@ function extractWithProfile(pe,profile){
   }
   if(!pieces.length)throw Error('Empty original level');
   const name=profile.namePtrsVA?readAscii(readPointer(profile.namePtrsVA+i*4)):'';
-  levels[i]={text,name,pieces};
+  return {text,name,pieces};
  }
- return {levels,level_order};
+ for(const i of level_order)levels[i]=readRecord(i);
+ if(archive_order.length){
+  try{
+   const extras=archive_order.map(readRecord);
+   archive_order.forEach((i,j)=>{levels[i]=extras[j]});
+  }catch{
+   // Unknown or incomplete extra records never invalidate the official 50.
+   archive_order.length=0;
+  }
+ }
+ return {levels,level_order,archive_order};
 }
 
 /* ── Scan-based extraction (games 2–4 or unknown versions) ───────── */

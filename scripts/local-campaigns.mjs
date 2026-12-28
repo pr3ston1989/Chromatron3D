@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {extractChromatronExecutable} from '../src/classic-exe.js';
-import {convertClassicPack} from '../src/classic-import.js';
+import {convertRetailLibrary} from '../src/classic-import.js';
 
 export function readLocalCampaigns(directory){
  const packs=[];
@@ -12,7 +12,7 @@ export function readLocalCampaigns(directory){
   catch(error){if(error.code==='ENOENT')continue;throw error}
   const raw=extractChromatronExecutable(bytes,{game});
   if(raw.detectedGame!==game)throw Error('Unexpected game in '+filename);
-  packs.push({game,levels:convertClassicPack(raw,{game})});
+  packs.push(convertRetailLibrary(raw));
  }
  return packs;
 }

@@ -127,7 +127,7 @@
   </div>
   <div class="mission-objective">
    <button type="button" id="phone-overview" data-i18n-aria="phoneOverview" aria-label="Mapa zagadki. Dotknij, aby wycentrować widok."><canvas width="150" height="150" aria-hidden="true"></canvas></button>
-   <div class="mission-progress"><span data-i18n="resonators">AKTYWNE REZONATORY</span><strong id="counter">0 / 1</strong><button type="button" id="toggle-labels" aria-controls="receiver-labels" aria-keyshortcuts="X" aria-pressed="false" data-i18n-title="labelSwitch" data-i18n-aria="labelSwitch"></button></div>
+   <div class="mission-progress"><span data-i18n="resonators">AKTYWNE REZONATORY</span><div id="archive-channels" hidden><b></b><b></b><b></b></div><strong id="counter">0 / 1</strong><button type="button" id="toggle-labels" aria-controls="receiver-labels" aria-keyshortcuts="X" aria-pressed="false" data-i18n-title="labelSwitch" data-i18n-aria="labelSwitch"></button></div>
    <div class="progress-track"><div id="progress"></div></div>
    <div id="level-status" class="level-status" aria-live="polite"></div>
    <div id="draft-status" class="draft-status" role="status" aria-live="polite"></div>
@@ -253,6 +253,7 @@
      <button id="campaign-classic2" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic2" hidden>Chromatron 2 · 50</button>
      <button id="campaign-classic3" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic3" hidden>Chromatron 3 · 50</button>
      <button id="campaign-classic4" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="classic4" hidden>Chromatron 4 · 50</button>
+     <button id="campaign-archive" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="archive" data-i18n="campaignArchive" hidden>Archiwum I · 12</button>
      <button id="campaign-imported" class="campaign-tab" type="button" role="tab" aria-controls="atlas-content" data-campaign="imported" data-i18n="classicPack" hidden>IMPORTOWANE</button>
     </div>
     <button id="atlas-import" type="button" class="ui-button" data-i18n="importOriginal">Wczytaj oryginały</button>
@@ -351,6 +352,11 @@
    <p data-i18n="hintIntro">Odsłaniaj wskazówki stopniowo.</p>
    <div class="hint-wallet modal-wallet"><span class="hint-wallet-icon">◆</span> <strong id="modal-credits">3</strong> <span data-i18n="creditsLabel">KREDYTY PODPOWIEDZI</span></div>
    <p id="hint-analysis-status" class="hint-analysis-status" aria-live="polite"></p>
+   <div id="archive-checkpoint" hidden>
+    <span id="archive-saved" role="status"></span>
+    <button id="archive-save" type="button" data-i18n="archiveSave">Zapisz punkt</button>
+    <button id="archive-restore" type="button" data-i18n="archiveRestore">Wróć do punktu</button>
+   </div>
    <div id="hint-steps" class="hint-steps" aria-live="polite"></div>
    <button id="reveal-hint" class="ui-button accent" type="button" data-i18n="hintReveal">ODKRYJ WSKAZÓWKĘ</button>
    <p id="hint-cost" class="hint-cost"></p>

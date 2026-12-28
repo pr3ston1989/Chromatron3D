@@ -14,6 +14,8 @@ This independent remake includes eight tutorials and [forty-two hand-designed ex
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
+**Archive I** adds 12 bonus puzzles from the first Windows game. In the desktop app or browser open **Campaign → Import originals** and select your copy of `chromatron.exe`. If you already imported part I before 0.2.23, select that file once more. Your existing 50-level progress stays separate. Each bonus has its own English and Polish clues. In Archive 07 and 08 open Hints (**H**) to save or restore a checkpoint independently of autosave.
+
 ## Windows 10 / 11 x64 desktop
 
 Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Press **F11** for full screen. Desktop progress and local imports are separate from browser saves.
@@ -199,7 +201,7 @@ view** button switches back to the orbital camera.
 
 Run **Uruchom-gre-Windows.bat** with your four Windows EXEs in `original/`.
 Chromatron I opens on first launch. The level map contains all four original
-50-stage campaigns and eight optional tutorials. Selecting a campaign saves
+50-stage campaigns, Archive I, the expert campaign and eight optional tutorials. Selecting a campaign saves
 your choice for the next visit. Retail data stays on the local computer.
 
 The engine accepts validated JSON via `window.chromatron.loadLevels(levels)` for development. See [roadmap](docs/ROADMAP.md).
@@ -207,7 +209,7 @@ The engine accepts validated JSON via `window.chromatron.loadLevels(levels)` for
 ## Quality assurance
 
 Run `npm run check` to execute simulation/localization/scene-lifecycle tests and build the production bundle.
-All eight tutorial solutions run in CI. Local retail tests verify solutions to the 200 original puzzles.
+All eight tutorial solutions run in CI. Local retail tests verify solutions to the 200 original puzzles and 12 bonus puzzles.
 Temporary 3D geometries and non-shared materials are now disposed after moves, reducing long-play GPU memory growth.
 GitHub Actions runs the unit suite and Vite build on every push. A passing build is not yet a substitute for manual in-browser usability and GPU visual testing.
 
