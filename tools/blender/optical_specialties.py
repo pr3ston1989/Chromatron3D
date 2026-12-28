@@ -1,11 +1,13 @@
 """Heads for the complete instrument bench. +Y is forward; Z=.78 is the optical axis."""
 from functools import partial
 from math import cos, pi, sin, tau
-from tools.blender.style import plate
+from tools.blender.style import make_material, plate
 
 
-def add_specialties(builders, mount, sleeve, section, materials):
+def add_specialties(builders, mount, sleeve, section, materials, *, precision=False):
     ink, body, steel, alloy, porcelain, copper, glass, violet = materials
+    phase = make_material("Phase well", "plum", .35, .14, .16)
+    filament = make_material("Quartz filament", "lilac", .24, .20, .58, shade=1)
 
     def iris(s, axis, xyz, radius, depth, outer, inner, sides=16):
         sleeve(s,axis,xyz,[(-depth,.79*radius),(-depth,radius*.91),(-depth*.65,radius),
@@ -57,6 +59,85 @@ def add_specialties(builders, mount, sleeve, section, materials):
             sleeve(s,"Y",(0,y,.78),[(-.027,.212),(-.019,.235),(.014,.24),(.028,.216)],
                    [steel,alloy,steel,body],16)
 
+    def bell(s):
+        # Swept shoulder plates bracket a dark saddle. Its slope points from
+        # the small throat to the expanding (+X) bell of the Doppler horn.
+        for side in (-1,1):
+            rings=[]
+            for x,r,opening in [(-.334,.201,.55),(-.28,.224,.65),(-.15,.269,.84),
+                                (.052,.329,.91),(.211,.377,.85),(.29,.397,.72)]:
+                rings.append([(x,side*(r+d)*sin(a*opening),.78+(r+d)*cos(a*opening))
+                              for a,d in [(.41,-.022),(.42,.002),(.52,.018),(.92,.018),
+                                          (1,.004),(.96,-.019)]])
+            s.loft(rings,steel,[copper,porcelain,porcelain,porcelain,alloy])
+        rail(s,"X",[(x,0,h,w,.026) for x,h,w in [
+            (-.34,.984,.067),(-.293,1.006,.082),(-.16,1.052,.114),
+            (.087,1.134,.148),(.259,1.191,.125),(.298,1.201,.094)]],body,steel)
+        # The arrow sits above the axis, leaving the full bore clear.
+        arrow=[(-.257,-.042),(.049,-.042),(.049,-.106),(.239,0),
+               (.049,.106),(.049,.042),(-.257,.042)]
+        s.loft([[(x*f,y*f,1.133+.324*x*f+z) for x,y in arrow]
+                for f,z in [(1,-.027),(1,0),(.88,.012)]],ink,[copper,porcelain])
+        sleeve(s,"X",(0,0,.78),[(.343,.362),(.37,.374),(.393,.358),(.398,.289),
+               (.388,.257),(.352,.244)], [copper,alloy,body,filament,steel,ink],20)
+        # The fillets on the inside of the horn catch the exit colour.
+        if precision:
+            for i in range(12):
+                a=tau*i/12
+                s.cable([(x,r*cos(a),.78+r*sin(a),width)
+                         for x,r,width in [(.356,.361,.010),(.39,.343,.014),(.394,.304,.008)]],alloy,6)
+
+    def fork(s):
+        # Raised fork above the mixing chamber, with two polished channels.
+        # The common inlet is on -X, the paired output pupils face +/-Y.
+        for side in (-1,1):
+            trace=[(-.238,.016,1.087),(-.15,.041,1.123),(-.055,.084,1.14),
+                   (.038,.153,1.127),(.092,.235,1.089),(.11,.324,1.024)]
+            rail(s,"Y",[(side*y,x,z,w,.049) for (x,y,z),w in
+                         zip(trace,[.062,.085,.087,.102,.107,.081])],body,copper)
+            s.cable([(x,side*y,z+.05,.028) for x,y,z in trace],filament,8 if precision else 6)
+            sleeve(s,"Y",(.11,side*.341,.78),[(side*d,r) for d,r in
+                   [(-.034,.215),(.014,.238),(.043,.211),(.043,.175),(.031,.153),(-.03,.15)]],
+                   [steel,porcelain,alloy,glass,body,ink],14)
+            # A clevis under the output holds it clear of the base.
+            rail(s,"Y",[(y*side,x,z,w,h) for x,y,z,w,h in [
+                (.036,.136,.233,.145,.04),(.078,.239,.293,.123,.066),
+                (.105,.305,.436,.079,.084),(.11,.311,.593,.064,.053)]],steel,alloy)
+        sleeve(s,"X",(-.274,0,.78),[(-.052,.28),(-.042,.335),(-.015,.35),(.022,.31),
+               (.015,.22),(-.031,.205)], [alloy,copper,steel,body,glass,ink],16)
+
+    def vortex(s,mobile):
+        # Concave optical well inside the annular stator. These three scrolls
+        # are physically swept through the funnel, including the return lip.
+        s.lathe([(0,0,z,r,r) for z,r in [(.509,.123),(.694,.211),(.824,.226),
+                 (.858,.195),(.819,.154),(.741,.109),(.693,.053),(.68,.021)]],
+                ink,36 if precision else 20,bands=[body,steel,phase,phase,phase,phase,phase])
+        for i in range(3):
+            rings=[]
+            steps=21 if precision else 10
+            for j in range(steps+1):
+                t=j/steps
+                a=tau*i/3+1.86*t
+                r=.028+.172*t
+                depth=.695+.169*t*t*(2.5-1.5*t)
+                w=.055+.19*sin(pi*t)
+                rings.append([(r*cos(a+b*w),r*sin(a+b*w),depth+h) for b,h in
+                              [(-1,-.031),(-1,.003),(-.49,.018),(.93,.007),(.99,-.036)]])
+            s.loft(rings,glass,[violet]+[filament]*(steps-2)+[alloy])
+            a=tau*i/3+.39
+            # A porcelain grip and a sunken handle distinguish a portable
+            # relay even at board scale, while a fixed one has a flat iris.
+            if mobile:
+                sector(s,a,.45,[(.326,1.061),(.363,1.168),(.411,1.187),
+                       (.445,1.106),(.421,1.056)],porcelain,copper,7)
+                sector(s,a,.26,[(.351,1.135),(.37,1.183),(.395,1.191),
+                       (.389,1.169)],ink,steel,5)
+            else:
+                sector(s,a,.94,[(.291,.874),(.309,.94),(.339,.954),(.376,.934),
+                       (.373,.903),(.322,.89)],body,alloy,10)
+                sector(s,a,.73,[(.309,.939),(.314,.959),(.33,.965),(.338,.948)],
+                       filament,copper,8)
+
     def waveguide(s,kind):
         mount(s)
         if kind=="doppler":
@@ -79,6 +160,7 @@ def add_specialties(builders, mount, sleeve, section, materials):
             for x,r in [(-.19,.136),(.026,.178),(.238,.227)]:
                 sleeve(s,"X",(x,0,.78),[(-.08,r*.69),(-.08,r),(.07,r*1.16),(.07,r*.86)],
                        [alloy,glass,steel,body],12)
+            bell(s)
         elif kind=="tangler":
             iris(s,"X",(-.19,0,.78),.32,.073,violet,glass,10)
             for y in (-.26,.26):
@@ -96,6 +178,7 @@ def add_specialties(builders, mount, sleeve, section, materials):
                      (.569,.12),(.63,.196),(.79,.231),(.934,.176),(1.016,.083)]],
                     body,10,bands=[steel,alloy,body,copper,glass,glass,violet])
             iris(s,"Z",(0,0,.946),.172,.046,steel,copper,12)
+            fork(s)
         else:
             mobile=kind=="mobileTeleporter"
             iris(s,"Z",(0,0,.79),.42,.073,copper if mobile else alloy,violet,12)
@@ -113,9 +196,8 @@ def add_specialties(builders, mount, sleeve, section, materials):
             if not mobile:
                 iris(s,"Z",(0,0,.37),.26,.045,body,violet,10)
             else:
-                # A second, tilted traveller coil gives the mobile portal
-                # an unmistakable silhouette above its three landing shoes.
-                iris(s,"X",(0,0,.81),.30,.042,copper,glass,10)
+                # The moving coil sits below the well, away from the aperture.
+                iris(s,"Z",(0,0,.51),.31,.042,copper,glass,12)
             # Stators around a deep conical well. The traveller has three
             # rising counterweights, the fixed model a horizontal flywheel.
             s.lathe([(0,0,z,r,r) for z,r in [(.20,.20),(.29,.284),(.355,.283),
@@ -133,6 +215,7 @@ def add_specialties(builders, mount, sleeve, section, materials):
                 else:
                     sector(s,a,1.12,[(.255,.737),(.282,.855),(.267,.884),
                            (.231,.854),(.227,.782)],glass,violet)
+            vortex(s,mobile)
 
     def radial(s,kind):
         mount(s,True)

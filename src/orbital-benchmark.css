@@ -236,7 +236,15 @@
 /* Keep the lower corner of the isometric grid playable. On desktop the
    instrument name expands its manual above the controls, so the turn
    buttons stay at the same mouse position. Leave the coach its own space. */
+#placement-prompt {display:none}
 @media (min-width:961px) and (orientation:landscape) {
+ #app #placement-prompt:not(:empty) {
+  display:block;order:4;flex:0 0 100%;font:550 11px/1.3 var(--pilot-font);
+  color:#c6def2;letter-spacing:0;text-transform:none;
+ }
+ #app .optic-tooltip.portal-info {
+  left:auto;top:auto;right:1.5vw;bottom:calc(var(--dock-raised) + 10px);width:min(22vw,310px);
+ }
  #app.game-hud #play-surface .optic-workbench {
   display:flex;flex-direction:column;gap:6px;bottom:calc(var(--dock-raised) + 10px);
   width:clamp(282px,23vw,324px);
@@ -265,7 +273,7 @@
  #app .optic-workbench #transform-caption[data-destination="free"] {--tile-ink:#81ffdd}
  #app .optic-workbench #transform-caption[data-destination="blocked"] {--tile-ink:#ff9eaa}
  /* The keyboard status already announces the destination and its contents. */
- #app #play-surface:has(.board-keyboard.active) #transform-caption[data-destination] {display:none}
+ #app #play-surface:has(.board-keyboard.active) :is(#transform-caption[data-destination],#placement-prompt) {display:none}
  #app .board-keyboard.active {
   top:auto;bottom:calc(var(--dock-raised) + 10px);width:min(25vw,310px);
   border:1px solid #7698bd99;border-radius:12px;padding:8px 10px;
@@ -339,6 +347,11 @@
   flex:1.55;min-width:0;font:650 11px/1.15 var(--pilot-font);white-space:normal;
  }
  #app .optic-workbench .transform-controls #cancel-selection {flex:0 0 34px;min-width:34px}
+ #app .optic-workbench .portal-tools :is(#choose-angle,#turn-left,#turn-right) {display:none}
+ #app .optic-workbench .portal-tools:has(#relocate[hidden]) {
+  display:flex;align-items:center;gap:6px;
+ }
+ #app .portal-tools:has(#relocate[hidden]) .transform-heading {flex:1;min-width:0;margin:0}
  #app .optic-workbench .transform-controls :is(button[hidden],#return-tray:disabled),
  #app #return-tray span:first-child {display:none}
  #app #return-tray .phone-stow {display:inline;color:inherit;font:inherit;opacity:1;letter-spacing:0;text-transform:uppercase}

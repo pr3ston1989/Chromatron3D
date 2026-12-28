@@ -53,6 +53,7 @@ import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
+import {createPortalGuide,isPortal,portalExits,portalLabel} from './portal-guide.js';
 import {createDesktopFraming} from './desktop-framing.js';
 import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols} from './board-symbols.js';
@@ -1276,6 +1277,9 @@ function updateCoach(){
 // A drag suppresses the hover tooltip. Keep its prediction in the workbench
 // and rebuild the text only when the tile, forecast or interaction changes.
 let captionTile,captionForecast,captionLanguage;
+const placementPrompt=document.createElement('span');
+placementPrompt.id='placement-prompt';
+$('transform-caption').after(placementPrompt);
 function updatePlacementCaption(cell,forecast){
  const reading=cell&&!phoneBoard.matches;
  if(reading&&cell===captionTile&&forecast===captionForecast&&language===captionLanguage)return;
@@ -1289,12 +1293,21 @@ function updatePlacementCaption(cell,forecast){
  if(caption.textContent!==text)caption.textContent=text;
  const status=reading?(cell.occupied?'blocked':'free'):'';
  if(caption.dataset.destination!==status)caption.dataset.destination=status;
+ // Keep the destination and forecast in the workbench, clear of the board.
+ let prompt='';
+ if(reading&&desktopOptics.matches&&!cell.occupied){
+  const piece=draggedPiece??selected;
+  prompt=isPortal(piece)?portalLabel(portalExits(pieces,piece,cell),language):
+   !draggedPiece?t(language,relocation?'tipRelocate':'tipPlace'):'';
+ }
+ if(placementPrompt.textContent!==prompt)placementPrompt.textContent=prompt;
 }
 function syncTransformTools(){
  anglePicker.close();
  clearControlPreview();
  const tools=$('transform-tools');
  tools.classList.toggle('hidden',!selected);
+ tools.classList.toggle('portal-tools',isPortal(selected));
  $('relocate').hidden=!selected||selected.inTray;
  $('relocate').setAttribute('aria-pressed',String(relocation));
  if(selected){
@@ -1379,7 +1392,7 @@ function syncTargetGlow(){
 }
 function rotate(dir){
  if(!selected)return toast(t(language,'selectFirst'));
- if(!Number.isInteger(dir)||dir===0)return;
+ if(!Number.isInteger(dir)||dir===0||desktopOptics.matches&&isPortal(selected))return;
  const previousRotation=selected.rot;
  saveHistory();
  selected.rot=(selected.rot+dir+8)%8;
@@ -1814,6 +1827,8 @@ function nearbyTouchPiece(clientX,clientY){
  return null;
 }
 const placementGuide=createPlacementGuide(THREE,world,GRID,T);
+const portals=createPortalGuide(THREE,world,GRID,T);
+let pointedPortal=null;
 const previewMove=createMovePreview();
 const showProjectedPath=createForecastRibbons(world,vec,COLORS);
 const showReceiverBadges=createReceiverBadges(world,vec,T);
@@ -1876,9 +1891,11 @@ function refreshTurnPreview(){
  previewInstrument(selected);
  if(!down&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(previewCell);
 }
-function hideOpticTooltip(){$('optic-tooltip').classList.add('hidden')}
+function hideOpticTooltip(){pointedPortal=null;$('optic-tooltip').classList.add('hidden')}
 function positionOpticTooltip(x,y){
  const tooltip=$('optic-tooltip');
+ tooltip.classList.toggle('portal-info',Boolean(pointedPortal));
+ if(pointedPortal){tooltip.style.left='';tooltip.style.top='';return}
  tooltip.style.left='0px';tooltip.style.top='0px';
  const b=tooltip.getBoundingClientRect();
  const width=Math.min(innerWidth-18,b.width||320);
@@ -1888,6 +1905,7 @@ function positionOpticTooltip(x,y){
  tooltip.style.top=Math.max(9,Math.min(innerHeight-height-9,y+9))+'px';
 }
 function showInventoryMechanics(type,x,y){
+ pointedPortal=null;
  const name=t(language,'type'+type[0].toUpperCase()+type.slice(1));
  const message=name+'\n'+opticDescription(type,language)+
   (opticExample(type,language)?'\n'+opticExample(type,language):'');
@@ -1898,7 +1916,9 @@ function showInventoryMechanics(type,x,y){
 }
 function showOpticTooltip(e,hovered){
  const tooltip=$('optic-tooltip');
+ if(desktopOptics.matches&&placingByCell()){hideOpticTooltip();return}
  let message='',blocked=false;
+ pointedPortal=desktopOptics.matches&&!placingByCell()&&isPortal(hovered?.piece)?hovered.piece:null;
  if(placingByCell()){
   const cell=cellAt(e.clientX,e.clientY);
   if(cell){
@@ -1920,6 +1940,7 @@ function showOpticTooltip(e,hovered){
     t(language,'spectralNeed')+' '+colour(required)+' · '+t(language,'spectralReceived')+' '+colour(received));
   }else{
    if(p.type==='filter'||p.type==='laser')message+=' · '+colorName(p.color,language);
+   if(pointedPortal)message+='\n'+portalLabel(portalExits(pieces,p),language);
    message+='\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
   }
  }
@@ -2057,7 +2078,9 @@ function refreshKeyboardCursor(){
   keyboardPreview.visible=true;
  }
  keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
+ const gate=action?selected:part;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
+  desktopOptics.matches&&!keyboardTarget?.occupied&&isPortal(gate)&&portalLabel(portalExits(pieces,gate,keyboardCell),language),
   keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
 }
@@ -2205,6 +2228,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  else if(selected)clearSelection();
 });
 function resetBoardPointer(){
+ pointedPortal=null;
  down=null;draggedPiece=null;placementPreview.visible=false;
  setHoverGlow(null);renderer.domElement.style.cursor='default';
 }
@@ -2274,7 +2298,7 @@ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{
  e.preventDefault();
  if(down?.mode==='pan'||cameraTween)return;
- if(selected&&!e.shiftKey&&!e.ctrlKey){
+ if(selected&&!e.shiftKey&&!e.ctrlKey&&!(desktopOptics.matches&&isPortal(selected))){
   // Mouse wheel detents and high-resolution touchpad ticks have different
   // magnitudes and may report deltaY in pixels, lines or pages.
   const steps=wheelRotation.consume(e.deltaY,e.deltaMode,performance.now(),innerHeight);
@@ -2806,9 +2830,13 @@ function renderFrame(time){
  laserVisuals?.preview(path);
  guideGroup.visible=!path;
  const alignment=placementTarget();
- placementGuide.setCell(alignment);
- collectorField.align(alignment,still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance'?-1:time*.001);
- if(placingByCell()&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
+ const gate=alignment?draggedPiece??selected:keyboardCursor.visible?keyboardOccupant():pointedPortal;
+ portals.show(currentResult,pieces,desktopOptics.matches?gate:null,alignment??gate);
+ placementGuide.setCell(portals.count?null:alignment);
+ const staticLighting=still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance';
+ collectorField.align(alignment,staticLighting?-1:time*.001);
+ opticIllumination.setTime(staticLighting?0:time*.001);
+ if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
  if(victoryFX && (debugFrozen||!victoryFX.update((time-victorySince)*.001))){
@@ -2967,7 +2995,7 @@ if(!startsInGame)openMainMenu();
 window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
- getVisualStats:()=>({projectedSpans:activeForecast()?.path?.spans.length??0,
+ getVisualStats:()=>({portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
@@ -3034,7 +3062,7 @@ if(debugEnabled){
    if(!Number.isInteger(rot)||rot<0||rot>7||!isFreeCell(pieces,part,x,y))return false;
    select(part);
    if(part.inTray||part.x!==x||part.y!==y)return move(x,y,true,rot);
-   if(part.rot===rot)return false;
+   if(part.rot===rot||desktopOptics.matches&&isPortal(part))return false;
    rotate(rot-part.rot);
    return true;
   },

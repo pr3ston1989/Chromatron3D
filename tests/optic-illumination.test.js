@@ -26,6 +26,48 @@ test('a coated surface sees the incident and filtered colours on their respectiv
  assert.ok(data.every(value=>value===0));
 });
 
+test('both portal wells and the frequency guides reuse the bench ray map at both detail levels',async()=>{
+ const illumination=createOpticIllumination(THREE,15,1.3);
+ const clock=new Set();
+ for(const tier of ['optical-bench','precision']){
+  for(const kind of ['teleporter','mobileTeleporter','doppler','tangler']){
+   const bytes=await readFile(new URL('../assets/models/'+tier+'/'+kind+'.glb',import.meta.url));
+   const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+   const loader=createOpticModelLoader(THREE,{illumination,baseUrl:'',loader:{load:(_,ok)=>ok(gltf)}});
+   loader.load(kind);
+   const well=kind.toLowerCase().includes('teleporter');
+   const model=loader.cloneOptic(kind,new THREE.Color(0xffffff),{deck:'polar'});
+   const materials=new Map();
+   model.traverse(o=>{if(o.isMesh)materials.set(o.material.name,o.material)});
+   const find=name=>materials.get(name);
+   const filament=find('Quartz filament');
+   assert.ok(filament?.emissive.r>0,kind);
+   assert.equal(Boolean(find('Phase well')),well);
+   for(const material of [filament,find('Phase well')].filter(Boolean)){
+    const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,
+     fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+    material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.opticRays.value,illumination.map);
+    if(material===filament){
+     assert.equal(shader.uniforms.phaseAngle,undefined);
+    }else{
+     assert.match(material.customProgramCacheKey(),/\|well/);
+     clock.add(shader.uniforms.phaseAngle);
+    }
+   }
+  }
+ }
+ assert.equal(clock.size,1);
+ const [angle]=clock;
+ const version=illumination.map.version;
+ illumination.setTime(1);
+ assert.ok(angle.value>0);
+ illumination.setTime(0);
+ assert.equal(angle.value,0);
+ assert.equal(illumination.map.version,version,'animation never uploads the ray map');
+ illumination.map.dispose();
+});
+
 test('deck paint keeps optical and metal light separate while sharing the ray map',async()=>{
  const light=createOpticIllumination(THREE,15,1.3);
  const models={};

@@ -240,6 +240,15 @@ uchwyty oznaczają oś, wzdłuż której przyrząd zatrzymuje światło.
 `src/optic-illumination.js` podświetla powłoki w miejscu przejścia wiązki.
 Dla każdej strony filtra pobiera osobny kolor z toru promieni.
 
+Stały portal ma spiralną wnękę, a ruchomy miedzianą oprawę i jasne uchwyty.
+Strzałka na głowicy Dopplera wskazuje kierunek. Dwa włókna splatacza
+rozświetlają się przy przejściu wiązki. Aby odtworzyć te cztery modele,
+uruchom `blender -b -P tools/blender/assets/orbital-instruments.py -- ultra teleporter mobileTeleporter doppler tangler`,
+a następnie to samo polecenie bez słowa `ultra` dla zwykłych modeli i ikon.
+Po zmianie geometrii przelicz punkty styku wiązek poleceniem
+`node tools/measure-optic-ports.mjs` i cienie u podstawy poleceniem
+`blender -b -P tools/blender/assets/optic-occlusion.py`.
+
 Kaseta filtra ma dwie odsłonięte powierzchnie soczewki. Kolorowa wstawka
 w uchwycie pozwala rozpoznać filtr także od góry. Polecenie
 `blender -b -P tools/blender/assets/orbital-instruments.py -- filter`

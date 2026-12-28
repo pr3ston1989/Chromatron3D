@@ -622,7 +622,7 @@ builders={"laser":emitter,"target":receiver,
           "splitter":splitter,"prism":prism}
 from tools.blender.optical_specialties import add_specialties
 add_specialties(builders, mount, sleeve, section,
-                (ink,body,steel,alloy,porcelain,bronze,glass,violet))
+                (ink,body,steel,alloy,porcelain,bronze,glass,violet), precision=ultra)
 models=[]
 
 def portrait(name,model):
@@ -634,6 +634,8 @@ def portrait(name,model):
     if name=="starburst":view=(-.35,-1.07,1.97)
     if name=="mirror":view=(-1.76,-.94,1.08)
     if name=="twister":view=(-1.36,-.72,1.86)
+    if name=="tangler":view=(-1.23,-.83,1.70)
+    if name in ("teleporter","mobileTeleporter"):view=(-1.03,-1.23,1.85)
     # Strip lights for polished glass and metal at small icon sizes. Keep
     # the receiver and source on the original lighting setup.
     lights=[]

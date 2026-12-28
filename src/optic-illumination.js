@@ -9,6 +9,7 @@ export function createOpticIllumination(THREE,cells,pitch){
  map.magFilter=map.minFilter=THREE.NearestFilter;
  map.needsUpdate=true;
  const uniforms={opticRays:{value:map},opticGrid:{value:new THREE.Vector2(cells,pitch)}};
+ const phaseAngle={value:0};
  const treated=new WeakSet();
  function update(segments,boundary){
   bytes.fill(0);
@@ -24,15 +25,16 @@ export function createOpticIllumination(THREE,cells,pitch){
   }
   map.needsUpdate=true;
  }
- function apply(material,{prism=false,trim=false}={}){
+ function apply(material,{prism=false,trim=false,well=false}={}){
   if(treated.has(material))return;
   treated.add(material);
   const previous=material.onBeforeCompile;
   const cacheKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':'');
+  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':'');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
+   if(well)shader.uniforms.phaseAngle=phaseAngle;
    const varyings='varying vec3 beamSurface;\n'+(prism?'varying vec2 prismAxis;\n':'');
    shader.vertexShader=varyings+shader.vertexShader
     .replace('void main() {',`void main() {
@@ -45,6 +47,7 @@ export function createOpticIllumination(THREE,cells,pitch){
    shader.fragmentShader=varyings+`
     uniform sampler2D opticRays;
     uniform vec2 opticGrid;
+    ${well?'uniform float phaseAngle;':''}
     vec3 lightAt(vec2 local,float height,vec4 lo,vec4 hi){
      vec4 axis=vec4(-local.y,(local.x-local.y)*.707107,local.x,(local.x+local.y)*.707107);
      vec4 side=axis.zwxy;
@@ -62,6 +65,22 @@ export function createOpticIllumination(THREE,cells,pitch){
      vec4 lo=floor(texture2D(opticRays,(texel+vec2(.25,.5))/opticGrid.x)*255.+.5);
      vec4 hi=floor(texture2D(opticRays,(texel+vec2(.75,.5))/opticGrid.x)*255.+.5);
      float height=beamSurface.y-.78;
+     ${well?`
+     // Carry the actual spectrum into the recessed centre, even when the
+     // entrance is hidden by a pole shoe. The three lobes follow the scrolls.
+     ivec4 paired=ivec4(lo)|ivec4(hi);
+     int mask=paired.x|paired.y|paired.z|paired.w;
+     vec3 signal=vec3(mask&1,(mask>>1)&1,(mask>>2)&1);
+     float power=max(signal.r,max(signal.g,signal.b));
+     float radius=length(local);
+     vec2 unit=local/max(radius,.001);
+     float theta=3.*atan(unit.y,unit.x+.0001)+29.*radius;
+     float spoke=.5+.5*cos(theta+phaseAngle*power);
+     float ring=1.-smoothstep(.012,.012+max(.012,fwidth(radius)),abs(radius-.184));
+     float centre=1.-smoothstep(.043,.144,radius);
+     vec3 idle=vec3(.095,.035,.23)*(.35+ring+.32*spoke);
+     return mix(idle,signal*(.16+.84*centre+.5*ring+.41*spoke*spoke),power);
+     `:''}
      vec3 contact=lightAt(local,height,lo,hi);
      ${prism?`
      // Follow the refracted viewing ray to the actual beam plane. Restrict
@@ -84,5 +103,5 @@ export function createOpticIllumination(THREE,cells,pitch){
      'gl_FragColor.rgb+=surfaceContact();\n #include <tonemapping_fragment>');
   };
  }
- return {update,apply,map};
+ return {update,apply,map,setTime(seconds){phaseAngle.value=seconds*2.35}};
 }

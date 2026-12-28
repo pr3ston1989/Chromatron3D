@@ -252,7 +252,8 @@ test('receiver preview follows tray rotation without playing a move',async({page
  };
  await hover(7,7);
  expect(await preview()).toBe(0);
- await expect(page.locator('#optic-tooltip')).toContainText('Wiązka wróci po tym samym torze');
+ await expect(page.locator('#transform-caption')).toContainText('Wiązka wróci po tym samym torze');
+ await expect(page.locator('#optic-tooltip')).toBeHidden();
  const path=()=>page.evaluate(()=>{
   const {projectedSpans,dimmedEdges}=window.chromatron.getVisualStats();
   return [projectedSpans,dimmedEdges];
@@ -260,7 +261,7 @@ test('receiver preview follows tray rotation without playing a move',async({page
  expect(await path()).toEqual([1,13]);
  await page.keyboard.press('e');
  await expect.poll(preview).toBe(1);
- await expect(page.locator('#optic-tooltip')).toContainText('Po ruchu 1/1');
+ await expect(page.locator('#transform-caption')).toContainText('Po ruchu 1/1');
  const target=()=>page.evaluate(()=>window.chromatron.getVisualStats().placementCell);
  const caption=page.locator('#transform-caption');
  for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
@@ -292,12 +293,12 @@ test('receiver preview follows tray rotation without playing a move',async({page
  }
  await page.screenshot({path:testInfo.outputPath('preview.png')});
  await page.keyboard.press('e');
- await expect(page.locator('#optic-tooltip')).toContainText('Wiązka zatrzyma się tutaj');
+ await expect(page.locator('#transform-caption')).toContainText('Wiązka zatrzyma się tutaj');
  expect(await path()).toEqual([0,8]);
  await page.keyboard.press('q');
  await page.keyboard.press('q');
  await expect.poll(preview).toBe(0);
- await expect(page.locator('#optic-tooltip')).not.toContainText('Po ruchu');
+ await expect(page.locator('#transform-caption')).not.toContainText('Po ruchu');
  // Keep the receiver under the pointer while magnifying its neighbourhood.
  const point=await page.evaluate(()=>window.chromatron.projectCell(7,3));
  const project=()=>page.evaluate(()=>window.chromatron.projectCell(7,7));
@@ -645,18 +646,21 @@ test('spectrum FX and mirror light-direction guides are rendered in WebGL',async
 });
 
 
-test('tooltip differentiates free and occupied cells, collector rails remain GPU-instanced',async({page})=>{
+test('workbench differentiates free and occupied cells, collector rails remain GPU-instanced',async({page})=>{
  const errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.goto('/?play=1');
  await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().absorberStructure.segments)).toBe(60);
  await page.locator('#inventory button').filter({hasText:/LUSTRO|MIRROR/}).click();
  const free=await page.evaluate(()=>window.chromatron.projectCell(7,7));
  await page.mouse.move(free.x,free.y);
- await expect(page.locator('#optic-tooltip')).toBeVisible();
- await expect(page.locator('#optic-tooltip')).toContainText(/Kliknij, aby postawić|Click to place/);
+ await expect(page.locator('#optic-tooltip')).toBeHidden();
+ await expect(page.locator('#placement-prompt')).toBeVisible();
+ await expect(page.locator('#placement-prompt')).toContainText(/Kliknij, aby postawić|Click to place/);
  const occupied=await page.evaluate(()=>window.chromatron.projectCell(7,3));
  await page.mouse.move(occupied.x,occupied.y);
- await expect(page.locator('#optic-tooltip')).toContainText(/Pole zajęte|Occupied cell/);
+ await expect(page.locator('#transform-caption')).toBeVisible();
+ await expect(page.locator('#transform-caption')).toContainText(/Pole zajęte|Occupied cell/);
+ await expect(page.locator('#placement-prompt')).toBeHidden();
  const mirror=await page.evaluate(()=>window.chromatron.getState().pieces.find(p=>p.type==='mirror'));
  expect(mirror.inTray).toBe(true);
  expect(errors).toEqual([]);

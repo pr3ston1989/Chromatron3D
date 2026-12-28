@@ -280,6 +280,56 @@ test('keyboard navigation selects tray and board optics and places and moves the
  expect(await mirror()).toMatchObject({x:7,y:8,rot:1,inTray:false});
 });
 
+test('transit hub shows possible exits only while pointing at or placing a portal',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1093,height:614});
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>window.__debug);
+ await page.evaluate(()=>{
+  window.__debug.switchCampaign('master');
+  window.__debug.loadLevel(7);
+ });
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ const links=()=>page.evaluate(()=>window.chromatron.getVisualStats().portalLinks);
+ const pieces=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await pieces();
+ const key=await page.locator('#equipment-slots button[data-slot=mobileTeleporter]').getAttribute('aria-keyshortcuts');
+ await page.keyboard.press('c');
+ await page.keyboard.press(key);
+ await page.keyboard.press('ArrowRight');
+ await expect(page.locator('#board-cell-status')).toContainText('Możliwe wyjścia');
+ await expect.poll(links).toBe(4);
+ await expect(page.locator('#choose-angle')).toBeHidden();
+ await expect(page.locator('#turn-left')).toBeHidden();
+ await page.keyboard.press('e');
+ await expect(page.locator('#undo')).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await expect.poll(links).toBe(0);
+ const hover=async(x,y)=>{
+  const p=await page.evaluate(([x,y])=>window.chromatron.projectCell(x,y),[x,y]);
+  await page.mouse.move(p.x,p.y);
+ };
+ // The fixed portal on (3,7) aligns with (8,2) across the partition.
+ await hover(3,7);
+ await expect.poll(links).toBe(1);
+ await expect(page.locator('#optic-tooltip')).toContainText('(8, 2)');
+ await hover(6,7);
+ await expect.poll(links).toBe(0);
+ await page.keyboard.press(key);
+ await hover(8,7);
+ await expect(page.locator('#placement-prompt')).toContainText('(8, 13)');
+ const span=()=>page.evaluate(()=>{
+  const a=window.chromatron.projectCell(2,7),b=window.chromatron.projectCell(12,7);
+  return Math.hypot(a.x-b.x,a.y-b.y);
+ });
+ const original=await span();
+ await page.mouse.wheel(0,-510);
+ await expect.poll(span).toBeGreaterThan(original*1.1);
+ await expect(page.locator('#undo')).toBeDisabled();
+ await page.keyboard.press('Escape');
+ expect(await pieces()).toEqual(before);
+});
+
 test.describe('mobile menu and movement',()=>{
  test.use({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
 

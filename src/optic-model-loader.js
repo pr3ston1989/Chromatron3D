@@ -254,6 +254,12 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   if(polished.has(mat))return;
   polished.add(mat);
   switch(mat.name){
+   case 'Phase well':
+    illumination?.apply(mat,{well:true});
+    break;
+   case 'Quartz filament':
+    illumination?.apply(mat);
+    break;
    case 'Diamond cut edges':case 'Copper ferrule':
     mat.onBeforeCompile=machinedEdge;
     illumination?.apply(mat,{trim:true});
