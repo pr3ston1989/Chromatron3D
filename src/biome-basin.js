@@ -49,6 +49,20 @@ export function createBiomeBasin(THREE,id){
      float fracture=strata(p*.38+vec2(2.1*broad,-broad));
      float edge=exp(-25.*abs(fracture-.08));
      color+=tint*(.11*edge+.19*drift);
+     // Clear ice under the sampling bridge. The dark centre follows the
+     // same trough as the two sculpted banks (tools/blender/polar_fault.py).
+     float d=p.x-28.75;
+     float offset=p.y-(6.9+.19*d+.67*sin(.22*d));
+     float run=1.-smoothstep(6.7,10.,abs(d));
+     float shelf=run*(1.-smoothstep(1.7,3.8,abs(offset)));
+     float shallows=smoothstep(.03,1.61,abs(offset+.16*fracture));
+     float driftLine=3.1*offset+.44*strata(3.*p);
+     float aa=max(.02,fwidth(driftLine));
+     float vein=(1.-smoothstep(.035,.075+aa,abs(sin(driftLine))))*
+       (1.-smoothstep(.52,1.1,aa));
+     vec3 pool=mix(vec3(.006,.069,.136),vec3(.118,.49,.56),shallows);
+     pool+=vec3(.15,.24,.25)*(.55*edge+.3*vein+.33*drift);
+     color=mix(color,pool,shelf);
     }else if(mode==4.){
      float center=p.x-.48*p.y-(19.+8.5*sin(p.y*.078));
      float shore=1.-smoothstep(1.75,5.21,abs(center));

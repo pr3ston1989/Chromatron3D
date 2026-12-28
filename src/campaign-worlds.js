@@ -103,7 +103,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['frost-relief',[0,-18.47104,0],1,0],
     ['frost-foothills',[0,-19.25309,0],1,0],
     ['frost-divide',[0,-20.30108,0],1,0],
-    ['frost-cirque',[0,-22.6441,0],1,0],
+    ['frost-cirque',[0,-22.8659,0],1,0],
     ['frost-ground-detail',[0,-20.0098,0],1,0],
     ['frost-core-survey',[0,-16.2183,0],1,0,'corer'],
     ['frost-approaches',[0,-15.0020,0],1,0,'outlet'],

@@ -9,6 +9,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, export_model, render, reset_scene
 from tools.blender.forge_channels import CHANNELS, section as channel_section
+from tools.blender.polar_fault import glacier_fault
 
 
 # Scene coordinates (X, Z, height). Pads hold the footings, while the larger
@@ -116,7 +117,7 @@ def bed(theme):
             reach = ledge*min(1,max(0,(-x-9.7)/1.85))
             floor -= reach*max(0,floor-(-11.68+.11*sediment))
         if theme == 'frost':
-            fault = abs(z-(6.9+.19*(x-28.75)+.67*sin((x-28.75)*.22)))
+            fault = abs(z-glacier_fault(x))
             reach = exp(-((x-29.5)/8.4)**4)
             bank = min(1,max(0,(fault-.63)/2.52))
             floor -= reach*max(0,floor-(-22.9+9.4*bank))

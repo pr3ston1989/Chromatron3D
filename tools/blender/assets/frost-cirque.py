@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, export_model, reset_scene
 from tools.blender.orbital_finish import finish_surface
+from tools.blender.polar_fault import glacier_fault
 from blender_sculpt import paint
 
 
@@ -70,6 +71,9 @@ def build():
             flute=sin(i*1.10+.56*sin(i*.36))
             for j,d in enumerate(offsets):
                 lateral=width*d+1.23*sin(i*.59+2.7*d)*sin(pi*abs(d))
+                if x>32 and d<0:
+                    # The eastern buttress narrows above the upper throat.
+                    lateral*=1-.62*exp(-((y+10.)/5.5)**4)
                 xx,yy=x+nx*lateral,y+ny*lateral
                 shoulder=max(0,1-abs(d))**(1.35 if d<0 else 1.02)
                 gully=1+.25*flute*sin(pi*min(1,abs(d)))+.03*sin(2.4*i+j)
@@ -95,7 +99,7 @@ def build():
     outline=[(-1,-.28),(-.67,-.93),(-.09,-1.0),(.80,-.69),(1,.06),
              (.73,.83),(-.24,.94),(-.84,.65)]
     for cx,cy,a in [(-27,19,.47),(-18,26,.36),(-5,29,.28),(9,31,.29),
-                    (37,9,-1.26),(34,-9,-.75),(24,-19,-.45)]:
+                    (37,9,-1.26),(35.8,-3.3,-.75),(24,-19,-.45)]:
         ca,sa=cos(a),sin(a)
         for i in range(10):
             along=rng.uniform(-4.4,4.4)
@@ -121,25 +125,32 @@ def build():
     # rises from the existing trough; a deck-width notch keeps the bridge's
     # landings and feet free. Depth comes from real sloping ice walls.
     rows_by_side = {1:[], -1:[]}
-    for i in range(52):
-        t=i/51
+    for i in range(51):
+        t=i/50
         x=15.4+26.8*t
-        y=-6.9+.20*(x-28.75)+1.15*sin((x-28.75)*.27)+.18*sin((x-28.75)*1.6)
+        y=-glacier_fault(x)
         taper=sin(pi*t)**.73
         for side,rows in rows_by_side.items():
-            inner=(.26+1.15*taper+.18*sin(i*.92))*side
-            outer=(1.34+2.8*taper+.34*sin(i*.37))*side
-            relief=(1.54+.81*sin(i*.39+side))*taper
+            # The face starts below the cut and steepens into a broken
+            # serac. Keep the two banks distinct right through the throat.
+            inner=.38+.49*taper+.13*sin(i*.92+.81*side)
+            outer=1.94+2.15*taper+.31*sin(i*.37)
+            relief=(1.49+.70*sin(i*.39+side)+.23*sin(i*1.71))*taper
             clearance=1-.90*exp(-((x-28.75)/2.05)**2)
             row=[]
-            for off,h in [(inner,-.20),(inner+.12*side,.12),(inner+.20*side,.49),
-                          (inner+.14*side,.66),(inner+.27*side,.86),(inner+.52*side,1.),
-                          (outer*.89,.49),(outer,-.32)]:
-                yy=y+off
-                row.append((x,yy,ground(x,yy)+(h*relief*clearance if h>=0 else h)))
+            # Cut an overhang into the blue face. Its height follows the
+            # shoulder, so the rim cannot fold down over the inner wall.
+            shoulder=ground(x,y+side*(inner+.86))+relief*clearance
+            toe=ground(x,y+side*inner)-.44
+            rise=max(.58,shoulder-toe)
+            for off,h in [(0,0),(.09,.27),(.29,.57),(.16,.76),(.39,.91),(.58,.98),(.86,1.)]:
+                row.append((x,y+side*(inner+off),toe+rise*h))
+            for off,h in [(.89*outer,.44*relief*clearance),(outer,-.37)]:
+                yy=y+side*off
+                row.append((x,yy,ground(x,yy)+h))
             rows.append(row)
     for rows in rows_by_side.values():
-        strip(rows,[[gneiss,ice,ice,crust,snow,snow,crust]]*(len(rows)-1))
+        strip(rows,[[ice,ice,ice,ice,crust,snow,snow,crust]]*(len(rows)-1))
 
     # Buried Quonset core store at the outer end of the lab's service path.
     # A level floor rests on a plinth which follows the slope at each corner.

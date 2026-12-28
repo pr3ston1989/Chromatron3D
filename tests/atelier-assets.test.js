@@ -808,6 +808,14 @@ test('the polar archive meets the station catwalk and the crevasse stays open be
  const openBed=height(terrain,28.75,6.9);
  assert.ok(height(bridge,28.75,6.9,'Dark polar grating')>openBed+5);
  assert.equal(height(cirque,28.75,6.9),undefined,'no new face caps the fissure below the sampling bridge');
+ for(let x=22.75;x<=34.75;x+=.25){
+  const d=x-28.75,z=6.9+.19*d+.67*Math.sin(.22*d);
+  assert.equal(height(cirque,x,z),undefined,'clear fault at '+x);
+  for(const side of [-1,1]){
+   const lip=height(cirque,x,z+side*1.6);
+   assert.ok(lip>height(terrain,x,z)+.9,'continuous raised shoulder on both sides at '+x);
+  }
+ }
  for(const [x,z] of [[-17,-31],[40,8]])assert.ok(height(cirque,x,z)>height(terrain,x,z)+7,'both ridges stand above the glacier');
  let triangles=0,pinnedCloth=false,buriedFoundation=false;
  cirque.traverse(part=>{

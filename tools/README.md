@@ -58,6 +58,11 @@ spoczynkowy kształt kolonii.
 Modele Laboratorium polarnego z zestawu to `frost-optical-lab` (limit 3200
 trójkątów), `frost-icefall` (2400) i `frost-core-bridge` (2600). Cztery stopy
 pomostu stoją na przeciwległych brzegach szczeliny w `frost-terrain`.
+Koryto i brzegi w `frost-cirque` korzystają z jednej osi w
+`tools/blender/polar_fault.py`. Przy przebudowie zmień znak współrzędnej Z
+gry na osi Y Blendera. Po eksporcie sprawdź wysokość zakotwiczenia w
+`src/campaign-worlds.js` i wykonaj `node tools/bake-frost-light.mjs`.
+Test `polar archive` sprawdza prześwit i obie krawędzie na 49 przekrojach.
 Spękana półka `frost-calved-shelf` z `biome-landmarks.py` ma 1446 z 1750
 trójkątów, osobne materiały kolejnych warstw lodu i źródło `.blend`.
 Radiometr ma 2118 z 2400 trójkątów i osobne źródło Blendera. Węzeł
