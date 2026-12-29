@@ -9,8 +9,9 @@ const field=()=>new Float32Array(size*size);
 const violet=field(),aqua=field();
 const ab=new Vector3(),ac=new Vector3();
 const {solar,obscurance}=await sceneDepth('grotto',[-15,11,-9],(name,a,b,c)=>{
- const gem=/Amethyst growth faces|Amethyst fracture highlights|Zoned iris quartz|Clear lilac termination/.test(name);
- const blue=/Glacial quartz|Water clear termination|Drip basin surface|Calcite cascade|Grotto falling water|Luminous cave pearls/.test(name);
+ const gem=/Amethyst growth faces|Amethyst fracture highlights|Zoned iris quartz|Clear lilac termination|Violet core/.test(name);
+ // Host rock also contains chalcedony. Only the exposed crystal tips emit.
+ const blue=/Glacial quartz|Water clear termination|Drip basin surface|Calcite cascade|Grotto falling water|Luminous cave pearls|Prismatic point/.test(name);
  if(!gem&&!blue)return;
  const x=Math.round((a.x+b.x+c.x)/3),z=Math.round((a.z+b.z+c.z)/3);
  if(x<0||x>=size||z<0||z>=size)return;

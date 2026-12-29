@@ -1,9 +1,10 @@
 // Bake the actual GLB triangles, including the arch openings, in metres.
 import {readFileSync} from 'node:fs';
-import {Vector3} from 'three';
+import {Group,Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CAMPAIGN_WORLDS,CAMPAIGN_FOOTING_Y} from '../src/campaign-worlds.js';
 import {galleryBase} from '../src/station-gallery.js';
+import {mounts} from '../src/atelier.js';
 
 export const size=1024,scale=size/96;
 export const height=h=>Math.round(Math.min(255,Math.max(0,(h+27)*8)));
@@ -38,11 +39,26 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
   }
  }
 
+ // Survey the static fittings in the very same frame as the landmark.
+ // Keep their triangles separate from the soil used to seat future props.
+ const mount=mounts[worldId];
+ if(mount?.host){
+  const [,position,scale,yaw]=world.models.find(([name])=>name===mount.host);
+  meshes.push(['scenery/'+worldId+'-atelier',position,scale,yaw,'atelier']);
+ }
  for(const [id,anchor,s=1,yaw=0,role] of meshes){
   if(['manta','survey','grass','jelly'].includes(role))continue;
   if(worldId==='sanctuary'&&role==='left')continue; // hidden on the near side
   const file=readFileSync(new URL('../assets/models/'+id+'.glb',import.meta.url));
-  const {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
+  let {scene}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
+  if(role==='atelier'){
+   for(const pivot of [mount.pivot,'Irises','Tentacles','Jets']){
+    if(pivot)scene.getObjectByName(pivot)?.removeFromParent();
+   }
+   scene.position.fromArray(mount.position);
+   scene.rotation.y=mount.yaw??0;
+   scene=new Group().add(scene);
+  }
   scene.position.fromArray(anchor);
   if(Array.isArray(s))scene.scale.fromArray(s);
   else scene.scale.setScalar(s);

@@ -25,6 +25,7 @@ import {mountOreRopeway} from '../src/forge-ropeway.js';
 import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {exhibits,mountExhibit} from '../src/kinetic-stations.js';
+import {mountAtelier,mounts} from '../src/atelier.js';
 import {swimManta,createSeawater} from '../src/seawater.js';
 import {applyLandmarkFinish,createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
@@ -41,6 +42,87 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('campaign ateliers follow their parent, reset their pivots and stay outside the play area',async()=>{
+ const budget={observatory:4500,shipyard:4300,frost:5100,forge:4900,heliostat:9400,grotto:4600,sanctuary:5500,abyss:15100};
+ const boost=volumeSwitch(THREE);
+ const saved=boost.value;
+ try{
+  for(const {id,models} of CAMPAIGN_WORLDS){
+   const spec=mounts[id];
+   const actor=await loadScenery([id+'-atelier']);
+   const parent=spec.host?await loadScenery(models.find(([name])=>name===spec.host)):new THREE.Group();
+   const time={value:0};
+   boost.value=false;
+   const update=mountAtelier(THREE,id,actor,parent,time);
+   assert.equal(actor.parent,parent);
+   assert.deepEqual(actor.position.toArray(),spec.position);
+   const pivot=spec.pivot&&actor.getObjectByName(spec.pivot);
+   const pose=()=>{pivot.updateMatrix();return pivot.matrix.toArray()};
+   const initial=pivot&&pose();
+   const wake=actor.getObjectByName(id+'-wake');
+   assert.equal(Boolean(wake),['grotto','forge','sanctuary','heliostat'].includes(id));
+   if(wake){
+    assert.equal(wake.visible,false);
+    assert.equal(wake.material.uniforms.seconds,time);
+    assert.ok(wake.geometry.instanceCount<=60);
+    assert.equal(wake.material.depthWrite,false);
+   }
+   let triangles=0,draws=0;
+   const materials=new Set();
+   actor.traverse(n=>{
+    if(!n.isMesh||n===wake)return;
+    draws++;
+    const g=n.geometry;
+    triangles+=g.index.count/3;
+    assert.equal(g.attributes.color.count,g.attributes.position.count);
+    assert.equal(g.attributes.uv.count,g.attributes.position.count);
+    materials.add(n.material);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+    n.material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.atelierTime,time);
+    if(['Tentacles','Irises'].includes(n.parent.name))assert.match(shader.vertexShader,/transformed\.xz/);
+   });
+   assert.ok(triangles>=1200&&triangles<=budget[id],id+' '+triangles);
+   assert.ok(draws<=14&&materials.size>=5,id+' '+draws);
+   boost.value=true;
+   time.value=3.1;
+   update(time.value);
+   if(wake)assert.equal(wake.visible,true);
+   if(pivot)assert.notDeepEqual(pose(),initial);
+   parent.updateMatrixWorld(true);
+   if(spec.host)actor.traverse(n=>{
+    if(!n.isMesh||n===wake)return;
+    const pos=n.geometry.attributes.position,p=new Vector3();
+    for(let i=0;i<pos.count;i++){
+     p.fromBufferAttribute(pos,i).applyMatrix4(n.matrixWorld);
+     assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>8,id+' enters deck');
+    }
+   });
+   time.value=0;
+   update(0);
+   if(pivot)assert.deepEqual(pose(),initial);
+  }
+ }finally{boost.value=saved}
+});
+
+test('each anemone colony grows through the visible surface of the seabed',async()=>{
+ const ground=CAMPAIGN_WORLDS.find(w=>w.id==='abyss').models.find(([name])=>name===mounts.abyss.host);
+ const sea=await loadScenery(ground);
+ const stems=await loadScenery(['abyss-atelier',mounts.abyss.position]);
+ const rock=sea.children.slice();
+ sea.add(stems);
+ sea.updateMatrixWorld(true);
+ const sheet=PNG.sync.read(readFileSync(new URL('../assets/materials/abyss-light.png',import.meta.url)));
+ const at=v=>Math.floor((v/96+.5)*sheet.width);
+ for(const [x,z] of [[2.1,16.9],[5.15,20.55],[-7,13.4],[-16.8,-1.88]]){
+  const down=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0));
+  const substrate=down.intersectObjects(rock,true)[0].point.y;
+  const crown=down.intersectObject(stems.getObjectByName('Corallites'),true)[0].point.y;
+  assert.ok(crown-substrate>.54&&crown-substrate<1.38,[x,z,crown,substrate].join());
+  assert.ok(sheet.data[4*(at(x)+sheet.width*at(z))+1]>155,'missing shelter under '+[x,z]);
+ }
+});
 
 test('both ridgelines close the distant terrain around all six basins in one draw',async()=>{
  for(const id of ['heliostat','grotto','frost','forge','abyss','sanctuary']){
@@ -2886,6 +2968,9 @@ test('grotto galleries stand on the cavern floor and the two colours of indirect
   const [,violet,cyan]=at(x,x<0?3:2);
   assert.ok(cyan>violet+100,'blue at the waterline quartz');
  }
+ const [archX,,archZ]=mounts.grotto.position;
+ const [,amethyst,water]=at(archX,archZ);
+ assert.ok(amethyst>160&&water>amethyst+18,'mixed reflection under the hanging crystals');
  const [depth,violet,cyan,sky]=at(0,0);
  assert.ok(depth>180&&sky<110&&violet+cyan<15,'the deck shelters the floor beneath it');
 });

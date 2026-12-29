@@ -199,6 +199,13 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return ridges;
   };
+  window.visibleAteliers=()=>{
+   const active=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(node.name.endsWith('-atelier'))active.push(node.name);
+   });
+   return active;
+  };
   window.landmarkCentre=name=>{
    const actor=scenes.map(scene=>scene.getObjectByName(name)).find(Boolean);
    const pivot=actor.getObjectByName('Rotor')??actor;
@@ -229,6 +236,7 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   expect(await page.evaluate(()=>window.visibleRanges())).toEqual(
    level===1||level===8?[]:[[biome+'-watershed',0]]
   );
+  expect(await page.evaluate(()=>window.visibleAteliers())).toEqual([biome+'-atelier']);
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{

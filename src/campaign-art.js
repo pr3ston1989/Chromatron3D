@@ -23,6 +23,7 @@ import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
 import {exhibits,mountExhibit} from './kinetic-stations.js';
+import {loadAtelier,mountAtelier,mounts} from './atelier.js';
 import {mountWatershed} from './watershed.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
@@ -168,7 +169,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit,ridges){
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit,ridges,atelier){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   const probe=createScenicProbe(THREE,definition.id);
@@ -371,6 +372,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    ocean?.(node.material);
   });
   record.exhibit=mountExhibit(THREE,definition.id,exhibit,host,receivers);
+  const support=record.props.find(prop=>prop.id===mounts[definition.id].host).mesh;
+  record.atelier=mountAtelier(THREE,definition.id,atelier,support,record.scenicTime);
   record.acoustics={seconds:0,traffic:record.traffic,
    extra:record.props.find(p=>p.role==='manta'||p.id==='frost-icefall'||p.role==='press')?.mesh,
    furnace:record.props.find(p=>p.id==='forge-tapping-furnace')?.mesh};
@@ -456,8 +459,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     const gallery=loadPierGallery(loader,definition.id);
     const exhibit=load(urlFor(scenery,'scenery/'+exhibits[definition.id].model));
     const watershed=load(urlFor(scenery,'scenery/'+definition.id+'-watershed'));
-    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,watershed,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,ridges,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor,ridges);
+    const atelier=loadAtelier(loader,definition.id);
+    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,watershed,atelier,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,ridges,workshop,...models])=>{
+     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor,ridges,workshop);
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{
@@ -477,6 +481,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   active.scenicTime.value=t;
   active.pierAtmosphere?.();
   active.exhibit(t);
+  active.atelier(t);
   active.traffic?.update(seconds,still);
   sky.material.uniforms.time.value=t;
   if(active.pool)active.pool.material.uniforms.seconds.value=t;

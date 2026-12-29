@@ -137,6 +137,32 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Ruch przy konstrukcjach i na rafie · 0.2.31
+
+Modele `assets/models/scenery/*-atelier.{blend,glb}` są osadzone w lokalnym układzie istniejącej konstrukcji. [atelier.js](../src/atelier.js) określa położenie, ruch i odbicia. Na ekranie jest jeden zestaw. Profil filmowy i Ultra wyświetlają dodatkowo iskry lub krople w jednym wywołaniu rysowania w czterech biomach. Wszystkie animacje korzystają z zegara scenerii, przy ograniczonym ruchu jest on zerowany.
+
+| Biom i poziom do kontroli | Miejsce i efekt | Trójkąty / budżet |
+| --- | --- | ---: |
+| Obserwatorium 1–15 | Dwie obracające się czasze nad panelami przekaźnika | 3 288 / 4 500 |
+| Ogród 1–34 | Kosaćce nad młynówką, pnącza na akwedukcie i rozbryzgi przy kole | 8 296 / 9 400 |
+| Grota 2–14 | Zwisające kryształy, z których spadają krople | 2 832 / 4 600 |
+| Stocznia 2–35 | Głowica skanera na szynach ruchomej suwnicy | 1 408 / 4 300 |
+| Laboratorium 3–15 | Przeszklona osłona radaru i obrotowe ramię | 2 844 / 5 100 |
+| Kuźnia 3–34 | Obejmy i napęd kadzi, iskry w miejscu zalewania formy | 2 744 / 4 900 |
+| Głębiny 4–16 | Dwanaście ukwiałów w czterech koloniach na dnie | 14 184 / 15 100 |
+| Sanktuarium 4–36 | Osiem lotosów na obrzeżu zegara wodnego i cztery strugi | 4 184 / 5 500 |
+
+Do odtworzenia modeli służy [atelier.py](../tools/blender/assets/atelier.py). Dla Głębin potrzebny jest również plik `abyss-terrain.blend`. Pierwszy kanał UV elastycznych części przechowuje fazę i wagę ugięcia. Pozostałe powierzchnie mają UV materiału, a kolor wierzchołkowy zawiera zacienienie wnęk. Po zmianie geometrii sześciu biomów z terenem przelicz mapy światła i styku. [scenery-depth.mjs](../tools/scenery-depth.mjs) pomija elementy ruchome podczas obliczania cieni.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/atelier.py
+foreach ($id in 'abyss','garden','frost','forge','grotto','sanctuary') {
+    node "tools/bake-$id-light.mjs"
+}
+node tools/bake-scree.mjs
+node --test --test-name-pattern "campaign ateliers|anemone" tests/atelier-assets.test.js
+```
+
 ### Panorama przy obrocie kamery · 0.2.30
 
 W sześciu biomach z terenem dwa pasma otaczają dolinę na całym obwodzie. Mają osobne grzbiety, dzięki czemu przy obrocie bliższe zbocza przesuwają się względem dalszych. W Ogrodzie są to łagodne wzgórza, w Grocie ostre iglice, w Laboratorium zaśnieżone szczyty, w Kuźni uskoki, w Głębinach urwiska rafy, a w Sanktuarium przełęcze.
