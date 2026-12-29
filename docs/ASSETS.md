@@ -137,6 +137,35 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Podłoże i dolne pokłady · 0.2.29
+
+Poziomy z tabeli służą do porównań w standardowym ujęciu kampanii. Każdy model działa w całym swoim biomie. Pliki źródłowe `.blend` i modele `.glb` znajdują się w [assets/models/scenery](../assets/models/scenery).
+
+| Kampania | Model | Trójkąty / limit | Położenie |
+| --- | --- | ---: | --- |
+| 1–15 | [observatory-keel](../assets/models/scenery/observatory-keel.blend) | 3 602 / 4 200 | Żaluzje i niebieskie prowadnice pod dokiem |
+| 1–34 | [heliostat-citron](../assets/models/scenery/heliostat-citron.blend) | 17 224 / 18 000 | Cytrusy za młynem i lawenda w donicach przy arkadach |
+| 2–14 | [grotto-rimstone](../assets/models/scenery/grotto-rimstone.blend) | 9 720 / 10 000 | Progi mineralne z wodą i drobnymi kryształami |
+| 2–35 | [shipyard-keel](../assets/models/scenery/shipyard-keel.blend) | 3 434 / 4 200 | Kołyski ładunkowe poniżej toru przeładunkowego |
+| 3–15 | [frost-pressure-ridge](../assets/models/scenery/frost-pressure-ridge.blend) | 13 056 / 13 500 | Spiętrzony lód na zboczu i zaspy przy filarach |
+| 3–34 | [forge-runoff](../assets/models/scenery/forge-runoff.blend) | 8 560 / 12 000 | Trzy koryta lawy pomiędzy warstwami bazaltu |
+| 4–16 | [abyss-mantle](../assets/models/scenery/abyss-mantle.blend) | 13 568 / 15 000 | Przydacznie, piórówki i listownice przy rafie |
+| 4–36 | [sanctuary-lotus](../assets/models/scenery/sanctuary-lotus.blend) | 11 300 / 14 000 | Kamienne sadzawki z lotosami i latarniami przy dziedzińcu |
+
+Budżety w dwóch stacjach dotyczą jednej ćwiartki. [orbital-keel.js](../src/orbital-keel.js) powtarza ją cztery razy na wspólnej geometrii. Dwie pary szyn mają różne średnice i punkty podwieszenia. Zegar stacji prowadzi światło wzdłuż prowadnic.
+
+[foreshore.py](../tools/blender/assets/foreshore.py) mierzy teren przed ustawieniem podpór i korzeni. Przy eksporcie lód zapisuje w UV gęstość i wysokość, niecki lokalne współrzędne odbić, a fauna i flora podwodna zakres ruchu. Te wartości muszą pozostać w przedziale od 0 do 1. Pojedynczy biom można wybrać przez dopisanie np. `-- frost` do polecenia Blendera. Po zmianie geometrii porównaj wypisany `World anchor` z wysokością w [campaign-worlds.js](../src/campaign-worlds.js) i przelicz mapy.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/foreshore.py
+foreach ($world in 'garden','grotto','frost','forge','abyss','sanctuary') {
+    node "tools/bake-$world-light.mjs"
+}
+node tools/bake-scree.mjs
+```
+
+[scenic-light.js](../src/scenic-light.js) w trybie filmowym i Ultra korzysta z tych samych próbek do rozpraszania światła w powietrzu i wyznaczania prześwitów na podłożu. Odbicia od galerii zależą od kąta patrzenia. W pozostałych trybach zostają mapy cieni i statyczne kolory materiałów.
+
 ### Zestawy otoczenia
 
 | Zestaw i lokacja | Model / rozmiar | Limit trójkątów na model |

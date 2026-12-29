@@ -1,4 +1,5 @@
 import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
+import {loadKeel,mountKeel} from './orbital-keel.js';
 import {scenerySeed} from './campaign-worlds.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {lightShipyard} from './shipyard-lighting.js';
@@ -46,11 +47,12 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
   const load=url=>loader.loadAsync(url).then(asset=>asset.scene);
   const kit=[assets.platform,assets.dock,assets.craft,terminalUrl,berthUrl,tugUrl,
    courierUrl,serviceArmUrl,reelUrl,slipwayUrl,fendersUrl,tankUrl,refitUrl,manifoldUrl,outfittingUrl,arrayUrl].map(load);
-  Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL)])
-  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,outfitting,array,gallery,bays,rocks])=>{
+  Promise.all([...kit,loadStationGallery(loader,'shipyard'),loadPierGallery(loader,'shipyard'),load(chondriteURL),loadKeel(loader,'shipyard')])
+  .then(([platform,dock,scout,terminal,berth,tug,craft,serviceArm,reel,slipway,fenders,tank,refit,manifold,outfitting,array,gallery,bays,rocks,keel])=>{
    mountServiceRing(THREE,root,bays,galleryBase('shipyard'));
    mountServiceRing(THREE,root,manifold,-7.41);
    platform.position.y=-3.768;
+   const finishKeel=mountKeel(THREE,root,keel,'shipyard',trafficTime);
    platform.traverse(node=>{
     if(!node.isMesh)return;
     node.receiveShadow=true;
@@ -132,6 +134,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
     lightGallery(node.material,'shipyard',trafficTime);
     lightSupport?.(node.material);
    });
+   finishKeel();
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
     tint:0x55c7fc,size:.18,length:.41,opacity:.64,rate:1.65

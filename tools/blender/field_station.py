@@ -21,6 +21,7 @@ class Site(Sculpture):
         self.trim = paint('Enamel fittings',accent,.38,.35)
         self.lamp = paint('Marker lamps',light,.17,.28,1.43)
         self.bed = None
+        self.surface_uv = {}
         if ground:
             name = biome+'-terrain'
             with bpy.data.libraries.load(str(FOLDER/(name+'.blend'))) as (_, data):
@@ -70,6 +71,13 @@ class Site(Sculpture):
         self.vertices = [(x,y,z-base) for x,y,z in self.vertices]
         obj = self.object(name)
         finish_surface(obj,reach=.47)
+        # Semantic coordinates (ice depth, flexible tips, water centres) are
+        # authored before the frame transform. Other faces keep their grain.
+        if self.surface_uv:
+            uv = obj.data.uv_layers.active.data
+            for loop in obj.data.loops:
+                if loop.vertex_index in self.surface_uv:
+                    uv[loop.index].uv = self.surface_uv[loop.vertex_index]
         export_model(obj,limit,FOLDER)
         bpy.context.preferences.filepaths.save_version = 0
         bpy.ops.wm.save_as_mainfile(filepath=str(FOLDER/(name+'.blend')),compress=True)

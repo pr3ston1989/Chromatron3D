@@ -7,6 +7,7 @@ function profile(name){
  if(/^Kelp (bent blades|thin margins)|^Sea fan (twigs|ivory tips)/.test(name))return ['1.',.085,true];
  if(/^(Saffron foliage|Crocus petals)$/.test(name))return ['smoothstep(.035,1.,uv.x)',.088,false];
  if(name==='Fallen copper leaves')return ['1.',.08,false];
+ if(/^(Evergreen foliage|Citron |Ripe oranges)/.test(name))return ['1.',.068,false];
  if(/^Mill (climbing foliage|foliage tips|trumpet flowers)$/.test(name))return ['1.',.055,false];
  if(/^Plum (blossom sprays|petals at dawn)$/.test(name))return ['1.',.13,false];
  if(/^Plum /.test(name))return ['smoothstep(1.54,5.68,position.y)',.16,false];

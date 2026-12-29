@@ -130,7 +130,7 @@ function finishFor(name){
  if(name==='Terrain · sanctuary')return 'ground';
  if(name==='Sanctuary lantern glass')return 'lamp';
  if(name==='Transit scope sapphire')return 'scope';
- if(/Clepsydra (streams|pool|moonstone)/.test(name))return 'pool';
+ if(/Clepsydra (streams|pool|moonstone)|Lotus pool/.test(name))return 'pool';
  if(/active lens|edge glass/.test(name))return 'lens';
  if(/prism facets|fractured filter/.test(name))return 'crystal';
  if(name==='Meridian warm index')return 'lamp';

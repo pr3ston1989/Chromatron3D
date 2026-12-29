@@ -163,14 +163,14 @@ test('polar bridge keeps its authored PBR finishes at its campaign placement',as
 
 // Service routes and the centres of peripheral instruments in the default view.
 const serviceFittings={
- 1:[[-10.1,1.53,-12.6],[25,-2.62,-5]],
- 2:[[20,-7.42,-.13],[19.02,-7.98,3.75]],
- 3:[[-19.42,-3.54,-3.3],[11.13,-2.93,16.14]],
- 4:[[20,-12.74,-1.47],[19.50,-13.53,2.21],[-9.63,-3.06,-20.39]],
- 5:[[19.9,-11.90,7],[29.78,-16.70,9.12],[12.74,-.69,14.43]],
- 6:[[-20,-12.78,-3.57],[-15.35,-4.27,-15.52],[-17.58,-2.2,-16.47]],
- 7:[[20.86,-12.69,-5.2],[35.39,-13.40,4.21]],
- 8:[[-14.90,-1.59,0],[-11.25,-2.36,-3.13],[-11.25,-2.36,3.13],[-18.43,-1.7,-2.30]]
+ 1:[[2,-7.7,9],[-10.1,1.53,-12.6],[25,-2.62,-5]],
+ 2:[[13,-11.3,34],[20,-7.42,-.13],[19.02,-7.98,3.75]],
+ 3:[[-2.9,-8.02,10.43],[-19.42,-3.54,-3.3],[11.13,-2.93,16.14]],
+ 4:[[3,-8.36,-11.87],[20,-12.74,-1.47],[19.50,-13.53,2.21],[-9.63,-3.06,-20.39]],
+ 5:[[-1.6,-14,-30.7],[19.9,-11.90,7],[29.78,-16.70,9.12],[12.74,-.69,14.43]],
+ 6:[[-24,-13.1,-11],[-20,-12.78,-3.57],[-15.35,-4.27,-15.52],[-17.58,-2.2,-16.47]],
+ 7:[[11.9,-8.7,-8.6],[20.86,-12.69,-5.2],[35.39,-13.40,4.21]],
+ 8:[[2,-7.7,9],[-14.90,-1.59,0],[-11.25,-2.36,-3.13],[-11.25,-2.36,3.13],[-18.43,-1.7,-2.30]]
 };
 
 for(const levels of [[1,2,3,8],[4,5,6,7]])
@@ -182,6 +182,16 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
    if(detail.isScene)scenes.push(detail);
   });
+  window.keelLighting=()=>{
+   const state=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(!node.isInstancedMesh||node.material.name!=='Radiator fluting')return;
+    const shader={uniforms:{},fragmentShader:'#include <opaque_fragment>'};
+    node.material.onBeforeCompile(shader);
+    state.push([node.count,shader.uniforms.keelTime?.value,shader.fragmentShader.includes('dockShade(')]);
+   });
+   return state;
+  };
   window.landmarkCentre=name=>{
    const actor=scenes.map(scene=>scene.getObjectByName(name)).find(Boolean);
    const pivot=actor.getObjectByName('Rotor')??actor;
@@ -204,6 +214,10 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   if(level===1)expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
   const model=exhibits[campaignWorld('demo',level-1).id].model;
   const centre=await page.evaluate(name=>window.landmarkCentre(name),model);
+  if(level===1||level===8){
+   await page.evaluate(()=>window.__debug.renderStill());
+   expect(await page.evaluate(()=>window.keelLighting())).toEqual([[4,0,true]]);
+  }
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{

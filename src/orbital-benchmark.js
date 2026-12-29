@@ -1,4 +1,5 @@
 import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
+import {loadKeel,mountKeel} from './orbital-keel.js';
 import {weatherField,volumeSwitch} from './scenic-light.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {applyPanelSurface} from './panel-surface.js';
@@ -218,8 +219,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    loader.loadAsync(new URL('../assets/models/scenery/ambient-relay-probe.glb',import.meta.url).href),
    loader.loadAsync(new URL('../assets/models/scenery/observatory-downlink.glb',import.meta.url).href),
    loader.loadAsync(new URL('../assets/models/scenery/observatory-interlock.glb',import.meta.url).href),
-   loader.loadAsync(new URL('../assets/models/scenery/observatory-sentry.glb',import.meta.url).href)])
-   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft,downlink,interlock,sentry])=>{
+   loader.loadAsync(new URL('../assets/models/scenery/observatory-sentry.glb',import.meta.url).href),loadKeel(loader,'observatory')])
+   .then(([deck,dock,relay,fragment,gantry,gallery,dish,fittings,radiator,bays,rocks,craft,downlink,interlock,sentry,keel])=>{
    mountServiceRing(THREE,root,bays,galleryBase('observatory'));
    bays?.traverse(node=>{
     if(!node.isMesh)return;
@@ -250,6 +251,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    // The Blender kit shares the centre of the logical deck. Its lowest
    // maintenance skid sits 6.80 m below the playing surface.
    dock.position.y=-6.80;root.add(dock);
+   const finishKeel=mountKeel(THREE,dock,keel,'observatory',galleryClock);
    galleryMotion=placeStationGallery(THREE,root,gallery,[12.2,-4.85,7.1],[25,-5.80,-5]);
    station.attach(gallery);
    const beltGroup=new THREE.Group();
@@ -283,6 +285,8 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    relayMotion=createRelayMotion(station);
    dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
    finishObservatory({deck,dock,gate,station,beltGroup,dish:dish.scene});
+   // The dock installs its hull shader first. The moving strip wraps it.
+   finishKeel();
    inspection=mountExhibit(THREE,'observatory',sentry.scene,gate);
    mountOuterTrail(THREE,root,rocks.scene,false);
    probe=createCampaignTraffic(THREE,craft.scene,stationFlights.observatory);

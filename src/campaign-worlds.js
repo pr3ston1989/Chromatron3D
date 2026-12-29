@@ -20,6 +20,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     shadow:{sun:[.75,-.666667],span:3.26,length:1.55}},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['heliostat-citron',[0,-17.61286,0],1,0],
     ['heliostat-range',[0,-18.10970,0],1,0],
     ['heliostat-bedding',[0,-18.25700,0],1,0],
     ['heliostat-scree',[0,-16.05676,0],1,0],
@@ -54,6 +55,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0x788ca9,size:1.15,length:2.7,opacity:.16,rate:.18}],
    models:[
     ['grotto-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['grotto-rimstone',[0,-12.48448,0],1,0],
     ['grotto-range',[0,-20.98811,0],1,0],
     ['grotto-bedding',[0,-21.53510,0],1,0],
     ['grotto-scree',[0,-19.87138,0],1,0],
@@ -100,6 +102,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc8e9ff,size:.70,length:3.54,opacity:.11,rate:.2}],
    models:[
     ['frost-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['frost-pressure-ridge',[0,-23.29016,0],1,0],
     ['frost-range',[0,-21.16643,0],1,0],
     ['frost-bedding',[0,-19.65207,0],1,0],
     ['frost-scree',[0,-17.76619,0],1,0],
@@ -145,6 +148,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     tint:0xa28b86,size:.54,length:1.74,opacity:.25,rate:.32}],
    models:[
     ['forge-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['forge-runoff',[0,-18.57260,0],1,0],
     ['forge-range',[0,-20.56513,0],1,0],
     ['forge-bedding',[0,-20.48180,0],1,0],
     ['forge-scree',[0,-17.46411,0],1,0],
@@ -185,6 +189,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xc2fff2,size:.084,length:.111,opacity:.63,rate:.096}],
    models:[
     ['abyss-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['abyss-mantle',[0,-16.19992,0],1,0],
     ['abyss-range',[0,-21.32515,0],1,0],
     ['abyss-bedding',[0,-21.09064,0],1,0],
     ['abyss-scree',[0,-18.92033,0],1,0],
@@ -237,6 +242,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
      tint:0xffcede,size:.19,length:.29,opacity:.85,rate:.119}],
    models:[
     ['sanctuary-terrain',[0,-40,0],[1,1,1],0,'ground'],
+    ['sanctuary-lotus',[0,-19.57446,0],1,0],
     ['sanctuary-range',[0,-18.41015,0],1,0],
     ['sanctuary-bedding',[0,-18.54628,0],1,0],
     ['sanctuary-scree',[0,-17.25372,0],1,0],

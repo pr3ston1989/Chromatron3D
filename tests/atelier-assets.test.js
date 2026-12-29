@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
 import {lightGallery,galleryLamp} from '../src/gallery-light.js';
 import {mountPierAtmosphere} from '../src/pier-atmosphere.js';
+import {keelBase,mountKeel} from '../src/orbital-keel.js';
 import {createGroundContact} from '../src/scree.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -88,6 +89,76 @@ test('surveyed environments follow cinematic quality changes on resident materia
  for(const quality of ['cinematic','performance','cinematic','balanced']){
   cine.setQuality(quality);
   assert.equal(gate.value,quality==='cinematic');
+ }
+});
+
+test('campaign shorelines are rooted in the surveyed soil and stay below play',async()=>{
+ for(const [id,budget,points] of [
+  ['heliostat-citron',18000,[[13.1,34],[26.8,1.17],[10.96,-6.1]]],
+  ['frost-pressure-ridge',13500,[[3,-11.87],[14.2,25.9]]],
+  ['grotto-rimstone',10000,[[-2.87,10.43],[10.01,18.55]]],
+  ['forge-runoff',12000,[[-4.77,10.27],[-1.6,-30.7]]],
+  ['abyss-mantle',15000,[[-24,-11],[.73,15.08],[23.3,4.2]]],
+  ['sanctuary-lotus',14000,[[11.9,-8.6],[-3.33,-10.71],[34.55,-6.32]]]
+ ]){
+  const world=CAMPAIGN_WORLDS.find(w=>w.id===id.split('-')[0]);
+  const entry=world.models.find(([key])=>key===id);
+  const [detail,floor]=await Promise.all([entry,world.models.find(m=>m[4]==='ground')].map(loadScenery));
+  const box=new Box3().setFromObject(detail);
+  assert.ok(box.max.y<-3&&Math.abs(box.min.y-entry[1][1])<.001,id);
+  const materials=new Set();
+  let faces=0;
+  detail.traverse(n=>{
+   if(!n.isMesh)return;
+   materials.add(n.material);
+   n.material.side=THREE.DoubleSide;
+   faces+=n.geometry.index.count/3;
+   assert.ok(n.geometry.attributes.color,id+' includes cavity occlusion');
+   const {name}=n.material;
+   if(/^(Serac |Sea pen |Kelp mantle|Abyss clam mantle|Drip basin surface)/.test(name)){
+    const {uv}=n.geometry.attributes;
+    for(const value of uv.array)
+     assert.ok(value>=0&&value<=1,name+' expects normalised coordinates');
+   }
+  });
+  assert.ok(faces>0&&faces<=budget&&materials.size<=10,id+' draw budget');
+  for(const [x,z] of points){
+   const ray=new Raycaster(new Vector3(x,10,z),new Vector3(0,-1,0));
+   const ground=ray.intersectObject(floor,true)[0].point.y;
+   const hits=ray.intersectObject(detail,true);
+   assert.ok(hits[0]?.point.y>ground&&hits.at(-1)?.point.y<=ground,
+    id+' at '+[x,z]+' straddles the ground at '+ground);
+  }
+ }
+});
+
+test('orbital service decks use four instanced sectors with eight load-bearing brackets',async()=>{
+ for(const [world,radius,top,offset] of [['observatory',14.15,-6.10,-6.80],['shipyard',15.04,-5.51,0]]){
+  const root=new THREE.Group(),time={value:0};
+  root.position.y=offset;
+  const source=await loadScenery([world+'-keel']);
+  const finish=mountKeel(THREE,root,source,world,time);
+  finish();
+  root.updateMatrixWorld(true);
+  const bounds=new Box3().setFromObject(root);
+  assert.ok(Math.abs(bounds.min.y-keelBase)<.001&&Math.abs(bounds.max.y-top)<.001);
+  let faces=0;
+  for(const node of root.children){
+   assert.ok(node.isInstancedMesh&&node.count===4);
+   faces+=node.geometry.index.count/3;
+   const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+   node.material.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.keelTime,time);
+   assert.match(shader.fragmentShader,/float sweep=/);
+   node.material.side=THREE.DoubleSide;
+  }
+  assert.ok(faces>0&&faces<=4200&&root.children.length<=7);
+  for(let i=0;i<8;i++){
+   const a=(i+.5)*Math.PI/4;
+   const origin=new Vector3(radius*Math.cos(a),0,radius*Math.sin(a));
+   const hit=new Raycaster(origin,new Vector3(0,-1,0)).intersectObject(root,true)[0];
+   assert.ok(hit&&Math.abs(hit.point.y-top)<.01,world+' hanger '+i);
+  }
  }
 });
 
@@ -542,7 +613,10 @@ test('abyss survey separates deck shadow and exposed sand from moving caustics',
  const pixel=(x,z)=>data.subarray(4*(at(x)+width*at(z)));
  const [deck,shelter]=pixel(0,0);
  assert.ok(Math.abs(deck/8-27)<.2&&shelter>200);
- for(const [x,z] of [[-25,-10],[-15,0]]){
+ // The old sand sample now lies inside the clam colony. Check its
+ // contact shadow and the strip of unoccupied sand three metres away.
+ assert.ok(pixel(-25,-10)[1]>180,'the new shell bed shelters the floor');
+ for(const [x,z] of [[-25,-7],[-15,0]]){
   const [height,cover]=pixel(x,z);
   assert.ok(height<deck-40&&cover<60);
  }

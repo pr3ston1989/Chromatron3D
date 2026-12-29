@@ -39,7 +39,9 @@ export const scenicLight=`
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float phase=max(0.,dot(-ray,normalize(vec3(slope.x,1.,slope.y))));
   vec2 drift=vec2(.0031,-.0022)*clock;
-  float transmission=1.,scatter=0.;
+  float transmission=1.,scatter=0.,pool=0.;
+  // The gaps between clouds, rocks or waves have the same light-space
+  // footprint on the ground as in the air column directly above it.
   for(int i=0;i<10;i++){
    vec3 q=p+ray*((float(i)+.29+.42*jitter)*ds);
    vec2 axis=q.xz-slope*(q.y+8.);
@@ -48,13 +50,23 @@ export const scenicLight=`
    float sun=smoothstep(-.18,1.08,q.y-roof);
    float margin=1.-smoothstep(.41,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
    vec3 gaps=textureLod(weatherMap,axis*vec2(.031,.019)+drift,1.6).rgb;
-   float slit=smoothstep(.47,.75,.73*gaps.r+.27*gaps.b);
+   float slit=smoothstep(.435,.72,.69*gaps.r+.31*gaps.b);
+   float opening=slit*(.52+.48*smoothstep(.28,.65,gaps.g));
+   if(i==0)pool=opening*margin*sun;
    float density=margin*smoothstep(9.,17.,length(q.xz))*(1.-smoothstep(-2.,4.,q.y));
-   float tau=exp(-ds*density*(.003+.013*slit));
-   scatter=scatter*tau+(1.-tau)*sun*(.14+1.6*slit);
+   float tau=exp(-ds*density*(.0028+.015*opening));
+   scatter=scatter*tau+(1.-tau)*sun*(.105+1.81*opening);
    transmission*=tau;
   }
-  return rgb*transmission+tint*scatter*(1.+phase*phase);
+  // Keep the sheltered foreground cool. A peak that breaks the cloud
+  // catches a rim of coloured light while the valley below retains its haze.
+  float radius=length(p.xz);
+  float nearBank=smoothstep(8.,14.,radius)*(1.-smoothstep(24.,46.,radius));
+  float peak=smoothstep(-14.,-3.,p.y)*smoothstep(18.,36.,radius);
+  float exposure=pool*(nearBank+.51*peak);
+  vec3 bounced=rgb*(1.-vec3(.18,.14,.088)*nearBank+(.31+.45*tint)*exposure);
+  bounced+=tint*exposure*(.026+.061*peak);
+  return bounced*transmission+tint*scatter*(.93+phase*phase);
  }
  #ifdef TERRAIN_CONTACT
  ${galleryBounce}
@@ -103,7 +115,20 @@ export const scenicLight=`
      rgb*=1.-.39*flightCentre.w*shade*max(n.y,0.)/(1.+.085*drop);
     }
    #endif
-   rgb+=galleryBounce(p,n,GALLERY_LAMP)*(.14+.24*min(luma,1.))*(1.-.52*contact);
+   vec3 gallery=galleryBounce(p,n,GALLERY_LAMP);
+   rgb+=gallery*(.14+.24*min(luma,1.))*(1.-.52*contact);
+   #ifdef SOIL_RECEIVER
+    // Reflection from the lowest open bay, clipped by rock contact.
+    // Follows the eye during orbit, unlike the colour baked into the soil.
+    if(cinematicVolume){
+     vec2 wall=abs(p.xz);
+     vec2 lip=min(wall,vec2(9.96))*sign(p.xz);
+     vec3 toLamp=normalize(vec3(lip.x-p.x,-3.15-p.y,lip.y-p.z));
+     vec3 reflected=reflect(normalize(p-cameraPosition),n);
+     float streak=pow(max(0.,dot(reflected,toLamp)),9.);
+     rgb+=gallery*(.16+.94*streak)*max(0.,n.y)*(1.-contact);
+    }
+   #endif
   #endif
   return rgb;
  }
@@ -153,7 +178,10 @@ export const scenicLight=`
   float low=(1.-smoothstep(.42,4.7,abs(layer)))*(.31+.69*w.r);
   float high=texture2D(weatherMap,b.zx*vec2(.042,.017)-wind*.47).r;
   float ledge=1.-smoothstep(.5,3.8,abs(b.y+4.1+high*4.));
-  return away*clamp(.05+.27*w.r+.74*low+.59*high*ledge,0.,1.);
+  // Valleys collect haze. Lift the silhouette of the nearer crest clear
+  // of the second layer, particularly on the ice shelf and orchard wall.
+  float crest=smoothstep(-14.,-4.,p.y+2.*w.g)*(1.-smoothstep(28.,53.,length(p.xz)));
+  return away*clamp(.04+.23*w.r+.81*low+.65*high*ledge,0.,1.)*(1.-.65*crest);
  }
 
  // Overlapping leaf pads break up the large crowns between modelled shoots.

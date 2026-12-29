@@ -31,7 +31,9 @@ const png=new PNG({width:size,height:size});
 for(let i=0;i<solar.length;i++){
  // Broad bounce from the new pools should fade under the solid plinth.
  const radius=Math.max(Math.abs(i%size-size/2),Math.abs(Math.floor(i/size)-size/2))/scale;
- const reach=1-.55*obscurance[i]*Math.max(0,1-radius/9);
+ // Both the incoming and reflected paths cross the occluded space.
+ const visibility=1-.55*obscurance[i]*Math.max(0,1-radius/9);
+ const reach=visibility*visibility;
  png.data.set([height(solar[i]),Math.round(purple[i]*reach),Math.round(cyan[i]*reach),
                Math.round(255-190*obscurance[i])],4*i);
 }
