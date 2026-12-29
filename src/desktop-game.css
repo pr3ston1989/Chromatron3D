@@ -151,6 +151,10 @@
 .native-game .video-info {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;
  min-height:clamp(68px,8vh,90px);border-top:1px solid #6aa2bf45;padding-top:8px;text-align:left}
 .native-game .video-info strong {font-variant-numeric:tabular-nums;color:#96ecff;white-space:pre}
+.native-game .video-info>div {min-width:0;flex:1}
+.native-game .video-status {display:flex;align-items:baseline;gap:12px}
+.native-game #video-adapter {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em;color:#d4e4f1}
+.native-game #video-adapter.software {color:#ffd089}
 .native-game .video-info p {margin:4px 0 0;color:#b9c9de;font-size:.95em}
 .native-game #settings-overlay #video-auto {flex:none;font:700 1em var(--body);color:#082036;background:#8ce7ff;
  border:0;border-radius:2px;min-height:42px;padding:8px 24px}

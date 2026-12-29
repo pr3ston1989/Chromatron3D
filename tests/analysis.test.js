@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trace} from '../src/optics.js';
-import {inspectLight,colorName,channels,receiverInputs,receiverOrder} from '../src/analysis.js';
+import {inspectLight,colorName,channels,receiverInputs,receiverOrder,nextUnmatched} from '../src/analysis.js';
 const p=(id,type,x,y,rot=0,color=0)=>({id,type,x,y,rot,color});
 test('receiver review starts with mismatches, including unwanted light on a dark crystal',()=>{
  const dark=p(1,'target',7,4),red=p(2,'target',7,7,0,1),green=p(3,'target',9,7,0,2);
@@ -12,6 +12,20 @@ test('receiver review starts with mismatches, including unwanted light on a dark
  assert.deepEqual(receiverOrder(pieces,trace(pieces)),[dark,red,green,unlit]);
  assert.deepEqual(pieces,[dark,red,laser,green,unlit]);
  assert.deepEqual(receiverOrder([laser],trace([laser])),[]);
+});
+test('quick review prioritizes wrong light and cycles only through unresolved crystals',()=>{
+ const empty=p(0,'target',7,4,0,1),green=p(1,'target',8,7,0,2);
+ const dark=p(2,'target',9,7),red=p(3,'target',10,7,0,1);
+ const all=[p(4,'laser',0,7,2,1),empty,red,green,dark,{...p(5,'target',2,5,0,7),inTray:true}];
+ const result=trace(all);
+ const next=id=>nextUnmatched(all,result,id);
+ assert.equal(next(null),green);
+ assert.equal(next(green.id),dark);
+ assert.equal(next(dark.id),empty);
+ assert.equal(next(empty.id),green);
+ assert.equal(next(red.id),green);
+ assert.equal(nextUnmatched([red],result,null),undefined);
+ assert.equal(nextUnmatched(all,{...result,truncated:true},null),undefined);
 });
 test('receiver separates opposing inputs and prioritizes the unwanted channel',()=>{
  const target=p(2,'target',7,7,0,1),left=p(1,'laser',0,7,2,1),right=p(3,'laser',13,7,6,6);

@@ -355,8 +355,9 @@ test('receiver preview follows tray rotation without playing a move',async({page
   // setViewportSize can resolve before Chromium dispatches resize. Wait
   // for Three's drawing surface before projecting the receiver to CSS pixels.
   await page.waitForFunction(([w,h])=>{
-   const {style}=document.querySelector('#scene canvas');
-   return style.width===w+'px'&&style.height===h+'px';
+   const {canvasWidth,canvasHeight}=window.chromatron.getVisualStats();
+   const rect=document.querySelector('#scene canvas').getBoundingClientRect();
+   return canvasWidth===w&&canvasHeight===h&&rect.width===w&&rect.height===h;
   },[width,height]);
   await hover(7,3);
   await expect.poll(preview).toBe(0);

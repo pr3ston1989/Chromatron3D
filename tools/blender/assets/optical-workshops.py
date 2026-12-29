@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
 from tools.blender.receiver_cuts import jewel
+from tools.blender.receiver_mounts import carrier
 from tools.blender.emitter_jackets import jacket
 from tools.style import export, make_material
 
@@ -137,32 +138,8 @@ def bench(key):
 
 
 def receiver(key):
-    m=Sculpture()
     lock=make_material('Receiver lock','seat',.3,.28,tones={'seat':{0:'#25354d'}})
-    # No hardware reaches the optical plane at 0.78 m.
-    count={'garden':8,'sanctuary':3,'abyss':6,'grotto':6}.get(key,4)
-    for j in range(count):
-        a=(j+.5)*tau/count
-        span=pi/count
-        # A scalloped, two-tone lip above the common light pipe, with
-        # inset windows that remain visible from a steep viewing angle.
-        arc(m,0,0,.503,.072,.296,.107,a-.93*span,a+.93*span,3,body,metal)
-        arc(m,0,0,.510,.038,.398,.033,a-.65*span,a+.65*span,3,lock,lock)
-        if key in ('garden','grotto'):
-            socket(m,a+span,[(.22,.442,.089,.058),(.379,.491,.109,.077),
-                             (.512,.460,.099,.065),(.7 if j%2 else .61,.374,.018,.027)],
-                   body,[metal,ceramic if key=='grotto' else body,metal])
-        elif key=='abyss':
-            socket(m,a+span,[(.19,.45,.08,.067),(.37,.491,.103,.071),
-                             (.49,.472,.075,.051),(.567,.447,.044,.036),
-                             (.608,.407,.084,.031)],body,[metal,body,ceramic,metal])
-        else:
-            tall=key in ('sanctuary','polar')
-            socket(m,a+span,[(.108,.447,.116,.065),(.251,.493,.122,.069),
-                             (.385,.491,.112,.069),(.565 if tall else .485,.461,.072,.062),
-                             (.687 if tall else .571,.389,.044,.045)],
-                   body,[body,metal,ceramic,metal])
-    return m
+    return carrier(key,body,metal,ceramic,lock)
 
 
 def emitter(key):

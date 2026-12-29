@@ -1,7 +1,7 @@
 """One cantilever per bearing face. Origin at the keel, outboard is -Y.
 The common stepped shoe is bolted into the centre of the sill at 10.65 m.
 """
-from math import cos, sin, tau, pi
+from math import atan2, cos, sin, tau, pi
 from pathlib import Path
 import sys
 import bpy
@@ -75,10 +75,65 @@ class Lantern(Sculpture):
                     (1.34,.04,1.22,1.46,2),(1.49,.04,1.13,1.38,1)])
         for k in (-1,1):
             self.cable_run([(k*.38,-.97,.16),(k*.68,.48,.76),(k*.82,1.28,1.24)],.117,2)
-            self.cable_run([(k*1.94,-1.34,1.86),(k*1.62,-.52,1.86),
-                            (k*.94,.29,1.56),(k*.61,.82,1.36)],.126,1,8)
-            self.cable_run([(k*1.62,-.54,1.96),(k*1.13,.05,1.77)],.042,4)
-            self.revolved(k*.94,.25,[(1.42,.155,0),(1.56,.155,0),(1.61,.111,2)],6)
+            self.saddle(k)
+
+    # Each saddle seats the optical head on two cantilevers, tied to the
+    # gallery at d=-.9. Stations are (outboard, transverse, height, radius).
+    # The ledge is flat on top so the light pipes sit in their own rebates.
+    SADDLES={
+        'observatory':[(-1.11,1.79,2.52,.194),(-.49,1.77,2.49,.21),(.25,1.61,2.09,.16),
+                       (1.14,1.44,1.88,.18),(1.54,1.1,1.6,.12),(1.52,.71,1.31,.11)],
+        'shipyard':[(-1.08,1.65,2.21,.244),(-.28,1.65,2.16,.244),(.12,1.49,1.96,.21),
+                    (1.14,1.49,1.96,.21),(1.48,1.28,1.79,.215),(1.35,.87,1.31,.17)],
+        'frost':[(-1.,1.76,2.41,.2),(-.12,1.84,2.34,.174),(.68,1.68,2.21,.13),
+                 (1.59,1.38,1.95,.095),(1.43,1.21,1.74,.11),(1.23,.84,1.32,.18)],
+        'forge':[(-1.23,1.77,2.24,.232),(-.34,1.77,2.24,.202),(.04,1.62,1.93,.178),
+                 (1.02,1.63,1.93,.174),(1.27,1.25,1.74,.191),(1.27,.83,1.27,.116)],
+        'heliostat':[(-1.,1.6,2.11,.22),(-.28,1.84,2.3,.19),(.44,1.93,2.24,.154),
+                     (1.16,1.72,1.99,.153),(1.55,1.25,1.65,.18),(1.23,.91,1.37,.108)],
+        'grotto':[(-1.,1.81,2.12,.217),(-.12,1.83,2.52,.146),(.21,1.79,2.66,.08),
+                  (.77,1.61,2.11,.13),(1.12,1.44,1.69,.184),(1.04,.81,1.31,.122)],
+        'abyss':[(-1.08,1.54,2.12,.172),(-.32,1.82,2.29,.19),(.55,1.91,2.05,.153),
+                 (1.18,1.81,1.88,.126),(1.62,1.43,1.78,.137),(1.32,.83,1.28,.148)],
+        'sanctuary':[(-1.12,1.61,2.11,.186),(-.44,1.63,2.05,.193),(.38,1.78,1.96,.14),
+                      (1.43,1.84,2.19,.084),(1.29,1.46,1.83,.133),(1.16,.9,1.24,.15)]
+    }
+
+    def saddle(self,k):
+        rows=self.SADDLES[self.world]
+        # Turn the section as the arm returns to the base of the lantern.
+        def rail(i,u,v):
+            d,x,h,w=rows[i]
+            a,b=rows[max(0,i-1)],rows[min(i+1,len(rows)-1)]
+            angle=atan2(b[1]-a[1],b[0]-a[0])
+            return k*(x+u*w*cos(angle)),-d+u*w*sin(angle),h+v*w
+        cross=[(-.65,-1.24),(.64,-1.24),(1,-.28),(1,.54),(.65,.92),(-.65,.92),(-1,.54)]
+        start=len(self.faces)+1
+        self.loft([[rail(i,u,v) for u,v in cross] for i in range(6)],self.coats[1])
+        for i in range(5):
+            for j,mat in [(0,0),(2,3),(3,2),(4,0),(5,2)]:
+                self.face_finish(start+7*i+j,mat)
+        # A non-moving vertex with a positive phase encodes arc length for
+        # the glass and reflector. No sixth material or moving pivot needed.
+        start=len(self.vertices)
+        face=len(self.faces)+1
+        profile=[(-.47,.84),(.47,.84),(.47,.99),(.31,1.14),(-.31,1.14),(-.47,.99)]
+        self.loft([[rail(i,u,v) for u,v in profile] for i in range(5)],self.coats[2])
+        for i,t in enumerate((.015,.29,.55,.81,1.)):
+            if i<4:
+                self.face_finish(face+6*i+3,4)
+            for j in range(6):
+                self.drives[start+i*6+j]=(0,t)
+        # One mechanical keeper at the shoulder and a recessed pin.
+        d,x,z,w=rows[1]
+        self.revolved(k*x,d,[(z+.43*w,1.06*w,1),(z+1.23*w,1.04*w,2),
+                            (z+1.41*w,.77*w,3),(z+1.45*w,.36*w,0)],5 if self.world=='abyss' else 7)
+
+    def face_finish(self,index,coat):
+        mat=self.coats[coat]
+        if mat not in self.palette:
+            self.palette.append(mat)
+        self.finishes[index]=self.palette.index(mat)
 
     def observatory(self):
         # Gimballed star tracker with a concave segmented mirror and feed.

@@ -120,6 +120,14 @@ test('all eight collector housings are outboard, share one contact map and reuse
   assert.equal(under.uniforms.bayStation,shader.uniforms.station);
   assert.equal(under.uniforms.bayEnabled,volumeSwitch(THREE));
   assert.equal(under.uniforms.collectorCharge,shader.uniforms.collectorCharge);
+  const lamp=new THREE.MeshStandardMaterial();
+  lamp.name='Lantern '+id+' 4';
+  lightGallery(lamp,id,{value:0});
+  field.lightSupport(lamp);
+  const light={...THREE.ShaderLib.standard,uniforms:{}};
+  lamp.onBeforeCompile(light);
+  assert.equal(light.uniforms.lampCharge,shader.uniforms.collectorCharge);
+  lamp.dispose();
   assert.match(under.vertexShader,/modelMatrix\*instanceMatrix/);
   assert.match(under.fragmentShader,/bayPosition.y<-.4/);
   assert.match(under.fragmentShader,/reflectedRail/);

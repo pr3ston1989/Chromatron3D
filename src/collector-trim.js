@@ -32,6 +32,7 @@ function bindExchange(material,links,station,linkTime,enabled,charge,bayTint,cor
  material.customProgramCacheKey=()=>key+'|exchange';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
+  if(shader.uniforms.lampCharge)shader.uniforms.lampCharge=charge;
   Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge,bayTint,cornerRGB:corners});
   const header='varying vec3 bayPosition; uniform bool bayEnabled;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`

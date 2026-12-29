@@ -8,6 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
 from tools.blender.receiver_cuts import jewel
+from tools.blender.receiver_mounts import carrier
 from tools.blender.emitter_jackets import jacket
 from tools.style import export
 from blender_sculpt import paint
@@ -287,7 +288,7 @@ def build_tools():
     # The laser axis at .78 m and the splitter's four non-axial windows
     # are kept open. All three assemblies fit the same 1.30 m pitch.
     gun=jacket('drydock',blue,orange,ivory)
-    splitter,target=Sculpture(),Sculpture()
+    splitter=Sculpture()
     lock=paint('Receiver lock',(.015,.052,.10),.28,.32)
     for s in (-1,1):
         # Tall forked axial end stops and white inlays delineate the
@@ -301,17 +302,7 @@ def build_tools():
         for k in (-1,1):
             tube(splitter,(s*.067,k*.369,.978),(s*.427,k*.054,1.186),.026,ivory,6)
         tube(splitter,(s*.43,-.057,1.185),(s*.43,.057,1.185),.031,orange,6)
-    for i in range(4):
-        a=i*pi/2
-        sector(target,0,0,.48,.088,.301,.127,a-.529,a+.529,4,blue,orange)
-        sector(target,0,0,.49,.048,.423,.034,a-.405,a+.405,4,lock)
-        # Segmented ceramic collet below the crystal girdle.
-        u=a+pi/4
-        target.loft([[((r+x)*cos(u)-y*sin(u),(r+x)*sin(u)+y*cos(u),h)
-                      for x,y in [(-d,-w),(d*.48,-w),(d,-w*.58),(d,w*.58),(d*.48,w),(-d,w)]]
-                     for h,r,w,d in [(.138,.457,.113,.063),(.245,.463,.119,.071),(.352,.437,.103,.071),
-                                    (.56,.375,.069,.059),(.632,.368,.067,.042)]],
-                    ink,[blue,orange,ivory,steel])
+    target=carrier('drydock',blue,orange,ivory,lock)
     return {'Yard_laser':gun,'Yard_target':target,'Yard_splitter':splitter,'Jewel':jewel('drydock')}
 
 

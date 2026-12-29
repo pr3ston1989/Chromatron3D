@@ -158,6 +158,12 @@ function shadeCrystal(shader,finish,powered){
   unlit=unlit*brilliance+diffuse*(.027+spoke+.057*skylight+.12*split)
     +flash*(window+.24*ribbonEdge)*(1.-centre);
   unlit*=mix(vec3(1.),.31+.69*diffuse,.63*centre);
+  // The new shoulder can reflect a long strip of sky across a small
+  // crystal. Attenuate it through the deepest part of the unlit glass,
+  // leaving the outer faces clear and the confirmation star untouched.
+  float innerPath=1.-smoothstep(.085,.29,radius);
+  vec3 core=diffuse*(.038+.072*facet+.033*skylight+.024*split);
+  unlit=mix(unlit,core,.96*innerPath);
   // Keep the jewel's own hue around the white star. Compress the energy
   // in the coloured facets before bloom so even a yellow or cyan crown has
   // room for the highlight, including under the warmer ACES key.
@@ -247,6 +253,31 @@ function reflectedGlass(shader){
   #include <opaque_fragment>`);
 }
 
+// Bounce from the cut stone on the inward-facing surfaces of its seat.
+// The smoked windows are separate geometry, powered by an exact match.
+function seatReflection(shader){
+ shader.uniforms.seatReturn={value:this.userData.seatReturn};
+ const header='varying vec3 seatPosition;\n';
+ shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n seatPosition=position;');
+ shader.fragmentShader=header+'uniform vec3 seatReturn;\n'+shader.fragmentShader
+  .replace('#include <opaque_fragment>',`
+   {
+    vec3 n=inverseTransformDirection(normal,viewMatrix);
+    vec3 incident=normalize(vec3(0.,.86,0.)-seatPosition);
+    float inward=max(0.,dot(n,incident));
+    float lip=smoothstep(.24,.56,seatPosition.y);
+    float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    float horizon=reflected.y+.38*reflected.z;
+    float gloss=1.-smoothstep(.028,.15+min(.21,fwidth(horizon)),abs(horizon-.51));
+    outgoingLight*=.79+.21*lip;
+    outgoingLight+=mix(diffuseColor.rgb,vec3(.78,.89,1.),.48)*(.34*gloss+.13*edge*edge);
+    outgoingLight+=seatReturn*(.068+lip*(.095+.58*inward)+.088*edge);
+   }
+   #include <opaque_fragment>`);
+}
+
 // A narrow overhead softbox and a broader fill reflected in the two
 // finishes. Both retain the deck's metal tint and Blender cavity shading.
 function machinedEdge(shader){
@@ -333,8 +364,13 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
  const portraits=new Map();
  const finishes=new WeakMap();
  const sightCoatings=new WeakMap();
+ const seatCoatings=new WeakMap();
  function mountTool(tool,type,color){
   const shell=tool.clone(true);
+  if(type==='target')shell.traverse(node=>{
+   if(!node.isMesh||node.material.name==='Receiver lock')return;
+   if(!seatCoatings.has(node.material))seatCoatings.set(node.material,new Map());
+  });
   if(type!=='laser')return shell;
   const mask=color.getHex();
   shell.traverse(node=>{
@@ -490,6 +526,19 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   const intensity=type==='target'&&!energized?.43:1;
   model.traverse(node=>{
    if(!node.isMesh)return;
+   const seats=type==='target'&&seatCoatings.get(node.material);
+   if(seats){
+    const key=color.getHex()+(energized?0x1000000:0);
+    if(!seats.has(key)){
+     const mat=node.material.clone();
+     mat.userData.seatReturn=color.clone().multiplyScalar(energized?1.32:.29);
+     mat.onBeforeCompile=seatReflection;
+     seats.set(key,mat);
+     seatCoatings.set(mat,seats);
+    }
+    node.material=seats.get(key);
+    return;
+   }
    const role=node.material.name;
    if(!['glow','Emitter sight','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
    const finish=node.userData.crystalFinish;

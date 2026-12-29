@@ -2,6 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CLASSIC_TYPE_NAMES,classicColorToWeb,classicPieceToWeb,convertClassicPack,convertClassicCollection,loadLevelBundle} from '../src/classic-import.js';
 import {trace} from '../src/optics.js';
+import {localizeClassic} from '../src/classic-pl.js';
+import {packFingerprint} from '../src/hint-economy.js';
+
+test('old bilingual cache gets Polish copy by source id with no change to progress, English, or personal copy',()=>{
+ const piece=['target',4,4,0,1];
+ const pack=Array.from({length:50},(_,i)=>({
+  sourceGame:4,sourceIndex:i+1,title:{en:'CHROMATRON 4 — 01 · Example',pl:'CHROMATRON 4 — 01 · Example'},
+  description:{en:'Device note',pl:'Device note'},pieces:[piece]
+ }));
+ // Retail indices are sparse and independent of the order of the atlas.
+ for(const [old,id] of [[5,51],[11,52],[35,53],[46,54]])pack[old-1].sourceIndex=id;
+ pack[18].title.pl='Własny tytuł';
+ const localized=localizeClassic(pack);
+ assert.equal(packFingerprint(pack),packFingerprint(localized));
+ assert.equal(localized[5].title.pl,'CHROMATRON 4 — 01 · Zamieszanie');
+ assert.match(localized[5].description.pl,/Rozbłysk/);
+ assert.equal(localized[5].description.en,'Device note');
+ assert.equal(pack[5].description.pl,'Device note');
+ assert.equal(localized[18].title.pl,'Własny tytuł');
+ assert.deepEqual(localizeClassic(localized),localized);
+ const custom=pack.slice(0,12);
+ assert.equal(localizeClassic(custom),custom);
+});
 
 test('classic numeric type and original RGB bitmasks become web 15x15 coordinates',()=>{
  assert.equal(CLASSIC_TYPE_NAMES[3],'mirror');

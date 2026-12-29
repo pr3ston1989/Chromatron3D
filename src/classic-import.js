@@ -3,6 +3,7 @@ import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
 import {movable} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {prepareArchive} from './archive.js';
+import {localizeClassic} from './classic-pl.js';
 export {CLASSIC_TYPE_NAMES};
 
 /**
@@ -83,7 +84,7 @@ export function convertClassicPack(raw,{game=1,strict=true}={}){
    }
   }
  }
- return normalized;
+ return localizeClassic(normalized);
 }
 export function convertClassicCollection(sources,{strict=true}={}){
  if(!Array.isArray(sources)||sources.length===0||sources.length>4)

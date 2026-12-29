@@ -49,6 +49,7 @@ test('both receiver LODs seat the eight authored cuts, with no change in beam in
   const {geometry}=crystal;
   assert.notEqual(geometry,gem(fallback).geometry);
   assert.ok(geometry.index.count/3<=240);
+  assert.ok(Array.from(geometry.attributes.position.array).some((v,i)=>i%3===1&&Math.abs(v-.852)<1e-5));
   cuts.add(Array.from(geometry.attributes.position.array).join(','));
   for(const high of [false,true]){
    optics.setPrecision(high);
@@ -65,12 +66,25 @@ test('both receiver LODs seat the eight authored cuts, with no change in beam in
     assert.ok(Math.abs((1-hit.distance)-.42)<.005,deck+' radius at '+i);
    }
    const off=jewel.material;
+   const mount=item.getObjectByName(deck==='drydock'?'Yard_target':'Collet');
+   const jaw=mount.children.find(n=>n.material.userData.seatReturn);
+   const lock=mount.children.find(n=>n.material.name==='Receiver lock');
+   const idle=jaw.material;
+   const box=new THREE.Box3().setFromObject(lock);
+   assert.ok(box.min.y<.34&&box.max.y>.49,deck+' wraparound signal');
+   assert.ok(new THREE.Box3().setFromObject(mount).max.y<.73,deck+' beam clearance');
    optics.tint(item,hue,true,'target');
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   jaw.material.onBeforeCompile(shader);
+   assert.ok(shader.uniforms.seatReturn.value.g>idle.userData.seatReturn.g*3);
+   const second=optics.cloneOptic('target',hue,{deck,energized:true}).getObjectByName(mount.name);
+   assert.equal(jaw.material,second.children.find(n=>n.material.userData.seatReturn).material);
    assert.ok(jewel.material.userData.powered);
    assert.ok(jewel.material.color.equals(hue));
    assert.equal(crystal.material,off);
    optics.tint(item,hue,false,'target');
    assert.equal(jewel.material,off);
+   assert.equal(jaw.material,idle);
   }
  }
  assert.equal(cuts.size,8);

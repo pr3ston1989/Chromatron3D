@@ -1,4 +1,5 @@
 import {displayChoices} from './display-options.js';
+import {adapterCaption} from './video-adapter.js';
 
 const labels={
  mode:['Tryb ekranu','Display mode'],resolution:['Rozdzielczość 3D','3D resolution'],
@@ -35,6 +36,12 @@ export function mountVideoSettings($,{read,change}){
  panel.innerHTML='<div class="video-grid"></div><div class="video-info"><div><strong></strong><p></p></div><button id="video-auto" type="button"></button></div>';
  const grid=panel.firstChild,quality=$('menu-quality');
  const note=panel.querySelector('p');
+ const adapter=document.createElement('span');
+ adapter.id='video-adapter';
+ const status=document.createElement('div');
+ status.className='video-status';
+ note.before(status);
+ status.append(panel.querySelector('strong'),adapter);
  note.id='video-tip';
  let lang=0,full=false,tip=null;
  function select(video){
@@ -97,6 +104,9 @@ export function mountVideoSettings($,{read,change}){
  function refresh(){
   if(panel.hidden)return;
   const state=read(),{level,size,still,fps}=state;
+  adapter.textContent=adapterCaption(state.adapter,lang===0);
+  adapter.title=state.adapter?.raw||adapter.textContent;
+  adapter.classList.toggle('software',Boolean(state.adapter?.cpu));
   for(const paint of rows)paint(state);
   const auto=quality.value==='auto';
   const preset=[...quality.options].find(o=>o.value===level).textContent;

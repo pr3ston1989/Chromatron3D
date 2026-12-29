@@ -1,4 +1,4 @@
-import {channels} from './analysis.js';
+import {channels,compareSpectrum} from './analysis.js';
 import {COLORS} from './optics.js';
 
 // A row can run almost directly away from the camera. Split the smallest
@@ -62,15 +62,31 @@ export function createReceiverLabels({button,layer,desktop,inGame,refresh}){
   const items=[];
   for(const piece of pieces){
    if(piece.type!=='target'||piece.inTray)continue;
-   let label=labels.get(piece.id);
-   if(!label){
-    label=document.createElement('span');
+   let entry=labels.get(piece.id);
+   if(!entry){
+    const label=document.createElement('span');
     label.textContent=channels(piece.color).join('')||'Ø';
     label.style.setProperty('--spectrum',piece.color?COLORS[piece.color]:'#a8b7cc');
+    const delta=document.createElement('small');
+    label.append(delta);
     layer.append(label);
-    labels.set(piece.id,label);
+    entry={label,delta};
+    labels.set(piece.id,entry);
    }
-   label.classList.toggle('matched',(result.received.get(piece.id)??0)===piece.color);
+   const {label,delta}=entry;
+   const received=result.received.get(piece.id)??0;
+   if(entry.received!==received||entry.truncated!==result.truncated){
+    const {correct,missing,unexpected}=compareSpectrum(piece.color,received);
+    label.classList.toggle('matched',correct&&!result.truncated);
+    // No incident light: the required letters already say what is missing.
+    // Only add a second line when the player must adjust an existing beam.
+    const show=received&&!correct&&!result.truncated;
+    delta.dataset.add=show&&missing?'+'+channels(missing).join(''):'';
+    delta.dataset.remove=show&&unexpected?'−'+channels(unexpected).join(''):'';
+    delta.hidden=!show;
+    entry.received=received;
+    entry.truncated=result.truncated;
+   }
    items.push({...project(piece.x,piece.y,.91),label});
   }
   // Read sizes together, after any changes of font, zoom and check marks.

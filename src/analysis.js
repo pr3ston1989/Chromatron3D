@@ -28,6 +28,20 @@ export function receiverOrder(pieces,result){
  }
  return pending.concat(matched);
 }
+
+// Visit incorrect mixtures first, then empty sockets, preserving the
+// level's own order in each group. Never advance on a partial trace.
+export function nextUnmatched(pieces,result,id){
+ if(!result||result.truncated)return;
+ const wrong=[],empty=[];
+ for(const p of pieces){
+  if(p.type!=='target'||p.inTray)continue;
+  const mask=result.received.get(p.id)??0;
+  if(mask!==p.color)(mask?wrong:empty).push(p);
+ }
+ const queue=wrong.concat(empty);
+ if(queue.length)return queue[(queue.findIndex(p=>p.id===id)+1)%queue.length];
+}
 const cell=(x,y)=>x+','+y;
 const wrap=n=>(n+8)%8;
 

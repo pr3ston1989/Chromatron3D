@@ -51,9 +51,16 @@ def jewel(key):
     glass=make_material('Crown glass','ice',.12,.16,.09)
     n,phase,rows=CROWNS[key]
     # The same pavilion feeds the shared internal reflection calculation.
+    # A narrow, polished break above the ray plane separates pavilion and
+    # crown. Give the broad cuts a second step under the table so the top
+    # reflects a different band of sky even in the overhead camera.
     stone.lathe([(0,0,h,r,r) for h,r in [
         (.312,.051),(.492,.209),(.686,.363),(.755,.433),
-        (.800,.433),(.824,.427)]],glass,8,phase=pi/8)
+        (.800,.433),(.824,.427),(.852,.451)]],glass,8,phase=pi/8)
+    if key!='garden':
+        z,r,twist,*_=rows[-1]
+        height={'grotto':.014,'polar':.019,'drydock':.034}.get(key,.026)
+        rows=[*rows,(z+height,r*.69,twist+.12)]
     stone.faces.pop()
     stone.finishes.pop()
     first=len(stone.vertices)-8

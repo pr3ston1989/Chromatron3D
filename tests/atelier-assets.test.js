@@ -592,6 +592,7 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
   assert.ok(parts.reduce((sum,m)=>sum+m.geometry.index.count/3,0)<=2200,id);
   const bounds=new Box3(),matrix=new THREE.Matrix4();
   const drives=new Set();
+  const guides=new Set();
   for(const node of parts){
    assert.equal(node.count,4);
    assert.ok(node.geometry.attributes.color&&node.geometry.attributes.uv);
@@ -600,6 +601,9 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
    for(let i=0;i<position.count;i++){
     const drive=uv1.getX(i);
     drives.add(drive);
+    if(!drive&&uv1.getY(i)>0&&node.material.name.endsWith(' 4')){
+     guides.add(Math.sign(position.getX(i)));
+    }
     if(position.getY(i)<1.6)assert.equal(drive,0,id+' stationary mounting bracket');
     assert.ok(uv1.getY(i)>=0&&uv1.getY(i)<=1,id+' motion phase');
    }
@@ -610,11 +614,14 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
    const shader={...THREE.ShaderLib.standard,uniforms:{}};
    node.material.onBeforeCompile(shader);
    assert.equal(shader.uniforms.lanternTime,clock);
+   assert.equal(shader.uniforms.lampCharge.value,0);
+   assert.match(shader.fragmentShader,/saddleDistance/);
    assert.match(shader.vertexShader,/driveLamp\(carried,objectNormal\)/);
    assert.doesNotMatch(shader.vertexShader,/undefined|NaN/);
    assert.match(shader.fragmentShader,/reflectedRail/);
    assert.doesNotMatch(shader.fragmentShader,/undefined|NaN/);
   }
+  assert.deepEqual(guides,new Set([-1,1]),id+' pair of signal guides');
   assert.deepEqual(drives,new Set(id==='shipyard'?[-1,0,1]:[0,1]),id+' couplings');
   assert.ok(bounds.max.y<-.2&&Math.abs(bounds.min.y+3.5)<.001,id+' clearance');
   assert.ok(bounds.min.z<9.5&&bounds.max.z>12&&bounds.max.z<13,id+' mounting depth');

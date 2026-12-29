@@ -69,6 +69,12 @@
  min-width:1.35em;text-align:center;padding:1px .21em;letter-spacing:.01em;
  box-shadow:0 2px 6px #000b;
 }
+#receiver-labels small:not([hidden]) {
+ display:flex;justify-content:center;gap:.22em;padding-top:.12em;
+ font-size:max(11px,.88em);letter-spacing:.015em;
+}
+#receiver-labels small:not([data-add=""])::before {content:attr(data-add);color:#85ffe4}
+#receiver-labels small:not([data-remove=""])::after {content:attr(data-remove);color:#ffc07e}
 #receiver-labels span.matched::after {
  content:"";position:absolute;top:-.48em;right:-.47em;
  width:.83em;height:.83em;border:1px solid #073341;border-radius:50%;

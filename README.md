@@ -40,7 +40,10 @@ polished faces. The light entering those faces comes from the current beam
 paths. A coloured receiver keeps a dark centre until its incoming light matches
 the requested colour exactly. A white four-point glint then appears. A receiver
 that calls for darkness shows a hollow ring instead. Hold **X** to check colour
-labels or select a receiver to inspect its incoming channels.
+labels or select a receiver to inspect its incoming channels. On a lit crystal,
+**+G** means green is missing and **−B** means there is too much blue.
+**Shift+I** or **Shift+click** on the info button cycles through unresolved
+receivers, visiting incorrect mixtures before unlit crystals. **I** closes the card.
 
 Use **[** and **]** on a laptop or desktop to select the previous or next movable
 instrument already on the board. The order follows the grid by row, even when
@@ -378,3 +381,9 @@ Gdy przyrządy zajmują więcej miejsca, zasobnik pokazuje strzałki przewijania
 Podczas ustawiania przyrządu podświetlają się rząd i kolumna wskazanego pola. Turkusowe narożniki oznaczają wolne miejsce. Na zajętym polu widać czerwone narożniki i krzyżyk u podstawy urządzenia. Możesz też wybrać przyrząd, nacisnąć **G**, wskazać pole strzałkami i zatwierdzić ruch klawiszem **Enter**.
 
 Widok z góry (**C**) pokazuje symbole przyrządów. Lustro oznacza ukośna kreska, a rozdzielacz rozwidlenie. Symbole można wyłączyć w ustawieniach z menu gry.
+
+Przytrzymaj **X** lub kliknij **RGB**, aby sprawdzić wymagane barwy. Na oświetlonym krysztale **+G** oznacza brak zielonej składowej, a **−B** nadmiar niebieskiej. **Shift+I** lub kliknięcie ikony „i” z wciśniętym klawiszem **Shift** przechodzi kolejno przez rezonatory ze złą barwą i te bez światła. Pomija poprawnie zasilone kryształy. Klawisz **I** zamyka podgląd.
+
+W polskiej wersji gry pełne kampanie klasyczne mają spolszczone tytuły i instrukcje. Dotyczy to również kampanii zapisanych wcześniej na urządzeniu. Nie trzeba importować ich ponownie. Zmiana języka na angielski przywraca oryginalne teksty.
+
+W wersji Windows w ustawieniach **Obraz i efekty** sprawdzisz, z którego układu korzysta WebGL 2, jeśli sterownik udostępnia tę informację. Na komputerze z kilkoma kartami gra prosi o wydajniejszą. O wyborze decydują system i sterownik. Automatyczne dopasowanie sięga jakości filmowej. Tryb **Ultra** włącz ręcznie.

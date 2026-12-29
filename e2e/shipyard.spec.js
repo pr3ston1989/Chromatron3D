@@ -169,6 +169,7 @@ test('polar bridge keeps its authored PBR finishes at its campaign placement',as
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
  await page.evaluate(()=>{window.__debug.switchCampaign('demo');window.__debug.loadLevel(4)});
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
  await expect.poll(()=>page.evaluate(()=>window.polarBridgeFinishes())).toEqual(
   expect.arrayContaining(['Dark polar grating','Frosted sampling core']));
 });

@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import {PerspectiveCamera,Vector3} from 'three';
 import windowZoom from '../desktop/scale.cjs';
 import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile} from '../src/display-options.js';
+import {readAdapter,adapterCaption} from '../src/video-adapter.js';
+
+test('the video settings identify the active driver and distinguish a software renderer from an unknown one',()=>{
+ const report=name=>readAdapter({
+  getExtension:()=>({UNMASKED_RENDERER_WEBGL:1}),
+  getParameter:key=>key===1?name:'WebKit WebGL'
+ });
+ const discrete=report('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)');
+ assert.equal(adapterCaption(discrete,true),'GPU · NVIDIA GeForce RTX 4070');
+ assert.equal(adapterCaption(report('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)'),true),'CPU · SwiftShader');
+ assert.match(adapterCaption(report('llvmpipe (LLVM 17)'),false),/^CPU/);
+ assert.match(adapterCaption(report('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11, D3D11)'),true),/^CPU/);
+ assert.equal(adapterCaption(readAdapter({getExtension:()=>null,getParameter:()=> 'WebKit WebGL'}),true),'WebGL · brak nazwy układu');
+ assert.equal(adapterCaption(readAdapter({getExtension(){throw Error()}}),false),'WebGL · adapter name unavailable');
+});
 
 test('desktop layout fits the client area and changes continuously on resize',()=>{
  for(const [w,h] of [[964,521],[1080,575],[1093,614],[1280,720],[1366,768],[2560,1440],[3840,2160]]){

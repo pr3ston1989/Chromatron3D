@@ -137,6 +137,27 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Oprawy kryształów i lampy galerii · 0.2.45
+
+[Oprawy](../tools/blender/receiver_mounts.py) i [szlify](../tools/blender/receiver_cuts.py)
+mają osiem profili. Szkło wskaźnika zachodzi z górnej krawędzi na bok oprawy.
+Przy prawidłowej barwie zapala się razem z odbiciem na wewnętrznych ściankach szczęk.
+Oś optyczna pozostaje na wysokości 0,78 m. W obu wariantach szczegółowości
+każda oprawa mieści się w 1100 trójkątach, a kryształ w 240.
+
+W Blenderze uruchom [optical-workshops.py](../tools/blender/assets/optical-workshops.py)
+dla siedmiu zestawów w `assets/models/workshops` oraz
+[shipyard-refit.py](../tools/blender/assets/shipyard-refit.py) z argumentami
+`-- --tools-only` dla `assets/models/scenery/shipyard-tooling.glb`.
+
+[Lampy galerii](../tools/blender/assets/pier-lanterns.py) znajdują się w
+`assets/models/scenery/*-lantern.glb` i w plikach Blendera o tych samych nazwach.
+Każda lampa ma do 2200 trójkątów i cztery instancje. Drugi zestaw UV na
+nieruchomym wsporniku przechowuje odległość wzdłuż prowadnicy. Obie prowadnice
+rozświetlają się od strony planszy proporcjonalnie do liczby zgodnych rezonatorów.
+Korzystają z wartości przekazywanej do szyn bariery. Nie wymagają dodatkowych
+tekstur ani osobnego przebiegu renderowania.
+
 ### Przyrządy i narożniki bariery · 0.2.44
 
 [Profile przyrządów](../tools/blender/instrument_crests.py) uzupełniają 20 modeli z zestawu optycznego.

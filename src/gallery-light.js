@@ -197,7 +197,10 @@ function lightLantern(material,world,clock){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.lanternTime=clock;
- const header='uniform float lanternTime; varying vec3 fittingP, toLamp; varying vec2 drivePulse; varying float lampTime;\n';
+  // The installed gallery shares the rail's progress uniform. Standalone
+  // asset viewers still have a valid unpowered state.
+  shader.uniforms.lampCharge={value:0};
+  const header='uniform float lanternTime, lampCharge; varying vec3 fittingP, toLamp; varying vec2 drivePulse; varying float lampTime, saddleDistance;\n';
   shader.vertexShader=header+`
    #ifndef USE_UV1
     attribute vec2 uv1;
@@ -208,6 +211,7 @@ function lightLantern(material,world,clock){
     lampTime=time;
     float phase=6.283185*uv1.y;
     drivePulse=vec2(abs(uv1.x),.5+.5*cos(time*1.41-phase));
+    saddleDistance=abs(uv1.x)<.5?uv1.y:0.;
     if(abs(uv1.x)<.5)return;
     ${drives[world]}
    }
@@ -243,6 +247,21 @@ function lightLantern(material,world,clock){
     outgoingLight+=glow*pool*inward*(.19+.23*energy);
     outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,pool*energy);
     ${luminous?'outgoingLight+=totalEmissiveRadiance*(.72*energy-.32);':''}
+    // Both light guides fill towards the head from the sill. The bright
+    // return stops on the active section even with animation disabled.
+    if(saddleDistance>0.){
+     float aa=min(.21,.024+fwidth(saddleDistance)*.65);
+     float charged=step(.0001,lampCharge)*(1.-smoothstep(lampCharge-aa,lampCharge+aa,saddleDistance));
+     float hot=charged*exp(-19.*abs(lampCharge-saddleDistance));
+     ${luminous?`
+      outgoingLight=outgoingLight*.12+glow*(.04+charged*(.91+.25*energy)+hot*.81);
+     `:`
+      outgoingLight+=glow*(.22*charged+.35*hot)*(.45+.55*rim);
+     `}
+    }else{
+     float foot=smoothstep(.86,1.58,abs(q.x))*(1.-smoothstep(1.56,2.1,abs(q.x)));
+     outgoingLight+=glow*foot*lampCharge*(.10+.15*rim);
+    }
    }
    #include <opaque_fragment>`);
  };

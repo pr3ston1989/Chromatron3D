@@ -16,9 +16,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
+import {localizeClassic} from './classic-pl.js';
+import {readAdapter} from './video-adapter.js';
 import {createSoundscape,defaultMix,mixValue} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
-import {inspectLight,colorName,channels,compareSpectrum,receiverOrder} from './analysis.js';
+import {inspectLight,colorName,channels,compareSpectrum,receiverOrder,nextUnmatched} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
@@ -135,6 +137,7 @@ catch(error){
  $('startup-status').textContent=t(normalizeLanguage(navigator.language),'webglUnavailable');
  throw error;
 }
+const adapter=desktopGame||debugEnabled?readAdapter(renderer.getContext()):null;
 renderer.setPixelRatio(rasterScale(graphicsProfile,devicePixelRatio,innerWidth,innerHeight).output);renderer.outputColorSpace=THREE.SRGBColorSpace;
 // Physically based studio reflections: low-roughness metals and mirror fronts
 // need environment radiance to look like metal instead of unlit gray plastic.
@@ -327,7 +330,7 @@ function choosePilotLevel(){
  let local=globalThis.chromatronLocalCampaigns?.find(pack=>pack.game===1)?.levels;
  if(!local&&!debugEnabled){try{local=JSON.parse(localStorage.getItem('chromatron-classic-1'))}catch{}}
  if(local?.length===50&&local[14]?.sourceGame===1){
-  try{return validateLevels([local[14]])}catch{}
+  try{return validateLevels([localizeClassic(local)[14]])}catch{}
  }
  return validateLevels([PROTOTYPE_LEVELS[6]]);
 }
@@ -345,7 +348,7 @@ for(let game=1;!orbitalPilot&&game<=4;game++){
   const json=gameStorage().getItem('chromatron-classic-'+game);
   if(json){
    const pack=validateLevels(JSON.parse(json));
-   if(pack.length===50&&pack.every(l=>l.sourceGame===game))classicLibrary.set(game,pack);
+   if(pack.length===50&&pack.every(l=>l.sourceGame===game))classicLibrary.set(game,localizeClassic(pack));
   }
  }catch{}
 }
@@ -355,7 +358,7 @@ if(!orbitalPilot){
   if(cached?.length===archiveStories.length)archiveLevels=prepareArchive(validateLevels(cached));
  }catch{}
  for(const {game,levels:pack,archive} of globalThis.chromatronLocalCampaigns||[]){
-  classicLibrary.set(game,pack);
+  classicLibrary.set(game,localizeClassic(pack));
   if(game===1&&archive?.length===archiveStories.length)archiveLevels=archive;
  }
 }
@@ -948,9 +951,6 @@ function updateLocalizedLevel(){
  const l=levels[levelIndex];if(!l)return;
  $('level-title').textContent=loc(l.title,language);
  $('level-desc').textContent=loc(l.description,language);
- // The retail record shown as Chromatron I–15 is also the Kepler puzzle.
- if(l.sourceGame===1&&l.sourceIndex===5&&language==='pl')
-  $('level-desc').textContent='Filtr przepuszcza jedną składową białego światła. Doprowadź właściwy kolor do każdego rezonatora.';
  const packLabel=$('level-pack-label');
  packLabel.removeAttribute('data-i18n');
  packLabel.textContent=t(language,packLabelKey());
@@ -1245,7 +1245,7 @@ function closeReceiver(restoreFocus=false){
 }
 $('receiver-card').addEventListener('click',invalidateScene);
 function refreshReceiver(){
- if(!inspectedReceiver)return;
+ if(inspectedReceiver===null)return;
  const part=pieces.find(piece=>piece.id===inspectedReceiver);
  if(!part){closeReceiver();return}
  $('receiver-name').textContent=t(language,'spectralTarget')+' · '+cellAddress(part);
@@ -2602,12 +2602,15 @@ document.addEventListener('keydown',e=>{
   }
   return;
  }
- if(e.code==='KeyI'&&desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&
+ if(e.code==='KeyI'&&desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&
     !e.repeat&&!e.isComposing&&!e.target.isContentEditable&&!down&&!trayGesture&&!won){
   e.preventDefault();
-  if(inspectedReceiver!==null){closeReceiver(true);return}
-  const underCursor=keyboardCursor.visible&&keyboardOccupant();
-  inspectReceiver(underCursor?.type==='target'?underCursor:receiverOrder(pieces,currentResult)[0]);
+  if(e.shiftKey)inspectReceiver(nextUnmatched(pieces,currentResult,inspectedReceiver));
+  else{
+   if(inspectedReceiver!==null){closeReceiver(true);return}
+   const underCursor=keyboardCursor.visible&&keyboardOccupant();
+   inspectReceiver(underCursor?.type==='target'?underCursor:receiverOrder(pieces,currentResult)[0]);
+  }
   if(inspectedReceiver!==null)$($('receiver-nav').hidden?'receiver-close':'receiver-next').focus({preventScroll:true});
   return;
  }
@@ -2620,7 +2623,7 @@ document.addEventListener('keydown',e=>{
  }
  if(handleBoardKeyboard(e))return;
  if(e.code==='Escape'){
-  if(inspectedReceiver){closeReceiver(true);return}
+  if(inspectedReceiver!==null){closeReceiver(true);return}
   if(selected||down||trayGesture){cancelBoardGesture();finishTrayGesture(null,false);clearSelection()}
   else openMainMenu();
   return;
@@ -2649,9 +2652,13 @@ function openSettings({currentTarget:button}){
  $('settings-content').scrollTop=0;
 }
 $('orbital-settings').onclick=openSettings;
-$('receiver-toggle').setAttribute('aria-keyshortcuts','I');
-$('receiver-toggle').onclick=()=>{
-  if(inspectedReceiver){closeReceiver(true);return}
+$('receiver-toggle').setAttribute('aria-keyshortcuts','I Shift+I');
+$('receiver-toggle').onclick=event=>{
+ if(event.shiftKey&&desktopOptics.matches){
+  inspectReceiver(nextUnmatched(pieces,currentResult,inspectedReceiver));
+  return;
+ }
+ if(inspectedReceiver!==null){closeReceiver(true);return}
   inspectReceiver(receiverOrder(pieces,currentResult)[0]);
 };
 function stepReceiver(delta){
@@ -2838,7 +2845,7 @@ async function handleDroppedFiles(fileList){
    }
    if([...groups.values()].some(pack=>pack.length!==50))throw Error(language==='pl'?'Wybierz jeden plik na część.':'Choose one file per game.');
    for(const [game,pack] of groups){
-    classicLibrary.set(game,pack);
+    classicLibrary.set(game,localizeClassic(pack));
     store('chromatron-classic-'+game,JSON.stringify(pack));
    }
    const archive=packs.find(pack=>pack.archive)?.archive;
@@ -3080,7 +3087,7 @@ $('menu-quality').replaceChildren(...[...$('graphics-quality').options].map(opti
 function videoState(){
  const level=graphicsMode==='auto'?autoLevel:graphicsMode;
  const profile=videoProfile(graphicsMode,autoLevel,video);
- return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps};
+ return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter};
 }
 function changeVideo(key,value){
  if(key==='auto')video=displayOptions();
@@ -3401,6 +3408,7 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
+  canvasWidth,canvasHeight,
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
@@ -3424,9 +3432,7 @@ window.chromatron={
 
 if(debugEnabled){
  renderer.info.autoReset=false;
- const gl=renderer.getContext();
- const gpuInfo=gl.getExtension('WEBGL_debug_renderer_info');
- const backend=gl.getParameter(gpuInfo?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+ const backend=adapter.raw;
  window.__debug=Object.freeze({
   loadLevel(n){
    return Number.isInteger(n)&&n>=1&&n<=levels.length&&load(n-1,{silentIntro:true,allowLocked:true});

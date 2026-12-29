@@ -65,6 +65,42 @@ test('receiver labels follow committed light, release on blur and never intercep
  await expect(layer).toBeHidden();
 });
 
+test('RGB reports changes to incident light and Shift+I skips matched receivers',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron?.loadLevels!==undefined);
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Widmo',pieces:[
+  ['laser',1,7,2,5],['target',3,4,0,2],['target',5,7,0,5],
+  ['target',7,7,0,3],['target',11,7,0,4]
+ ]}]));
+ const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+ const name=page.locator('#receiver-name');
+ const labels=page.locator('#receiver-labels span');
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.keyboard.down('x');
+  await expect(labels).toHaveCount(4);
+  await expect(labels.nth(0).locator('small')).toBeHidden();
+  await expect(labels.nth(1)).toHaveClass(/matched/);
+  const change=labels.nth(2).locator('small');
+  await expect(change).toBeVisible();
+  await expect(change).toHaveAttribute('data-add','+G');
+  await expect(change).toHaveAttribute('data-remove','−B');
+  await expect(labels.nth(3).locator('small')).toHaveAttribute('data-remove','−R');
+  await page.keyboard.up('x');
+  await page.keyboard.press('Shift+i');
+  await expect(name).toContainText('7, 7');
+  await page.keyboard.press('Shift+i');
+  await expect(name).toContainText('11, 7');
+  await page.locator('#receiver-toggle').click({modifiers:['Shift']});
+  await expect(name).toContainText('3, 4');
+  await page.keyboard.press('i');
+  await expect(page.locator('#receiver-card')).toBeHidden();
+ }
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces)).toEqual(before);
+ await expect(page.locator('#undo')).toBeDisabled();
+});
+
 // A white star raises the darkest channel. A bright saturated facet or
 // incoming beam alone should not look like the white confirmation.
 function coreWhite({data,width},{x,y,r}){
