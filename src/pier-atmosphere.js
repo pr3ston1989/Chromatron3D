@@ -58,6 +58,55 @@ const paths={
 };
 const rates={observatory:.28,shipyard:.33,heliostat:.25,grotto:.24,frost:.52,forge:.88,abyss:.37,sanctuary:.29};
 
+// Two soft fans per support. The local emitter origins below are on
+// corner-corbels.py meshes (x along the chamfer, y from the heel, z out).
+// Use the very same clock, draw and depth buffer as the pier particles.
+const shafts={
+ observatory:['.14,.64,1.',`
+  source=vec3(.91*lane,2.18,1.29);
+  travel=vec3(.65*sin(.54*t)+lane*.45,-1.45,3.8);
+  spread=.50;
+ `],
+ shipyard:['1.,.51,.15',`
+  source=vec3(.98*lane,2.15,.85);
+  travel=vec3(.87*lane,-.64,2.34);
+  spread=.36;
+  power*=.66+.34*cos(t*2.7+lane);
+ `],
+ frost:['.39,.75,1.',`
+  source=vec3(.44*lane,2.56,1.41);
+  travel=vec3(1.09*lane+.59*sin(.71*t),-1.6,2.25);
+  spread=1.36;
+ `],
+ grotto:['.28,.6,1.',`
+  source=vec3(.37*lane,2.18,1.);
+  travel=vec3(lane*1.41,-.49,2.31);
+  spread=.72;
+  power*=.7+.3*sin(t*.99+lane*2.);
+ `],
+ forge:['1.,.235,.035',`
+  source=vec3(.60*lane,3.09,.35);
+  travel=vec3(.57*lane+.23*sin(t*2.7),.28,1.91);
+  spread=.88;
+  power*=1.+.26*sin(2.7*t+lane*2.4)+.09*cos(6.8*t-.35);
+ `],
+ abyss:['.03,.96,.78',`
+  source=vec3(lane*.53,2.08,1.4);
+  travel=vec3(.86*lane+.53*sin(t*.55),1.26,2.53);
+  spread=1.;
+ `],
+ heliostat:['1.,.76,.18',`
+  source=vec3(.56*lane,2.83,.88);
+  travel=vec3(.3+lane*.8,-1.67,2.7);
+  spread=1.21;
+ `],
+ sanctuary:['1.,.46,.13',`
+  source=vec3(.5*lane,2.38,1.02);
+  travel=vec3(lane*1.11,-2.36,1.62);
+  spread=.91;
+ `]
+};
+
 export function mountPierAtmosphere(THREE,parent,world,clock){
  // If a GLB failed to load, leave the bay empty rather than lighting air.
  if(!parent.children.some(m=>m.isInstancedMesh&&m.material.name.startsWith('Lantern ')))return;
@@ -68,9 +117,12 @@ export function mountPierAtmosphere(THREE,parent,world,clock){
  geometry.setAttribute('position',new THREE.Float32BufferAttribute([
   -1,-1,0,1,-1,0,1,1,0,-1,1,0
  ],3));
- geometry.instanceCount=4*13;
+ const corners=parent.children.some(m=>m.isInstancedMesh&&m.material.name==='Corbel '+world+' 4');
+ geometry.instanceCount=4*13+(corners?8:0);
+ const [hue,direction]=shafts[world];
  const material=new THREE.ShaderMaterial({
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+  side:THREE.DoubleSide,forceSinglePass:true,
   uniforms:{clock,origin:{value:new THREE.Vector3(0,height,radius)},tint:{value:new THREE.Color(...colour)}},
   vertexShader:`
    uniform float clock;
@@ -78,6 +130,27 @@ export function mountPierAtmosphere(THREE,parent,world,clock){
    varying vec2 uvLight;
    varying float strength,halo;
    void main(){
+    if(gl_InstanceID>=52){
+     float q=float((gl_InstanceID-52)/2);
+     float lane=mod(float(gl_InstanceID),2.)*2.-1.;
+     float t=clock+1.713*q;
+     float depth=position.y*.5+.5;
+     float spread,power=1.;
+     vec3 source,travel;
+     ${direction}
+     float a=.78539816+1.57079633*q;
+     vec3 outward=vec3(sin(a),0.,cos(a));
+     vec3 along=vec3(outward.z,0.,-outward.x);
+     vec3 p=source+depth*travel;
+     p.x+=position.x*(.18+spread*depth);
+     vec3 world=outward*(14.17042+p.z)+along*p.x;
+     world.y=min(-.11,p.y-3.5);
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
+     uvLight=vec2(position.x,depth);
+     halo=-1.;
+     strength=power;
+     return;
+    }
     float quadrant=float(gl_InstanceID/13);
     float i=mod(float(gl_InstanceID),13.);
     float t=clock+1.713*quadrant;
@@ -110,10 +183,20 @@ export function mountPierAtmosphere(THREE,parent,world,clock){
    }`,
   fragmentShader:`
    uniform vec3 tint;
+   uniform float clock;
    varying vec2 uvLight;
    varying float strength,halo;
    void main(){
     vec2 p=uvLight;
+    if(halo<0.){
+     float fan=exp(-4.3*p.x*p.x)*(1.-smoothstep(.74,1.,abs(p.x)));
+     float haze=sin(10.*p.x-.83*clock+p.y)*cos(3.*p.x+clock*.41);
+     float edge=smoothstep(.0,.076,p.y)*(1.-smoothstep(.09,1.,p.y));
+     gl_FragColor=vec4(vec3(${hue}),strength*fan*edge*(.133+.039*haze));
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+     return;
+    }
     float r=length(p);
     float aa=clamp(fwidth(r),.018,.33);
     float alpha;

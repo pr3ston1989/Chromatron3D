@@ -87,13 +87,21 @@ export function createOpticIllumination(THREE,cells,pitch){
      return lightAt(local,height,lo,hi)+signal*(.21*aligned);
      `:''}
      ${absorber?`
-     // Carry the colour of the hit to the corresponding shutter on top.
-     // The orientation is fixed in the world, even under the overhead camera.
-     if(beamSurface.y>.95){
-      int face=int(floor(8.5+atan(local.x,-local.y)*1.273239545))&7;
-      int rgb=int(face<4?lo[face]:hi[face-4]);
-      return vec3(rgb&1,(rgb>>1)&1,(rgb>>2)&1)*.92;
-     }`:''}
+     // Carry only the struck port's light up the bevel into its crown.
+     // The mouth is hot in the centre and the outer rim catches a second
+     // narrow reflection. Never blend across the insulated radial ribs.
+     float bearing=atan(local.x,-local.y)*1.273239545;
+     float centre=floor(bearing+.5);
+     int face=int(centre+8.)&7;
+     int rgb=int(face<4?lo[face]:hi[face-4]);
+     vec3 signal=vec3(rgb&1,(rgb>>1)&1,(rgb>>2)&1);
+     float dx=bearing-centre;
+     float throat=exp(-19.*dx*dx);
+     float lip=length(local)-.346;
+     float crown=smoothstep(.094,.177,height);
+     float heat=mix(.22+throat*(.38+1.65*exp(-245.*height*height)),
+                    .48+.72*throat+.69*exp(-1350.*lip*lip),crown);
+     return signal*heat;`:''}
      ${well?`
      // Carry the actual spectrum into the recessed centre, even when the
      // entrance is hidden by a pole shoe. The three lobes follow the scrolls.

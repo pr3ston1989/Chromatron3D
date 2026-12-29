@@ -75,6 +75,7 @@ const previewFade=`
 const filament=`
  ${previewFade}
  uniform vec3 uColor;
+ uniform float uHighlight;
  varying vec2 vUv;
  varying vec2 focus;
  void main(){
@@ -87,7 +88,7 @@ const filament=`
   float hot=sqrt(.032/variance)*exp(-r*r/variance);
   float sheath=exp(-r*r/(.182+sigma));
   float opacity=(1.-smoothstep(.69,1.,abs(r)))*min(1.,2.05*sheath);
-  vec3 radiance=uColor*(1.05+.95*hot)+vec3(.78)*hot;
+  vec3 radiance=uColor*1.05+(uColor*.95+vec3(.78))*hot*uHighlight;
   // The opaque filament covers the centre of its halo. Carry the glint
   // onto that centre, just outside the lens where it remains visible.
   vec2 port=focus-.042;
@@ -123,7 +124,7 @@ const scatter=`
   #endif
  }`;
 
-export function beamMaterial(THREE,color,layer,surfaceGlow){
+export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1){
  const core=layer==='filament',floor=layer==='floor';
  const spectrum=new THREE.Color(color);
  // White carries substantially more luminance than a single primary.
@@ -132,7 +133,7 @@ export function beamMaterial(THREE,color,layer,surfaceGlow){
  const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
  return new THREE.ShaderMaterial({
   defines:floor?{DECK_LIGHT:1}:{},
-  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower}},
+  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*exposure},uHighlight:{value:exposure}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,
   transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
   blending:core?THREE.NormalBlending:THREE.AdditiveBlending

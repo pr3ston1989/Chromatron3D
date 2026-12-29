@@ -20,7 +20,7 @@ import {localizeClassic} from './classic-pl.js';
 import {readAdapter} from './video-adapter.js';
 import {createSoundscape,defaultMix,mixValue} from './soundscape.js';
 import {COLORS,trace,movable} from './optics.js';
-import {inspectLight,colorName,channels,compareSpectrum,receiverOrder,nextUnmatched} from './analysis.js';
+import {inspectLight,colorName,channels,compareSpectrum,receiverOrder,nextUnmatched,stoppedCells} from './analysis.js';
 import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
@@ -1534,7 +1534,7 @@ function projectSymbol(x,y,height=0){
 const boardSymbols=createBoardSymbols($('board-symbols'),projectSymbol);
 const receiverLabels=createReceiverLabels({
  button:$('toggle-labels'),layer:$('receiver-labels'),desktop:desktopOptics,
- inGame:()=>!activeScreen(),refresh:()=>{boardOverlayDirty=true}
+ inGame:()=>!activeScreen(),refresh:()=>{boardOverlayDirty=true},jump:jumpToStop
 });
 const drawPhoneOverview=createPhoneOverview($('phone-overview'),GRID,COLORS,(x,z)=>{
  phonePan.x=x*T;phonePan.z=z*T;updateCamera();
@@ -2266,6 +2266,21 @@ function focusKeyboardBoard(){
  renderer.domElement.focus({preventScroll:true});
  setKeyboardCursor(true);
 }
+let lastStopCell=null;
+function jumpToStop(){
+ if(!desktopOptics.matches||activeScreen()||down||trayGesture||won||placingByCell()||cameraTween)return;
+ if(currentResult?.truncated)return toast(t(language,'analysisWarning'));
+ const hits=stoppedCells(currentResult);
+ if(!hits.length)return toast(t(language,'analysisNone'));
+ // Shift-click briefly gives the RGB button focus between successive stops.
+ const index=keyboardCursor.visible||lastStopCell===keyboardCell?
+  hits.findIndex(p=>p.x===keyboardCell.x&&p.y===keyboardCell.y):-1;
+ const {x,y}=hits[(index+1)%hits.length];
+ closeReceiver();
+ keyboardCell=lastStopCell={x,y};
+ renderer.domElement.focus({preventScroll:true});
+ setKeyboardCursor(true);
+}
 // The grid order is stable while orbiting or zooming. Use the same
 // selection and visibility rules as clicking a movable optical head.
 function stepPlacedOptic(direction){
@@ -2598,6 +2613,12 @@ document.addEventListener('keydown',e=>{
    focusKeyboardBoard();
    $('equipment-slots').querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  return;
+ }
+ if(e.code==='KeyX'&&e.shiftKey&&desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&
+    !e.repeat&&!e.isComposing&&!e.defaultPrevented&&!e.target.isContentEditable){
+  e.preventDefault();
+  jumpToStop();
   return;
  }
  if(e.code==='KeyI'&&desktopOptics.matches&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&

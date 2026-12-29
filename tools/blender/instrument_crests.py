@@ -50,6 +50,15 @@ def fit(s, kind, fine, pipe, finishes):
         runner([(.087,y,z,w) for y,z,w in [
             (-.28,1.24,.018),(-.206,1.307,.043),(.206,1.307,.043),
             (.28,1.24,.018)]], ceramic,copper,.042)
+        # A broad enamel arrowhead marks the silver (-X) face from above.
+        # The stepped tails are keyed into the spine behind the port lenses.
+        for k in sides:
+            runner([(.153,.155*k,1.313,.018),(.081,.106*k,1.326,.034),
+                    (-.019,.044*k,1.314,.034),(-.057,0,1.297,.021)],
+                   copper,dark,.061)
+            runner([(.089,k*.206,1.302,.039),(.12,k*.291,1.248,.053),
+                    (.142,k*.349,1.143,.053),(.12,k*.397,.983,.024)],
+                   steel,silver,.092)
     elif kind == 'bender':
         # Mantle follows the parabola with two high, widely spaced horns.
         for k in sides:
@@ -75,6 +84,12 @@ def fit(s, kind, fine, pipe, finishes):
                         (d*.153,k*.328,1.114,.056),(d*.318,k*.235,1.205,.044),
                         (d*.411,k*.119,1.26,.016)],copper,body,.098)
             boss(0,k*.422,1.052,.079,steel,6)
+            # Offset two-pronged yoke. The dark V-shaped cutouts face the
+            # two splitter tips; the entrance facets stay fully exposed.
+            for d in sides:
+                runner([(d*x,k*y,z,w) for x,y,z,w in [
+                    (.049,.408,1.026,.026),(.136,.35,1.117,.05),
+                    (.227,.312,1.207,.046),(.293,.26,1.235,.015)]],ceramic,steel,.092)
     elif kind == 'filter':
         # Insulated cartridge catches leave the replaceable coloured glass open.
         for k in sides:
@@ -83,6 +98,15 @@ def fit(s, kind, fine, pipe, finishes):
                 (-.076,.244,1.354,.056),(.076,.244,1.354,.056),
                 (.112,.293,1.224,.043),(.127,.328,1.029,.026)]],body,silver,.074)
             runner([(-.063,k*.25,1.365,.028),(.063,k*.25,1.365,.028)],copper,ceramic,.03)
+            # Thumb tabs and a dark finger recess each side of the colour
+            # index. In profile the handles follow the circular glass cell.
+            runner([(x,k*y,z,w) for x,y,z,w in [
+                (-.113,.297,1.192,.024),(-.091,.331,1.209,.046),
+                (0,.344,1.22,.056),(.091,.331,1.209,.046),
+                (.113,.297,1.192,.024)]],ceramic,copper,.105)
+            runner([(x,k*y,1.224,w) for x,y,w in [
+                (-.076,.327,.012),(0,.345,.027),(.076,.327,.012)]],dark,steel,.046)
+            boss(0,k*.408,.947,.065,copper,6)
     elif kind == 'prism':
         # Rear reference pins and tapered sight rails frame the flint.
         for k in sides:
@@ -181,11 +205,6 @@ def fit(s, kind, fine, pipe, finishes):
                 1.173,.019+.055*sin(pi*j/9)) for j in range(10)],coat,copper,.058)
             boss(.135*cos(i*pi+.36),.135*sin(i*pi+.36),1.185,.044,
                  ceramic if i==0 else body,6)
-    elif kind == 'wall':
-        # Recessed blast shutters around the eight active impact indicators.
-        for i in range(4):
-            scroll(pi*.25+i*pi/2-.353,.706,[(0,.426,.924,.024),(.28,.398,1.021,.052),
-                   (.72,.398,1.021,.052),(1,.426,.924,.024)],body,copper,.088)
     elif kind == 'occupiedSquare':
         # Four flush recessed bolts on a disabled socket. Keep the centre
         # below the optical path so beams still visibly pass over the plate.

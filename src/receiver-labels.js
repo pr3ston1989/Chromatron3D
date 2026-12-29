@@ -1,4 +1,4 @@
-import {channels,compareSpectrum} from './analysis.js';
+import {channels,compareSpectrum,stoppedCells} from './analysis.js';
 import {COLORS} from './optics.js';
 
 // A row can run almost directly away from the camera. Split the smallest
@@ -24,9 +24,10 @@ export function separateLabels(items){
 
 // The letters describe required light. Only a committed match adds the check.
 // Keep this separate from the plus/minus badges for a hypothetical move.
-export function createReceiverLabels({button,layer,desktop,inGame,refresh}){
+export function createReceiverLabels({button,layer,desktop,inGame,refresh,jump}){
  let pinned=false,held=false;
  const labels=new Map();
+ let stops=[],previous;
  function sync(){
   layer.hidden=!desktop.matches||!(pinned||held);
   button.setAttribute('aria-pressed',String(pinned));
@@ -42,7 +43,8 @@ export function createReceiverLabels({button,layer,desktop,inGame,refresh}){
   held=false;
   sync();
  }
- button.addEventListener('click',()=>{
+ button.addEventListener('click',event=>{
+  if(event.shiftKey){jump();return}
   pinned=!pinned;
   sync();
  });
@@ -89,6 +91,19 @@ export function createReceiverLabels({button,layer,desktop,inGame,refresh}){
    }
    items.push({...project(piece.x,piece.y,.91),label});
   }
+  if(previous!==result){
+   for(const hit of stops)hit.label.remove();
+   stops=stoppedCells(result);
+   for(const hit of stops){
+    const mark=document.createElement('i');
+    mark.className='beam-stop';
+    mark.style.setProperty('--spectrum',COLORS[hit.color]??'#dae5fc');
+    layer.append(mark);
+    hit.label=mark;
+   }
+   previous=result;
+  }
+  for(const {x,y,label} of stops)items.push({...project(x,y,1.05),label});
   // Read sizes together, after any changes of font, zoom and check marks.
   for(const item of items){
    item.width=item.label.offsetWidth+6;
@@ -103,6 +118,8 @@ export function createReceiverLabels({button,layer,desktop,inGame,refresh}){
   reset();
   layer.replaceChildren();
   labels.clear();
+  stops=[];
+  previous=null;
  }
  return {update,newBoard,release};
 }

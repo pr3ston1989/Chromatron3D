@@ -416,50 +416,39 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     def tile(s,wall):
         plate(s,[(.43,.43,.13,0),(.52,.52,.135,.055),(.50,.50,.14,.105)],ink,[body,steel])
         if wall:
-            # Capped radiation baffle catches even a horizontal beam at .78.
-            plate(s,[(.38,.38,.11,.104),(.465,.465,.14,.26),(.444,.444,.14,.77),
-                     (.41,.41,.12,.88),(.32,.32,.10,.94)],ink,[body,steel,body,alloy])
-            # Eight ceramic shutters surround a recessed stop key. A narrow
-            # divider between sectors prevents light bleeding to the next face.
-            plate(s,[(.302,.302,.141,.931),(.318,.318,.179,.953),(.285,.285,.154,.985)],
-                  ink,[body,steel])
-            sleeve(s,"Z",(0,0,0),[(.965,.183),(1.003,.176),(1.02,.148),(1.02,.126),
-                  (1.001,.113),(.968,.113)],[steel,alloy,copper,steel,ink,ink],8)
-            plate(s,[(.091,.091,.012,.98),(.087,.087,.024,1.005)],body,[steel])
+            # Eight independent light traps on an octagonal heat sink. Leave
+            # daylight between the plinths even when an entire row is filled.
+            def barrel(rows, cap, bands):
+                s.lathe([(0,0,z,r,r) for z,r in rows],cap,8,bands=bands,phase=pi/8)
+
+            barrel([(.104,.428),(.152,.492),(.196,.49),(.261,.417),(.555,.396),
+                    (.622,.482),(.673,.48),(.735,.365),(.872,.369),(.918,.44),
+                    (.944,.418)],ink,[steel,body,alloy,ink,body,steel,ink,ink,body,steel])
+            for z in (.275,.4,.525):
+                r=.481-(z-.275)*.13
+                barrel([(z-.042,.384),(z-.007,r),(z+.026,r),(z+.038,r-.026),
+                        (z+.041,.389)],ink,[body,steel,body,ink])
+
+            # Bevelled annular crown around the low, crossed stop key.
+            sleeve(s,"Z",(0,0,0),[(.924,.43),(.951,.408),(.956,.182),
+                   (.983,.163),(.986,.141),(.963,.123),(.924,.123)],
+                   [body,ink,steel,copper,alloy,ink,ink],16)
+            barrel([(.932,.138),(.966,.123)],body,[ink])
+            for k in (-1,1):
+                s.cable([(-.066,-.066*k,.973,.021),(.066,.066*k,.973,.021)],porcelain,6)
             for i in range(8):
                 a=i*pi/4
-                sector(s,a,.658,[(.183,.98),(.182,1.013),(.277,1.013),
-                                  (.297,.983),(.281,.968)],trap,ink,5)
-            for k in (-1,1):
-                # The two inlaid strokes terminate on the stop key.
-                s.cable([(-.073,-.073*k,1.01,.018),(.073,.073*k,1.01,.018)],alloy,6)
-            for i in range(4):
-                a=pi*.25+i*pi/2
-                sector(s,a,.42,[(.483,.219),(.574,.236),(.564,.745),(.509,.891),
-                       (.412,.961),(.371,.951),(.448,.773)],body,alloy,4)
-                sector(s,a,.39,[(.514,.835),(.526,.899),(.422,.989),(.379,.973),
-                       (.415,.929)],copper,steel,4)
-                # The intake slot wraps across each of the four blast faces.
-                a=i*pi/2
-                face=[(r*cos(a)-u*sin(a),r*sin(a)+u*cos(a),z) for u in (-.257,.257)
-                      for r,z in [(.424,.667),(.46,.717),(.465,.812),(.437,.856),(.408,.854)]]
-                s.loft([face[:5],face[5:]],steel,[trap])
-                # A shallow flared throat surrounds the optical slot. Four
-                # slanted heat fins sit below it, with an insulated return.
-                def fold(u,r,z):
-                    return (r*cos(a)-u*sin(a),r*sin(a)+u*cos(a),z)
-                for j in range(4):
-                    h=.263+j*.092
-                    s.loft([[fold(u,r,h+z) for r,z in
-                            ((.433,0),(.492,.009),(.52,.034),(.506,.057),(.446,.086))]
-                            for u in (-.237,.237)],body,[steel])
-                for k in (-1,1):
-                    s.loft([[fold(k*u,r,z) for r,z in ((.443,.24),(.506,.28),(.495,.73),
-                            (.467,.862),(.382,.904),(.413,.646))] for u in (.231,.287)],steel,[body])
-                    s.loft([[fold(k*u,r,z) for r,z in ((.486,.425),(.513,.471),
-                            (.504,.65),(.484,.665))] for u in (.222,.293)],body,[copper])
-                s.loft([[fold(u,r,z) for r,z in ((.425,.84),(.486,.864),(.436,.903),
-                        (.347,.951),(.348,.907))] for u in (-.255,.255)],steel,[alloy])
+                # A continuous dark window turns up over the lip; a polished
+                # rabbet isolates it from the adjacent trap on the diagonal.
+                sector(s,a,.615,[(.366,.652),(.419,.676),(.392,.775),(.438,.898),
+                       (.404,.948),(.333,.979),(.187,.98),(.199,.937),(.337,.853)],
+                       trap,ink,5)
+                sector(s,a+pi/8,.215,[(.385,.572),(.486,.61),(.495,.678),
+                       (.466,.847),(.436,.944),(.369,.992),(.183,.985),
+                       (.186,.939),(.39,.858)],body,steel,4)
+                sector(s,a+pi/8,.112,[(.469,.653),(.498,.659),(.472,.842),
+                       (.44,.948),(.371,.997),(.321,.99),(.421,.921)],
+                       copper if i%2 else alloy,body,3)
         else:
             for x in (-.235,.235):
                 for y in (-.235,.235):

@@ -1,5 +1,34 @@
 # Inwentarz modeli · faza 2
 
+## Pułapki światła i oprawy narożne w 0.2.47
+
+W `tools/blender/assets/orbital-instruments.py` eksport `-- wall mirror splitter filter`
+odświeża modele w `assets/models/optical-bench`, edytowalną scenę i miniatury.
+Drugi przebieg `-- ultra mirror splitter filter` zapisuje warianty w
+`assets/models/precision`. Pochłaniacz ma jeden wspólny model z 2672 trójkątów.
+Scena powiela go na karcie graficznej. Osiem okien w korpusie odpowiada
+ośmiu kierunkom w mapie promieni. Błysk trafienia leży na promieniu 0,404 m
+na wysokości 0,78 m. Test porównuje punkty trafienia z siatką GLB.
+
+Gdy łączna długość białych torów przekracza 45 pól, gra płynnie zmniejsza
+nadwyżkę blasku, odbicie od podłoża i moc świateł przy torze. Liczy wspólne
+odcinki tylko raz, po wymieszaniu barw. Szerokość rdzenia i kolory pozostałych
+wiązek pozostają stałe.
+
+Skrypt `tools/blender/assets/corner-corbels.py` zapisuje osiem par plików
+`assets/models/scenery/*-corbel.glb` oraz `.blend`. Wspornik zawiera od
+1744 do 2570 trójkątów i pięć materiałów. Każdy zajmuje cztery narożniki.
+Wersje filmowa i Ultra dodają po dwa rozproszone strumienie światła na
+wspornik w tym samym wywołaniu rysowania co cząstki latarni. W razie braku
+modelu gra wyłącza przypisane mu strumienie. Wspólny zegar sceny steruje
+światłem i refleksami na powłoce, także przy ograniczonym ruchu.
+
+Na komputerze **X** pokazuje także miejsca zatrzymania światła.
+**Shift+X** albo **Shift+klik na RGB** przenosi kursor do kolejnego
+trafienia. Znak opisuje wiązkę, która nie ma dalszego biegu. Nie jest
+oceną ruchu gracza. Wejścia bramek i dopełniaczy są rozpatrywane później
+i nie otrzymują tego oznaczenia.
+
 ## Oprawy przyrządów i przęsła galerii w 0.2.46
 
 Uruchamiaj skrypty w Blenderze z opcjami `-b --factory-startup --python-exit-code 1 -P`.

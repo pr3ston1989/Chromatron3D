@@ -379,10 +379,11 @@ function finishCorbel(material,world,clock){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.corbelTime=clock;
-  const header='uniform float corbelTime; varying vec3 fitting;\n';
+  const header='uniform float corbelTime; varying vec3 fitting; varying float cornerPhase;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    fitting=position;
+   cornerPhase=1.713*float(gl_InstanceID);
    ${sway?`{
     float stem=smoothstep(1.86,3.15,position.y);
     float wave=.6*sin(corbelTime*1.7+position.z)+.4*sin(corbelTime*.72+position.x*1.6);
@@ -390,10 +391,23 @@ function finishCorbel(material,world,clock){
    }`:''}`);
   shader.fragmentShader=reflectedRail+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
    {
-    float x=fitting.x, y=fitting.y, z=fitting.z, t=corbelTime;
+    float x=fitting.x, y=fitting.y, z=fitting.z, t=corbelTime+cornerPhase;
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     float spill=exp(-3.85*abs(${distance}))*smoothstep(-.4,.75,z);
     float pulse=${pulse};
+    // The saddle shelters the base. The exposed lip picks up a broad
+    // sky reflection above a narrower return from the light housing.
+    float sky=smoothstep(1.54,3.2,y);
+    float heel=smoothstep(.03,1.81,y)*smoothstep(-1.3,.27,z);
+    float edgeLight=sky*rim*rim;
+    outgoingLight*=.73+.27*heel;
+    outgoingLight+=vec3(${colour})*edgeLight*(.082+.23*metalnessFactor);
+    ${world==='abyss'||world==='frost'||world==='grotto'?`
+     float band=sin(5.*x+3.1*z+t*.63)+.53*cos(6.*z-4.*y-t*.54);
+     float width=.075+min(.3,fwidth(band));
+     float caustic=1.-smoothstep(.0,width,abs(band));
+     outgoingLight+=vec3(.39,.76,1.)*sky*caustic*(.048+.117*rim);
+    `:''}
     outgoingLight+=vec3(${colour})*spill*(.093+.154*pulse);
     outgoingLight+=reflectedRail(normal,normalize(vViewPosition),metalnessFactor,roughnessFactor,vec3(${colour}),spill*pulse);
     outgoingLight+=vec3(.11,.155,.235)*rim*rim*(.31+metalnessFactor);

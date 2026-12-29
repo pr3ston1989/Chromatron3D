@@ -66,16 +66,20 @@ export function trace(allPieces){
      color:b.color,boundary:true});
     continue;
    }
-   segments.push({x:b.x,y:b.y,nx,ny,color:b.color});
+   const segment={x:b.x,y:b.y,nx,ny,color:b.color};
+   segments.push(segment);
    const p=map.get(id(nx,ny));
    if(!p){next.push({...b,x:nx,y:ny});continue}
+   const before=next.length;
    if(inputs)inputs[port(p,b.dir)]|=b.color;
    const rel=wrap(b.dir-p.rot);
    const emit=(dir,color=b.color,eid=b.eid,x=nx,y=ny)=>{
     if(color)next.push({x,y,dir:wrap(dir),color:color&7,eid});
    };
    switch(p.type){
-    case 'complementor':case 'logicGate':case 'primaryLogicGate':
+    // The output of these devices is resolved later, across multiple
+    // inputs. A deferred input isn't an absorbed ray.
+    case 'complementor':case 'logicGate':case 'primaryLogicGate':continue;
     case 'wall':case 'laser':break;
     case 'occupiedSquare':emit(b.dir);break;
     case 'twister':emit(b.dir-2);break;
@@ -151,8 +155,11 @@ export function trace(allPieces){
       }
      }
      break;
-    default:unsupported.add(p.type);
+    default:unsupported.add(p.type);continue;
    }
+   // Mark this arrival, even if an independent beam exits the same cell.
+   // A partially transmitted spectrum still produced an outgoing ray.
+   if(next.length===before)segment.stopped=true;
   }
   // Resolve paired color shifts simultaneously within the newly emitted
   // wavefront. Doppler-carrying beam's relative angle controls shift sign.

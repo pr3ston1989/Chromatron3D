@@ -42,6 +42,11 @@ the requested colour exactly. A white four-point glint then appears. A receiver
 that calls for darkness shows a hollow ring instead. Hold **X** to check colour
 labels or select a receiver to inspect its incoming channels. On a lit crystal,
 **+G** means green is missing and **−B** means there is too much blue.
+An octagon marks an incident beam that stopped at a device. **Shift+X**
+or **Shift+click RGB** moves the board cursor through these cells in row
+order. Hold **Z** to examine the current stop. The coloured rim follows
+the stopped beam and becomes neutral if several colours stop there.
+Filtering out only part of the spectrum leaves the beam in play.
 **Shift+I** or **Shift+click** on the info button cycles through unresolved
 receivers, visiting incorrect mixtures before unlit crystals. **I** closes the card.
 On desktop, click the instrument name in the beam readout to locate the last

@@ -86,9 +86,18 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const beamBatcher=createBeamBatcher(THREE,parent);
  const activePieces=pieces.filter(p=>!p.inTray);
  const positions=new Map(activePieces.map(p=>[p.x+','+p.y,p]));
+ const spans=beamSpans(drawnSegments,positions);
+ // A bank of white lasers can illuminate most of the board twice (direct
+ // scatter and post bloom). Meter unique lit edges after additive mixing.
+ // Ease off just the surplus radiance from three to eight full white rows.
+ const whiteLength=spans.reduce((sum,s)=>s.color===7?
+  sum+Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y)):sum,0);
+ const load=Math.max(0,Math.min(1,(whiteLength-45)/75));
+ const whiteExposure=1-.78*load*load*(3-2*load);
  function material(mask,layer){
   const key=mask+':'+layer;
-  if(!materials.has(key))materials.set(key,beamMaterial(THREE,palette[mask],layer,lightingProfile.surfaceGlow??.22));
+  if(!materials.has(key))materials.set(key,beamMaterial(THREE,palette[mask],layer,
+   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1));
   return materials.get(key);
  }
  const flareTexture=getLaserFlareTexture(THREE);
@@ -125,7 +134,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   trimAperture(s.nx,s.ny,s.x,s.y,b,a);
   return [a,b];
  }
- for(const s of beamSpans(drawnSegments,positions)){
+ for(const s of spans){
   const [a,b]=ends(s);
   const dir=DX.findIndex((dx,i)=>dx===Math.sign(s.nx-s.x)&&DY[i]===Math.sign(s.ny-s.y));
   const first=contact(s.x,s.y,dir),last=contact(s.nx,s.ny,(dir+4)%8);
@@ -213,7 +222,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const stride=Math.max(1,Math.floor(lightPath.length/Math.max(1,glowLights)));
  for(let i=0;i<glowLights;i++){
   const s=lightPath[i*stride];
-  const l=new THREE.PointLight(new THREE.Color(palette[s.color]),5.5,4.3,2);
+  const l=new THREE.PointLight(new THREE.Color(palette[s.color]),s.color===7?5.5*Math.sqrt(whiteExposure):5.5,4.3,2);
   l.position.copy(point(s.nx,s.ny,1.65));
   parent.add(l);
  }
@@ -269,10 +278,10 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   }
  }
  for(const {x,y,nx,ny,color} of wallContacts.values()){
-  // The slot and the clipped guard are at different distances from the
-  // centre. Merge wavelengths at one port without merging opposite faces.
+  // All eight throats have the same radius at the optical axis. Keep the
+  // flash just in front of the glass, including on the four diagonals.
   const dir=new THREE.Vector3(nx-x,0,ny-y).normalize();
-  const reach=(dir.x && dir.z) ? .568 : .473;
+  const reach=.404;
   const pos=point(nx,ny,.78).addScaledVector(dir,-reach);
   impactPoints.push({pos,dir,color});
   const key=edgeId(x,y,nx,ny);

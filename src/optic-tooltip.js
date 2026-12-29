@@ -4,20 +4,29 @@ import {colorName} from './analysis.js';
 // A single path may carry several additive colours (including linked rays).
 export function instrumentReading(part,result,language){
  if(!result||result.truncated||part.inTray||
-    ['laser','target','teleporter','mobileTeleporter','occupiedSquare'].includes(part.type))return '';
+    ['target','occupiedSquare'].includes(part.type))return '';
  const entry=new Map(),exit=new Map();
+ const stops=new Set();
  function add(map,x,y,mask){
   if(mask)map.set(x+','+y,(map.get(x+','+y)??0)|mask);
  }
- for(const {x,y,nx,ny,color} of result.segments){
-  if(nx===part.x&&ny===part.y)add(entry,x,y,color);
+ for(const {x,y,nx,ny,color,stopped} of result.segments){
+  if(nx===part.x&&ny===part.y){
+   add(entry,x,y,color);
+   if(stopped)stops.add(color);
+  }
   if(x===part.x&&y===part.y)add(exit,nx,ny,color);
  }
  if(!entry.size)return '';
+ const pl=language==='pl';
+ const special=['laser','teleporter','mobileTeleporter'].includes(part.type);
+ if(stops.size&&(special||entry.size>1||exit.size)){
+  return (pl?'Zatrzymane światło · ':'Stopped light · ')+[...stops].map(mask=>colorName(mask,language)).join(', ');
+ }
+ if(special)return '';
  for(const {x,y,nx,ny,color} of result.boundaryHits){
   if(x===part.x&&y===part.y)add(exit,nx,ny,color);
  }
- const pl=language==='pl';
  if(entry.size===1&&exit.size<=1){
   const first=map=>colorName(map.values().next().value,language);
   return first(entry)+' → '+(exit.size?first(exit):pl?'Brak wyjścia':'No output');

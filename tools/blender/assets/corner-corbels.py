@@ -71,6 +71,20 @@ class Corbel(Sculpture):
         self.loft([[(x+r*cos(a*tau/n),-d-u,h+r*sin(a*tau/n)) for a in range(n)]
                    for u,r,_ in profile],self.ink[0],[self.ink[m] for _,_,m in profile[1:]])
 
+    def vane(self,stations,body,lip):
+        # Fold a sheet from a line of left/right pairs. A narrow rolled
+        # edge catches the light along the seam, even viewed from above.
+        rings=[]
+        for left,right,thickness in stations:
+            x,d,h=left
+            u,v,w=right
+            rings.append([(x,-d,h-thickness),(x,-d,h),
+                          (x*.89+u*.11,-d*.89-v*.11,h*.89+w*.11+thickness*.46),
+                          (u,-v,w),(u,-v,w-thickness)])
+        self.loft(rings,self.ink[lip],[self.ink[body]]*(len(rings)-1))
+        for i in range(len(rings)-1):
+            self.finishes[-1-5*(i+1)+1]=self.palette.index(self.ink[lip])
+
     def observatory(self):
         self.bell(0,.66,[(1.55,1,0),(1.81,.94,1),(1.86,.79,2),(2.24,.64,0)])
         self.barrel(0,.35,2.38,[(-.63,.67,0),(-.49,.76,2),(.5,.76,1),(.67,.68,2),
@@ -83,6 +97,17 @@ class Corbel(Sculpture):
         for k in range(9):
             a=pi*(.07+k*.108)
             self.wire([(.733*cos(a),t,2.38+.733*sin(a)) for t in (0,.74)],.048,2,5)
+        # Slotted solar hood. The centre is cut back over the glass so
+        # all three objectives are visible through the gaps between blades.
+        for i in range(7):
+            a=(i-3)*.417
+            def point(b,d,r):
+                return (r*sin(b),d,2.38+r*cos(b))
+            self.vane([(point(a-.18,d,r),point(a+.18,d,r),.058)
+                       for d,r in [(.84,.72),(1.05,.795),(1.49,.794),
+                                   (1.99-.20*cos(a),.733)]],1 if i%2 else 3,2)
+        self.barrel(0,1.67,2.38,[(-.048,.36,0),(.008,.296,2),
+                                  (.021,.238,3),(.013,.18,4)],20)
 
     def shipyard(self):
         # A cable passes through the return guide and winds around a grooved drum.
@@ -99,6 +124,13 @@ class Corbel(Sculpture):
         for i in range(8):
             a=tau*i/8
             self.bell(.73*cos(a),.72+.73*sin(a),[(3.01,.066,0),(3.12,.071,1)],6)
+            # Pressed radial gussets tie the spool hub into its toothed rim.
+            self.vane([((r*cos(a-.17),.72+r*sin(a-.17),h),
+                        (r*cos(a+.17),.72+r*sin(a+.17),h-.025),.067)
+                       for r,h in [(.46,3.151),(.64,3.137),(.92,3.082)]],3,2)
+        for k in (-1,1):
+            self.wire([(k*.9,-.15,1.72),(k*1.12,.46,1.89),(k*1.11,1.42,1.82),
+                       (k*.83,1.69,1.65),(k*.78,1.71,1.03)],.097,3,7)
 
     def forge(self):
         # Tall refractory cowls with a nested hot throat and cooled cheek pipes.
@@ -113,6 +145,14 @@ class Corbel(Sculpture):
         for k in (-1,1):
             self.wire([(k*.65,-.44,2.5),(k*1.13,.14,2.33),(k*1.16,.96,2.3),
                        (k*.86,1.45,1.76),(k*.47,1.46,1.33)],.123,3,8)
+        # Chamotte petals direct the exhaust up out of the three cowls.
+        for x,d,h,r in [(-.60,.35,3.10,.47),(.60,.35,3.10,.47),(0,1.13,2.73,.54)]:
+            for i in range(7):
+                a=tau*i/7
+                def lip(t,s,z):
+                    return (x+s*r*cos(t),d+s*r*sin(t),h+z)
+                self.vane([(lip(a-.38,s,z),lip(a+.38,s,z-.042),.047)
+                           for s,z in [(1.02,-.08),(.93,.101),(.67,.142)]],1,2)
 
     def sanctuary(self):
         self.bell(0,.71,[(1.52,.88,0),(1.78,.89,2),(1.91,.61,1),(2.06,.50,2),
@@ -130,6 +170,15 @@ class Corbel(Sculpture):
         for s in (-1,1):
             self.wire([(s*.81,1.41,1.38),(s*.81,1.41,.84)],.037,2)
             self.bell(s*.81,1.41,[(.51,.06,0),(.73,.18,2),(.86,.08,4)],6)
+        # A pierced copper canopy with a scalloped edge over the lantern.
+        for i in range(8):
+            a=tau*i/8
+            self.vane([((r*cos(a-w),.71+r*sin(a-w),h),
+                        (r*cos(a+w),.71+r*sin(a+w),h),.045)
+                       for r,w,h in [(.155,.33,3.164),(.51,.32,3.061),
+                                     (.81,.31,2.933),(1.09,.24,2.87),(1.18,.023,2.94)]],3,2)
+            self.wire([(r*cos(a),.71+r*sin(a),h) for r,h in
+                       [(.56,2.12),(.72,2.42),(.76,2.71),(.92,2.84)]],.039,2,5)
 
     def crystal(self,x,d,h,sx,sd,sz,w,cap,body,tip):
         # Uneven hexagonal barrel. The six planes meet a tilted termination.
@@ -153,6 +202,12 @@ class Corbel(Sculpture):
             self.crystal(x,1.58,1.62,x*.14,.16,-self.rng.uniform(.31,1.34),.133,2,3,2)
         for x in (-.81,.67,.91):
             self.crystal(x,.32,2.33,x*.26,.48,self.rng.uniform(.48,.83),.23,2,3,2)
+        # The front of each fin curls into a hanging ice lip.
+        for j in range(8):
+            x=(j-3.5)*.167
+            self.vane([((x-w,d,h),(x+w,d,h-.024),.08) for w,d,h in
+                       [(.069,.2,2.54),(.065,.95,2.66),(.06,1.38,2.49),
+                        (.049,1.49,2.27),(.016,1.59,1.71+.21*sin(j*4))]],3,2)
 
     def grotto(self):
         self.bell(0,.71,[(1.61,.80,0),(1.87,1,1),(2.0,.95,3),(2.04,.79,2),(1.90,.69,4)],10)
@@ -166,6 +221,11 @@ class Corbel(Sculpture):
             a=k*.41+.30
             self.crystal(.89*cos(a),.71+.89*sin(a),1.8,.34*cos(a),.34*sin(a),
                          -.48-.34*(k%2),.12,3,1,2)
+        # Smaller daughter crystals share the base of each major facet.
+        for i in range(14):
+            a=tau*i/14+.075
+            self.crystal(.75*cos(a),.71+.75*sin(a),1.91,.54*cos(a),.54*sin(a),
+                         .18+.42*self.rng.random(),.157,3,1,4 if i%4==1 else 2)
 
     def heliostat(self):
         self.bell(0,.78,[(1.48,.61,0),(1.65,.67,2),(1.93,.90,1),(2.,.98,2),(2.12,.93,1),
@@ -191,6 +251,15 @@ class Corbel(Sculpture):
                 s=(-1)**j
                 self.blade([(u,-v,h,.025,.02),(u+s*.17,-v-.11,h-.10,.147,.066),
                             (u+s*.22,-v-.21,h-.35,.012,.012)],self.ink[3],self.ink[0])
+        for i in range(5):
+            a=2.4*i
+            x,d,h=.56*cos(a),.78+.59*sin(a),2.85+.22*cos(a)
+            # Open petals around the five gold centres.
+            for j in range(5):
+                t=tau*j/5+i
+                self.loft([[(x+r*cos(t+u),-d-r*sin(t+u),h+z+lift)
+                            for u,lift in [(-w,0),(w,0),(0,.049)]]
+                           for r,w,z in [(.18,.42,-.01),(.385,.21,.091)]],self.ink[2])
 
     def abyss(self):
         self.bell(0,.71,[(1.45,.81,0),(1.76,.97,1),(1.84,.86,2),(1.91,.73,0)],12)
@@ -226,7 +295,16 @@ class Corbel(Sculpture):
             a=.21+i*.223
             h=2.09+.27*sin(i*1.81)
             self.bell(.88*cos(a),.72+.82*sin(a),[(1.68,.112,0),(h-.15,.118,1),
-                      (h,.176,3),(h+.036,.132,2),(h-.08,.09,4)],7)
+                      (h,.176,3),(h+.036,.132,2),(h-.08,.09,4)],5)
+        # Fluted fins growing from the outside of the nautilus spiral.
+        for j in range(8):
+            a=(13+j)*.485-3.85
+            r=.055*exp((13+j)*.102)
+            def fin(t,s,offset):
+                q=r*s
+                return (q*cos(t),.92-q*sin(t)*.56+offset,2.32+q*sin(t)*.83)
+            self.vane([(fin(a-.14,s,u),fin(a+.14,s,u),.035) for s,u in
+                       [(1.03,.076),(1.34,.138),(1.61,.083)]],2,3)
 
     def build(self,world):
         self.saddle()

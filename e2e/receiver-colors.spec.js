@@ -65,6 +65,36 @@ test('receiver labels follow committed light, release on blur and never intercep
  await expect(layer).toBeHidden();
 });
 
+test('beam stops are readable and reachable without moving optics on laptop screens',async({page})=>{
+ test.setTimeout(120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron?.loadLevels!==undefined);
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Pochłanianie',startMovablesInTray:false,pieces:[
+  ['laser',0,2,2,2],['filter',6,2,0,1],['laser',2,10,2,4],['wall',9,10,0,0],['target',12,7,0,4]
+ ]}]));
+ const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+ const rgb=page.locator('#toggle-labels'),markers=page.locator('#receiver-labels .beam-stop');
+ const cell=page.locator('#board-cell-status');
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.keyboard.down('x');
+  await expect(markers).toHaveCount(2);
+  await expect(markers.first()).toBeVisible();
+  await expect(markers.first()).toHaveCSS('pointer-events','none');
+  await page.keyboard.up('x');
+  await page.keyboard.press('Shift+x');
+  await expect(cell).toContainText('6, 2');
+  await expect(cell).toContainText('Brak wyjścia');
+  await rgb.click({modifiers:['Shift']});
+  await expect(cell).toContainText('9, 10');
+  await expect(rgb).toHaveAttribute('aria-pressed','false');
+  await expect(markers.first()).toBeHidden();
+  await expect(page.locator('#scene canvas')).toBeFocused();
+ }
+ expect(await page.evaluate(()=>window.chromatron.getState().pieces)).toEqual(before);
+});
+
 test('RGB reports changes to incident light and Shift+I skips matched receivers',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/?play=1');

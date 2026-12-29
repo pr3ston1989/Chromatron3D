@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trace} from '../src/optics.js';
-import {inspectLight,colorName,channels,receiverInputs,receiverOrder,nextUnmatched} from '../src/analysis.js';
+import {inspectLight,colorName,channels,receiverInputs,receiverOrder,nextUnmatched,stoppedCells} from '../src/analysis.js';
 const p=(id,type,x,y,rot=0,color=0)=>({id,type,x,y,rot,color});
 test('receiver review starts with mismatches, including unwanted light on a dark crystal',()=>{
  const dark=p(1,'target',7,4),red=p(2,'target',7,7,0,1),green=p(3,'target',9,7,0,2);
@@ -81,6 +81,24 @@ test('analyzer sees a wall absorption, deduplicating repeated hits',()=>{
  const pieces=[p(1,'laser',2,7,2,1),p(2,'wall',4,7),p(3,'target',8,7,0,1)];
  const d=inspectLight(pieces,trace(pieces));
  assert.deepEqual(d.collisions.map(e=>[e.x,e.y,e.type]),[[4,7,'wall']]);
+});
+test('stops follow each actual arrival through filters, prisms and portals',()=>{
+ const parts=[p(1,'laser',0,7,2,7),p(2,'filter',3,7,0,1),p(3,'wall',6,7),
+  p(4,'laser',3,0,4,4),p(5,'prism',10,5),p(6,'laser',10,3,4,7),
+  p(7,'laser',0,9,2,4),p(8,'teleporter',3,9)];
+ const r=trace(parts);
+ assert.deepEqual(stoppedCells(r),[{x:10,y:5,color:7},{x:3,y:7,color:4},{x:6,y:7,color:1},{x:3,y:9,color:4}]);
+ assert.equal(inspectLight(parts,r).collisions.length,4);
+ assert.deepEqual(stoppedCells({...r,truncated:true}),[]);
+ const paired=trace([...parts,p(9,'mobileTeleporter',6,9)]);
+ assert.equal(stoppedCells(paired).length,3);
+});
+test('one mark for a shared stop, no marks for deferred gate inputs',()=>{
+ const parts=[p(1,'laser',1,7,2,1),p(2,'laser',12,7,6,2),p(3,'wall',6,7),
+  p(4,'laser',7,1,4,1),p(5,'logicGate',7,4,0)];
+ const result=trace(parts);
+ assert.deepEqual(stoppedCells(result),[{x:6,y:7,color:null}]);
+ assert.deepEqual(inspectLight(parts,result).collisions.map(s=>s.color),[1,2]);
 });
 test('optics in the tray never affect diagnostics',()=>{
  const pieces=[p(1,'laser',2,7,2,1),{...p(2,'wall',4,7),inTray:true},p(3,'target',8,7,0,1)];

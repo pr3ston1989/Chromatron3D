@@ -417,6 +417,11 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   polished.add(mat);
   switch(mat.name){
    case 'Absorber cells':
+    // Smoked ceramic under glass. Keep the untreated sectors dark enough
+    // to read a blue hit even under the glacial sky.
+    mat.roughness=.235;
+    mat.envMapIntensity=.32;
+    mat.metalness=.14;
     illumination?.apply(mat,{absorber:true});
     break;
    case 'Phase well':

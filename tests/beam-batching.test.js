@@ -110,6 +110,25 @@ test('overlapping rays use one core in the combined color, without changing thei
  assert.deepEqual([...photons.getAttribute('position').array].filter((_,i)=>i%3===0),[1,1,2,2]);
 });
 
+test('parallel white rows limit bloom without shrinking filaments or muting coloured paths',()=>{
+ function sample(rows){
+  const group=new THREE.Group(),point=(x,y,h)=>new THREE.Vector3(x*1.3,h,y*1.3);
+  const edges=rows.flatMap(y=>Array.from({length:14},(_,x)=>({x,y,nx:x+1,ny:y,color:7})));
+  edges.push({x:1,y:14,nx:2,ny:14,color:1});
+  renderLaserFX(THREE,group,edges,[],new Map(),COLORS,point);
+  const ribbons=group.children.filter(n=>n.renderOrder===9&&n.isMesh);
+  assert.equal(ribbons.length,2);
+  const white=ribbons.find(r=>r.material.uniforms.uColor.value.g===1);
+  assert.equal(ribbons.find(r=>r!==white).material.uniforms.uHighlight.value,1);
+  assert.ok(Math.abs(white.geometry.attributes.beamAxis.getW(0)-.246)<1e-5);
+  return white.material.uniforms.uHighlight.value;
+ }
+ assert.equal(sample([0,1,2]),1);
+ assert.equal(sample(Array(12).fill(1)),1,'overlapping rays count once');
+ const mid=sample([0,1,2,3,4]),dense=sample([0,1,2,3,4,5,6,7,8]);
+ assert.ok(1>mid&&mid>dense&&dense>.2);
+});
+
 test('wall flashes and sparks share the actual struck face and merge coincident light',async()=>{
  const bytes=await readFile(new URL('../assets/models/optical-bench/wall.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
@@ -117,24 +136,26 @@ test('wall flashes and sparks share the actual struck face and merge coincident 
  const group=new THREE.Group(),point=(x,y,h)=>new THREE.Vector3(x*1.3,h,y*1.3);
  const pieces=[{type:'wall',id:1,x:4,y:4}];
  const hit=(x,y,color)=>({x,y,nx:4,ny:4,color});
- const segments=[hit(3,4,1),hit(3,4,2),hit(5,4,4),hit(5,5,7)];
+ const ports=[[-1,0,3],[1,0,4],[1,1,7],[0,1,1],[-1,1,2],[-1,-1,5],[0,-1,6],[1,-1,7]];
+ const segments=[hit(3,4,1),hit(3,4,2),...ports.slice(1).map(([dx,dy,c])=>hit(4+dx,4+dy,c))];
  const fx=renderLaserFX(THREE,group,segments,pieces,new Map(),COLORS,point,
   {maxBeamLights:0,maxOpticLights:0});
  assert.equal(fx.dynamicLightCount,0);
  const impacts=group.children.filter(n=>n.isSprite&&n.scale.x<1);
  const sparks=group.children.find(n=>n.geometry?.attributes.aVelocity);
- assert.equal(impacts.length,3);
+ assert.equal(impacts.length,ports.length);
  assert.equal(segments[0].color,1);
  const start=sparks.geometry.attributes.position;
- for(const [i,[dx,dy,color]] of [[-1,0,3],[1,0,4],[1,1,7]].entries()){
+ for(const [i,[dx,dy,color]] of ports.entries()){
   const outward=new THREE.Vector3(dx,0,dy).normalize();
   const ray=new THREE.Raycaster(new THREE.Vector3(0,.78,0).add(outward),outward.clone().negate());
   const face=ray.intersectObject(scene,true)[0];
+  assert.equal(face.object.material.name,'Absorber cells','each ray must reach the glass before hitting metal');
   const expected=impacts[i].position;
   const offset=expected.clone().sub(point(4,4,0)).sub(face.point);
   assert.ok(offset.dot(outward)>0&&offset.length()<.02,'impact must clear the actual GLB face by less than 2 cm');
   assert.equal(impacts[i].material.color.getHexString(),COLORS[color].slice(1));
-  assert.ok(new THREE.Vector3().fromBufferAttribute(start,i*start.count/3).distanceTo(expected)<1e-5);
+  assert.ok(new THREE.Vector3().fromBufferAttribute(start,i*start.count/ports.length).distanceTo(expected)<1e-5);
  }
 });
 

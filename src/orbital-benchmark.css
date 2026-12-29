@@ -75,6 +75,16 @@
 }
 #receiver-labels small:not([data-add=""])::before {content:attr(data-add);color:#85ffe4}
 #receiver-labels small:not([data-remove=""])::after {content:attr(data-remove);color:#ffc07e}
+#receiver-labels .beam-stop {
+ position:absolute;left:0;top:0;width:1.26em;height:1.26em;
+ background:var(--spectrum);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);
+}
+#receiver-labels .beam-stop::before {
+ content:"";position:absolute;inset:2px;clip-path:inherit;background:#071321;
+}
+#receiver-labels .beam-stop::after {
+ content:"";position:absolute;inset:42% 23%;background:white;border-radius:1px;
+}
 #receiver-labels span.matched::after {
  content:"";position:absolute;top:-.48em;right:-.47em;
  width:.83em;height:.83em;border:1px solid #073341;border-radius:50%;

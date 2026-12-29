@@ -567,6 +567,8 @@ test('all eight corner fittings are seated under the chamfer, lit and instanced 
    const shader={...THREE.ShaderLib.standard,uniforms:{}};
    node.material.onBeforeCompile(shader);
    assert.equal(shader.uniforms.corbelTime,clock);
+   assert.match(shader.vertexShader,/cornerPhase=1.713/);
+   assert.equal(shader.fragmentShader.includes('float caustic='),['abyss','frost','grotto'].includes(id));
    assert.equal(shader.vertexShader.includes('transformed.x+='),['heliostat','abyss'].includes(id));
    assert.doesNotMatch(shader.fragmentShader,/undefined|NaN/);
   }
@@ -633,7 +635,14 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
   assert.equal(field.visible,false,id+' disabled below cinematic');
   assert.equal(field.material.uniforms.clock,clock);
   assert.ok(bounds.containsPoint(field.material.uniforms.origin.value),id+' anchored to the lamp');
-  assert.ok(field.geometry.isInstancedBufferGeometry&&field.geometry.instanceCount===52);
+  assert.ok(field.geometry.isInstancedBufferGeometry&&field.geometry.instanceCount===60);
+  assert.ok(field.material.forceSinglePass);
+  assert.match(field.material.vertexShader,/world.y=min\(-.11/);
+  assert.doesNotMatch(field.material.fragmentShader,/undefined|NaN/);
+  const partial=new THREE.Group();
+  partial.add(parts[0].clone());
+  mountPierAtmosphere(api,partial,id,clock);
+  assert.equal(partial.getObjectByName('Pier light · '+id).geometry.instanceCount,52,'no light fan without a corner model');
   assert.equal(field.material.depthWrite,false);
   assert.equal(field.material.depthTest,true);
   assert.doesNotMatch(field.material.vertexShader,/undefined|NaN/);
