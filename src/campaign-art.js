@@ -11,6 +11,7 @@ import {applyJellyPulse,applyMantaMotion,createSeawater,createBubbleStream,deepW
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic} from './campaign-traffic.js';
 import {finishTerrain} from './terrain-surface.js';
+import {coatLandscapeGlass} from './landscape-glass.js';
 import {createScenicProbe} from './scenic-probe.js';
 import {animateVegetation} from './vegetation-motion.js';
 import {createGroundContact} from './scree.js';
@@ -374,6 +375,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    ocean?.(node.material);
   });
   record.exhibit=mountExhibit(THREE,definition.id,exhibit,host,receivers);
+  // The outside pane attenuates the work light behind it as well as the
+  // static scene. Install it after the lamp and its animated receiver.
+  for(const material of materials.values())coatLandscapeGlass(THREE,material,record.scenicTime);
   const support=record.props.find(prop=>prop.id===mounts[definition.id].host).mesh;
   record.atelier=mountAtelier(THREE,definition.id,atelier.main,support,record.scenicTime);
   const seat=record.props.find(prop=>prop.id===seats[definition.id].host);

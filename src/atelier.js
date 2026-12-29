@@ -1,5 +1,6 @@
 import {applyOpticFinish} from './optic-textures.js';
 import {volumeSwitch} from './scenic-light.js';
+import {coatLandscapeGlass} from './landscape-glass.js';
 
 // Positions in the parent landmark's GLB frame. The gantry and relay are
 // supplied directly by the two orbital scenes. Lengths are metres.
@@ -207,6 +208,9 @@ export function mountAtelier(THREE,id,actor,host,clock){
  actor.scale.setScalar(spec.scale??1);
  host.add(actor);
  coat(THREE,actor,id,clock);
+ if(id==='frost')actor.traverse(node=>{
+  if(node.isMesh&&node.material.name==='Weather cells')coatLandscapeGlass(THREE,node.material,clock);
+ });
  const pivot=spec.pivot&&actor.getObjectByName(spec.pivot);
  const wake=wakes[id]&&makeWake(THREE,id,clock);
  if(wake)actor.add(wake);

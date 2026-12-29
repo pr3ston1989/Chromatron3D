@@ -1,3 +1,5 @@
+import {sonarLocal} from './landscape-glass.js';
+
 const iceBands=`
   float layer=landmarkPoint.y-.18*sin(landmarkPoint.x*.51)-.073*landmarkPoint.z;
   float veins=abs(fract(layer*1.13+.068*sin(landmarkPoint.x*2.1))-.5);
@@ -278,7 +280,7 @@ const finishes={
   // vertical axis without the discontinuity of an angular lookup.
   vec2 dome=landmarkPoint.xz;
   float range2=dot(dome,dome);
-  vec2 bearing=vec2(cos(.72*landmarkTime),sin(.72*landmarkTime));
+  vec2 bearing=vec2(sin(.83*landmarkTime),cos(.83*landmarkTime));
   float sweep=pow(max(0.,dot(dome,bearing)*inversesqrt(range2+.008)),15.);
   float echo=1.-smoothstep(.028,.12+fwidth(range2),abs(range2-.57));
   diffuseColor.rgb+=vec3(.014,.56,.47)*sweep+vec3(.022,.18,.26)*echo;
@@ -479,6 +481,9 @@ export function applyLandmarkFinish(THREE,material,time){
   const flowVarying=channel||current?'varying vec2 landmarkFlow;\n':basin?'varying vec2 basinUV;\n':'';
   shader.vertexShader='varying vec3 landmarkPoint;\n'+flowVarying+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n landmarkPoint=position;'+(channel||current?'\n landmarkFlow=uv;':basin?'\n basinUV=uv;':''));
+  if(material.name==='Bathyal sonar dome'){
+   shader.vertexShader=shader.vertexShader.replace('landmarkPoint=position;','landmarkPoint='+sonarLocal+';');
+  }
   if(material.name==='Abyss clam mantle'){
    shader.vertexShader='uniform float landmarkTime;\n'+shader.vertexShader.replace(
     'landmarkPoint=position;',`landmarkPoint=position;

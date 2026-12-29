@@ -2,6 +2,7 @@ import {chondriteURL,mountOuterTrail} from './orbital-rocks.js';
 import {loadKeel,mountKeel} from './orbital-keel.js';
 import {weatherField,volumeSwitch} from './scenic-light.js';
 import {applyOpticFinish} from './optic-textures.js';
+import {coatLandscapeGlass} from './landscape-glass.js';
 import {applyPanelSurface} from './panel-surface.js';
 import {loadWorkshop,mountVerge} from './optical-workshops.js';
 import {createDockPatrol,createRelayMotion,placeBeltFragment} from './kepler-traffic.js';
@@ -288,6 +289,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    relayMotion=createRelayMotion(station);
    dishMotion=mountEdgeMachine(root,dish.scene,'observatory');
    finishObservatory({deck,dock,gate,station,beltGroup,dish:dish.scene});
+   tender.traverse(node=>{if(node.isMesh)coatLandscapeGlass(THREE,node.material,galleryClock)});
    // The dock installs its hull shader first. The moving strip wraps it.
    finishKeel();
    inspection=mountExhibit(THREE,'observatory',sentry.scene,gate);

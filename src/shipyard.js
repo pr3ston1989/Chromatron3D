@@ -11,6 +11,7 @@ import {mountFitting} from './landmark-fittings.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
+import {coatLandscapeGlass} from './landscape-glass.js';
 import {createScenicDrift} from './scenic-drift.js';
 import {createCampaignTraffic,stationFlights} from './campaign-traffic.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from './shipyard-slipway.js';
@@ -131,6 +132,7 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
     if(mesh.geometry.getAttribute('uv')&&/ (bevel|body)$/.test(mesh.material.name))
      applyOpticFinish(THREE,mesh.material,'brushed');
     lightShipyard(mesh.material,trafficTime,torch);
+    coatLandscapeGlass(THREE,mesh.material,trafficTime);
    });
    bays?.traverse(node=>{
     if(!node.isMesh)return;

@@ -102,10 +102,19 @@ def build():
           dark,[dark,gold,pearl,pearl,pearl,pearl,blue,steel])
     shell([(-2.87,.15,2.19,.052),(-2.09,.49,2.32,.34),(-1.21,.57,2.46,.47),
            (-1.12,.58,2.46,.47),(-.57,.54,2.49,.43),(-.45,.54,2.49,.42),
-           (.74,.29,2.44,.22)],dark,[glass,glass,steel,glass,gold,pearl])
+           (.74,.29,2.44,.22)],dark,[glass,glass,steel,glass,gold,pearl],n=16)
+    # Rolled frame, level with the shoulder seals at both ends. The forward
+    # hoop sits over the joint between the sloping and arched windshields.
+    for y,w,z,h in [(-2.09,.49,2.32,.34),(-1.165,.58,2.46,.47)]:
+        start = len(ship.vertices)
+        for dy,offset in [(-.061,-.028),(-.017,.032),(.061,-.026)]:
+            ship.vertices.extend(((w+offset)*cos(tau*j/16),y+dy,
+                                  z+dy*.19+(h+offset)*sin(tau*j/16)) for j in range(9))
+        for row,mat in enumerate((blue,steel)):
+            for j in range(8):
+                a = start+row*9+j
+                ship.face((a,a+9,a+10,a+1),mat)
     for side in (-1,1):
-        ship.cable([(.11*side,-2.84,2.22,.025),(.36*side,-2.09,2.55,.04),
-                    (.41*side,-1.23,2.79,.035)],cyan)
         # Swept wings with contrasting leading edges, winglet and navigation light.
         def wing(stations, colors):
             ship.loft([[(x*side,y+t*d,z+v*h) for t,v in
@@ -174,6 +183,8 @@ def build():
 
     base=bed.object("shipyard-slipway")
     vehicle=ship.object("Survey_shuttle")
+    for face in vehicle.data.polygons:
+        face.use_smooth = vehicle.data.materials[face.material_index] == glass
     scanner=gate.object("Inspection_arch")
     vehicle.parent=scanner.parent=base
     scanner.location.y=3.48

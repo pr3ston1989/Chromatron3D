@@ -35,6 +35,11 @@ def save_part(s, name, pivot=None):
     for vertex in obj.data.vertices:
         vertex.co.z += BASE_DEPTH
     finish_surface(obj, reach=.72)
+    if name == "Survey tender":
+        # A continuous blown canopy between the two machined ribs. Keep the
+        # flat normals of the fairings and the shaded underside of the glass.
+        for face in obj.data.polygons:
+            face.use_smooth = obj.data.materials[face.material_index] == canopy
     if pivot is None:
         assemblies.append(obj)
     else:
@@ -313,10 +318,18 @@ def survey_tender():
     hull_shell([(-.74,.43,-2.39,.06),(-.48,.52,-2.38,.45),(-.16,.52,-2.41,.514),
                 (.15,.49,-2.45,.52),(.55,.425,-2.49,.435),(.82,.36,-2.53,.36),
                 (1.35,.15,-2.60,.095)],windshield,
-               [shadow,hull,canopy,glass,canopy,glass,canopy,hull])
-    for x,width,z,height in [(-.46,.53,-2.38,.455),(.33,.47,-2.47,.48)]:
-        hull_shell([(x-.028,width,z,height),(x+.028,width,z+.011,height+.007)],
-                   windshield,[steel]*8)
+               [shadow,hull,canopy,canopy,canopy,canopy,canopy,hull])
+    # Open saddles follow the loft. Their lips run back into the glazing.
+    # There is no second solid windscreen crossing the flight deck.
+    for x,width,z,height in [(-.44,.52,-2.384,.458),(.34,.459,-2.469,.480)]:
+        start = len(s.vertices)
+        arc = windshield[1:]+windshield[:1]
+        for dx,rise in [(-.057,-.024),(-.019,.034),(.056,-.022)]:
+            s.vertices.extend(f(x+dx,u*(width+rise),z+v*(height+rise)) for u,v in arc)
+        for ring,mat in enumerate((trim,steel)):
+            for j in range(7):
+                a = start+ring*8+j
+                s.face((a,a+1,a+9,a+8),mat)
     # A recessed heat exchanger follows the taper aft of the flight deck.
     for i in range(5):
         x=-.94-.157*i

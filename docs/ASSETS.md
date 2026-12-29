@@ -137,6 +137,14 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Oszklenie, powłoki i odbicia · 0.2.36
+
+Skrypty `tools/blender/assets/kepler-dock.py` i `tools/blender/assets/shipyard-slipway.py -- --slipway-only` przebudowują kabiny obu promów. Wyłącznie szkło ma wygładzoną krzywiznę. Przekroje ram mają dwie fazy i kończą się w poszyciu. Dok ma 25 992 trójkąty z budżetu 26 000. Pochylnia ma 5364 trójkąty z budżetu 6900, w tym 1816 z 1850 na prom.
+
+Moduł `src/landscape-glass.js` dobiera warstwę odbić do nazwy materiału. Tryby filmowy i Ultra korzystają z kierunku patrzenia, normalnych powierzchni oraz zegara danego biomu. Dodatkowe odbicie nie wymaga osobnego renderu sceny. Przyciemnienie obrzeży odlewu i nalot na miedzi korzystają z istniejącej mapy pogody.
+
+Siatki `abyss-diving-lock` i `abyss-observatory` używają tego samego materiału sonaru. Obie warstwy korzystają z transformacji `sonarLocal`. Po zmianie geometrii śluzy sprawdź środek dolnego pierścienia, jego promień i orientację względem latarni. Testy `tests/landscape-glass.test.js` sprawdzają środki, przypisania materiałów, normalne szkła i budżety.
+
 ### Osprzęt budowli · 0.2.35
 
 Skrypt `tools/blender/assets/landmark-fittings.py` zapisuje źródła i modele w `assets/models/scenery/<biom>-fitting.{blend,glb}`. Uruchomienie przez `blender -b -P tools/blender/assets/landmark-fittings.py -- frost forge` przebudowuje tylko wybrane modele. Bez argumentów powstaje komplet.
