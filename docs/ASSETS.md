@@ -137,6 +137,40 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Pierwszy plan w kampanii · 0.2.33
+
+Modele edytowalne i ich eksporty GLB leżą obok siebie w `assets/models/scenery/`.
+Dok Keplera znajduje się w `assets/models/benchmark/`. Nazwy w tabeli dotyczą całych plików, także zespołów z ruchomymi częściami.
+
+| Model | Trójkąty / limit | Detal i powiązanie ze sceną |
+| --- | ---: | --- |
+| `kepler-service-dock` | 25 992 / 26 000 | Osłona kabiny, dysze i żebra wymiennika na promie. Przy starcie i lądowaniu silniki rozświetlają płytę. |
+| `shipyard-slipway` | 5332 / 6900 | Nowe wloty i lotki pod ruchomą bramą. Sam prom zajmuje 1784 / 1850. |
+| `heliostat-optical-collector` | 4556 / 4600 | Czasza na odgiętych wspornikach, zatrzaski i szkło. Przesunięcie 1,14 m obejmuje też obrotową koronę w `kinetic-stations.js`. |
+| `grotto-survey` | 3480 / 3800 | Segmentowy okap i powłoka na soczewce. Środek UV w GLB wypada w (0, 1). |
+| `frost-atelier` | 4508 / 5100 | Łuki grzewcze kopuły, oszronione przesłony i podwójna głowica na wspornikach. |
+| `forge-casting-line` | 6022 / 6100 | Uchwyty, przewody powrotne, stygnący metal przy brzegach form i rozgrzane ścianki. |
+| `abyss-manta` | 1886 / 1900 | 32 opalowe plamki w siatce płetw. Poruszenie zmienia też odbicie, a cień na rafie obraca się wraz ze zwierzęciem. |
+| `abyss-moon-jelly` | 2924 / 3000 | Przezroczysty dzwon z ośmioma kanałami. Końce czułków reagują na prąd z opóźnieniem. |
+| `sanctuary-clepsydra` | 6056 / 6200 | Ażurowe ramię i osiem emaliowanych płatków pod kamieniem obracają się wraz ze wskazówką. |
+
+Odtworzenie wyłącznie powyższych modeli z katalogu głównego projektu w PowerShellu, z Blenderem dostępnym jako `blender`
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kepler-dock.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/shipyard-slipway.py -- --slipway-only
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/biome-landmarks.py -- heliostat-optical-collector forge-casting-line
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/grotto-survey.py -- --export-only
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/atelier.py -- frost
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/abyss-reef.py -- --manta-only
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/abyss-moon-jelly.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/sanctuary-clepsydra.py -- --clock-only
+foreach ($id in 'garden','grotto','frost','forge','abyss','sanctuary') {
+    node "tools/bake-$id-light.mjs"
+}
+node tools/bake-scree.mjs
+```
+
 ### Przeloty, fauna i transport rudy · 0.2.32
 
 Osiem modeli `assets/models/scenery/ambient-*.glb` ma źródła Blender obok plików GLB. [campaign-traffic.js](../src/campaign-traffic.js) steruje położeniem, oświetleniem i animacją. Ryby oraz ćmy skręcają w kierunku ruchu. Różnice fazy dają falę w ławicy i niezależne zmiany kierunku ciem. Wózek pokonuje odcinek wzdłuż własnej osi X. Kąt obrotu czterech kół wynika z przebytej drogi i skalowanego promienia 0,35 m. Przy ograniczonym ruchu wózek parkuje na początku szyny, a przeloty są wyłączone.

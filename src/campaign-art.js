@@ -180,7 +180,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
   const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
   const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
-  const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow):null;
+  if(rayShadow)record.rayRight={value:new THREE.Vector2(1,0)};
+  const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow,record.rayRight):null;
   const sanctuary=definition.id==='sanctuary'?createSanctuaryLighting(THREE,record.scenicTime):null;
   for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
   if(trafficModel){
@@ -488,7 +489,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   active.dust.rotation.y=t*(active.definition.id==='abyss'?.028:.009);
   for(const {mesh,yaw,role,anchor,pivot,moon,ropeway,press} of active.props){
    if(press)press.update(t);
-   if(role==='manta')swimManta(mesh,anchor,t);
+   if(role==='manta')swimManta(mesh,anchor,t,active.rayRight.value);
    if(ropeway)ropeway.update(t);
    if(role==='iris'||role==='turn')mesh.rotation.y=yaw+Math.sin(t*.26)*.23;
    if(role==='calibration'&&pivot)pivot.rotation.x=Math.sin(t*.43)*.53;

@@ -81,8 +81,11 @@ export function lightShipyard(material,clock,torch){
      outgoingLight+=vec3(.09,.55,1.)*power*(.4+3.*exp(-3.*dot(arc,arc)))*exp(-.51*dot(arc,arc));
     }
     ${canopy?`
-    outgoingLight=outgoingLight*.46+vec3(.009,.058,.124)+vec3(.04,.28,.59)*edge;
-    outgoingLight+=vec3(.36,.72,.92)*exp(-16.*abs(reflection.y+.24*reflection.x-.38));
+    float incidence=reflection.y+.24*reflection.x-.18*reflection.z;
+    outgoingLight=outgoingLight*.46+vec3(.009,.046,.09)+vec3(.04,.28,.59)*edge;
+    outgoingLight+=vec3(.016,.11,.21)*smoothstep(-.18,.81,incidence);
+    outgoingLight+=vec3(.36,.72,.92)*exp(-16.*abs(incidence-.38));
+    outgoingLight+=vec3(.62,.31,.095)*exp(-27.*abs(incidence-.54))*light;
     `:''}
     ${solar?`
     vec2 grid=abs(fract(p.xz*2.7)-.5);

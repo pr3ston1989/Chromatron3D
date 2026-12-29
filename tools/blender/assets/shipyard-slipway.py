@@ -121,6 +121,34 @@ def build():
                (3.02,.45,2.15,.44),(3.58,.35,2.15,.34),(3.64,.29,2.15,.28)],
               dark,[blue,gold,pearl,gold,blue,steel,dark,steel],x)
         strip(ship,(x,3.63,2.15),(x,3.66,2.15),.246,cyan,12)
+        # A removable intake with a dark throat and machined lip. The
+        # stepped diameter keeps the rim visible when seen from above.
+        shell([(-.335,.134,2.09,.135),(-.318,.211,2.09,.202),
+               (-.226,.236,2.09,.216),(-.068,.303,2.12,.283)],
+              dark,[dark,steel,blue],x,10)
+        for i in range(3):
+            y=.69+.18*i
+            strip(ship,(x-.205,y,2.49+.009*i),(x+.205,y,2.49+.009*i),.048,dark,5)
+        # Two-tone elevons run along the upper wing, following its
+        # dihedral rather than crossing the leading edge or rail guides.
+        def elevon(zones,color):
+            ship.loft([[(side*s,y,z+h) for s,y,z in zones] for h in (-.033,.013)],
+                      steel,[color])
+        elevon([(1.47,.075,2.123),(2.15,1.20,2.101),(2.15,2.88,2.036),
+                (1.63,2.87,2.063)],blue)
+        elevon([(1.57,.356,2.147),(1.69,.548,2.128),(1.78,2.88,2.081),
+                (1.68,2.88,2.084)],gold)
+        elevon([(1.79,.891,2.141),(1.87,1.025,2.126),(1.90,2.88,2.076),
+                (1.83,2.88,2.076)],steel)
+        # The cockpit sill covers the junction between the bubble canopy
+        # and the ceramic hull. A short golden inlay lines each shoulder.
+        ship.cable([(side*s,y,z,.041) for s,y,z in [
+            (.143,-2.81,2.183),(.467,-2.094,2.369),(.566,-1.21,2.504),
+            (.541,-.565,2.544),(.394,.04,2.587)]],blue,6)
+        ship.cable([(side*s,y,z,.041) for s,y,z in [
+            (.347,-2.52,2.244),(.65,-1.54,2.335),(.72,-.63,2.402)]],gold,5)
+        strip(ship,(side*1.93,2.40,2.087),(side*2.087,2.40,2.081),.042,cyan,4)
+        strip(ship,(side*1.93,2.61,2.087),(side*2.087,2.61,2.081),.042,cyan,4)
         # Canted empennage, painted tip and a heat shield on the intake.
         ship.loft([[(x+side*(s+w*u),v,z) for u,v in ((-1,a),(1,a),(1,b),(-1,b))]
                    for s,w,a,b,z in [(0,.12,.98,2.76,2.43),(.28,.071,2.24,2.97,3.13),
@@ -161,7 +189,8 @@ def build():
     export(base.name,objects,folder)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/(base.name+".blend")),compress=True)
-    render("scenery/"+base.name,(-.76,-1,1.16),model=base)
+    if '--slipway-only' not in sys.argv:
+        render("scenery/"+base.name,(-.76,-1,1.16),model=base)
 
 
 def build_frame():
@@ -260,5 +289,6 @@ def build_tanker():
 
 if __name__=="__main__":
     build()
-    build_frame()
-    build_tanker()
+    if '--slipway-only' not in sys.argv:
+        build_frame()
+        build_tanker()

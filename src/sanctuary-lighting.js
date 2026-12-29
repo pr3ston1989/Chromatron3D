@@ -114,6 +114,13 @@ const finishes={
   float strata=sin(2.04*p.y+.63*p.x-.21*p.z+.46*cos(p.x*.8));
   outgoingLight*=.52+.11*strata+.17*smoothstep(.23,.71,n.y);
  `,
+ opal:`
+  // The moonstone sits above the moving pointer, inside its gold cage.
+  float halo=pow(max(0.,dot(ray,normalize(vec3(.24,.76,.53)))),9.);
+  float phase=.5+.5*cos(courtTime*.42+ray.x*3.2);
+  outgoingLight*=mix(vec3(.48,.64,.92),vec3(.39,.92,.78),phase);
+  outgoingLight+=vec3(.17,.48,.64)*rim+vec3(.97,.61,.41)*halo;
+ `,
  pool:`
   float wave=sin(p.x*9.2+1.6*sin(p.z*5.7+courtTime)+courtTime*.48);
   outgoingLight*=vec3(.51,.89,1.05);
@@ -130,7 +137,8 @@ function finishFor(name){
  if(name==='Terrain · sanctuary')return 'ground';
  if(name==='Sanctuary lantern glass')return 'lamp';
  if(name==='Transit scope sapphire')return 'scope';
- if(/Clepsydra (streams|pool|moonstone)|Lotus pool/.test(name))return 'pool';
+ if(name==='Clepsydra moonstone')return 'opal';
+ if(/Clepsydra (streams|pool)|Lotus pool/.test(name))return 'pool';
  if(/active lens|edge glass/.test(name))return 'lens';
  if(/prism facets|fractured filter/.test(name))return 'crystal';
  if(name==='Meridian warm index')return 'lamp';

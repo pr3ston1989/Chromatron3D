@@ -16,6 +16,7 @@ const waterColumn=deepWater+`
  uniform float reefReady;
  uniform float seaTime;
  uniform vec3 mantaCentre;
+ uniform vec2 mantaRight;
  const vec2 slopeToSun=vec2(-.48,-.28);
  float transmitted(vec3 p,vec3 n){
   vec3 q=p+.18*n;
@@ -53,8 +54,6 @@ const finishes={
   float crest=smoothstep(.2,.98,line);
   outgoingLight*=1.-.22*dune*(1.-crest);
   outgoingLight+=vec3(.105,.18,.142)*dune*crest*(.24*key+sparkle);
-  vec2 offset=pos.xz-mantaCentre.xz-.25*slopeToSun*(pos.y-mantaCentre.y);
-  outgoingLight*=1.-.63*exp(-.30*dot(offset,offset));
  `,
  stone:`
   float layer=sin(.55*pos.z+.31*pos.x+2.9*pos.y+sin(.86*pos.x-.38*pos.y));
@@ -93,7 +92,8 @@ const finishes={
   outgoingLight+=vec3(.071,.204,.257)*(fresnel*.42+shine*direct);
  `,
  manta:`
-  outgoingLight+=vec3(.031,.153,.197)*fresnel;
+  float sheen=pow(max(0.,dot(n,normalize(sun+eye))),18.);
+  outgoingLight+=vec3(.031,.153,.197)*fresnel+vec3(.05,.13,.16)*sheen*(key+.16);
  `,
  turtle:`
   // Warm shell under turquoise water, with a thin edge of filtered sunlight.
@@ -115,7 +115,19 @@ function surface(name){
  return 'steel';
 }
 
-export function createSeawater(THREE,time,rayShadow){
+// Cast a pair of soft swept lobes onto the reef, on the same axis as
+// the refracted light. Their basis comes from the actual ray's heading.
+const rayPenumbra=`
+ float below=mantaCentre.y-pos.y;
+ vec2 shadowOffset=pos.xz-mantaCentre.xz+slopeToSun*below;
+ vec2 fin=vec2(dot(shadowOffset,mantaRight),dot(shadowOffset,vec2(mantaRight.y,-mantaRight.x)));
+ fin.y+=abs(fin.x)*.21;
+ fin*=vec2(.45,.98)/(1.+.037*max(0.,below));
+ float cover=exp(-dot(fin,fin))*smoothstep(.0,.75,below)*(1.-smoothstep(5.,15.,below));
+ outgoingLight*=1.-cover*(.34+.42*direct);
+`;
+
+export function createSeawater(THREE,time,rayShadow,rayRight={value:new THREE.Vector2(1,0)}){
  const sheet={value:null},ready={value:0};
  new THREE.TextureLoader().load(new URL('../assets/materials/abyss-light.png',import.meta.url).href,texture=>{
   texture.generateMipmaps=false;
@@ -134,7 +146,7 @@ export function createSeawater(THREE,time,rayShadow){
    previous.call(this,shader,renderer);
    shader.uniforms.weatherMap=weatherField(THREE);
    shader.uniforms.cinematicVolume=volumeSwitch(THREE);
-   Object.assign(shader.uniforms,{seaTime:time,reefSheet:sheet,reefReady:ready,mantaCentre:rayShadow});
+   Object.assign(shader.uniforms,{seaTime:time,reefSheet:sheet,reefReady:ready,mantaCentre:rayShadow,mantaRight:rayRight});
    shader.fragmentShader=scenicLight+waterColumn+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 pos=cameraPosition-vViewPosition*mat3(viewMatrix);
@@ -161,6 +173,7 @@ export function createSeawater(THREE,time,rayShadow){
      ${finishes[kind]}
      ${kind==='stone'?'outgoingLight=weathered(outgoingLight,pos,n,vec3(.007,.062,.047));':''}
      outgoingLight=groundEdge(outgoingLight,pos,n);
+     ${kind==='sand'||kind==='stone'||kind==='coral'?rayPenumbra:''}
      // Dissolve distant silhouettes into open blue water while keeping the
      // nearby observation station legible at any camera zoom.
      float path=length(vViewPosition);
@@ -197,21 +210,29 @@ export function createSeawater(THREE,time,rayShadow){
 
 // Blender +Y becomes local -Z. Follow the tangent of an ellipse between
 // the intake and the scarp, banking slightly on the tighter turns.
-export function swimManta(mesh,[x,y,z],seconds){
+export function swimManta(mesh,[x,y,z],seconds,right){
  const phase=seconds*Math.PI/18+.98;
  const u=Math.sin(phase),v=Math.cos(phase);
  mesh.position.set(x+5.55*u,y+.21*Math.sin(phase*3),z+4.1*v);
  mesh.rotation.set(.062*Math.cos(3*phase),Math.atan2(-5.55*v,4.1*u),-.13*u*u,'YXZ');
+ right?.set(Math.cos(mesh.rotation.y),-Math.sin(mesh.rotation.y));
 }
 
 export function applyMantaMotion(material,time){
  material.customProgramCacheKey=()=>'reef-manta';
  material.onBeforeCompile=shader=>{
   shader.uniforms.strokeTime=time;
+  // Apply the inverse transpose of the wing's height shear to the normal.
+  // A fixed rest normal would leave the sunlight painted onto the moving fins.
   shader.vertexShader='uniform float strokeTime;\n'+shader.vertexShader.replace(
-   '#include <begin_vertex>',`#include <begin_vertex>
+   '#include <beginnormal_vertex>',`#include <beginnormal_vertex>
     float reach=clamp((abs(position.x)-.36)/2.45,0.,1.);
-    float stroke=sin(strokeTime*1.52-1.24*reach-.61*position.z+.92);
+    float beat=strokeTime*1.52-1.24*reach-.61*position.z+.92;
+    float stroke=sin(beat);
+    vec2 liftSlope=vec2(sign(position.x)*(.75/2.45)*reach*(2.*stroke-1.24*reach*cos(beat)),
+                        -.4575*reach*reach*cos(beat));
+    objectNormal.xz-=liftSlope*objectNormal.y;
+   `).replace('#include <begin_vertex>',`#include <begin_vertex>
     transformed.y+=.75*reach*reach*stroke;
     transformed.x*=1.-.067*reach*stroke*stroke;
     float trail=smoothstep(1.18,3.40,position.z);
@@ -241,6 +262,12 @@ export function applyJellyPulse(material,time){
     float drift=sin(seaTime*.39+phase)-sin(phase);
     transformed.x+=.77*drift+.14*(1.-bell)*pulse;
     transformed.z+=.31*(cos(.43*seaTime+phase)-cos(phase));
+    // The rim and all the tentacle roots share a displacement. Lower
+    // sections pick up their own delayed travelling wave in the current.
+    float freeEnd=1.-smoothstep(.0,1.58,position.y);
+    float ripple=phase+dot(position.xz,vec2(1.7,-1.2))+position.y*3.1;
+    transformed.xz+=freeEnd*vec2(.18*sin(ripple+seaTime*1.85),.115*cos(ripple+seaTime*1.49));
+    transformed.y+=freeEnd*.105*cos(ripple+seaTime*1.85);
    `);
   if(bell)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    float pearl=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);

@@ -64,6 +64,14 @@ def build():
     # the finder above the barrel turn with the optical axis.
     def axis(t,r,a):
         return (cx+r*cos(a),cy-1.14+.95*t+.32*r*sin(a),3.79-.32*t+.95*r*sin(a))
+    # A fluted lens hood. Open on its optical axis, with a second
+    # knife-edge baffle to keep spill from the six crystal lamps out.
+    for i in range(12):
+        angle=tau*i/12
+        s.loft([[axis(t,r,angle+da) for t,r in [
+            (-.085,.59),(-.19,.565),(-.225,.592),(-.226,.66),(-.16,.714),(-.056,.69)]]
+            for da in (-.242,0,.242)],rubber,[iron,alloy])
+        s.cable([(*axis(-.226,r,angle),.019) for r in (.599,.658)],brass,4)
     for i in range(6):
         angle=tau*(i+.5)/6
         rings=[]
@@ -71,6 +79,8 @@ def build():
             rings.append([axis(t,r,angle+da) for t,r in
                           [(-.12,.73),(-.18,.79),(-.11,.88),(.19,.89),(.26,.84),(.23,.76)]])
         s.loft(rings,iron,[brass,iron,iron,brass])
+        for da in (-.235,.235):
+            s.cable([(*axis(t,.80,angle+da),r) for t,r in [(-.138,.052),(-.198,.042)]],brass,6)
         s.cable([(*axis(t,.80,angle),r) for t,r in [(-.16,.056),(-.22,.046)]],lamp,6)
     for sign in (-1,1):
         a = tau*(.25+sign*.17)
@@ -97,11 +107,23 @@ def build():
     s.vertices=[(x+.7,y-2.93,z) for x,y,z in s.vertices]
     model=s.object("grotto-survey")
     finish_surface(model,reach=.48)
+    # Planar coordinates of the objective in the tilted optical basis,
+    # kept in the lens's own UV channel as the gallery moves in world space.
+    data=model.data
+    for face in data.polygons:
+        if data.materials[face.material_index]!=lens:
+            continue
+        face.use_smooth=True
+        for loop in face.loop_indices:
+            x,y,z=data.vertices[data.loops[loop].vertex_index].co
+            data.uv_layers.active.data[loop].uv=((x-.7-cx)/.56,
+                (.32*(y+2.93-cy+1.14)+.95*(z-3.79))/.56)
     out=MODELS/"scenery"
-    export_model(model,3800,out)
+    export_model(model,3800,out,preserve_shading=True)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(out/"grotto-survey.blend"),compress=True)
-    render("scenery/grotto-survey",(-.80,-1.35,.88),model=model)
+    if '--export-only' not in sys.argv:
+        render("scenery/grotto-survey",(-.80,-1.35,.88),model=model)
 
 
 if __name__=="__main__":

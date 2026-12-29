@@ -182,6 +182,16 @@ const finishes={
   float catchlight=exp(-10.*abs(landmarkPoint.y+.51*landmarkPoint.x-4.41));
   diffuseColor.rgb+=vec3(.040,.081,.099)*catchlight;
  `,
+ 'Cast iron moulds':`
+  // The receiving pans follow a .12 m rise per casting. The lip
+  // catches heat from the liquid in the first three moulds only.
+  float pan=clamp(floor((landmarkPoint.x+4.93)/1.94),0.,4.);
+  float wall=landmarkPoint.y-3.44-.12*pan;
+  float smut=sin(23.*landmarkPoint.x+sin(11.*landmarkPoint.z));
+  float fireline=exp(-5.3*abs(wall+.038*smut))*(1.-smoothstep(2.,3.4,pan));
+  diffuseColor.rgb*=.89+.10*smut;
+  diffuseColor.rgb+=vec3(.59,.104,.018)*fireline;
+ `,
  'Foundry flowing metal':`
   // The pouring stream lands off-centre in the second mould.
   vec2 p=landmarkPoint.xz;
@@ -189,7 +199,11 @@ const finishes={
   float drift=sin(3.2*p.y+.72*landmarkTime+sin(2.9*p.x));
   float swirl=sin(5.4*p.x+drift*2.+1.4*landmarkTime+sin(4.1*p.y-drift));
   float ripple=cos(21.*radius-landmarkTime*4.)*(1.-smoothstep(.05,.81,radius));
-  float heat=.51+.19*swirl+.12*drift+.18*ripple;
+  float tray=abs(mod(p.x+4.93,1.94)-.97);
+  vec2 bevel=abs(vec2(tray,p.y))-vec2(.369,.738);
+  float cooling=smoothstep(.04,.25,length(max(bevel,vec2(0.)))+.035*swirl)
+                *(1.-smoothstep(4.,4.35,landmarkPoint.y));
+  float heat=clamp(.65+.25*swirl+.14*drift+.21*ripple-.49*cooling,.015,.99);
   diffuseColor.rgb=mix(vec3(.39,.042,.006),vec3(1.,.51,.055),heat);
  `,
  'Billet incandescence':`

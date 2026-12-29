@@ -153,13 +153,32 @@ def frost():
                 lo=.032+j*.359
                 m.loft([[p(lo+q,u,h) for q,h in [(0,-.061),(.349,-.061),(.34,.01),(.011,.01)]]
                         for u in (.023,.146,.26,.38,.50)],glass if j<2 else body)
+            # Narrow heater filaments follow the lower two arcs of each
+            # glass shutter, terminating at the insulated vertical jambs.
+            for h in (.38,.735):
+                m.tube([p(h,u,.021) for u in (.017,.143,.26,.377,.51)],.018,bright,4)
+        else:
+            # Short standoffs carry a triangular high-visibility latch over
+            # each uncovered section without blanking the snow panels.
+            m.tube([p(.032,.009,.054),p(.18,.26,.074),p(.032,.506,.054)],.039,trim)
+            m.tube([p(.18,.26,.027),p(.18,.26,.12)],.055,dark)
+        m.band(a+.061,a+.46,[(1.733,.28),(1.777,.28),(1.779,.343),(1.731,.367)],dark,4)
+        if i%3==0:
+            m.band(a+.135,a+.383,[(1.77,.29),(1.79,.29),(1.79,.337),(1.77,.336)],lamp,3)
         m.tube([p(t,-.002,.027) for t in (.01,.34,.72,1.08,1.42)],.044,bright if i%3 else trim)
     m.collar([(1.89,.45),(2.01,.49),(2.105,.34),(2.23,.23)], [dark,trim,body])
     r.collar([(-.05,.23),(.10,.34),(.17,.32),(.28,.205)],[body,bright,trim])
     for side in (-1,1):
-        r.cable([(0,0,.22,.141),(side*.87,0,.24,.11),(side*1.32,0,-.036,.084)],body,8)
-        r.casing(side*1.23,0,-.08,.288,.159,.21,trim,lamp)
-        r.tube([(side*.21,0,.33),(side*.78,0,.33)],.042,lamp)
+        # An open cantilever and pair of nested optical cells. The angled
+        # bearing carries the head clear of the glass throughout the sweep.
+        r.cable([(0,0,.22,.141),(side*.87,0,.24,.11),(side*1.23,0,.023,.084)],body,8)
+        r.casing(side*1.23,0,-.08,.289,.199,.18,trim,body)
+        for offset in (-1,1):
+            r.tube([(side*.16,offset*.14,.16),(side*.56,offset*.133,.096),
+                    (side*1.096,offset*.105,.042)],.035,bright,5)
+        r.tube([(side*.21,0,.33),(side*.78,0,.33)],.035,lamp)
+        r.collar([(.06,.171),(.136,.194),(.192,.173),(.196,.117),
+                  (.175,.108),(.211,.075)],[dark,trim,bright,dark,lamp],10,(side*1.23,0))
     finish('frost',5100,(m,'Radome_shutter',(0,0,0)),(r,'Bearing',(0,0,2.19)))
 
 

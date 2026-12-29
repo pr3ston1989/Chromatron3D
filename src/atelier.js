@@ -123,7 +123,11 @@ const lighting={
  frost:`
   vec2 axis=vec2(cos(1.35*atelierTime),-sin(1.35*atelierTime));
   float sweep=pow(abs(dot(normalize(q.xz+vec2(.001)),axis)),25.);
+  float drift=.5+.3*sin(6.7*q.x+4.*q.z)+.2*cos(11.*q.z-3.*q.x);
+  float rime=smoothstep(1.16,1.94,q.y+.31*drift);
+  outgoingLight=mix(outgoingLight,vec3(.57,.74,.92),.54*rime);
   outgoingLight+=vec3(.028,.31,.54)*sweep*smoothstep(.15,.83,q.y);
+  outgoingLight+=vec3(.13,.25,.32)*exp(-12.*abs(ray.y-.28*ray.x-.35))*metalnessFactor;
  `,
  forge:`
   float flux=.85+.09*sin(atelierTime*6.2)+.06*sin(atelierTime*9.8);

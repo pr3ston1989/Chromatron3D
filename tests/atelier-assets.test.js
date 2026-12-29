@@ -26,7 +26,7 @@ import {mountFinishingPress} from '../src/forge-press.js';
 import {mountSlipway,positionTankCradle,positionYardTug,positionWelder} from '../src/shipyard-slipway.js';
 import {exhibits,mountExhibit} from '../src/kinetic-stations.js';
 import {mountAtelier,mounts} from '../src/atelier.js';
-import {swimManta,createSeawater} from '../src/seawater.js';
+import {swimManta,createSeawater,applyMantaMotion,applyJellyPulse} from '../src/seawater.js';
 import {applyLandmarkFinish,createSurveyLights} from '../src/landmark-surfaces.js';
 import {dryDockRailEnds,galleryBase,loadPierGallery,loadStationGallery,mountEdgeMachine,mountServiceRing,placeStationGallery} from '../src/station-gallery.js';
 
@@ -42,6 +42,59 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('garden receiver and cavern objective stay centred on their moving mounts after Blender export',async()=>{
+ for(const [id,material,axial] of [['heliostat','Solar furnace aperture',.21],['grotto','Spectrometer objective',.19]]){
+  const {host,position,tilt}=exhibits[id];
+  const model=await loadScenery([host]);
+  const origin=new Vector3(...position),axis=new Vector3(0,1,0).applyAxisAngle(new Vector3(1,0,0),tilt);
+  const hit=new Raycaster(origin.clone().add(axis),axis.clone().negate()).intersectObject(model,true)[0];
+  assert.equal(hit?.object.material.name,material,id+' centreline');
+  assert.ok(Math.abs(1-hit.distance-axial)<.03,id+' focal depth');
+  if(id==='grotto'){
+   const uv=hit.uv;
+   assert.ok(Math.hypot(uv.x,1-uv.y)<.015,'centre of the optical coating');
+   const geometry=hit.object.geometry;
+   for(let i=0;i<geometry.attributes.position.count;i++){
+    const point=new Vector3().fromBufferAttribute(geometry.attributes.position,i).sub(origin);
+    const radius=point.addScaledVector(axis,-axis.dot(point)).length()/.56;
+    const coords=geometry.attributes.uv;
+    assert.ok(Math.abs(radius-Math.hypot(coords.getX(i),1-coords.getY(i)))<.009,'coating follows the tilted lens');
+   }
+  }
+ }
+});
+
+test('the ray casts its shadow across the fins and reef animation shares the paused clock',async()=>{
+ const anchor=campaignWorld('demo',5).models.find(([id])=>id==='abyss-manta')[1];
+ const manta=await loadScenery(['abyss-manta']);
+ const right=new THREE.Vector2(),clock={value:0};
+ const initial=manta.position.clone();
+ for(let i=0;i<=72;i++){
+  swimManta(manta,anchor,i/2,right);
+  if(!i)initial.copy(manta.position);
+  const lateral=new Vector3(1,0,0).applyQuaternion(manta.quaternion);
+  const forward=new Vector3(0,0,-1).applyQuaternion(manta.quaternion);
+  assert.ok(Math.abs(right.length()-1)<1e-6);
+  assert.ok(right.dot(new THREE.Vector2(lateral.x,lateral.z))>.98);
+  assert.ok(Math.abs(right.dot(new THREE.Vector2(forward.x,forward.z)))<1e-6);
+ }
+ assert.ok(manta.position.distanceTo(initial)<1e-5);
+ let flecks=0;
+ manta.traverse(node=>{
+  if(node.material?.name==='Manta opal flecks')flecks+=node.geometry.index.count/3;
+ });
+ assert.equal(flecks,32*4,'32 hexagonal wing markings');
+ for(const [apply,uniform,change] of [[applyMantaMotion,'strokeTime',/objectNormal.xz-=liftSlope/],
+                                     [applyJellyPulse,'seaTime',/transformed.xz\+=freeEnd/]]){
+  const finish=new THREE.MeshStandardMaterial();
+  apply(finish,clock);
+  const shader={...THREE.ShaderLib.standard,uniforms:{}};
+  finish.onBeforeCompile(shader);
+  assert.equal(shader.uniforms[uniform],clock);
+  assert.match(shader.vertexShader,change);
+ }
+});
 
 test('campaign ateliers follow their parent, reset their pivots and stay outside the play area',async()=>{
  const budget={observatory:4500,shipyard:4300,frost:5100,forge:4900,heliostat:9400,grotto:4600,sanctuary:5500,abyss:15100};

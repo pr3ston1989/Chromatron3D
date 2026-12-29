@@ -5,7 +5,8 @@ import {mountScatteredLight} from './landmark-lights.js';
 // Aperture mounts use the same inclined axes as their original Blender profiles.
 export const exhibits={
  heliostat:{model:'heliostat-corolla',host:'heliostat-optical-collector',
-  position:[0,4.48+.57*1.61,.82*1.61-.35],tilt:Math.atan2(.82,.57),
+  // Match the outboard shift of the dish in heliostat_optical_collector.
+  position:[0,4.48+.57*1.61,.82*1.61-.35+1.14],tilt:Math.atan2(.82,.57),
   lamp:[0,.22,0],tint:0xffb747,reach:3.85,nearby:['heliostat-millrace','heliostat-waterworks']},
  grotto:{model:'grotto-carousel',host:'grotto-survey',
   position:[.31,3.79+.32*.148,3.97+.95*.148],tilt:Math.atan2(.95,.32),

@@ -37,6 +37,11 @@ export function mountSlipway(bay){
      diffuseColor.rgb*=1.-.73*shade;
      float up=dot(normal,viewMatrix[1].xyz);
      totalEmissiveRadiance+=vec3(.028,.52,.79)*inside*(.25*spread+line)*max(up,0.);
+     // Cyan spill onto the raised shoulders of the shuttle. This also
+     // traces the cooling slots when the scanner glides over the intakes.
+     float flank=1.-smoothstep(.0,.63,abs(abs(dockPoint.x)-1.04));
+     totalEmissiveRadiance+=vec3(.012,.22,.46)*inside*flank*spread*
+                           smoothstep(1.65,2.52,dockPoint.y)*(1.-max(up,0.));
     `);
   };
  });

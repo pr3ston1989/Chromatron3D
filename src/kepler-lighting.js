@@ -85,10 +85,20 @@ const accents={
   float wings=length((local+vec2(0.,1.16))/vec2(2.15,1.32));
   float contact=1.-smoothstep(.32,1.10,min(hull,wings));
   outgoingLight*=1.-.78*contact*(1.-lift)*(1.-smoothstep(.04,.18,abs(p.y+3.79)));
+  // Reflected engine wash on the launch pad. The engine axes are 2.42 m
+  // apart. The maxima follow the two feet of the pilot's lifting pods.
+  vec2 foot=local+vec2(.266,.111);
+  vec2 jet=vec2(abs(foot.x)-1.21,foot.y+1.23);
+  float ignition=4.*lift*(1.-lift)*smoothstep(.65,.94,n.y);
+  outgoingLight+=vec3(.058,.54,.93)*ignition*exp(-dot(jet,jet)*2.1-9.*abs(p.y+3.79));
  `,
  glass:`
-  outgoingLight+=vec3(.05,.29,.45)*(.12+rim)*skyLight;
-  outgoingLight+=vec3(.12,.34,.64)*exp(-abs(reflection.y-.32)*16.);
+  float polar=reflection.y-.32*reflection.x+.14*reflection.z;
+  float glaze=smoothstep(-.44,.68,polar);
+  outgoingLight=outgoingLight*.71+mix(vec3(.006,.021,.051),vec3(.031,.172,.31),glaze);
+  outgoingLight+=vec3(.05,.29,.45)*(.17+rim)*skyLight;
+  outgoingLight+=vec3(.25,.55,.72)*exp(-abs(polar-.32)*15.);
+  outgoingLight+=vec3(.57,.33,.15)*exp(-abs(polar-.54)*30.)*glaze;
  `,
  gate:`
   // The cut-out guide lamps are inset at radius 3.52 in the Blender arch.

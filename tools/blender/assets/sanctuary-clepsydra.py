@@ -52,6 +52,10 @@ def clepsydra():
                    [(radius,a),(outer,a),(outer,(a+b)/2),(outer,b),(radius,b),(radius,(a+b)/2)]]
         cx,cy = ((radius+outer)*f((a+b)/2)*.5 for f in (cos,sin))
         low = [(x,y,ground(x,y)-.25 if base is None else base) for x,y in corners]
+        if base is None:
+            # The projecting pavement covers the retaining wall's upper joint.
+            m.loft([low,[(x,y,top) for x,y in corners]],face,[cap])
+            return
         m.loft([low,[(x,y,top-.061) for x,y in corners],
                 [(cx+.95*(x-cx),cy+.91*(y-cy),top) for x,y in corners]],face,[face,cap])
 
@@ -109,6 +113,19 @@ def clepsydra():
     hand.cable([(-.94,0,.07,.095),(0,0,.07,.132),(1.54,0,.07,.069),
                 (2.43,0,-.94,.04),(2.65,0,-1.23,.015)],gold,8)
     hand.lathe([(-.91,0,h,r,r) for h,r in [(-.14,.18),(.05,.26),(.26,.17)]],bronze,10)
+    # Eight enamel sepals hold the opal at the centre of the gimbal.
+    # The tips stop inside the meridian hoops and turn with the pointer.
+    for i in range(8):
+        a=tau*(i+.5)/8
+        hand.loft([[(r*cos(a+b),r*sin(a+b),z+dz)
+                    for b,dz in [(-w,0),(0,.03),(w,0),(0,-.045)]]
+                   for r,z,w in [(.11,.276,.16),(.324,.38,.32),(.467,.64,.041)]],
+                  bronze,[gold,jade])
+    for side in (-1,1):
+        hand.cable([(0,.094*side,.15,.043),(.95,.182*side,.12,.033),
+                    (1.55,0,.068,.041)],gold,5)
+        hand.cable([(1.45,0,.11,.025),(1.83,.166*side,-.23,.047),
+                    (2.35,0,-.82,.024)],jade,5)
     for angle in (0,pi/2):
         hand.cable([(.73*cos(a)*cos(angle),.73*cos(a)*sin(angle),.80+.73*sin(a),.045)
                     for a in (i*tau/24 for i in range(25))],gold,5)
@@ -285,7 +302,10 @@ def beds():
 
 
 if __name__=='__main__':
-    if '--beds-only' not in sys.argv:
+    if '--clock-only' in sys.argv:
         clepsydra()
-        plum()
-    beds()
+    else:
+        if '--beds-only' not in sys.argv:
+            clepsydra()
+            plum()
+        beds()

@@ -20,7 +20,7 @@ def build():
     pearl=paint('Jelly marginal canal',(.36,.52,.57),.045,.35,.095)
     rose=paint('Jelly rose canals',(.48,.25,.36),.035,.42,.12)
     lilac=paint('Jelly folded oral arms',(.26,.26,.40),.06,.40,.06)
-    n=48
+    n=40
     # Bell section turns back below the lip to form a shallow subumbrellar cavity.
     rings=[]
     for r,h in [(.09,2.38),(.39,2.35),(.68,2.25),(.88,2.12),(.98,1.97),
@@ -32,6 +32,16 @@ def build():
             row.append((rr*cos(a),rr*sin(a)*.94,h+r**3*.035*cos(8*a)))
         rings.append(row)
     mesh.loft(rings,bell,[bell,bell,bell,bell,bell,pearl,bell,bell,bell,bell])
+    # Rosy radial canals lie between the inner and outer bell skins. Free up
+    # their triangle cost by sampling each of the eight lobes five times.
+    for i in range(8):
+        a=tau*i/8+.13
+        path=[]
+        for r,h in [(.365,2.184),(.53,2.192),(.68,2.167),(.79,2.09),(.90,2.012),(.98,1.88)]:
+            angle=a+.11*sin((r-.365)*9)
+            path.append((r*cos(angle),r*.94*sin(angle),h+.028*cos(8*angle)*r**3,
+                         .012+.011*(1-r)))
+        mesh.cable(path,rose,4)
     # Four curved reproductive organs visible through the translucent bell.
     for i in range(4):
         a=tau*i/4+.13
@@ -63,7 +73,7 @@ def build():
         path=[]
         for j in range(7):
             t=j/6
-            r=.96-.27*t+.05*sin(5*t+a)
+            r=.978+.024*cos(8*a)-.28*t+.093*t*sin(6*t+a)
             path.append((r*cos(a)+.28*t*t,r*.94*sin(a)+.055*t*sin(6*t+a),
                          1.85+.035*cos(8*a)-t*length,.010+.013*(1-t)))
         mesh.cable(path,pearl,4)
@@ -74,7 +84,7 @@ def build():
     for polygon in obj.data.polygons:
         polygon.use_smooth=True
     folder=MODELS/'scenery'
-    export_model(obj,4200,folder,preserve_shading=True)
+    export_model(obj,3000,folder,preserve_shading=True)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/(obj.name+'.blend')),compress=True)
 

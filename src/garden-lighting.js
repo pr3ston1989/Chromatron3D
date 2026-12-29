@@ -77,10 +77,13 @@ const finishes={
   vec3 ray=reflect(-eye,n);
   float sky=smoothstep(-.27,.19,ray.y);
   float gleam=1.-smoothstep(.0,.15,abs(ray.y-.25*ray.x-.25));
+  float ridge=ray.y+.085*sin(9.*ray.x+3.*ray.z)+.053*sin(17.*ray.x-5.*ray.z);
+  float sunset=exp(-6.*abs(ridge-.07));
   outgoingLight*=vec3(.55,.81,.94);
   float sunDisk=pow(max(0.,dot(ray,sun)),24.);
-  outgoingLight+=mix(vec3(.006,.031,.018),vec3(.035,.163,.196),sky)
-                +vec3(.44,.48,.42)*gleam+vec3(.81,.46,.115)*sunDisk*direct;
+  outgoingLight+=mix(vec3(.011,.041,.018),vec3(.033,.162,.196),sky)
+                +vec3(.29,.38,.35)*gleam+vec3(.81,.46,.115)*sunDisk*direct
+                +vec3(.31,.203,.086)*sunset;
  `,
  metal:`
   float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);

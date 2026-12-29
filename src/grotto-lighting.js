@@ -49,9 +49,16 @@ const finishes={
   float horizon=ray.y+.38*ray.z-.34*ray.x;
   float gleam=exp(-11.*abs(horizon-.42-.047*sin(.45*cavernTime)));
   float reflection=pow(max(0.,dot(ray,normalize(vec3(.58,.42,-.75)))),7.);
-  outgoingLight=vec3(.008,.025,.102)+vec3(.024,.23,.36)*skylight(p,n)
-                +vec3(.062,.53,.76)*(.39+.61*rim)+vec3(.45,.86,1.)*gleam
-                +vec3(.31,.17,.58)*reflection;
+  // glTF reverses Blender's UV V axis about .5 during export.
+  float radius=length(facetUV-vec2(0.,1.));
+  float radialFeather=clamp(fwidth(radius),.01,.14);
+  float focus=.51+.065*sin(cavernTime*.67);
+  float ghost=1.-smoothstep(.0,.022+radialFeather,abs(radius-focus));
+  float aperture=1.-smoothstep(.10,.51,radius);
+  vec3 core=mix(vec3(.012,.036,.13),vec3(.047,.32,.49),smoothstep(.43,.88,radius));
+  outgoingLight=core+vec3(.012,.08,.105)*skylight(p,n)+vec3(.14,.11,.32)*reflection;
+  outgoingLight+=vec3(.25,.78,.85)*ghost*.82+vec3(.048,.48,.65)*rim
+                +vec3(.32,.54,.81)*gleam+vec3(.26,.65,.87)*aperture*aperture;
  `,
  alloy:`
   outgoingLight+=vec3(.032,.066,.094)*rim+.16*bounced;
@@ -127,7 +134,7 @@ export function createGrottoLighting(THREE,time){
    shader.uniforms.weatherMap=weatherField(THREE);
    shader.uniforms.cinematicVolume=volumeSwitch(THREE);
    Object.assign(shader.uniforms,{cavernSheet:sheet,cavernReady:ready,cavernTime:time});
-   if(kind==='amethyst'){
+   if(kind==='amethyst'||kind==='lens'){
     shader.vertexShader='varying vec2 facetUV;\n'+shader.vertexShader.replace(
      '#include <uv_vertex>','#include <uv_vertex>\nfacetUV=uv;');
     shader.fragmentShader='varying vec2 facetUV;\n'+shader.fragmentShader;

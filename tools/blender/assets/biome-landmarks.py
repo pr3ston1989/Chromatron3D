@@ -371,12 +371,16 @@ def heliostat_optical_collector():
     m.s.lathe([(0,.06,.65,1.32,1.12),(0,.06,1.16,1.24,1.05),(0,.06,1.26,1.12,.94),
                (0,.06,1.93,.83,.79),(0,.06,2.10,.97,.92)],m.dark,14,
               bands=[m.body,brass,m.body,steel])
+    # Cant the dish outboard on the same foundation. On the old elevation
+    # the hanging planter occupied the sweep of the north rim.
+    setback=1.14
     for side in (-1,1):
         x=2.06*side
         m.slab((x,.40),.74,.77,.89,.41,.27,m.stone)
-        m.pipe([(x,.39,1.16),(x*.92,.63,2.39),(x*.95,1.08,3.77),(x*1.10,1.07,4.45)],.36,m.body,8)
-        m.pipe([(x-.27*side,.46,1.31),(x*.79,1.04,2.34),(x*1.04,.84,3.88)],.112,brass,6)
-        m.pipe([(x*1.26,1.07,4.45),(x*.76,1.07,4.45)],.29,steel,10)
+        m.pipe([(x,.39,1.16),(x*.92,.22,2.39),(x*.95,1.08-setback,3.77),
+                (x*1.10,1.07-setback,4.45)],.36,m.body,8)
+        m.pipe([(x-.27*side,.46,1.31),(x*.79,.39,2.34),(x*1.04,.84-setback,3.88)],.112,brass,6)
+        m.pipe([(x*1.26,1.07-setback,4.45),(x*.76,1.07-setback,4.45)],.29,steel,10)
         m.pipe([(x*.71,.93,1.11),(x*1.28,-.32,.74)],.138,brass,6)
         m.ring((x*1.03,-.05,2.05),.25,.51,.11,m.body,segments=10)
         m.pipe([(x*1.03,-.29,2.05),(x*1.03,-.08,2.05)],.24,steel,8)
@@ -384,7 +388,7 @@ def heliostat_optical_collector():
         for y in (-1.53,1.45):
             m.s.lathe([(side*2.89,y,.38,.145,.145),(side*2.89,y,.46,.148,.148)],m.edge,6)
     def point(angle,r,depth):
-        return (r*cos(angle),.35+.57*r*sin(angle)-.82*depth,4.48+.82*r*sin(angle)+.57*depth)
+        return (r*cos(angle),.35-setback+.57*r*sin(angle)-.82*depth,4.48+.82*r*sin(angle)+.57*depth)
     curve=[(-.93,.19),(-.87,1.10),(-.61,1.96),(-.12,2.56),(.03,2.61),(.11,2.54),
            (.045,2.43),(-.30,1.68),(-.56,.88),(-.66,.21)]
     m.s.loft([[point(i*tau/24,r,depth) for i in range(24)] for depth,r in curve],m.dark,
@@ -394,11 +398,15 @@ def heliostat_optical_collector():
         b=(sector+1)*tau/12-.023
         for j,(r0,r1,d0,d1) in enumerate([(.28,.87,-.635,-.534),(.92,1.64,-.519,-.272),
                                           (1.70,2.35,-.255,.028)]):
-            ring=[point(a,r0,d0),point(b,r0,d0),point(b,r1,d1),point(a,r1,d1)]
+            ring=[point(a,r0,d0),point((a+b)*.5,r0,d0),point(b,r0,d0),
+                  point(b,r1,d1),point((a+b)*.5,r1,d1),point(a,r1,d1)]
             # Keep the front cap clear of the faceted backplate at every radius.
             m.s.loft([ring,[(x,y-.054,z+.038) for x,y,z in ring]],patina,
                      [second_glass if (sector+j)%5==0 else glass])
         m.pipe([point(a-.022,r,d) for d,r in [(-.56,.33),(-.45,.90),(-.19,1.68),(.13,2.49)]],.036,brass,4)
+        # A scalloped locking shoe bridges each meridian with the outer lip.
+        m.s.loft([[point(phi,r,d) for r,d in [(2.27,.048),(2.57,.087),(2.55,.18),(2.31,.14)]]
+                  for phi in (a-.061,a+.017)],brass,[m.edge])
         if sector%3==0:
             m.pipe([point(a,2.59,.07),point(a+.22,2.59,.07)],.035,m.signal,4)
     # A heat receiver at the focus, suspended on three paired ribs.
@@ -419,7 +427,9 @@ def heliostat_optical_collector():
         a = i*tau/12
         m.pipe([point(a+j*tau/36,2.58,.12) for j in range(4)],.046,brass,5)
     for side in (-1,1):
-        m.pipe([(side*1.97,.49,4.22),(side*.85,.92,2.41),(0,.65,1.28)],.095,brass,6)
+        m.pipe([(side*1.97,.49-setback,4.22),(side*.85,.52,2.41),(0,.65,1.28)],.095,brass,6)
+        m.s.cable([(x*side,1.07-setback,4.45,r) for x,r in
+                   [(2.49,.34),(2.64,.36),(2.73,.26)]],brass,10)
     return m
 
 
@@ -1749,6 +1759,22 @@ def forge_casting_line():
             m.slab((x,0),.593,.957,upper-.13,.083,.20,hot,cap=hot)
         for y in (-1.22,1.22):
             m.pipe([(x-.50,y,2.92+low),(x+.50,y,2.92+low)],.061,m.edge,5)
+        # Flared steel shoes locate the moulds on the stepped feed line.
+        # Each pair has a black retaining pin below the refractory lip.
+        for side in (-1,1):
+            def lug(dx,dy,z):
+                return (x+dx,side*dy,z)
+            for dx in (-.43,.43):
+                m.s.loft([[lug(dx+u*w,y,z) for u,y in [(-1,1.19),(1,1.19),(1,d),(-1,d)]]
+                         for z,d,w in [(2.36,1.54,.166),(upper-.51,1.42,.119),
+                                       (upper-.12,1.32,.08)]],mould,[mould,lining])
+            m.pipe([lug(-.56,1.39,upper-.40),lug(.56,1.39,upper-.40)],.076,m.edge,6)
+            if i<3:
+                # The bent cooling return keys into the side manifold. Round
+                # both elbows to keep the tube frame clear of a right angle.
+                m.pipe([lug(-.37,1.55,2.42),lug(-.31,1.41,upper-.38),
+                        lug(-.19,1.41,upper-.29),lug(.19,1.41,upper-.29),
+                        lug(.31,1.41,upper-.38),lug(.37,1.55,2.42)],.046,m.edge,5)
     for y in (-2.27,2.27):
         for x in (-4.57,-1.54,1.47,4.56):
             m.pipe([(x,y,2.19),(x,y,3.29)],.041,m.edge,5)

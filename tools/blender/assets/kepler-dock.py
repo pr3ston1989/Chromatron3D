@@ -309,13 +309,22 @@ def survey_tender():
                 (.48,.64,-2.78,.54),(1.42,.45,-2.87,.35),(2.29,.18,-2.92,.19),
                 (2.43,.08,-2.94,.12)],fuselage,
                [shadow,hull,trim,pearl,teal,pearl,teal,pearl,trim,hull])
-    windshield=[(-1,0),(1,0),(.82,.67),(.39,1),(-.39,1),(-.82,.67)]
-    hull_shell([(-.74,.43,-2.39,.06),(-.48,.52,-2.38,.45),(.15,.49,-2.45,.52),
-                (.82,.36,-2.53,.36),(1.35,.15,-2.60,.095)],windshield,
-               [shadow,canopy,glass,canopy,glass,canopy])
+    windshield=[(-1,0),(1,0),(.93,.43),(.69,.82),(.31,1),(-.31,1),(-.69,.82),(-.93,.43)]
+    hull_shell([(-.74,.43,-2.39,.06),(-.48,.52,-2.38,.45),(-.16,.52,-2.41,.514),
+                (.15,.49,-2.45,.52),(.55,.425,-2.49,.435),(.82,.36,-2.53,.36),
+                (1.35,.15,-2.60,.095)],windshield,
+               [shadow,hull,canopy,glass,canopy,glass,canopy,hull])
     for x,width,z,height in [(-.46,.53,-2.38,.455),(.33,.47,-2.47,.48)]:
         hull_shell([(x-.028,width,z,height),(x+.028,width,z+.011,height+.007)],
-                   windshield,[steel]*6)
+                   windshield,[steel]*8)
+    # A recessed heat exchanger follows the taper aft of the flight deck.
+    for i in range(5):
+        x=-.94-.157*i
+        z=-2.165-.027*i
+        hull_shell([(x-.079,.201,z-.022,.049),(x+.064,.196,z,.059)],
+                   [(-1,-1),(1,-1),(.89,.71),(-.89,.71)],[shadow,trim,hull,trim])
+    drum(s,f,[(2.31,.172,.158,-2.92),(2.39,.147,.141,-2.926),
+              (2.47,.103,.098,-2.94),(2.50,.086,.073,-2.94)],shadow,[bronze,steel,glass],10)
     for side in (-1,1):
         def wing(points):
             return [(x,side*y) for x,y in points]
@@ -340,13 +349,32 @@ def survey_tender():
                         (-.575,.121,.11,-2.862)],shadow,[trim,blue],14)
         for y in (-.13,.13):
             girder(s,nacelle(-1.43,y,-2.49),nacelle(-1.06,y,-2.49),.076,.054,hull,trim)
+        # Curved maintenance collars, a segmented heat shield and the
+        # copper leading edge of each replaceable intake cassette.
+        drum(s,nacelle,[(-1.62,.445,.382,-2.82),(-1.56,.457,.393,-2.82),
+                        (-1.48,.437,.382,-2.82)],hull,[bronze,trim],12)
+        drum(s,nacelle,[(-1.04,.402,.349,-2.81),(-.98,.409,.351,-2.81),
+                        (-.91,.384,.322,-2.815)],steel,[teal,bronze],12)
+        for i in range(3):
+            x=-1.38+i*.12
+            girder(s,nacelle(x,-.098,-2.467),nacelle(x+.018,.098,-2.467),
+                   .062,.047,shadow,steel)
+        # Forked coaming runs down the sill and into the nose fairing.
+        s.cable([(*f(x,side*y,z),r) for x,y,z,r in [
+            (-.63,.49,-2.319,.043),(-.22,.526,-2.30,.047),(.23,.48,-2.331,.046),
+            (.82,.359,-2.449,.044),(1.36,.205,-2.558,.032),(1.83,.112,-2.665,.021)]],trim,6)
+        s.cable([(*f(x,side*y,z),.023) for x,y,z in [
+            (-.146,.355,-1.989),(.14,.339,-2.021),(.55,.290,-2.134),
+            (.82,.243,-2.227),(1.26,.122,-2.481)]],blue,5)
         girder(s,f(-1.82,side*1.67,-2.85),f(-1.37,side*1.71,-2.85),.059,.064,amber)
         girder(s,f(.83,side*.33,-2.66),f(1.70,side*.23,-2.79),.054,.042,bronze)
         # Vertical stabilizers lean outboard at the rear.
         swept(s,[[f(x,side*y,z) for x,y,z in ring] for ring in [
             [(-1.99,1.31,-2.56),(-1.13,1.31,-2.53),(-1.10,1.40,-2.55),(-2.05,1.40,-2.58)],
-            [(-2.23,1.64,-1.92),(-1.90,1.64,-1.97),(-1.91,1.70,-1.98),(-2.24,1.70,-1.93)]]],
+            [(-2.21,1.58,-2.08),(-1.61,1.58,-2.12),(-1.62,1.65,-2.13),(-2.22,1.65,-2.09)],
+            [(-2.23,1.64,-1.92),(-1.81,1.64,-1.96),(-1.82,1.70,-1.97),(-2.24,1.70,-1.93)]]],
             [teal,pearl,teal,trim])
+        girder(s,f(-2.21,side*1.67,-1.915),f(-1.83,side*1.67,-1.953),.064,.051,amber,bronze)
         girder(s,f(-1.22,side*.54,-3.20),f(-1.38,side*.79,-3.78),.13,.13,steel,trim)
         girder(s,f(.85,side*.30,-3.13),f(1.03,side*.47,-3.77),.10,.13,hull,trim)
     save_part(s, "Survey tender", f(0, 0, -2.85))

@@ -11,10 +11,27 @@ from tools.blender.orbital_finish import finish_surface
 from blender_sculpt import paint
 
 
+def ocellus(mesh, quad, skin, mark, radius):
+    """Inset a pigment spot into the same skin, so a wing beat cannot peel it off."""
+    a,b,c,d=quad
+    start=len(mesh.vertices)
+    for i in range(6):
+        t=tau*(i-.5)/6
+        u,v=.5+radius*cos(t),.5+radius*sin(t)
+        weights=((1-u)*(1-v),u*(1-v),u*v,(1-u)*v)
+        mesh.vertices.append(tuple(sum(mesh.vertices[p][axis]*w for p,w in zip(quad,weights))
+                                   for axis in range(3)))
+    k,l,m,n,o,p=range(start,start+6)
+    for patch in [(a,b,k,p),(b,c,l,k),(c,m,l),(c,d,n,m),(d,a,o,n),(a,p,o)]:
+        mesh.face(patch,skin)
+    mesh.face((k,l,m,n,o,p),mark)
+
+
 def manta():
     m = Sculpture()
     back = paint('Manta midnight mantle', (.017,.051,.098), .03,.46)
-    blue = paint('Manta blue shoulders', (.058,.246,.337), .04,.43)
+    blue = paint('Manta blue shoulders', (.027,.159,.229), .04,.39)
+    scales = paint('Manta opal flecks', (.23,.66,.68), .04,.32,.045)
     pearl = paint('Manta ivory chevrons', (.60,.82,.78), .03,.44,.10)
     eye = paint('Manta eyes', (.003,.005,.012), .10,.17)
     # One continuous airfoil across the back. Each station describes the
@@ -22,30 +39,41 @@ def manta():
     stations = [
         (0,1.05,-1.23,.03,.35),(.34,1.02,-1.14,.02,.31),
         (.52,.97,-.99,.01,.23),(.68,.82,-.77,0,.165),
-        (.91,.66,-.58,-.03,.128),(1.18,.52,-.51,-.08,.111),
-        (1.51,.35,-.48,-.12,.084),(1.91,.13,-.52,-.14,.071),
-        (2.24,-.11,-.59,-.09,.049),(2.54,-.38,-.69,.02,.031),
-        (2.75,-.67,-.76,.18,.018),(2.81,-.80,-.82,.24,.009)]
+        (.91,.70,-.58,-.045,.139),(1.18,.58,-.50,-.093,.126),
+        (1.51,.43,-.45,-.133,.096),(1.91,.21,-.47,-.15,.077),
+        (2.24,-.02,-.56,-.11,.056),(2.54,-.33,-.69,.013,.037),
+        (2.75,-.64,-.77,.16,.021),(2.81,-.80,-.82,.24,.009)]
     profile = [(0,0),(.04,.44),(.12,.77),(.23,.94),(.36,1),(.48,.91),
                (.65,.64),(.84,.33),(.96,.14),(1,0),(.86,-.12),(.54,-.47),
                (.29,-.65),(.12,-.54),(.035,-.31)]
     for x,front,rear,h,r in [(-x,*rest) for x,*rest in stations[:0:-1]]+stations:
         for u,v in profile:
             sweep=.21*max(0,1-abs(x)/1.20)**2
-            m.vertices.append((x,front+(rear-front)*(u+sweep*sin(u*tau/2)),h+v*r))
+            muscle=.063*sin(u*tau)*sin(min(1,abs(x)/2.81)*tau/2)
+            keel=.047*max(0,1-abs(x)/.42)*max(0,v)*sin(u*tau/2)
+            m.vertices.append((x,front+(rear-front)*(u+sweep*sin(u*tau/2)),h+v*r+muscle+keel))
     n = len(profile)
+    shell=len(m.vertices)
+    # Two discontinuous arcs of opal markings with small spots at both ends.
+    markings={(0,3):.16,(0,6):.13,(1,4):.25,(1,7):.25,(2,5):.30,
+              (3,6):.22,(3,3):.21,(4,4):.35,(4,6):.19,(5,4):.28,
+              (5,7):.15,(6,5):.32,(6,3):.19,(7,5):.29,(8,6):.25,(9,4):.23}
     for row in range(len(stations)*2-2):
         i = min(abs(row-11),abs(row-10))
         for j in range(n):
             a,b = row*n+j,row*n+(j+1)%n
             mat = pearl if j>=9 else back
-            if j in (2,3,4,5,6) and 2<=i<=8:
+            if 2<=j<=6 and 2<=i<=8 and i+j<14:
                 mat = blue
-            if j==2 and 1<=i<=7:
+            if (j==2 and 1<=i<=5) or (j==1 and 6<=i<=8):
                 mat = pearl
-            m.face((a,b,b+n,a+n),mat)
+            quad=(a,b,b+n,a+n)
+            if (i,j) in markings:
+                ocellus(m,quad,mat,scales,markings[i,j])
+            else:
+                m.face(quad,mat)
     m.face(tuple(reversed(range(n))),back)
-    m.face(tuple(range(len(m.vertices)-n,len(m.vertices))),back)
+    m.face(tuple(range(shell-n,shell)),back)
     # Rolled feeding lobes, eyes and trailing pelvic fins.
     for s in (-1,1):
         m.cable([(s*.43,.79,.036,.16),(s*.51,1.03,.04,.144),
@@ -54,6 +82,7 @@ def manta():
         m.cable([(s*.35,.96,.127,.046),(s*.42,1.14,.151,.034),
                  (s*.43,1.29,.182,.027),(s*.36,1.47,.208,.012)],pearl,6)
         m.lathe([(s*.49,.864,h,r,r) for h,r in [(.09,.091),(.17,.082),(.207,.04)]],eye,10)
+        m.lathe([(s*.50,.88,h,r,r) for h,r in [(.199,.027),(.216,.014)]],pearl,6)
         m.blade([(s*.20,-.67,.02,.19,.09),(s*.27,-1.06,0,.158,.057),
                  (s*.33,-1.34,.04,.021,.022)],back,pearl)
     m.cable([(-.35,1.015,.026,.046),(0,1.053,.043,.058),(.35,1.015,.026,.046)],eye,8)
@@ -153,5 +182,6 @@ def build(name,sculpt,budget,direction):
 
 if __name__=='__main__':
     build('abyss-manta',manta,1900,(.46,1,1.24))
-    build('abyss-table-corals',colony,3000,(.52,-1,.88))
-    build('abyss-eelgrass',eelgrass,1200,(.29,-1,.65))
+    if '--manta-only' not in sys.argv:
+        build('abyss-table-corals',colony,3000,(.52,-1,.88))
+        build('abyss-eelgrass',eelgrass,1200,(.29,-1,.65))
