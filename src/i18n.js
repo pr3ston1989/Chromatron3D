@@ -2,7 +2,7 @@ export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
     motionTitle:'Ogranicz animacje 3D',motionHint:'Oszczędzaj energię, gdy obmyślasz ruch.',motionSystem:'Włączone w ustawieniach systemu.',
-    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 42',
+    masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 50',
     archivePack:'ARCHIWUM',campaignArchive:'Archiwum I · 12',
     archiveSave:'Zapisz punkt',archiveRestore:'Wróć do punktu',
     archiveSaved:'Punkt · przyrządy {placed} · świeci {lit}',
@@ -56,7 +56,7 @@ const strings = {
     boardSymbols:'Symbole w widoku z góry',
     draftSaved:'◈ UKŁAD ZAPISANY NA TYM URZĄDZENIU',atlasInProgress:'W TRAKCIE',
     atlasOpen:'▦ MAPA POZIOMÓW',atlasOpenAria:'Mapa poziomów (M)',atlasEyebrow:'KAMPANIE',atlasTitle:'MAPA POZIOMÓW',
-    atlasClose:'Zamknij mapę poziomów',atlasSummary:'UKOŃCZONO {done} Z {total} · ODBLOKOWANO {unlocked}',atlasSolved:'UKOŃCZONY',atlasSkipped:'POMINIĘTY',atlasAvailable:'DOSTĘPNY',atlasLocked:'ZABLOKOWANY',atlasNow:'AKTUALNY',atlasLevel:'POZIOM {number}',atlasIntro:'EKSPERYMENT {number} / {total}',stageNew:'NOWY POZIOM',stageResume:'WZNOWIENIE ZAGADKI',stageReplay:'POWTÓRKA',atlasLockedHint:'Ukończ poprzedni poziom lub użyj pominięcia, by odblokować następny.',atlasHelp:'Rozwiązanie lub pominięcie poziomu odblokowuje kolejny. Ukończone poziomy można powtarzać.',
+    atlasClose:'Zamknij mapę poziomów',atlasSummary:'UKOŃCZONO {done} Z {total} · ODBLOKOWANO {unlocked}',atlasSolved:'UKOŃCZONY',atlasSkipped:'POMINIĘTY',atlasAvailable:'DOSTĘPNY',atlasLocked:'ZABLOKOWANY',atlasNow:'AKTUALNY',atlasLevel:'POZIOM {number}',atlasIntro:'EKSPERYMENT {number} / {total}',stageNew:'NOWY POZIOM',stageResume:'WZNOWIENIE ZAGADKI',stageReplay:'POWTÓRKA',atlasLockedHint:'Ukończ poprzedni poziom lub użyj pominięcia, by odblokować następny.',atlasFreeSelect:'Możesz od razu zagrać w dowolny poziom. Postępy zapisują się na tym komputerze.',atlasHelp:'Rozwiązanie lub pominięcie poziomu odblokowuje kolejny. Ukończone poziomy można powtarzać.',
     online:'SYSTEM OPTYCZNY AKTYWNY',experiment:'EKSPERYMENT',prototype:'PROTOTYP',classicPack:'IMPORTOWANE',importOriginal:'Wczytaj oryginały',originalPack:'ORYGINAŁ',campaignTabsAria:'Kampanie',campaignDemo:'SAMOUCZKI · 8',chapter:'ROZDZIAŁ 01 // PODSTAWY',resonators:'AKTYWNE REZONATORY',
     reset:'↺ OD NOWA',returnTray:'↤ DO ZASOBNIKA',spectralTarget:'REZONATOR',spectralNeed:'WYMAGANE',spectralReceived:'OTRZYMANE',undoTitle:'Cofnij ruch (Ctrl+Z)',redoTitle:'Ponów ruch (Ctrl+Y)',optics:'ZASOBNIK',selectHelp:'WYBIERZ · PRZECIĄGNIJ · Q/E: OBRÓT',camera:'◉ WIDOK IZOMETRYCZNY',opticalArray:'— TABLICA OPTYCZNA 3D',
     controls:'KLIKNIJ: WYBIERZ / POSTAW · PRZECIĄGNIJ ELEMENT: PRZESUŃ · Q/E: OBRÓĆ',
@@ -88,7 +88,7 @@ const strings = {
   },
   en:{
     motionTitle:'Reduce 3D motion',motionHint:'Save power while planning your next move.',motionSystem:'Enabled in system preferences.',
-    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 42',
+    masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 50',
     archivePack:'ARCHIVE',campaignArchive:'Archive I · 12',
     archiveSave:'Save checkpoint',archiveRestore:'Restore checkpoint',
     archiveSaved:'Checkpoint · tools {placed} · lit {lit}',
@@ -142,7 +142,7 @@ const strings = {
     boardSymbols:'Symbols in top view',
     draftSaved:'◈ LAYOUT SAVED ON THIS DEVICE',atlasInProgress:'IN PROGRESS',
     atlasOpen:'▦ LEVEL MAP',atlasOpenAria:'Level map (M)',atlasEyebrow:'CAMPAIGNS',atlasTitle:'LEVEL MAP',
-    atlasClose:'Close level map',atlasSummary:'SOLVED {done} OF {total} · UNLOCKED {unlocked}',atlasSolved:'SOLVED',atlasSkipped:'SKIPPED',atlasAvailable:'AVAILABLE',atlasLocked:'LOCKED',atlasNow:'CURRENT',atlasLevel:'LEVEL {number}',atlasIntro:'EXPERIMENT {number} / {total}',stageNew:'NEW PUZZLE',stageResume:'RESUMING PUZZLE',stageReplay:'REPLAY',atlasLockedHint:'Finish or skip the previous puzzle to unlock the next.',atlasHelp:'Solve or skip a puzzle to unlock the next one. Completed puzzles remain replayable.',
+    atlasClose:'Close level map',atlasSummary:'SOLVED {done} OF {total} · UNLOCKED {unlocked}',atlasSolved:'SOLVED',atlasSkipped:'SKIPPED',atlasAvailable:'AVAILABLE',atlasLocked:'LOCKED',atlasNow:'CURRENT',atlasLevel:'LEVEL {number}',atlasIntro:'EXPERIMENT {number} / {total}',stageNew:'NEW PUZZLE',stageResume:'RESUMING PUZZLE',stageReplay:'REPLAY',atlasLockedHint:'Finish or skip the previous puzzle to unlock the next.',atlasFreeSelect:'Choose any puzzle to play. Progress is saved on this computer.',atlasHelp:'Solve or skip a puzzle to unlock the next one. Completed puzzles remain replayable.',
     online:'OPTICAL SYSTEM ONLINE',experiment:'EXPERIMENT',prototype:'PROTOTYPE',classicPack:'IMPORTED',importOriginal:'Import originals',originalPack:'ORIGINAL',campaignTabsAria:'Campaigns',campaignDemo:'TUTORIALS · 8',chapter:'CHAPTER 01 // FUNDAMENTALS',resonators:'RESONATORS ONLINE',
     reset:'↺ RESET',returnTray:'↤ RETURN TO TRAY',spectralTarget:'RESONATOR',spectralNeed:'REQUIRED',spectralReceived:'RECEIVED',undoTitle:'Undo move (Ctrl+Z)',redoTitle:'Redo move (Ctrl+Y)',optics:'EQUIPMENT',selectHelp:'SELECT · DRAG · Q/E: ROTATE',camera:'◉ ISOMETRIC VIEW',opticalArray:'— 3D OPTICAL ARRAY',
     controls:'CLICK: SELECT / PLACE · DRAG AN OPTIC: MOVE · Q/E: ROTATE',

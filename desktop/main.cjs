@@ -1,7 +1,7 @@
 const {app,BrowserWindow,Menu,protocol,session,dialog,ipcMain,screen}=require('electron');
-const {join,extname}=require('node:path');
+const {join,extname,dirname}=require('node:path');
 const {writeFileSync}=require('node:fs');
-const {readFile,readdir}=require('node:fs/promises');
+const {readFile,readdir,open}=require('node:fs/promises');
 const windowZoom=require('./scale.cjs');
 const {windowBounds}=require('./display.cjs');
 
@@ -67,6 +67,20 @@ async function start(){
   return !win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame&&
    event.senderFrame?.url.split('?')[0]==='chromatron://game/index.html';
  }
+ // A portable copy can carry a separate private data file. No renderer
+ // filenames, executable code or directories outside this fixed location.
+ ipcMain.handle('game:library',async e=>{
+  if(!trusted(e)||!app.isPackaged)return null;
+  let file;
+  try{
+   file=await open(join(dirname(process.execPath),'Library','chromatron-private.json'),'r');
+   const stat=await file.stat();
+   if(!stat.isFile()||stat.size>2*1024*1024)return null;
+   const data=JSON.parse(await file.readFile('utf8'));
+   return data?.format==='chromatron-private-v1'?data:null;
+  }catch{return null}
+  finally{await file?.close().catch(()=>{})}
+ });
  ipcMain.handle('game:display',e=>trusted(e)?{full:win.isFullScreen(),version:app.getVersion()}:null);
  ipcMain.handle('game:toggle',e=>trusted(e)&&toggle());
  ipcMain.on('game:progress',(event,value)=>{

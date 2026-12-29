@@ -102,6 +102,14 @@ test('audible beam changes follow real paths, including colour, splitting and ab
  assert.deepEqual(cues(optic,null),[]);
  assert.deepEqual(cues(optic,{...base,truncated:true}),[]);
  assert.deepEqual(cues(optic,trace([laser,optic])),[]);
+ const wall={type:'wall',x:6,y:7};
+ assert.deepEqual(cues(wall),['absorb']);
+ assert.deepEqual(cues(wall,trace([laser,wall])),[]);
+ // A new hit from the back is audible even while the first beam reflects.
+ const reverse={...laser,x:12,rot:6};
+ const crossed=[laser,optic,reverse];
+ assert.deepEqual(lightEvents(crossed,trace([laser,optic]),trace(crossed)).map(e=>e.key),['absorb']);
+ assert.deepEqual(lightEvents(crossed,trace(crossed),trace(crossed)),[]);
  const chain=[laser,...[3,5,7,9].map(x=>({...optic,type:'splitter',x}))];
  assert.deepEqual(lightEvents(chain,base,trace(chain)).map(hit=>hit.piece.x),[3,5]);
 });

@@ -159,7 +159,7 @@ test('the phone atlas keeps the next puzzle visible across a campaign sector bou
  await atlas.locator('#campaign-demo').tap();
  await expect(grid.locator('button')).toHaveCount(8);
  await atlas.locator('#campaign-master').tap();
- await expect(grid.locator('button')).toHaveCount(42);
+ await expect(grid.locator('button')).toHaveCount(50);
  await expect(grid.locator('button').first()).toBeInViewport({ratio:.98});
  await grid.locator('button').last().scrollIntoViewIfNeeded();
  await expect(grid.locator('button').last()).toBeInViewport({ratio:.98});

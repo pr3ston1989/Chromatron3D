@@ -15,19 +15,28 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await page.locator('#campaign-master').click();
  const cards=page.locator('#level-grid button');
  await expect(cards).toHaveCount(MASTER_LEVELS.length);
- for(const [i,level] of MASTER_LEVELS.entries()){
-  await expect(cards.nth(i).locator('strong')).toHaveText(level.title.pl);
-  await expect(cards.nth(i)).toHaveCSS('background-image',new RegExp('master-'+(i+1)+'\\.webp'));
- }
+ await expect(cards.locator('strong')).toHaveText(MASTER_LEVELS.map(level=>level.title.pl));
+ const backgrounds=await cards.evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundImage));
+ backgrounds.forEach((art,i)=>expect(art).toContain('master-'+(i+1)+'.webp'));
  await expect(cards.nth(1)).toBeDisabled();
- for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
-  await page.setViewportSize({width,height});
-  await expect(page.locator('#campaign-master')).toBeInViewport({ratio:.98});
-  for(const card of await cards.all())await expect(card).toBeInViewport({ratio:.98});
-  await page.evaluate(()=>document.fonts.ready);
-  const clipped=await cards.locator('strong').evaluateAll(titles=>titles.filter(
-   t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.textContent));
-  expect(clipped,'expert titles at '+width+' × '+height).toEqual([]);
+ for(const lang of ['en','pl']){
+  await page.evaluate(lang=>window.chromatron.setLanguage(lang),lang);
+  await expect(cards.last().locator('strong')).toHaveText(MASTER_LEVELS.at(-1).title[lang]);
+  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1093,614]]){
+   await page.setViewportSize({width,height});
+   await expect(page.locator('#campaign-master')).toBeInViewport({ratio:.98});
+   await page.evaluate(()=>document.fonts.ready);
+   const clipped=await cards.evaluateAll(nodes=>{
+    const grid=nodes[0].parentElement.getBoundingClientRect();
+    return nodes.filter(node=>{
+     const r=node.getBoundingClientRect(),t=node.querySelector('strong');
+     return !r.width||!r.height||r.top<Math.max(0,grid.top)-1||r.bottom>Math.min(innerHeight,grid.bottom)+1||
+      r.left<Math.max(0,grid.left)-1||r.right>Math.min(innerWidth,grid.right)+1||
+      t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1;
+    }).map(node=>node.querySelector('strong').textContent);
+   });
+   expect(clipped,lang+' expert atlas at '+width+' × '+height).toEqual([]);
+  }
  }
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[0].title.pl);
@@ -61,24 +70,25 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[1].title.en);
 });
 
-test('expert atlas offers the new trials in order after the former finale',async({page},testInfo)=>{
- // Cold-loading six different scenes on the CI software renderer.
- test.setTimeout(process.env.CI?240000:150000);
+for(const [passed,end] of [[37,42],[42,MASTER_LEVELS.length]])
+test('expert atlas offers the next trials in order after '+passed,async({page},testInfo)=>{
+ // Cold-loading up to nine different scenes on the CI software renderer.
+ test.setTimeout(process.env.CI?360000:210000);
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.addInitScript(()=>{
+ await page.addInitScript(count=>{
   localStorage.setItem('chromatron-graphics-quality','performance');
   localStorage.setItem('chromatron-start-campaign','master');
-  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:37},(_,i)=>i)));
-  localStorage.setItem('chromatron-reborn-level-zpwa0t','36');
- });
+  localStorage.setItem('chromatron-reborn-solved-zpwa0t',JSON.stringify(Array.from({length:count},(_,i)=>i)));
+  localStorage.setItem('chromatron-reborn-level-zpwa0t',String(count-1));
+ },passed);
  await page.setViewportSize({width:1093,height:614});
  await page.goto('/?play=1');
- await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[36].title.pl);
+ await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[passed-1].title.pl);
  await page.locator('#levels-button').click();
  const cards=page.locator('#level-grid button');
- await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(37);
- await expect(cards.nth(37)).toBeEnabled();
- for(let i=38;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
+ await expect(page.locator('#level-grid button[data-status="solved"]')).toHaveCount(passed);
+ await expect(cards.nth(passed)).toBeEnabled();
+ for(let i=passed+1;i<MASTER_LEVELS.length;i++)await expect(cards.nth(i)).toBeDisabled();
  // Checking the CSS alone misses broken images and can capture a grid of
  // blank cards on a cold start. Decode the actual campaign thumbnails.
  await cards.evaluateAll(nodes=>Promise.all(nodes.map(node=>{
@@ -88,13 +98,13 @@ test('expert atlas offers the new trials in order after the former finale',async
   return image.decode();
  })));
  await page.screenshot({path:testInfo.outputPath('expert-atlas.png')});
- await cards.nth(37).click();
- for(let i=37;i<MASTER_LEVELS.length;i++){
+ await cards.nth(passed).click();
+ for(let i=passed;i<end;i++){
   await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[i].title.pl);
   expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
    levelKey:'zpwa0t:'+i,verifiedSolution:true
   });
-  if(i<MASTER_LEVELS.length-1){
+  if(i<end-1){
    await page.locator('#hint').click();
    await page.locator('#skip-level').click();
   }

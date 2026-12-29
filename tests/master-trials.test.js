@@ -17,8 +17,8 @@ test('extending the built-in trials preserves progress without aliasing imported
  assert.equal(campaignProgressId(PROTOTYPE_LEVELS),packFingerprint(PROTOTYPE_LEVELS));
 });
 
-test('forty-two hand-authored trials cover eight settings with distinct optical toolkits',()=>{
- assert.equal(MASTER_LEVELS.length,42);
+test('fifty hand-authored trials cover eight settings with distinct optical toolkits',()=>{
+ assert.equal(MASTER_LEVELS.length,50);
  assert.equal(new Set(MASTER_WORLDS).size,8);
  assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
  assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
@@ -53,7 +53,7 @@ test('a later clue appears only after the relevant route is live',()=>{
    [0,1,2,3,4,5,6,7],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3],[0,1,2,3,4,5,6],
    [0,1,2,3,4,5,6,7],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9],
    [0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7],
-   ...[8,12,8,8,8,10,10,10,10,11].map(n=>Array.from({length:n},(_,k)=>k))
+   ...[8,12,8,8,8,10,10,10,10,11,12,11,9,9,9,12,10,12].map(n=>Array.from({length:n},(_,k)=>k))
   ][i];
   for(const n of progress){
    const m=level.solution[n];
@@ -255,6 +255,31 @@ test('38–42 use three keys, staggered shifts, prism re-entry, black by inversi
  assert.equal(mask(duet,7,6,6,6),2);
  assert.equal(mask(duet,10,6,9,5),4);
  assert.equal(mask(duet,2,6,3,7),2);
+});
+
+test('43–50 cover every biome, sharing ports, feedback and a second starburst phase',()=>{
+ const chapter=MASTER_LEVELS.slice(42);
+ assert.equal(new Set(MASTER_WORLDS.slice(42)).size,8);
+ const solved=chapter.map(l=>{
+  assert.ok(l.solution.length>=13);
+  const {result}=verifyPuzzleSolution(l,l.solution);
+  assert.equal(result.total,26);
+  assert.equal(result.truncated,false);
+  return result;
+ });
+ const out=(i,x,y)=>solved[i-43].segments.filter(s=>s.x===x&&s.y===y);
+ const colours=(i,x,y)=>new Set(out(i,x,y).map(s=>s.color));
+ assert.deepEqual([[4,4],[10,4],[4,10],[10,10]].map(([x,y])=>out(43,x,y)[0].color),[1,4,2,4]);
+ assert.equal(solved[1].entangledPairs,1);
+ assert.deepEqual(colours(44,3,1),new Set([1]));
+ for(const x of [2,12])for(const y of [2,12])assert.equal(out(45,x,y).length,2);
+ assert.equal(out(46,7,7).length,4);
+ assert.equal(out(47,5,5).length,3);
+ for(const y of [1,13])assert.deepEqual(colours(48,7,y),new Set([1,2,4]));
+ for(const y of [3,11])assert.deepEqual(colours(49,7,y),new Set([2]));
+ const rays=out(50,7,7);
+ assert.equal(new Set(rays.map(s=>s.nx+15*s.ny)).size,8);
+ assert.deepEqual(colours(50,7,7),new Set([7,1,4]));
 });
 
 test('a trade-off on White bridge explains both crystals only at the verified step',()=>{

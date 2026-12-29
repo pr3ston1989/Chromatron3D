@@ -255,9 +255,13 @@ export function createSoundscape(){
    else void ctx.resume().catch(()=>{});
   });
  }
- let generation=0;
+ // A saved sound preference is unlocked by the first real gesture. Keep
+ // just the latest UI action if that gesture arrived before decoding.
+ let generation=0,starting=false,pendingCue=null;
  async function setEnabled(on){
   const request=++generation;
+  starting=on;
+  pendingCue=null;
   enabled=on;
   if(!on){
    for(const entry of playing)entry.node.stop();
@@ -270,7 +274,11 @@ export function createSoundscape(){
   const running=ctx.resume();
   load();
   await Promise.all([running,...Object.values(loading)]);
-  if(enabled&&request===generation&&!document.hidden)effect('select');
+  if(request!==generation)return;
+  starting=false;
+  const cue=pendingCue;
+  pendingCue=null;
+  if(enabled&&!document.hidden)effect(cue??'select');
  }
  function locate(pan,point,initial=false){
   if(!view||!focus)return;
@@ -391,27 +399,35 @@ export function createSoundscape(){
   for(const entry of playing)if(entry.pan)locate(entry.pan,entry.point);
  }
  function effect(event,type,dir=1,point){
-  if(!event||!enabled||document.hidden||ctx?.state!=='running')return;
+  if(!event||!enabled||document.hidden)return;
+  const ui=event.startsWith('hint')||['panelOpen','panelClose','arrival','tab'].includes(event);
+  if(starting&&(ui||event==='complete'||event==='campaignComplete')){
+   if(mix.effects)pendingCue=event;
+   return;
+  }
+  if(ctx?.state!=='running')return;
   // Leave the feedback clear without overriding a player's music volume.
-  const victory=event==='complete'&&mix.effects;
+  const victory=(event==='complete'||event==='campaignComplete')&&mix.effects;
   if(victory||(event==='lit'||event==='lost')&&mix.instruments){
    const now=ctx.currentTime;
    duck.gain.cancelAndHoldAtTime(now);
    duck.gain.linearRampToValueAtTime(victory ? .62 : .8,now+.045);
-   duck.gain.setTargetAtTime(1,now+(victory ? .8 : .28),.25);
+   duck.gain.setTargetAtTime(1,now+(event==='campaignComplete' ? 1.3 : victory ? .8 : .28),.25);
   }
   const variant=vary(event+':'+type);
   const alternate=variant%2&&banks.photon;
   const tune=[1,.977,1.035,.989,1.014][variant%5];
   const shifting=event==='turn'||event==='move';
-  const action=(key,rate,level,offset)=>play('effects',key,rate*tune,level,offset,shifting?'mechanism':null,point);
+  const group=shifting?'mechanism':ui?'interface':victory?'victory':null;
+  const action=(key,rate,level,offset)=>play('effects',key,rate*tune,level,offset,group,point);
   const optic=(key,rate,level,offset,group)=>play('instruments',key,rate*tune,level,offset,group,point);
   const voice=instrumentSounds[type];
   if(event==='turn'){
    if(ctx.currentTime-lastTurn<.075)return;
    lastTurn=ctx.currentTime;
   }
-  if(shifting)damp('mechanism');
+  if(group)damp(group);
+  if(victory)damp('interface');
   if(['select','place','stow','move','turn'].includes(event)&&voice){
    const [key,pitch]=voice;
    const tuning={select:1.13,place:1,stow:.76,move:.91,turn:dir<0?.93:1.04};
@@ -436,8 +452,25 @@ export function createSoundscape(){
     if(event==='lit')optic('crystal',.84,.30,.055,'receiver');
     else optic('drop',.85,.29,.07,'receiver');
     break;
-   case 'hint':action('crystal',.62,.24);break;
-   case 'complete':action('complete',.85,.54);if(banks.photon)action('bloom',.96,.21,.08);break;
+   // Short, centred UI cues. Reveals progress from glass to a mechanical
+   // latch, so they cannot be mistaken for a newly powered receiver.
+   case 'panelOpen':action('slide',1.45,.16);break;
+   case 'panelClose':action('catch',.83,.14);break;
+   case 'tab':action('turnB',1.2,.18);break;
+   case 'arrival':action('slide',.91,.16);action('relay',1.13,.14,.12);break;
+   case 'hintOpen':action('click',.88,.18);break;
+   case 'hint1':action('glass',1.22,.25);break;
+   case 'hint2':action('relay',1.05,.26);action('ping',.96,.20,.07);break;
+   case 'hint3':action('lock',.93,.32);action('glint',1.1,.23,.09);break;
+   case 'hintPin':action('pin',1.18,.34);break;
+   case 'complete':case 'campaignComplete':
+    action('complete',.85,.54);
+    action('bloom',.96,.21,.08);
+    if(event==='campaignComplete'){
+     action('charge',.76,.22,.52);
+     action('glint',.81,.28,.96);
+    }
+    break;
    case 'select':action(alternate?'click2':'click',1.14,.36);break;
   }
  }

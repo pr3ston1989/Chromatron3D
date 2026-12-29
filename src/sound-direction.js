@@ -35,17 +35,23 @@ const voices={
 export function lightEvents(pieces,before,after){
  if(!before||!after||before.truncated||after.truncated||before===after)return [];
  const previous=emission(before),current=emission(after);
- const incoming=new Set(after.segments.map(s=>s.ny*15+s.nx));
+ // A blocked arrival can share a cell with a working exit. Compare its
+ // direction and spectrum independently, even on a previously dark path.
+ const stopId=s=>((s.ny*15+s.nx)*225+s.y*15+s.x)*8+s.color;
+ const stopped=new Set(before.segments.filter(s=>s.stopped).map(stopId));
+ const absorbed=new Set();
+ for(const s of after.segments)if(s.stopped&&!stopped.has(stopId(s)))absorbed.add(s.ny*15+s.nx);
  const at=new Map();
- for(const p of pieces)if(!p.inTray&&Object.hasOwn(voices,p.type))at.set(15*p.y+p.x,p);
+ for(const p of pieces)if(!p.inTray&&
+  (Object.hasOwn(voices,p.type)||absorbed.has(15*p.y+p.x)))at.set(15*p.y+p.x,p);
  const hits=[],seen=new Set();
- function visit(key){
+ function visit(key,incoming=false){
   const piece=at.get(key);
   if(!piece||seen.has(key))return;
   seen.add(key);
   const from=previous.get(key),to=current.get(key);
-  if(!to){
-   if(from&&incoming.has(key))hits.push({key:'absorb',piece});
+  if(!to||absorbed.has(key)){
+   if(absorbed.has(key)||(from&&incoming))hits.push({key:'absorb',piece});
    return;
   }
   if(from?.size===to.size&&[...to].every(port=>from.has(port)))return;
@@ -55,7 +61,7 @@ export function lightEvents(pieces,before,after){
  }
  // Follow the incident path first, then remote emitters (portals and gates).
  for(const s of after.segments){
-  visit(s.ny*15+s.nx);
+  visit(s.ny*15+s.nx,true);
   if(hits.length===2)return hits;
  }
  for(const key of current.keys()){

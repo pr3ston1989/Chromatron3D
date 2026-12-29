@@ -1,6 +1,6 @@
 # Expert campaign
 
-The **Expert · 42** tab opens forty-two hand-routed puzzles in `src/master-trials.js`.
+The **Expert · 50** tab opens fifty hand-routed puzzles in `src/master-trials.js`.
 Each includes an independently checked route, two opening clues and a later
 clue that depends on the light reaching specific receivers. The third hint
 button guides one move at a time using a verified solution.
@@ -10,7 +10,7 @@ five trials (`zpwa0t`), so completing or skipping trial 5 also unlocks trial 6
 for returning players. Keep the existing order and initial pieces unchanged.
 Imported packs continue to use their full fingerprint.
 
-### Trials 6–42
+### Trials 6–50
 
 | # | Polish / English | Setting | Receivers | Tools in checked route |
 |---|---|---|---:|---:|
@@ -51,6 +51,14 @@ Imported packs continue to use their full fingerprint.
 | 40 | Powrót widma / Spectrum return | Prism Observatory | 24 | 13 |
 | 41 | Ciemny port / Dark port | Orbital Shipyard | 24 | 13 |
 | 42 | Kontrapunkt / Counterpoint | Lens Sanctuary | 24 | 13 |
+| 43 | Cztery sita / Four sieves | Heliostat Garden | 26 | 14 |
+| 44 | Drugi brzeg / Far shore | Abyssal Optics | 26 | 14 |
+| 45 | Wiatrak / Pinwheel | Prism Observatory | 26 | 13 |
+| 46 | Kontrafala / Counterwave | Crystal Grotto | 26 | 13 |
+| 47 | Wspólny wylot / Shared outlet | Orbital Shipyard | 26 | 13 |
+| 48 | Piece widma / Spectral kilns | Forge | 26 | 14 |
+| 49 | Podwójne halo / Twin halos | Polar Laboratory | 26 | 14 |
+| 50 | Echo gwiazdy / Stellar echo | Lens Sanctuary | 26 | 14 |
 
 <details>
 <summary>Design notes with spoilers</summary>
@@ -129,6 +137,36 @@ Use `node scripts/audit-master-trials.mjs 38 39 40 41 42` to rerun it.
 Completing or skipping trial 37 in an existing save unlocks trial 38.
 The Wave echo regression test checks that a single opposite shift cannot
 replace the two initial Dopplers.
+
+### The final eight trials
+
+An existing save with trial 42 completed or skipped opens trial 43. The
+archived generator is independent of this campaign. To search for shortcuts
+in the new chapter, run `node scripts/audit-master-trials.mjs 43 44 45 46 47 48 49 50`.
+The audit ran 85,350,900 checks on trials 43–50, including repeated paths.
+It found no shortcuts under those rules. This does not prove a global minimum
+or uniqueness.
+
+<details>
+<summary>Optical principles for trials 43–50 (spoilers)</summary>
+
+- **Four sieves** splits four feeds between four primary gates. Opposite
+  outputs share a diagonal, with only the centre receiving all three colours.
+- **Far shore** offsets one entangled ray with a portal. A shift in the lower
+  arm changes the upper one after it has already turned.
+- **Pinwheel** uses both faces of the pattern. Each corner redirects the
+  centre's diagonal into a side and a second incoming beam out of the square.
+- **Counterwave** lets opposing blue rays share a splitter between two prisms.
+- **Shared outlet** uses one movable exit for three axes, then uses the
+  fixed portals again on the return paths.
+- **Spectral kilns** builds white in two Doppler loops and uses two gates
+  to extract different pairs of channels without lighting the dark centre.
+- **Twin halos** extracts green twice from intersecting starbursts. The
+  outer benders also route individual channels from the side filters.
+- **Stellar echo** returns filtered rays through portals to illuminate the
+  same starburst diagonally. Its second phase lights all four axial paths.
+
+</details>
 
 ### Landmark sources
 

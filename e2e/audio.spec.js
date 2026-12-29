@@ -95,12 +95,16 @@ test('all biome loops decode, repeated levels keep phase and muted cues stay ind
   };
   window.scene=createSoundscape();
   document.querySelector('button').onclick=async()=>{
-   await window.scene.setEnabled(true);
+   const enabling=window.scene.setEnabled(true);
+   window.scene.effect('panelOpen');
+   window.scene.effect('hintPin');
+   await enabling;
    probe.ready=true;
   };
  });
  await page.locator('button').click();
  await page.waitForFunction(()=>window.probe.ready);
+ expect(await page.evaluate(()=>window.probe.samples)).toEqual([[7,.5]]);
  const worlds=['observatory','shipyard','heliostat','grotto','forge','abyss','sanctuary','frost'];
  for(const [index,id] of worlds.entries()){
   await page.evaluate(id=>{window.scene.setBiome(id);window.scene.setBiome(id)},id);
@@ -126,6 +130,63 @@ test('all biome loops decode, repeated levels keep phase and muted cues stay ind
   return probe.samples;
  });
  expect(samples).toEqual([[7,0],[7,2.5],[3,0]]);
+ const completions=await page.evaluate(()=>{
+  const {scene,probe}=window;
+  const collect=event=>{
+   probe.samples.length=0;
+   scene.effect(event);
+   return probe.samples.slice();
+  };
+  const level=collect('complete'),pack=collect('campaignComplete');
+  scene.setMix('effects',0);
+  return [level,pack,collect('hint3'),collect('campaignComplete')];
+ });
+ expect(completions).toEqual([
+  [[3,1.8],[16,12]],[[3,1.8],[16,12],[7,4.5],[16,7]],[],[]
+ ]);
+});
+
+test('hints, pinning and victory have separate cues, reviewing a win stays quiet',async({page})=>{
+ test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-coach-dismissed','yes');
+  // Finishing the pack by returning to a gap should celebrate just once.
+  localStorage.setItem('chromatron-reborn-solved','[1,2,3,4,5,6,7]');
+  localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5}));
+  const start=AudioBufferSourceNode.prototype.start;
+  window.sampleStarts=[];
+  AudioBufferSourceNode.prototype.start=function(...args){
+   start.apply(this,args);
+   if(!this.loop)window.sampleStarts.push([Math.round(this.buffer.duration),args[1]]);
+  };
+ });
+ await page.goto('/?play=1');
+ await useTool(page,'audio');
+ const take=()=>page.evaluate(()=>window.sampleStarts.splice(0));
+ await page.waitForFunction(()=>window.sampleStarts.some(([d,t])=>d===3&&t===0));
+ await take();
+ for(const [id,clips] of [
+  ['hint',[[3,0]]],['reveal-hint',[[7,0]]],['reveal-hint',[[7,5.5],[7,2.5]]],
+  ['reveal-hint',[[7,6],[16,7]]],['hint-show-move',[[7,.5]]]
+ ]){
+  await page.locator('#'+id).click();
+  expect(await take()).toEqual(expect.arrayContaining(clips));
+ }
+ const cell=await page.evaluate(()=>window.chromatron.projectCell(7,7));
+ await page.locator('#inventory button[data-optic-type=mirror]').click();
+ await page.mouse.click(cell.x,cell.y);
+ await page.keyboard.press('e');
+ await expect(page.locator('#win')).toBeVisible();
+ const wins=async()=>(await take()).filter(([d,t])=>(d===3&&t===1.8)||(d===7&&t===4.5));
+ await expect(page.locator('#win-progress')).toHaveText('8 / 8');
+ expect(await wins()).toEqual([[3,1.8],[7,4.5]]);
+ await page.keyboard.press('Escape');
+ await page.locator('#review-result').click();
+ await expect(page.locator('#win')).toBeVisible();
+ expect(await wins()).toEqual([]);
 });
 
 test('sound starts on a gesture, loops the score and resumes without layering it',async({page})=>{

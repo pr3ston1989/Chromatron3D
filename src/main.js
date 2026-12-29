@@ -31,6 +31,7 @@ import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
+import {portableLibrary} from './portable-library.js';
 import {prepareArchive,colourCounts} from './archive.js';
 import {archiveStories} from './archive-stories.js';
 import {disposeGroupChildren} from './dispose.js';
@@ -86,6 +87,8 @@ const searchParams=new URLSearchParams(location.search);
 const debugEnabled=searchParams.get('debug')==='1';
 const orbitalPilot=searchParams.get('benchmark')==='orbital';
 const startsInGame=orbitalPilot||debugEnabled||searchParams.get('play')==='1';
+const portable=!orbitalPilot&&window.chromatronDesktop?.library
+ ?portableLibrary(await window.chromatronDesktop.library().catch(()=>null)):null;
 const desktopGame=mountDesktop($,()=>{
  syncFullscreenButton();syncMenuSettings();
 },{read:videoState,change:changeVideo});
@@ -363,6 +366,17 @@ if(!orbitalPilot){
  }
 }
 delete globalThis.chromatronLocalCampaigns;
+const portableAccess=new Map();
+if(portable){
+ for(const {game,levels:pack,archive} of portable.packs){
+  if(!classicLibrary.has(game))classicLibrary.set(game,localizeClassic(pack));
+  if(archive&&!archiveLevels)archiveLevels=archive;
+ }
+ // Free selection is scoped to this copy. Never write artificial progress,
+ // skips, hint purchases or completion rewards to the player's profile.
+ if(portable.freeSelect)for(const pack of [...classicLibrary.values(),archiveLevels,MASTER_LEVELS])
+  portableAccess.set(campaignProgressId(pack),pack.length-1);
+}
 const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
 let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
@@ -388,7 +402,7 @@ try{
  else if(previous==='archive'&&archiveLevels)campaignPreference='archive';
  else if(/^classic[1-4]$/.test(previous)&&classicLibrary.has(Number(previous.slice(7))))campaignPreference=previous;
  coachDismissed=gameStorage().getItem('chromatron-coach-dismissed')==='yes';
- wantsAudio=gameStorage().getItem('chromatron-audio')==='on';
+ wantsAudio=(gameStorage().getItem('chromatron-audio')??(portable?'on':'off'))==='on';
  showBoardSymbols=gameStorage().getItem('chromatron-board-symbols')!=='off';
  solved=JSON.parse(gameStorage().getItem('chromatron-reborn-solved')||'[]');
  skipped=JSON.parse(gameStorage().getItem('chromatron-reborn-skipped')||'[]');
@@ -603,7 +617,7 @@ function rebuildBeams(){
   winPending=true;
   setTimeout(()=>{
    if(won&&winPending&&currentLevelKey()===completedKey&&!screenVisible('main-menu')){
-    openVictory();playCue('complete');
+    openVictory();
    }
   },650);
  }
@@ -625,7 +639,10 @@ function showScreen(id,focusId,opener=document.activeElement){
  clearControlPreview();
  closePhoneGoal();
  if(!activeScreen()){cancelBoardGesture();finishTrayGesture(null,false);hideOpticTooltip()}
- if(!screenVisible(id))screenOpeners.set(id,opener);
+ if(!screenVisible(id)){
+  screenOpeners.set(id,opener);
+  if(id!=='win'&&id!=='hint-overlay')playCue('panelOpen');
+ }
  $(id).classList.remove('hidden');
  syncScreenFocus();
  if(focusId)$(focusId).focus();
@@ -633,6 +650,7 @@ function showScreen(id,focusId,opener=document.activeElement){
 function closeScreen(id,restore=true){
  invalidateScene();
  if(!screenVisible(id))return;
+ if(restore&&['settings-overlay','help-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
  screenOpeners.delete(id);
@@ -727,6 +745,11 @@ function syncVictorySummary(){
 }
 function openVictory(){
  if(!won)return;
+ // Also announce a win deferred by the main menu, but not a manual review.
+ if(winPending){
+  const finished=winReward>0&&levels.length>1&&getLevelAtlas().solvedCount===levels.length;
+  playCue(finished?'campaignComplete':'complete');
+ }
  winPending=false;
  showScreen('win','continue',$('review-result'));
 }
@@ -872,6 +895,7 @@ function hideLevelIntro(){
  $('level-arrival').classList.remove('show');
 }
 function showLevelIntro(){
+ playCue('arrival');
  syncLevelIntroText();
  const overlay=$('level-intro');
  const arrival=$('level-arrival');
@@ -921,10 +945,12 @@ function campaignPack(key){
 function syncCampaignTabs(){
  const campaign=(screenVisible('level-menu')&&atlasCampaign)||currentCampaign();
  const importTip=archiveLevels?'':t(language,classicLibrary.has(1)?'archiveReimport':'archiveImport');
+ $('atlas-import').hidden=Boolean(portable);
  $('atlas-import').title=importTip;
  $('import-classic').title=importTip;
  document.querySelector('.level-atlas-note').textContent=t(language,
-  campaign==='classic1'&&!archiveLevels?'archiveReimport':'atlasHelp');
+  portable?.freeSelect&&['classic1','classic2','classic3','classic4','archive','master'].includes(campaign)
+   ?'atlasFreeSelect':campaign==='classic1'&&!archiveLevels?'archiveReimport':'atlasHelp');
  for(const tab of document.querySelectorAll('.campaign-tab')){
   const key=tab.dataset.campaign;
   if(key==='archive')tab.hidden=!archiveLevels;
@@ -983,7 +1009,7 @@ function readCampaignProgress(packId){
   const value=read(key,[]);
   return Array.isArray(value)?value:[];
  };
- return {solved:readList('solved'),skipped:readList('skipped'),access:read('access',0),resume:read('level',0)};
+ return {solved:readList('solved'),skipped:readList('skipped'),access:portableAccess.get(packId)??read('access',0),resume:read('level',0)};
 }
 function switchLevelPack(nextLevels,requestedIndex){
  if(!Array.isArray(nextLevels)||!nextLevels.length||nextLevels.length>250)
@@ -2713,6 +2739,7 @@ $('review-result').onclick=openVictory;
 $('win-close').onclick=()=>closeScreen('win');
 for(const tab of document.querySelectorAll('.campaign-tab')){
  tab.addEventListener('click',()=>{
+  if(atlasCampaign!==tab.dataset.campaign)playCue('tab');
   atlasCampaign=tab.dataset.campaign;
   $('level-grid').scrollTop=0;
   renderLevelAtlas();
@@ -2976,6 +3003,7 @@ function openHint(){
  renderHints();
  const focus=offeredGuide?'hint-show-move':$('reveal-hint').disabled?'close-hint':'reveal-hint';
  showScreen('hint-overlay',focus);
+ playCue('hintOpen');
 }
 $('hint').onclick=openHint;
 $('close-hint').onclick=()=>closeScreen('hint-overlay');
@@ -2985,6 +3013,7 @@ function pinHint(stage){
  if(phoneBoard.matches)closeReceiver();
  refreshHintGuide(true);
  closeScreen('hint-overlay');
+ playCue('hintPin');
 }
 $('hint-show-move').onclick=()=>pinHint(3);
 $('hint-dismiss-guide').onclick=()=>{
@@ -3002,7 +3031,7 @@ $('reveal-hint').onclick=()=>{
  wallet=purchased.wallet;hintCount=purchased.stage;
  saveWallet();
  if(currentPackId===demoPackId)store(progressKey(levelIndex),String(hintCount));
- renderHints();playCue('hint');
+ renderHints();playCue('hint'+hintCount);
  if($('reveal-hint').disabled)$(offeredGuide?'hint-show-move':'close-hint').focus();
 };
 $('skip-level').onclick=()=>{

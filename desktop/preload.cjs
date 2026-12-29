@@ -1,6 +1,7 @@
-// A sandboxed renderer can request just these window operations.
+// The renderer has no direct filesystem access.
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('chromatronDesktop',{
+ library:()=>ipcRenderer.invoke('game:library'),
  display:()=>ipcRenderer.invoke('game:display'),
  progress:value=>ipcRenderer.send('game:progress',value),
  toggle:()=>ipcRenderer.invoke('game:toggle'),
