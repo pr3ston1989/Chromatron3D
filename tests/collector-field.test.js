@@ -88,6 +88,15 @@ test('all eight collector housings are outboard, share one contact map and reuse
  }
  assert.equal(profiles.size,8);
  assert.equal(swatches.size,8);
+ const corners=shader.uniforms.cornerRGB.value;
+ const rgb=mask=>new THREE.Color(mask?COLORS[mask]:0).toArray().map(v=>Math.round(v*255)/255);
+ const samples=()=>corners.map(c=>c.toArray());
+ assert.deepEqual(samples(),[0,0,0,0].map(rgb));
+ field.updateHits([{nx:-.5,ny:-.5,color:1},{nx:14.5,ny:14.5,color:2},
+  {nx:-.5,ny:-.5,color:4},{nx:14,ny:-.5,color:4}]);
+ assert.deepEqual(samples(),[5,0,0,2].map(rgb),'only the exact corners respond, with additive colour');
+ field.updateHits([]);
+ assert.deepEqual(samples(),[0,0,0,0].map(rgb));
  field.setBiome('forge');
  parts.forEach((p,i)=>assert.equal(p.geometry,geometries.get('forge')[i]));
  const guide=shader.uniforms.address.value;
@@ -106,6 +115,7 @@ test('all eight collector housings are outboard, share one contact map and reuse
   const under={...THREE.ShaderLib.standard,uniforms:{}};
   support.onBeforeCompile(under);
   assert.equal(under.uniforms.bayLinks.value,links);
+  assert.equal(under.uniforms.cornerRGB,shader.uniforms.cornerRGB);
   assert.equal(under.uniforms.bayClock,shader.uniforms.linkTime);
   assert.equal(under.uniforms.bayStation,shader.uniforms.station);
   assert.equal(under.uniforms.bayEnabled,volumeSwitch(THREE));

@@ -129,16 +129,53 @@ def perimeter(key):
                     (x+.066,.307,.052,.164)],trim,bright if hot or i%2 else shell)
     m.export_part('ruler_'+key,220)
 
-    # Quarter-turn survey heads. Keep the mitre below the optical plane.
+    corner_shoe(key)
+
+
+def corner_shoe(key):
+    # Paired load paths from the gallery corbel to the two sills. Positions
+    # follow the outside bisector. Even the widest cross section stays clear
+    # of the last playable square. Deck height above the foot is 1.40 m.
+    # (outward reach, distance from centreline, height, section radius)
+    sides,shape={
+        'observatory':(8,[(.72,.23,0,.178),(1.05,.34,.34,.188),(1.19,.32,.94,.124),
+                          (1.01,.26,1.31,.153),(.74,.169,1.47,.169),(.42,.149,1.56,.096)]),
+        'shipyard':(8,[(.68,.22,0,.177),(.88,.43,.251,.22),(1.148,.518,.99,.187),
+                       (1.113,.439,1.25,.181),(.815,.212,1.532,.196),(.38,.132,1.609,.132)]),
+        'heliostat':(8,[(.64,.18,0,.126),(.97,.302,.35,.157),(1.295,.52,.78,.185),
+                        (1.285,.44,1.253,.134),(.923,.184,1.589,.118),(.405,.124,1.497,.105)]),
+        'frost':(6,[(.727,.236,0,.191),(.832,.308,.342,.174),(1.314,.375,.63,.183),
+                    (1.188,.388,1.061,.177),(.772,.168,1.602,.119),(.399,.126,1.471,.116)]),
+        'forge':(4,[(.773,.24,0,.208),(1.04,.321,.23,.233),(1.24,.354,.443,.17),
+                    (1.24,.354,1.284,.17),(.945,.282,1.554,.223),(.415,.162,1.554,.131)]),
+        'grotto':(6,[(.678,.14,0,.105),(.941,.289,.292,.133),(1.282,.533,.84,.209),
+                     (1.082,.362,1.336,.14),(.825,.212,1.646,.066),(.417,.132,1.486,.115)]),
+        'abyss':(8,[(.783,.239,0,.148),(1.038,.311,.303,.15),(1.086,.558,.82,.169),
+                    (1.001,.509,1.342,.174),(.811,.294,1.538,.132),(.412,.156,1.525,.123)]),
+        'sanctuary':(8,[(.686,.22,0,.137),(.888,.233,.586,.116),(1.245,.32,.97,.135),
+                        (1.32,.391,1.342,.142),(.979,.23,1.63,.081),(.411,.111,1.503,.127)])
+    }[key]
     cap=Casting()
-    cap.stack([(0,.217,.217,.217,0),(.115,.217,.217,.217,1),
-               (.154,.217,.182,.182,2)],x=.217)
-    sides={'observatory':8,'heliostat':12,'grotto':6,'shipyard':8,
-           'frost':6,'forge':4,'abyss':10,'sanctuary':8}[key]
-    cap.dial(.217,.217,[(.139,.17,0),(.179,.179,3),(.228,.16,2),
-                         (.245,.134,0),(.279,.11,4),(.302,.058,4)],sides)
-    for k in (-1,1):
-        cap.ring(.217,.217,.178,.017,.19,.069,k*pi/2-.65,k*pi/2+.65,3,bright)
+    cap.stack([(1.28,.302,.287,.287,0),(1.476,.302,.302,.302,1),
+               (1.556,.302,.25,.25,2)],x=.302)
+    cap.dial(.302,.302,[(1.541,.227,0),(1.589,.238,3),(1.643,.209,2),
+                         (1.657,.159,0),(1.728,.134,4),(1.786,.073,4)],sides)
+    for sign in (-1,1):
+        sections=[]
+        for i,(r,l,z,w) in enumerate(shape):
+            # Turn the section through the elbow so the polished outside
+            # edge continues over the top of the sill.
+            a=(0,0,.17,.62,1.19,pi/2)[i]
+            row=[]
+            for u,v in [(-.93,-.7),(-.93,.48),(-.46,1),(.46,1),(.93,.48),(.93,-.7)]:
+                rail=r+v*w*cos(a)
+                lateral=sign*(l+u*w)
+                row.append(((rail+lateral)/2**.5,(rail-lateral)/2**.5,z+v*w*sin(a)))
+            sections.append(row)
+        cap.loft(sections,dark,[shell,trim,shell,trim,shell])
+        for i in range(5):
+            cover=-1-6*(i+1)
+            cap.finishes[cover+2]=cap.palette.index(light if i==2 else bright)
     cap.export_part('mitre_'+key,280)
 
 

@@ -252,10 +252,15 @@ function reflectedGlass(shader){
 function machinedEdge(shader){
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
   {
-   vec3 R=reflect(-normalize(vViewPosition),normal);
-   float line=R.y-.33*R.x;
-   float gloss=exp(-19.*abs(line-.48))+.39*exp(-9.*abs(line+.52));
-   outgoingLight+=mix(diffuseColor.rgb,vec3(1.),.29)*(.33*gloss+.022);
+   vec3 eye=normalize(vViewPosition);
+   vec3 R=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+   float line=R.y-.24*R.x+.13*R.z;
+   float blur=min(.18,.65*fwidth(line));
+   float strip=1.-smoothstep(.015,.14+blur,abs(line-.46));
+   float sill=1.-smoothstep(.04,.31+blur,abs(line+.42));
+   float rim=1.-clamp(dot(normal,eye),0.,1.);
+   vec3 sky=mix(diffuseColor.rgb,vec3(.82,.92,1.),.41);
+   outgoingLight+=sky*(.39*strip+.105*rim*rim+.019)+diffuseColor.rgb*.24*sill;
   }
   #include <opaque_fragment>`);
 }

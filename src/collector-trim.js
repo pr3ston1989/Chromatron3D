@@ -27,18 +27,19 @@ const railWave=`
 
 // Shade the structure behind each bay. Use the same linear RGB values and
 // phase as the physical light pipe. No point lights or per-ray scene nodes.
-function bindExchange(material,links,station,linkTime,enabled,charge,bayTint){
+function bindExchange(material,links,station,linkTime,enabled,charge,bayTint,corners){
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|exchange';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge,bayTint});
+  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge,bayTint,cornerRGB:corners});
   const header='varying vec3 bayPosition; uniform bool bayEnabled;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`
    bayPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
    #include <project_vertex>`);
   shader.fragmentShader=header+railWave+`
    uniform vec4 bayLinks[8];
+   uniform vec3 cornerRGB[4];
    uniform vec3 bayTint;
    uniform float bayStation,bayClock,collectorCharge;
   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -60,6 +61,21 @@ function bindExchange(material,links,station,linkTime,enabled,charge,bayTint){
     float centerPool=pool/(1.+.26*fall*fall);
     outgoingLight*=1.-.32*shade+.32*collectorCharge*centerPool;
     outgoingLight+=bayTint*(.085*sidePool+(.093+.096*collectorCharge)*centerPool);
+    // Both adjacent sills see the same dome. Light leaves the paired ribs
+    // at the elbow and falls off across the attached corner support.
+    if(abs(face.x)>8.4){
+     vec2 foot=abs(bayPosition.xz)-vec2(10.49);
+     float along=(foot.x+foot.y)*.7071;
+     float across=(foot.x-foot.y)*.7071;
+     float drop=max(0.,-bayPosition.y-.62);
+     float spread=.38+.25*drop;
+     float poolWidth=across*across/(spread*spread)+1.4*along*along;
+     float returnLight=exp(-poolWidth)/(1.+.39*drop*drop);
+     int corner=(bayPosition.x>0.?1:0)+(bayPosition.z>0.?2:0);
+     vec3 signal=cornerRGB[corner];
+     vec3 wash=mix(bayTint*.14,signal*(.31+.19*railWave(bayClock,1.3+drop)),step(.001,dot(signal,signal)));
+     outgoingLight+=wash*returnLight;
+    }
     // Outside the cone the normal gallery shading remains untouched.
     if(abs(lateral)<2.65){
      int index=(eastWest?4:0)+(face.y>0.?2:0)+(face.x>0.?1:0);
@@ -130,6 +146,7 @@ function collectorPaint(THREE,uniforms){
    uniform sampler2D contacts;
    uniform float slots,pitch,linkTime,station,collectorCharge;
    uniform vec4 links[8];
+   uniform vec3 cornerRGB[4];
    uniform vec3 address;
    vec3 incidence(float u,float channel,float at){
     float delta=(at-u)*pitch;
@@ -178,6 +195,14 @@ function collectorPaint(THREE,uniforms){
      outgoingLight*=1.-.86*pipe*step(.01,dot(link.rgb,link.rgb));
      signal+=link.rgb*pipe*(.58+transfer);
      outgoingLight+=signal;
+     if(abs(along)>halfSpan*pitch){
+      int corner=(bezel.x>0.?1:0)+(bezel.z>0.?2:0);
+      vec3 strike=cornerRGB[corner];
+      float d=max(0.,.26-bezel.y);
+      float lit=step(.001,dot(strike,strike));
+      outgoingLight*=1.-.86*lit*step(.5,response.z);
+      outgoingLight+=strike*(.12+response.z*(.7+.61*railWave(linkTime,d)))/(1.+.45*d*d);
+     }
      // Four short confirmation bars, one at either end of each guide.
      float d=abs(along-(horizontal?address.x:address.y));
      float mark=(1.-smoothstep(.24,.30+fwidth(d),d))*(1.-smoothstep(.35,.42,offset));
@@ -198,7 +223,8 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const stationSlot=10; // half-cell intervals from the centre
  const station={value:stationSlot*uniforms.pitch.value},linkTime={value:-1};
  const links={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
- const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge});
+ const corners={value:Array.from({length:4},()=>new THREE.Color(0))};
+ const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge,cornerRGB:corners});
  const half=cells*tileSize/2;
  const pose=new THREE.Object3D();
  const batch=(geometry,count,name,arrange)=>{
@@ -233,7 +259,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
    });
    mitres=batch(corner,4,'collector-mitres',i=>{
     const a=i*Math.PI/2;
-    return [half*(Math.cos(a)-Math.sin(a)),0,-half*(Math.cos(a)+Math.sin(a)),a];
+    return [half*(Math.cos(a)-Math.sin(a)),-1.40,-half*(Math.cos(a)+Math.sin(a)),a];
    });
    bays=batch(geo,8,'collector-bays',i=>{
     const a=Math.floor(i/2)*Math.PI/2;
@@ -263,6 +289,12 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  // A central strike can feed either half. Break ties towards the centre.
  function contactsChanged(){
   const data=uniforms.contacts.value.image.data;
+  // Diagonal hits are already combined on both faces by updateHits.
+  // Read just the two endpoints of the north and south rows, once each.
+  for(let i=0;i<4;i++){
+   const offset=4*((i>>1)*uniforms.slots.value+(i&1)*(uniforms.slots.value-1));
+   corners.value[i].setRGB(data[offset]/255,data[offset+1]/255,data[offset+2]/255);
+  }
   for(let i=0;i<8;i++){
    const out=links.value[i],start=Math.floor(i/2)*uniforms.slots.value+cells;
    out.set(0,0,0,0);
@@ -283,7 +315,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
   else address.value.set(0,0,0);
  }
- const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge,bayTint);
+ const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge,bayTint,corners);
  function setCharge(active,total){charge.value=total?Math.min(1,Math.max(0,active/total)):0}
  return {setRail,setBiome,align,contactsChanged,lightSupport,setCharge,stats:()=>({world,bays:bays?.count??0})};
 }

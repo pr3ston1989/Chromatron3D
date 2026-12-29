@@ -137,6 +137,26 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Przyrządy i narożniki bariery · 0.2.44
+
+[Profile przyrządów](../tools/blender/instrument_crests.py) uzupełniają 20 modeli z zestawu optycznego.
+Lustro ma prostą listwę, zakrzywiacz dwa wysokie końce, a rozdzielacz rozwidlone zawiasy.
+Trzy uchwyty wskazują ruchomy teleporter. Boczne zaczepy filtra odsłaniają kolor wkładu.
+Powtórny eksport przez [orbital-instruments.py](../tools/blender/assets/orbital-instruments.py)
+obejmuje modele standardowe i portrety. Wariant z argumentem `-- ultra` zapisuje 19 dokładniejszych
+modeli w `assets/models/precision`. Ściana ma wspólną siatkę. Przy zmianach sprawdź prześwit
+na wysokości 0,78 m oraz widoczność okien sygnalizacyjnych z góry.
+
+[Zestaw obrzeży](../tools/blender/assets/collector-kit.py) zawiera osiem profili narożnych.
+Każdy łączy szynę z podporą 1,4 m poniżej pokładu i mieści się w 280 trójkątach.
+Górny wskaźnik i odbicie na konstrukcji korzystają z tych samych czterech próbek barwy
+z mapy trafień w barierę. Zmiana kąta urządzenia nie wymaga tworzenia nowych tekstur.
+
+Na PC najedź na oświetlony przyrząd lub ustaw na nim kursor klawiatury.
+Odczyt pokazuje kolory pojedynczego toru albo liczbę kierunków wejściowych i wyjściowych.
+Przy niepełnym śledzeniu promieni gra pomija odczyt. Rozmieszczenie dymków uwzględnia
+rzuty podstaw i górnych krawędzi urządzeń, przebieg wiązek oraz interfejs.
+
 ### Emitery i mechanizmy przechwytujące · 0.2.43
 
 [Obudowy](../tools/blender/emitter_jackets.py) mają wspólną oś optyczną na wysokości 0,78 m. W Blenderze światło biegnie wzdłuż +Y, w grze wzdłuż lokalnej −Z. Szklany grot na górze i odbicie w kołnierzu mają kolor źródła. Gra współdzieli geometrię i materiały danego koloru. W widoku z góry strzałka obraca się co 45° razem z emiterem.

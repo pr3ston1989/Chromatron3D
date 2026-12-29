@@ -694,6 +694,7 @@ builders={"laser":emitter,"target":receiver,
           "filter":filter_wheel,"mirror":reflector,"bender":lambda s:reflector(s,True),
           "splitter":splitter,"prism":prism}
 from tools.blender.optical_specialties import add_specialties
+from tools.blender.instrument_crests import fit
 add_specialties(builders, mount, sleeve, section,
                 (ink,body,steel,alloy,porcelain,bronze,glass,violet,port_lens), precision=ultra)
 models=[]
@@ -744,6 +745,8 @@ for name,build in builders.items():
     if ultra and (name=="wall" or (requested and name not in requested)):
         continue
     sculpture=Sculpture();build(sculpture)
+    if name not in ("laser","target"):
+        fit(sculpture,name,ultra,light_pipe,(ink,body,steel,alloy,porcelain,bronze,glass,violet))
     if ultra and name=="occupiedSquare":
         # Countersunk fasteners at the ends of the four locking petals.
         for i in range(4):

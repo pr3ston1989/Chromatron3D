@@ -10,6 +10,22 @@ import {COLORS,DX,DY,trace} from '../src/optics.js';
 import ports from '../src/optic-ports.json' with {type:'json'};
 
 for(const tier of ['optical-bench','precision'])
+test(tier+': crest housings keep all signal windows visible from above',async()=>{
+ for(const [type,windows] of Object.entries({
+  conduit:{0:.297,4:.297},doppler:{6:.300,2:.306},tangler:{0:.345,6:.269,4:.345}
+ })){
+  const glb=await readFile(new URL(`../assets/models/${tier}/${type}.glb`,import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');
+  scene.updateMatrixWorld(true);
+  for(const [port,radius] of Object.entries(windows)){
+   const origin=new THREE.Vector3(DX[port]*radius,2,DY[port]*radius);
+   const [first]=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(scene,true);
+   assert.equal(first?.object.material.name,'Signal lens',type+' '+port);
+  }
+ }
+});
+
+for(const tier of ['optical-bench','precision'])
 test(`${tier}: the crown indicators match the working directions of the three redirectors`,async()=>{
  const illumination=createOpticIllumination(THREE,15,1.3);
  for(const [type,windows] of Object.entries({

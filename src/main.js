@@ -61,6 +61,7 @@ import {createDesktopFraming,createInspection,revealDestination,zoomDirection} f
 import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols,firstInBeam} from './board-symbols.js';
 import {lightBench} from './bench-light.js';
+import {instrumentReading,positionReadout} from './optic-tooltip.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
 import {createDeckReflection} from './deck-reflection.js';
@@ -114,6 +115,7 @@ const closePhoneGoal=mountPhoneControls(phoneBoard);
 const defaultZoom=44,defaultYaw=-.80;
 let yaw=defaultYaw,pitch=.86,zoomLastFrame=0;
 let projectionChanged=false;
+let readoutAnchor=null;
 const orbitZoom={current:defaultZoom,target:defaultZoom};
 const overheadZoom={current:defaultZoom,target:defaultZoom};
 const desktopViews=createDesktopFraming(defaultZoom,GRID*T/2);
@@ -558,6 +560,11 @@ function rebuildBeams(){
  if(laserVisuals)laserVisuals.dispose();
  disposeGroupChildren(beamGroup);
  currentResult=trace(pieces);
+ if(readoutAnchor){
+  const {part}=readoutAnchor;
+  if(desktopOptics.matches&&!part.inTray&&pieces.includes(part))showOpticTooltip({}, {piece:part});
+  else hideOpticTooltip();
+ }
  collectorField.setCharge(currentResult.active,currentResult.total);
  boardOverlayDirty=true;
  soundscape.updateBoard(pieces,prior,currentResult,vec);
@@ -1742,6 +1749,7 @@ function updateCamera(previousZoom){
  const overhead=overheadBlend===1;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
  projectionChanged=true;
+ readoutAnchor=null;
  boardOverlayDirty=true;
 }
 function refreshOverheadLayout(reveal){
@@ -2012,9 +2020,11 @@ function refreshTurnPreview(){
  previewInstrument(selected);
  if(!down&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(previewCell);
 }
-function hideOpticTooltip(){pointedPortal=null;$('optic-tooltip').classList.add('hidden')}
-function positionOpticTooltip(x,y,inventory=false){
+const readoutObstacles=[...overheadObstacles,...document.querySelectorAll('.mission-copy,.mission-progress,#toggle-labels')];
+function hideOpticTooltip(){readoutAnchor=null;pointedPortal=null;$('optic-tooltip').classList.add('hidden')}
+function positionOpticTooltip(x,y,inventory=false,part=null){
  const tooltip=$('optic-tooltip');
+ readoutAnchor=null;
  tooltip.classList.toggle('portal-info',Boolean(pointedPortal));
  tooltip.classList.toggle('inventory-info',inventory);
  if(pointedPortal||inventory){tooltip.style.left='';tooltip.style.top='';return}
@@ -2022,6 +2032,17 @@ function positionOpticTooltip(x,y,inventory=false){
  const b=tooltip.getBoundingClientRect();
  const width=Math.min(innerWidth-18,b.width||320);
  const height=Math.min(innerHeight-18,b.height||140);
+ if(part&&desktopOptics.matches){
+  const top=overheadHeader.getBoundingClientRect().bottom+8;
+  const bottom=overheadDock.getBoundingClientRect().top-8;
+  const hud=readoutObstacles.map(el=>el.getBoundingClientRect());
+  const layout=positionReadout({part,pieces,segments:currentResult?.segments??[],project:projectSymbol,
+   hud,frame:{left:9,right:innerWidth-9,top,bottom},width,height});
+  tooltip.style.left=layout.left+'px';
+  tooltip.style.top=layout.top+'px';
+  readoutAnchor={part,result:currentResult,language};
+  return;
+ }
  const nextX=x>innerWidth*.62?x-width-12:x+15;
  tooltip.style.left=Math.max(9,Math.min(innerWidth-width-9,nextX))+'px';
  tooltip.style.top=Math.max(9,Math.min(innerHeight-height-9,y+9))+'px';
@@ -2051,6 +2072,7 @@ function showOpticTooltip(e,hovered){
   }
  }else if(hovered?.piece){
   const p=hovered.piece;
+  if(readoutAnchor?.part===p&&readoutAnchor.result===currentResult&&readoutAnchor.language===language)return;
   const key='type'+p.type[0].toUpperCase()+p.type.slice(1);
   // Keep the full manual in the equipment tray. The board label reports
   // the state of this particular device rather than covering the light path.
@@ -2063,6 +2085,8 @@ function showOpticTooltip(e,hovered){
   }else{
    if(p.type==='filter'||p.type==='laser')message+=' · '+colorName(p.color,language);
    if(p.type==='laser')message+='\n'+laserLine(p);
+   const reading=desktopOptics.matches&&instrumentReading(p,currentResult,language);
+   if(reading)message+='\n'+reading;
    if(pointedPortal)message+='\n'+portalLabel(portalExits(pieces,p,p,currentResult?.segments),language);
    message+='\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
   }
@@ -2071,8 +2095,8 @@ function showOpticTooltip(e,hovered){
  tooltip.classList.toggle('blocked',blocked);
  if(message){
   if(tooltip.textContent!==message)tooltip.textContent=message;
-  positionOpticTooltip(e.clientX,e.clientY);
- }
+  positionOpticTooltip(e.clientX,e.clientY,false,hovered?.piece);
+ }else readoutAnchor=null;
 }
 let down=null,touchPinch=null;
 const boardTouches=new Map();
@@ -2197,6 +2221,10 @@ function refreshKeyboardCursor(){
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
  if(part?.type==='laser'&&!placingByCell())content+=' · '+laserLine(part);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
+ if(part&&!action&&desktopOptics.matches){
+  const reading=instrumentReading(part,currentResult,language);
+  if(reading)content+=' · '+reading;
+ }
  const onSelection=desktopOptics.matches&&part&&part===selected&&!action&&!isPortal(part);
  if(onSelection)content+=' · '+part.rot*45+'°';
  keyboardTarget=action?{x,y,occupied:!isFreeCell(pieces,selected,x,y)}:null;

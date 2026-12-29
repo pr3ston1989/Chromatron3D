@@ -1,0 +1,195 @@
+"""Machined crowns for the optical bench. All coordinates in metres.
+
+These are part of the production meshes, including their cavity bake and
+inventory portraits. They do not change the apertures at z=.78. A window
+may only sit above the physical channel whose light it samples.
+"""
+from math import cos, sin, pi, tau
+
+
+def fit(s, kind, fine, pipe, finishes):
+    dark, body, steel, silver, ceramic, copper, glass, violet = finishes
+    sides = (-1, 1)
+
+    def runner(knots, coat, bevel, depth=.076):
+        """Swept inset strap. Each station describes centre, top and half width."""
+        sections = []
+        for i, (x, y, z, width) in enumerate(knots):
+            a, b = knots[max(i-1, 0)], knots[min(i+1, len(knots)-1)]
+            nx, ny = a[1]-b[1], b[0]-a[0]
+            length = (nx*nx+ny*ny)**.5
+            sections.append([(x+nx*u*width/length, y+ny*u*width/length, z+h*depth)
+                             for u, h in [(-1,-1), (-1,-.28), (-.62,0),
+                                          (.62,0), (1,-.28), (1,-1)]])
+        s.loft(sections, bevel, [coat]*(len(sections)-1))
+        # One bright rail either side of the enamel. Keep the end faces closed.
+        for i in range(len(knots)-1):
+            for j in (1, 3):
+                s.finishes[-1-6*(i+1)+j] = s.palette.index(bevel)
+
+    def scroll(angle, sweep, rows, coat, bevel, depth=.078):
+        path = []
+        for t, r, h, width in rows:
+            a = angle+sweep*t
+            path.append((r*cos(a), r*sin(a), h, width))
+        runner(path, coat, bevel, depth)
+
+    def boss(x, y, height, size, coat, n=8):
+        s.lathe([(x,y,height+dz,r*size,r*size) for dz,r in
+                 [(-.095,.91),(-.038,1),(-.013,.88),(0,.68),(-.014,.56)]],
+                dark, n*2 if fine else n, bands=[body,copper,silver,coat], phase=pi/n)
+        # Recessed insert in a separate metal surround.
+        s.finishes[-1] = s.palette.index(coat)
+
+    if kind == 'mirror':
+        # A long straight dorsal rib on the opaque side. The three
+        # direction windows and the reflected scene remain unobstructed.
+        runner([(.09,y,z,w) for y,z,w in [
+            (-.387,1.103,.026),(-.288,1.236,.069),(-.192,1.288,.081),
+            (.192,1.288,.081),(.288,1.236,.069),(.387,1.103,.026)]], body,silver,.115)
+        runner([(.087,y,z,w) for y,z,w in [
+            (-.28,1.24,.018),(-.206,1.307,.043),(.206,1.307,.043),
+            (.28,1.24,.018)]], ceramic,copper,.042)
+    elif kind == 'bender':
+        # Mantle follows the parabola with two high, widely spaced horns.
+        for k in sides:
+            runner([(.047,k*.015,1.008,.026),(.082,k*.175,1.065,.071),
+                    (.084,k*.309,1.167,.077),(.104,k*.411,1.294,.043),
+                    (.094,k*.468,1.344,.013)],copper,silver,.106)
+            runner([(.083,k*.206,1.095,.028),(.076,k*.312,1.203,.045),
+                    (.101,k*.424,1.307,.023)],ceramic,body,.054)
+    elif kind == 'dualReflector':
+        # Two long, parallel skates with a dark slot between them.
+        for k in sides:
+            runner([(k*x,y,z,w) for x,y,z,w in [
+                (.08,-.34,.997,.025),(.138,-.25,1.108,.06),(.153,-.164,1.161,.076),
+                (.153,.164,1.161,.076),(.138,.25,1.108,.06),(.08,.34,.997,.025)]],
+                   ceramic,copper,.112)
+            runner([(k*.153,y,1.17,w) for y,w in [(-.188,.009),(0,.03),(.188,.009)]],
+                   glass,silver,.04)
+    elif kind == 'splitter':
+        # Forked hinge castings at the two stops. No bridge across the film.
+        for k in sides:
+            for d in sides:
+                runner([(0,k*.46,.953,.064),(d*.049,k*.394,1.036,.068),
+                        (d*.153,k*.328,1.114,.056),(d*.318,k*.235,1.205,.044),
+                        (d*.411,k*.119,1.26,.016)],copper,body,.098)
+            boss(0,k*.422,1.052,.079,steel,6)
+    elif kind == 'filter':
+        # Insulated cartridge catches leave the replaceable coloured glass open.
+        for k in sides:
+            runner([(x,k*y,z,w) for x,y,z,w in [
+                (-.127,.328,1.029,.026),(-.112,.293,1.224,.043),
+                (-.076,.244,1.354,.056),(.076,.244,1.354,.056),
+                (.112,.293,1.224,.043),(.127,.328,1.029,.026)]],body,silver,.074)
+            runner([(-.063,k*.25,1.365,.028),(.063,k*.25,1.365,.028)],copper,ceramic,.03)
+    elif kind == 'prism':
+        # Rear reference pins and tapered sight rails frame the flint.
+        for k in sides:
+            runner([(-.301,k*.335,1.018,.043),(-.226,k*.357,1.069,.048),
+                    (-.126,k*.288,1.112,.032),(.108,k*.167,1.162,.014)],copper,silver,.089)
+            boss(-.269,k*.361,1.076,.068,glass,6)
+    elif kind == 'conduit':
+        # An open tunnel with two illuminated inspection windows.
+        for k in sides:
+            runner([(k*x,y,z,w) for x,y,z,w in [
+                (.224,-.343,1.008,.029),(.161,-.192,1.112,.068),(.135,0,1.146,.069),
+                (.161,.192,1.112,.068),(.224,.343,1.008,.029)]],body,silver,.09)
+        for port in (0,4):
+            pipe(s,port,.297,1.134,.084,.061,.092)
+    elif kind == 'doppler':
+        # Progressive pitch comb on the expanding throat, low and high ends.
+        runner([(-.312,0,.962,.087),(-.166,0,1.052,.075),(.158,0,1.16,.093),
+                (.315,0,1.182,.096)],body,copper,.09)
+        for i in range(3):
+            x = -.139+i*.133
+            h = 1.074+i*.052
+            span = .108+i*.043
+            runner([(x-.026,-span,h-.081,.024),(x,-.045,h,.041),
+                    (x,.045,h,.041),(x-.026,span,h-.081,.024)],ceramic,silver,.055)
+        pipe(s,6,.30,1.068,.082,.051,.142)
+        pipe(s,2,.306,1.239,.084,.058,.116)
+    elif kind == 'tangler':
+        # A single inlet feeds two divergent ceramic arms. Their apertures
+        # point north and south even though the joint is offset to the right.
+        for k in sides:
+            runner([(-.275,0,1.131,.046),(-.125,k*.029,1.178,.055),
+                    (.055,k*.128,1.192,.057),(.107,k*.269,1.097,.058),
+                    (.093,k*.363,1.018,.023)],ceramic,copper,.117)
+            runner([(.118,k*.232,1.099,.044),(.082,k*.301,1.073,.056),
+                    (0,k*.36,1.056,.058)],body,silver,.1)
+        pipe(s,6,.269,1.167,.084,.058,.115)
+        for port in (0,4):
+            pipe(s,port,.345,1.069,.073,.053,.092)
+    elif kind in ('teleporter','mobileTeleporter'):
+        # The traveller has three lifting hooks. The stationary portal has
+        # a continuous visual horizon with notched, overlapping flywheel rims.
+        mobile = kind == 'mobileTeleporter'
+        for i in range(3):
+            a = .39+i*tau/3
+            if mobile:
+                scroll(a-.14,.54,[(0,.443,.932,.052),(.21,.435,1.141,.061),
+                       (.45,.394,1.236,.074),(.73,.323,1.261,.047),
+                       (1,.278,1.187,.016)],ceramic,copper,.095)
+            else:
+                steps = 14 if fine else 8
+                scroll(a-.892,1.774,[(j/steps,.36,.961+.052*sin(pi*j/steps),
+                       .035+.024*sin(pi*j/steps)) for j in range(steps+1)],steel,silver,.109)
+                boss(.355*cos(a),.355*sin(a),1.043,.061,violet,6)
+    elif kind == 'multiFilter':
+        # Fine inter-sector septa prevent the four channel pairs from
+        # reading as a solid disc. Leave all eight colour wedges visible.
+        for i in range(8):
+            a = (i+.5)*pi/4
+            scroll(a,0,[(0,.152,1.101,.012),(.43,.285,1.085,.024),
+                         (1,.432,1.009,.013)],body,silver,.081)
+        boss(0,0,1.165,.127,dark)
+    elif kind in ('logicGate','primaryLogicGate'):
+        # The comb takes three insulated keys. The ordinary gate instead
+        # has a single round balance dial with a split guard.
+        if kind == 'primaryLogicGate':
+            for k in (-1,0,1):
+                runner([(k*.151,-.122,1.052,.034),(k*.151,-.102,1.192,.05),
+                        (k*.151,-.061,1.264,.051)],body,silver,.057)
+                runner([(k*.151,.061,1.264,.051),(k*.151,.102,1.192,.05),
+                        (k*.151,.122,1.052,.034)],body,silver,.057)
+        else:
+            for k in sides:
+                scroll(k*pi/2-1.22,2.44,[(i/8,.177,1.119+.028*sin(i*pi/8),.042)
+                      for i in range(9)],copper,silver,.097)
+            boss(0,.017,1.156,.098,glass)
+    elif kind in ('twister','quadBender'):
+        # Opposite handedness, three curled impeller blades vs four bent fins.
+        count = 3 if kind == 'twister' else 4
+        for i in range(count):
+            angle = tau*i/count
+            sweep = .98 if count == 3 else -.62
+            scroll(angle,sweep,[(0,.115,1.018,.048),(.24,.204,1.138,.056),
+                   (.52,.313,1.214,.073),(.84,.403,1.223,.049),
+                   (1,.457,1.169,.012)],ceramic if count==3 else copper,silver,.103)
+        boss(0,0,1.131,.115,body,count*2)
+    elif kind == 'starburst':
+        for i in range(8):
+            scroll(i*pi/4,0,[(0,.071,1.09,.025),(.34,.162,1.134,.046),
+                   (1,.364 if i%2==0 else .282,.949 if i%2==0 else 1.027,.013)],
+                   ceramic if i%2==0 else copper,silver,.108)
+        boss(0,0,1.158,.089,glass)
+    elif kind == 'complementor':
+        # Two opposing comma-shaped halves, one light and one dark.
+        for i,coat in enumerate([body,ceramic]):
+            scroll(i*pi-1.08,2.36,[(j/9,.145+.036*cos(j*pi/9),
+                1.173,.019+.055*sin(pi*j/9)) for j in range(10)],coat,copper,.058)
+            boss(.135*cos(i*pi+.36),.135*sin(i*pi+.36),1.185,.044,
+                 ceramic if i==0 else body,6)
+    elif kind == 'wall':
+        # Recessed blast shutters around the eight active impact indicators.
+        for i in range(4):
+            scroll(pi*.25+i*pi/2-.353,.706,[(0,.426,.924,.024),(.28,.398,1.021,.052),
+                   (.72,.398,1.021,.052),(1,.426,.924,.024)],body,copper,.088)
+    elif kind == 'occupiedSquare':
+        # Four flush recessed bolts on a disabled socket. Keep the centre
+        # below the optical path so beams still visibly pass over the plate.
+        for i in range(4):
+            scroll(i*pi/2-.34,.68,[(0,.414,.139,.028),(.28,.423,.204,.059),
+                   (.72,.423,.204,.059),(1,.414,.139,.028)],steel,silver,.08)
+            boss(.421*cos(i*pi/2),.421*sin(i*pi/2),.221,.042,dark,6)

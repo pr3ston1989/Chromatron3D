@@ -104,6 +104,14 @@ export function createOpticIllumination(THREE,cells,pitch){
      return mix(idle,signal*(.16+.84*centre+.5*ring+.41*spoke*spoke),power);
      `:''}
      vec3 contact=lightAt(local,height,lo,hi);
+     ${trim?`
+     // Indirect reflection on the upper rails. Each ridge borrows only
+     // the colour on its own side of the glass, including after filtering.
+     if(height>.09){
+      float falloff=smoothstep(.09,.26,height)*(1.-smoothstep(.38,.72,height));
+      float aperture=smoothstep(.08,.27,length(local));
+      contact+=lightAt(local,0.,lo,hi)*(.53*aperture*falloff);
+     }`:''}
      ${prism?`
      // Follow the refracted viewing ray to the actual beam plane. Restrict
      // scattering to the interior of the three polished windows at that height.

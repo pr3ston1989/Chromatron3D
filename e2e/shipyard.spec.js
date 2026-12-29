@@ -528,6 +528,16 @@ test('laser direction, line readout and keyboard magnification follow a source n
   const before=await position();
   await page.mouse.move(before.x,before.y);
   await expect(page.locator('#optic-tooltip')).toContainText('(10, 9)');
+  const clear=await page.evaluate(()=>{
+   const tip=document.querySelector('#optic-tooltip').getBoundingClientRect();
+   return tip.top>document.querySelector('.header').getBoundingClientRect().bottom&&
+    tip.bottom<document.querySelector('.game-dock').getBoundingClientRect().top&&
+    [[13,12],[10,9],[8,7]].every(([x,y])=>{
+     const p=window.chromatron.projectCell(x,y,.78);
+     return p.x<tip.left||p.x>tip.right||p.y<tip.top||p.y>tip.bottom;
+    });
+  });
+  expect(clear).toBe(true);
   await page.keyboard.press('Equal');
   await page.keyboard.press('Equal');
   const after=await position();
@@ -537,6 +547,12 @@ test('laser direction, line readout and keyboard magnification follow a source n
   await expect.poll(position).toEqual(before);
  }
  await expect(page.locator('#undo')).toBeDisabled();
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Widmo',pieces:[
+  ['laser',0,7,2,7],['filter',4,7,0,2],['target',10,7,0,1],['target',5,9,0,4],['target',3,9,0,4]
+ ]}]));
+ const filter=await page.evaluate(()=>window.chromatron.projectCell(4,7,.78));
+ await page.mouse.move(filter.x,filter.y);
+ await expect(page.locator('#optic-tooltip')).toContainText('Biały → Zielony');
 });
 
 test('shipyard pilot frames the mobile grid and keeps the same playable splitter puzzle',async({page})=>{
