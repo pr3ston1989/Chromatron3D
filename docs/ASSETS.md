@@ -137,6 +137,14 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Światła w ruchu · 0.2.34
+
+`src/traffic-effects.js` wiąże poświaty z punktami w lokalnych współrzędnych GLB. Korzysta z tej samej macierzy instancji co kadłub oraz z tego samego zegara co skrzydła, koła i płetwy. Dla całej grupy, również ławicy, wystarcza jedno dodatkowe wywołanie rysowania i najwyżej 64 trójkąty. Efekt nie wymaga tekstury ani rejestrowania historii ruchu. Jest wyłączony w trybach wydajności i zrównoważonym, przy ograniczonym ruchu i pomiędzy przelotami.
+
+Sonda, kurier i szybowiec mają naprzemienne światła na końcówkach skrzydeł. Na sterowcu pulsuje ciepła latarnia. Za polarnym samolotem na krótko widać dwie smugi kondensacyjne, a z wózka unoszą się iskry. Plamki na skrzydłach ciem pracują razem z przegubami. Ryby rozświetlają wyrostek przed głową w różnych fazach.
+
+Po przemieszczeniu lampy lub skrzydła w Blenderze należy zweryfikować punkty `fittings` w tym module. Test `node --test tests/campaign-traffic.test.js` mierzy ich odległość od materiałów emisyjnych w wyeksportowanych plikach i sprawdza przełączanie jakości oraz zatrzymanie animacji.
+
 ### Pierwszy plan w kampanii · 0.2.33
 
 Modele edytowalne i ich eksporty GLB leżą obok siebie w `assets/models/scenery/`.

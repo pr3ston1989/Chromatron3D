@@ -7,6 +7,57 @@ import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {createCampaignTraffic,trafficProgress,stationFlights} from '../src/campaign-traffic.js';
 import {createGroundContact} from '../src/scree.js';
 import {volumeSwitch} from '../src/scenic-light.js';
+import {mothHinge} from '../src/traffic-effects.js';
+
+test('moving highlights bind to their own GLB fittings, reuse instance data and disappear when paused',async()=>{
+ const enabled=volumeSwitch(THREE),saved=enabled.value;
+ const loader=new GLTFLoader(),point=new THREE.Vector3(),v=new THREE.Vector3();
+ const specs=CAMPAIGN_WORLDS.filter(w=>w.traffic).map(w=>w.traffic).concat(Object.values(stationFlights));
+ try{
+  assert.equal(specs.length,8);
+  for(const spec of specs){
+   const bytes=await readFile(new URL('../assets/models/scenery/'+spec.model+'.glb',import.meta.url));
+   const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+   const {root,update}=createCampaignTraffic(THREE,scene,spec);
+   const lights=root.getObjectByName('Traffic lights');
+   const {geometry,material}=lights;
+   const body=root.children.find(p=>p.isInstancedMesh&&!p.name.startsWith('Rotor_'));
+   assert.equal(geometry.attributes.transport,body.instanceMatrix);
+   assert.equal(geometry.instanceCount,spec.count??1);
+   assert.equal(material.depthTest,true);
+   assert.equal(material.depthWrite,false);
+   assert.ok(geometry.index.count/3*geometry.instanceCount<=64);
+   const refs=root.children.filter(n=>n.isInstancedMesh&&/pilot lights|wing eyes|photophore|ore fragments/.test(n.material.name));
+   for(let j=0;j<geometry.attributes.source.count;j+=4){
+    point.fromBufferAttribute(geometry.attributes.source,j);
+    let d=Infinity;
+    for(const n of refs){
+     const a=n.geometry.attributes.position;
+     for(let i=0;i<a.count;i++)d=Math.min(d,point.distanceTo(v.fromBufferAttribute(a,i)));
+    }
+    assert.ok(d<.17,spec.model+' light is on the physical fitting');
+   }
+   if(spec.motion==='flutter'){
+    const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+    refs[0].material.onBeforeCompile(shader);
+    assert.ok(shader.vertexShader.includes(mothHinge)&&material.vertexShader.includes(mothHinge));
+   }
+   enabled.value=true;
+   update(1.2,false);
+   assert.ok(root.visible&&lights.visible);
+   assert.equal(material.uniforms.seconds.value,1.2);
+   update(1.2,true);
+   assert.equal(lights.visible,false);
+   if(!spec.shuttle){
+    update(spec.duration-spec.offset+.1,false);
+    assert.equal(lights.visible,false);
+   }
+   enabled.value=false;
+   update(1.2,false);
+   assert.ok(root.visible&&!lights.visible);
+  }
+ }finally{enabled.value=saved}
+});
 
 test('background flybys leave a quiet interval and rail traffic parks in reduced motion',()=>{
  const flight={period:30,duration:10,offset:2};

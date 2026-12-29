@@ -1,4 +1,5 @@
 import {volumeSwitch} from './scenic-light.js';
+import {attachTrafficLights,mothHinge} from './traffic-effects.js';
 
 // Individual flybys leave a quiet interval between passes. Mechanical tracks
 // reverse smoothly at their fixed ends and remain parked in reduced motion.
@@ -23,10 +24,7 @@ function lightTraffic(material,motion,poseTime,skylight,roll){
    mat2 spin=mat2(cos(axleRoll),sin(axleRoll),-sin(axleRoll),cos(axleRoll));
    objectNormal.xy=spin*objectNormal.xy;
  `:motion==='flutter'?`
-   float phase=poseTime*8.6+float(gl_InstanceID)*2.39996+.58*position.z;
-   float angle=sign(position.x)*smoothstep(.06,.32,abs(position.x))*
-     (.55*sin(phase)+.12*sin(2.*phase));
-   mat2 wing=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+   mat2 wing=mothHinge(position,poseTime);
    objectNormal.xy=wing*objectNormal.xy;
  `:motion==='swim'?`
    float phase=poseTime*5.7+float(gl_InstanceID)*2.39996+position.z*2.9;
@@ -49,7 +47,7 @@ function lightTraffic(material,motion,poseTime,skylight,roll){
   if(wheel)shader.uniforms.axleRoll=roll;
   shader.uniforms.flightFinish={value:[Number(glass),Number(cell),Number(cloth),Number(ore)]};
   const shared='uniform float poseTime; varying float flightPhase; varying vec3 hull;\n';
-  shader.vertexShader=shared+shader.vertexShader
+  shader.vertexShader=shared+(motion==='flutter'?mothHinge:'')+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+joint)
    .replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -187,6 +185,8 @@ export function createCampaignTraffic(THREE,source,spec){
   parts.push({mesh,base:node.matrixWorld.clone(),rotor});
  });
  const trail=spec.nozzles&&ionTrail(THREE,spec.nozzles,poseTime);
+ const body=parts.find(part=>!part.rotor)?.mesh;
+ const lights=body&&attachTrafficLights(THREE,spec.model,root,body,poseTime);
  const effects=volumeSwitch(THREE);
  if(trail)root.add(trail);
  function update(time,still){
@@ -196,6 +196,7 @@ export function createCampaignTraffic(THREE,source,spec){
   // from travel also gives a smooth reversal and a reproducible parked pose.
   if(spec.shuttle)roll.value=-progress*travel/(.35*spec.scale);
   root.visible=progress!==null;
+  if(lights)lights.visible=effects.value&&root.visible&&!still;
   if(trail)trail.visible=effects.value&&root.visible;
   if(progress===null){
    if(shadow)shadow.flightCentre.value.w=0;
