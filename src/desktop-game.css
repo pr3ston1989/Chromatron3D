@@ -3,7 +3,7 @@
 .native-game img { -webkit-user-drag:none }
 .native-game .main-menu:not(.hidden) ~ #play-surface > :not(#scene),
 .native-game .main-menu:not(.hidden) ~ #play-surface > :not(#scene) * {visibility:hidden!important}
-.native-game .main-menu:not(.hidden) ~ #play-surface #scene { transform:translateX(15%); pointer-events:none }
+.native-game .main-menu:not(.hidden) ~ #play-surface #scene { pointer-events:none }
 .native-game #main-menu {
   background:linear-gradient(90deg,#030915 0% 15.1%,#030915f7 20%,#071021de 29%,#08162c62 44%,transparent 67%),
              linear-gradient(0deg,#030910ee,transparent 23% 78%,#040c1b96);
@@ -73,12 +73,12 @@
 .native-game #exit-prompt button {flex:1;padding:13px;font:700 16px var(--body);color:#edf6ff;border:1px solid #7092a6;background:#142b40}
 .native-game #exit-prompt button:is(:hover,:focus-visible) {background:#ffcf80;color:#181507;outline:1px solid white}
 .native-game #settings-overlay .settings-modal {
-  width:min(1090px,93vw);padding:clamp(18px,3vw,40px);padding-top:18px;
+  width:min(1090px,93vw);padding:18px clamp(18px,3vw,40px) clamp(16px,3vh,32px);
   background:linear-gradient(112deg,#0d2136fa,#071221fa);border:0;border-top:2px solid #61d6f9;
   border-radius:0;box-shadow:0 40px 130px #0009;
 }
 .native-game #settings-overlay .settings-heading {
-  background:none;padding:0 0 12px;border:0;
+  background:none;padding:0 0 6px;border:0;
 }
 .native-game #settings-overlay #settings-title {font:750 clamp(32px,5vh,50px)/1 var(--display);letter-spacing:.04em}
 .native-game #close-settings {background:transparent;color:#c6ebff;border:0}
@@ -128,6 +128,34 @@
 .native-game .desktop-cycle {display:flex;align-items:center;justify-content:space-between}
 .native-game .desktop-cycle i {font:500 24px/1 var(--body);color:#89e0fa;width:24px;padding:5px 0}
 .native-game .desktop-cycle b {overflow-wrap:anywhere}
+.native-game #settings-overlay :is(#settings-content,#video-content)[hidden]{display:none!important}
+.native-game .display-tabs {display:flex;gap:12px;padding:0 0 10px}
+.native-game #settings-overlay .display-tabs button {
+ font:700 clamp(14px,1.7vh,19px)/1.15 var(--body);background:none;color:#a8bed2;
+ padding:10px 18px;min-height:36px;border:0;border-radius:0;box-shadow:none;
+}
+.native-game #settings-overlay .display-tabs button[aria-pressed=true] {
+ color:#95eeff;box-shadow:inset 0 -2px #74e6ff;background:linear-gradient(0deg,#3ecfff20,transparent)
+}
+.native-game #settings-overlay .display-tabs button:is(:hover,:focus-visible) {color:white;outline:1px solid #6ad8ff}
+.native-game #video-content {font:500 clamp(14px,1.58vh,18px)/1.2 var(--body)}
+.native-game .video-grid {
+ display:grid;grid-template:repeat(5,clamp(48px,6vh,72px))/1fr 1fr;grid-auto-flow:column;column-gap:4%
+}
+.native-game #settings-overlay .video-grid .settings-row {grid-column:auto;min-height:0;padding:2px 0}
+.native-game #settings-overlay .video-grid .desktop-cycle {min-height:0;height:90%;padding:0 5px}
+.native-game #settings-overlay .video-grid .desktop-cycle[data-source]::before {
+ content:attr(data-source);color:#98bcd1;font-weight:500;font-size:.88em
+}
+.native-game #settings-overlay .video-grid .desktop-cycle i:first-child {order:-1}
+.native-game .video-info {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;
+ min-height:clamp(68px,8vh,90px);border-top:1px solid #6aa2bf45;padding-top:8px;text-align:left}
+.native-game .video-info strong {font-variant-numeric:tabular-nums;color:#96ecff;white-space:pre}
+.native-game .video-info p {margin:4px 0 0;color:#b9c9de;font-size:.95em}
+.native-game #settings-overlay #video-auto {flex:none;font:700 1em var(--body);color:#082036;background:#8ce7ff;
+ border:0;border-radius:2px;min-height:42px;padding:8px 24px}
+.native-game #settings-overlay #video-auto:is(:hover,:focus-visible) {background:#ffe0a2}
+.native-game #settings-overlay #settings-content {min-height:calc(5 * clamp(48px,6vh,72px) + 8px + clamp(68px,8vh,90px))}
 @media (max-height:640px) {
  .native-game .menu-content {padding-top:2vh}
  .native-game .menu-content h1 {margin-bottom:4vh}

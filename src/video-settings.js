@@ -1,0 +1,121 @@
+import {displayChoices} from './display-options.js';
+
+const labels={
+ mode:['Tryb ekranu','Display mode'],resolution:['Rozdzielczość 3D','3D resolution'],
+ quality:['Profil jakości','Quality preset'],fps:['Limit klatek','Frame limit'],precision:['Modele Ultra','Ultra models'],
+ shadows:['Cienie dynamiczne','Dynamic shadows'],reflections:['Odbicia','Reflections'],antialias:['Wygładzanie krawędzi','Anti-aliasing'],
+ bloom:['Poświata','Bloom'],post:['Postprocessing','Post-processing']
+};
+const captions={
+ profile:['Z profilu','Use preset'],native:['Natywna','Native'],on:['Wł.','On'],off:['Wył.','Off'],
+ window:['Okienkowy','Windowed'],fullscreen:['Pełny ekran','Full screen']
+};
+const tips={
+ mode:['Alt + Enter przełącza tryb ekranu także podczas gry.','Alt + Enter also switches display mode during play.'],
+ resolution:['Zmienia rozdzielczość sceny 3D. Napisy i przyciski zachowują swój rozmiar.','Changes 3D resolution while keeping text and controls at their current size.'],
+ quality:['Profil steruje opcjami oznaczonymi „Z profilu”. Ręczny wybór ma pierwszeństwo.','The preset controls options marked “Use preset”. Manual choices take priority.'],
+ fps:['Niższy limit zmniejsza obciążenie i pomaga oszczędzać baterię.','A lower cap saves battery power and reduces GPU load.'],
+ precision:['Dokładniejsze modele przyrządów można włączyć również na niższym profilu.','Use more detailed optical instruments even on a lower preset.'],
+ shadows:['Przyrządy i elementy otoczenia rzucają cienie na powierzchnie sceny.','Instruments and scenery cast shadows onto nearby surfaces.'],
+ reflections:['Odbicia na planszy i w lustrach wymagają dodatkowych obliczeń karty graficznej.','Deck and mirror reflections add extra work for the GPU.'],
+ antialias:['FXAA jest szybsze. SMAA lepiej zachowuje szczegóły krawędzi.','FXAA is faster. SMAA preserves more edge detail.'],
+ bloom:['Miękka łuna wokół wiązek, kryształów i świateł otoczenia.','A soft glow around laser beams, crystals and scene lights.'],
+ post:['Korekcja barw i winieta. W profilach Filmowym i Ultra także cieniowanie detali.','Colour grading and vignette, plus fine contact shading on Cinematic and Ultra.']
+};
+
+export function mountVideoSettings($,{read,change}){
+ const general=$('settings-content'),panel=document.createElement('section');
+ panel.id='video-content';
+ panel.hidden=true;
+ const nav=document.createElement('div');
+ nav.className='display-tabs';
+ nav.innerHTML='<button id="tab-general" type="button" aria-controls="settings-content" aria-pressed="true"></button><button id="tab-video" type="button" aria-controls="video-content" aria-pressed="false"></button>';
+ general.before(nav);
+ general.after(panel);
+ panel.innerHTML='<div class="video-grid"></div><div class="video-info"><div><strong></strong><p></p></div><button id="video-auto" type="button"></button></div>';
+ const grid=panel.firstChild,quality=$('menu-quality');
+ const note=panel.querySelector('p');
+ note.id='video-tip';
+ let lang=0,full=false,tip=null;
+ function select(video){
+  general.hidden=video;
+  panel.hidden=!video;
+  $('tab-general').setAttribute('aria-pressed',String(!video));
+  $('tab-video').setAttribute('aria-pressed',String(video));
+  if(video)refresh();
+ }
+ $('tab-general').onclick=()=>select(false);
+ $('tab-video').onclick=()=>select(true);
+ $('video-auto').onclick=()=>change('auto');
+ nav.onkeydown=e=>{
+  if(e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  const next=panel.hidden?$('tab-video'):$('tab-general');
+  next.click();next.focus();
+ };
+ const rows=Object.keys(labels).map(key=>{
+  const row=document.createElement('div');
+  row.className='settings-row';
+  row.innerHTML='<span></span><button type="button" class="desktop-cycle"><i aria-hidden="true">‹</i><b></b><i aria-hidden="true">›</i></button>';
+  grid.append(row);
+  const control=row.lastChild;
+  control.id='video-'+key;
+  control.setAttribute('aria-describedby',note.id);
+  control.onfocus=control.onpointerenter=()=>{tip=key;note.textContent=tips[key][lang]};
+  control.onblur=control.onpointerleave=()=>{tip=null;refresh()};
+  function advance(step){
+   if(key==='mode')return $('settings-fullscreen').click();
+   const values=key==='quality'?[...quality.options].map(o=>o.value):displayChoices[key];
+   const value=key==='quality'?quality.value:read().options[key];
+   change(key,values[(values.indexOf(value)+step+values.length)%values.length]);
+  }
+  control.onclick=e=>advance(e.clientX&&e.clientX<control.getBoundingClientRect().left+control.offsetWidth*.30?-1:1);
+  control.onkeydown=e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+   e.preventDefault();
+   if(e.repeat)return;
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight')return advance(e.key==='ArrowLeft'?-1:1);
+   const buttons=[...panel.querySelectorAll('button')];
+   buttons[(buttons.indexOf(control)+(e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length].focus();
+  };
+  return ({options:opts,profile,size})=>{
+   const value=key==='mode'?(full?'fullscreen':'window'):opts[key];
+   const name=labels[key][lang];
+   const fromProfile=value==='profile';
+   const active=key==='precision'?profile.models:key==='reflections'?profile.deck!=='performance':profile[key];
+   const resolved=key==='resolution'?size.height+'p':key==='antialias'?profile.antialias.toUpperCase():
+    captions[active?'on':'off'][lang];
+   const caption=key==='quality'?quality.selectedOptions[0].textContent:fromProfile?resolved:
+    captions[value]?.[lang]??(key==='fps'?value+' FPS':key==='resolution'?value+'p':value.toUpperCase());
+   row.firstChild.textContent=name;
+   control.querySelector('b').textContent=caption;
+   if(fromProfile)control.dataset.source=captions.profile[lang];
+   else delete control.dataset.source;
+   control.setAttribute('aria-label',[name,control.dataset.source,caption].filter(Boolean).join(' · '));
+  };
+ });
+ function refresh(){
+  if(panel.hidden)return;
+  const state=read(),{level,size,still,fps}=state;
+  for(const paint of rows)paint(state);
+  const auto=quality.value==='auto';
+  const preset=[...quality.options].find(o=>o.value===level).textContent;
+  panel.querySelector('strong').textContent=size.width+' × '+size.height+'   /   '+(auto?'Auto · ':'')+preset+
+   (fps===null||still?'':'   /   '+fps+' FPS');
+  const info=auto?still?['Pomiar płynności ruszy po włączeniu animacji 3D.','Resume 3D motion to measure performance.']:
+   ['Profil dopasowuje się do płynności gry. Ręczne ustawienia mają pierwszeństwo.','The preset adapts to frame rate during play. Manual settings take priority.']:
+   ['Rozdzielczość 3D zachowuje proporcje okna. Interfejs pozostaje ostry.','3D resolution follows the window aspect ratio. Menus stay sharp.'];
+  note.textContent=(tips[tip]??info)[lang];
+ }
+ return {
+  resetTab(){select(false)},
+  sync(pl,fullscreen){
+   lang=pl?0:1;full=fullscreen;
+   $('tab-general').textContent=pl?'Gra i dźwięk':'Game & audio';
+   $('tab-video').textContent=pl?'Obraz i efekty':'Video & effects';
+   $('video-auto').textContent=pl?'Dopasuj do sprzętu':'Auto-detect quality';
+   $('video-auto').title=pl?'Przywróć ustawienia obrazu z profilu i dobieraj jakość podczas gry.':'Reset video overrides and adapt quality during play.';
+   refresh();
+  },refresh
+ };
+}

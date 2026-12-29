@@ -49,7 +49,8 @@ import {createVictoryFX} from './victory-vfx.js';
 import {mountRealMirror,disposeReflectionTargets} from './mirror-reflections.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
 import {createCinematicPass} from './cinematic-pass.js';
-import {normalizeQuality,profileFor,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
+import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
+import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile} from './display-options.js';
 import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
 import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
@@ -82,8 +83,8 @@ const debugEnabled=searchParams.get('debug')==='1';
 const orbitalPilot=searchParams.get('benchmark')==='orbital';
 const startsInGame=orbitalPilot||debugEnabled||searchParams.get('play')==='1';
 const desktopGame=mountDesktop($,()=>{
- syncFullscreenButton();syncMenuSettings();resize();
-});
+ syncFullscreenButton();syncMenuSettings();
+},{read:videoState,change:changeVideo});
 $('app').classList.toggle('orbital-pilot',orbitalPilot);
 document.querySelector('.header-right').append($('camera-preset'),$('orbital-settings'),$('help'));
 document.querySelector('.hud-bottom').append($('hint'),$('review-result'));
@@ -122,7 +123,9 @@ let boardFocus=false;
 try{boardFocus=gameStorage().getItem('chromatron-board-focus')==='yes'}catch{}
 let graphicsMode='auto',autoLevel='balanced';
 try{graphicsMode=normalizeQuality(gameStorage().getItem('chromatron-graphics-quality'))}catch{}
-let graphicsProfile=profileFor(graphicsMode,autoLevel);
+let video=displayOptions(),tune=autoTuner(),pendingVideo=false;
+if(desktopGame)try{video=displayOptions(JSON.parse(gameStorage().getItem('chromatron-video')))}catch{}
+let graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
 catch(error){
@@ -140,6 +143,7 @@ scene.environmentIntensity=.48;
 studioEnvironment.dispose();
 pmremGenerator.dispose();
 const composer=new EffectComposer(renderer);
+composer.setPixelRatio(1);
 composer.addPass(new RenderPass(scene,camera));
 const bloomPass=new UnrealBloomPass(new THREE.Vector2(1,1),graphicsProfile.bloomStrength,.27,1.10);
 composer.addPass(bloomPass);
@@ -238,8 +242,7 @@ function syncSceneShadows(){
   key.shadow.mapSize.set(edge,edge);
   key.shadow.radius=graphicsMode==='ultra'?2.4:1;
  }
- renderer.shadowMap.enabled=Boolean(activeEnvironment)&&
-  (graphicsMode==='auto'?autoLevel:graphicsMode)!=='performance';
+ renderer.shadowMap.enabled=Boolean(activeEnvironment)&&graphicsProfile.shadows;
  renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;
 }
 function sceneryStatus(){
@@ -1671,13 +1674,15 @@ function toggleCameraPreset(manual=true){
  }else cameraTween={yaw0:yaw,pitch0:pitch,yaw1:nextYaw,pitch1:nextPitch,
   blend0:overheadBlend,blend1:endBlend,time:performance.now()};
 }
+const framePoint=new THREE.Vector3();
+let safeTop=0,safeBottom=0;
 function updateCamera(previousZoom){
  const viewportWidth=innerWidth;
  // Frame the selected level immediately. Scenery streams in behind the playable
  // board and must never move a tile out from under a press or an active drag.
  const pilot=Boolean(activeEnvironment);
  const mobile=compactBoard.matches;
- const closeup=pilot&&!mobile?Math.max(0,Math.min(1,(viewportWidth-1040)/300,(innerHeight-575)/160)):0;
+ const closeup=pilot&&!mobile?(desktopGame?1:Math.max(0,Math.min(1,(viewportWidth-1040)/300,(innerHeight-575)/160))):0;
  $('app').classList.toggle('stage-closeup',closeup>.4);
  $('app').classList.toggle('inspecting-board',inspection.active||!phoneBoard.matches&&activeZoom().current<defaultZoom-.1);
  // Portrait mode: fit a 15×15 board into the usable central viewport.
@@ -1726,7 +1731,17 @@ function updateCamera(previousZoom){
  camera.updateMatrixWorld();
  const portraitOffset=pilot&&viewportWidth<innerHeight?Math.min(88,Math.max(0,(innerHeight-600)*.35)):0;
  const orbitOffset=phoneFrame?.offset??(mobile?portraitOffset:innerHeight<470?42:30+innerHeight*(kepler?.045:.075)*closeup);
- const offset=THREE.MathUtils.lerp(orbitOffset,overheadFrame?.offset??orbitOffset,overheadBlend);
+ let offset=THREE.MathUtils.lerp(orbitOffset,overheadFrame?.offset??orbitOffset,overheadBlend);
+ if(desktopGame){
+  let zoom=1;
+  if(!mobile&&overheadBlend<1&&safeBottom>safeTop){
+   const fit=fitOrbit(camera,framePoint,GRID*T/2,innerWidth,innerHeight,safeTop,safeBottom,
+    orbitDistance*(defaultZoom/orbitZoom.current-1)*(1-overheadBlend));
+   zoom=THREE.MathUtils.lerp(fit.zoom,1,overheadBlend);
+   offset=THREE.MathUtils.lerp(fit.offset,overheadFrame?.offset??fit.offset,overheadBlend);
+  }
+  if(zoom!==camera.zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
+ }
  inspection.project(camera,innerWidth,innerHeight,offset);
  if(!phoneBoard.matches){
   const orbit=desktopViews.orbit,top=desktopViews.top;
@@ -1822,36 +1837,46 @@ document.addEventListener('fullscreenchange',()=>{
  syncMenuSettings();
  resize();
 });
-let composerScale=renderer.getPixelRatio();
+let canvasWidth=0,canvasHeight=0,resizePending=false;
+renderer.domElement.style.width=renderer.domElement.style.height='100%';
+function bufferSize(profile){
+ return renderSize(profile,video.resolution,devicePixelRatio,Math.max(1,innerWidth),Math.max(1,innerHeight),renderer.capabilities.maxTextureSize);
+}
 function resize(){
- inspection.release();
+ resizePending=false;
  const w=innerWidth,h=innerHeight;
- const scale=rasterScale(graphicsProfile,devicePixelRatio,w,h);
- if(renderer.getPixelRatio()!==scale.output)renderer.setPixelRatio(scale.output);
- renderer.setSize(w,h);
- if(composerScale!==scale.scene){
-  composerScale=scale.scene;
-  composer.setPixelRatio(composerScale);
+ if(!w||!h)return;
+ const {width,height,output}=bufferSize(graphicsProfile);
+ if(canvasWidth!==w||canvasHeight!==h||renderer.getPixelRatio()!==output){
+  inspection.release();
+  renderer.setDrawingBufferSize(w,h,output);
+  canvasWidth=w;canvasHeight=h;
  }
- composer.setSize(w,h);
- const pixelRatio=renderer.getPixelRatio();
- fxaaPass.uniforms.resolution.value.set(1/Math.max(1,w*pixelRatio),1/Math.max(1,h*pixelRatio));
+ if(composer.renderTarget1.width!==width||composer.renderTarget1.height!==height)composer.setSize(width,height);
+ fxaaPass.uniforms.resolution.value.set(1/width,1/height);
  syncBoardFocus();
+ if(desktopGame){
+  safeTop=Math.max(h*.064,overheadHeader.getBoundingClientRect().bottom,52)+6;
+  safeBottom=h-Math.max(h*.09,overheadDock.getBoundingClientRect().height,78)-Math.max(18,h*.025);
+ }
  measureBoardFrame();updateCamera();
+ invalidateScene();
 }
 function sceneryQuality(){
  return graphicsMode==='ultra'?'cinematic':graphicsMode==='auto'?autoLevel:graphicsMode;
 }
 function applyGraphicsQuality(){
- opticModels.setPrecision(graphicsMode==='ultra');
- opticShadows.setPrecision(graphicsMode==='ultra');
- deckReflection.setQuality(graphicsMode);
+ pendingVideo=false;
+ graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
+ opticModels.setPrecision(graphicsProfile.models);
+ opticShadows.setPrecision(graphicsProfile.models);
+ deckReflection.setQuality(graphicsProfile.deck);
  syncSceneShadows();
- graphicsProfile=profileFor(graphicsMode,autoLevel);
  cinematic.setQuality(sceneryQuality());
- relief.setQuality(graphicsMode,composer.renderTarget2);
+ cinematic.pass.enabled=graphicsProfile.post;
+ relief.setQuality(graphicsProfile.post?(graphicsMode==='auto'?autoLevel:graphicsMode):'performance',composer.renderTarget2);
  bloomPass.strength=graphicsProfile.bloomStrength*.48;
- bloomPass.enabled=graphicsProfile.bloomStrength>0&&(graphicsMode==='auto'?autoLevel:graphicsMode)!=='performance';
+ bloomPass.enabled=graphicsProfile.bloom;
  fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
  smaaPass.enabled=graphicsProfile.antialias==='smaa';
  resize();
@@ -1863,7 +1888,14 @@ function applyGraphicsQuality(){
  }
  $('graphics-quality').value=graphicsMode;
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',()=>{
+ if(!desktopGame)return resize();
+ // Keep the last complete frame under dialogs. Resize GPU targets only
+ // once, at the beginning of the next frame that can actually paint.
+ resizePending=true;
+ desktopGame.video.refresh();
+});
+resize();
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function setPointerRay(clientX,clientY){
  mouse.set(clientX/innerWidth*2-1,-clientY/innerHeight*2+1);
@@ -2587,6 +2619,7 @@ $('levels-close').onclick=closeLevelAtlas;
 $('main-menu-toggle').onclick=openMainMenu;
 $('menu-orbital').onclick=()=>location.assign('?benchmark=orbital');
 function openSettings({currentTarget:button}){
+ desktopGame?.video.resetTab();
  showScreen('settings-overlay',desktopGame?'menu-language-cycle':'menu-language',button.closest('details')?.querySelector('summary')??button);
  $('settings-content').scrollTop=0;
 }
@@ -3019,11 +3052,27 @@ async function toggleAudio(){
 $('audio').onclick=$('menu-audio').onclick=toggleAudio;
 $('graphics-quality').value=graphicsMode;
 $('menu-quality').replaceChildren(...[...$('graphics-quality').options].map(option=>option.cloneNode(true)));
-function changeQuality(event){
- graphicsMode=normalizeQuality(event.target.value);autoLevel='balanced';
- store('chromatron-graphics-quality',graphicsMode);
- applyGraphicsQuality();syncMenuSettings();
+function videoState(){
+ const level=graphicsMode==='auto'?autoLevel:graphicsMode;
+ const profile=videoProfile(graphicsMode,autoLevel,video);
+ return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps};
 }
+function changeVideo(key,value){
+ if(key==='auto')video=displayOptions();
+ else if(key!=='quality')video=displayOptions({...video,[key]:value});
+ if(key==='auto'||key==='quality'){
+  graphicsMode=normalizeQuality(value);autoLevel='balanced';
+  store('chromatron-graphics-quality',graphicsMode);
+ }
+ if(desktopGame)store('chromatron-video',JSON.stringify(video));
+ tune=autoTuner();
+ measuredFps=null;
+ slowWindows=fastWindows=fpsMark=fpsFrames=0;
+ if(desktopGame&&screenVisible('settings-overlay'))pendingVideo=true;
+ else applyGraphicsQuality();
+ syncMenuSettings();
+}
+function changeQuality(event){changeVideo('quality',event.target.value)}
 $('graphics-quality').onchange=$('menu-quality').onchange=changeQuality;
 const start=performance.now();
 let fpsMark=0,fpsFrames=0,slowWindows=0,fastWindows=0,measuredFps=null,debugFrames=0;
@@ -3042,7 +3091,7 @@ function trackFrameRate(time){
   if(fps<42){slowWindows++;fastWindows=0}
   else if(fps>57){fastWindows++;slowWindows=0}
   else {slowWindows=0;fastWindows=0}
-  const next=nextAutoProfile(autoLevel,slowWindows,fastWindows);
+  const next=desktopGame?tune(autoLevel,fps,video.fps):nextAutoProfile(autoLevel,slowWindows,fastWindows);
   if(next!==autoLevel){
    autoLevel=next;slowWindows=0;fastWindows=0;
    applyGraphicsQuality();
@@ -3061,13 +3110,20 @@ function animate(time){
  requestAnimationFrame(animate);
  if(!manualFrames)renderFrame(time);
 }
-let lastMenuFrame=-Infinity;
+let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
  if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
-  lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
+  lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
+ }
+ if(pendingVideo)applyGraphicsQuality();
+ else if(resizePending)resize();
+ if(!manualFrames&&!menu&&!reducedMotion.matches&&video.fps!=='off'){
+  const period=1000/Number(video.fps);
+  if(time<nextPlayFrame-1)return;
+  nextPlayFrame=(time-nextPlayFrame>=period?time:nextPlayFrame)+period;
  }
  if(desktopGame&&$('scene').hasAttribute('data-pending')&&usesNewArt()&&
     launch.preparing(renderer,scene,camera,composer.readBuffer))return;
@@ -3320,6 +3376,8 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
+  sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
+  postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,

@@ -48,15 +48,29 @@ for(let i=0;i<2;i++){
    await page.waitForLoadState('networkidle');
    await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
    const cdp=await page.context().newCDPSession(page);
+   // Keep the entire emulated viewport on the real monitor.
+   const screen=await page.evaluate(()=>[innerWidth,innerHeight]);
    for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
-    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    const scale=Math.min(1,screen[0]/width,screen[1]/height);
+    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false,scale});
     assert.ok(await page.evaluate(()=>{
      const rect=id=>document.querySelector(id).getBoundingClientRect();
      return rect('#menu-exit').bottom<rect('.desktop-legend').top&&
       getComputedStyle(document.querySelector('#mission-world')).visibility==='hidden';
     }));
-    await page.locator('#menu-settings').click();
+    // CDP scales the video surface but not Playwright's mouse coordinates.
+    // Exercise keyboard input here, actual pointer input at native scale below.
+    await page.locator('#menu-settings').press('Enter');
     assert.ok(await page.locator('#settings-content').evaluate(el=>el.clientHeight>=el.scrollHeight&&el.clientWidth>=el.scrollWidth));
+    const panel=page.locator('.settings-modal');
+    const bounds=await panel.boundingBox();
+    await page.locator('#tab-video').press('Enter');
+    assert.deepEqual(await panel.boundingBox(),bounds);
+    assert.ok(await page.locator('#video-content').evaluate(el=>{
+     const r=el.getBoundingClientRect();
+     return r.top>=0&&r.bottom<=innerHeight&&[el,...el.querySelectorAll('button')].every(o=>
+      o.scrollHeight<=o.clientHeight&&o.scrollWidth<=o.clientWidth);
+    }));
     await page.keyboard.press('Escape');
    }
    await cdp.send('Emulation.clearDeviceMetricsOverride');
@@ -80,8 +94,14 @@ for(let i=0;i<2;i++){
    assert.equal(await page.evaluate(()=>window.chromatron.getLanguage()),'en');
    await page.keyboard.press('ArrowLeft');
    assert.equal(await page.evaluate(()=>window.chromatron.getLanguage()),'pl');
-   await page.locator('#settings-fullscreen').click();
+   await page.locator('#tab-video').click();
+   await page.locator('#video-mode').click();
    await checkMode(false);
+   await page.locator('#video-resolution').press('ArrowRight');
+   await page.locator('#video-resolution').press('ArrowRight');
+   await page.locator('#video-fps').press('ArrowRight');
+   await page.locator('#video-post').press('ArrowLeft');
+   await page.locator('#video-bloom').press('ArrowLeft');
    await page.keyboard.press('Escape');
    await page.screenshot({path:join(profile,'menu.jpg'),quality:95});
    await page.locator('#menu-campaign').click();
@@ -104,6 +124,20 @@ for(let i=0;i<2;i++){
    await page.waitForFunction(()=>window.chromatron.getVisualStats().beamSegments>0);
    await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible&&!document.querySelector('#scene[data-pending]'),null,{timeout:90000});
    assert.equal(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome),'shipyard');
+   const settings=await page.evaluate(()=>window.chromatron.getVisualStats());
+   assert.equal(settings.sceneHeight,720);
+   assert.equal(settings.frameLimit,30);
+   assert.equal(settings.postEnabled,false);
+   assert.equal(settings.bloomEnabled,false);
+   assert.ok(await page.evaluate(()=>{
+    const top=document.querySelector('.header').getBoundingClientRect().bottom;
+    const bottom=document.querySelector('.game-dock').getBoundingClientRect().top;
+    for(let i=0;i<15;i++)for(let j=0;j<15;j++)for(const h of [0,1.4]){
+     const {x,y}=window.chromatron.projectCell(i,j,h);
+     if(x<=0||x>=innerWidth||y<=top||y>=bottom)return false;
+    }
+    return true;
+   }));
    await page.evaluate(async()=>{await document.fonts.ready});
    await page.waitForLoadState('networkidle');
    await page.screenshot({path:join(profile,'board.jpg'),quality:94});
@@ -120,6 +154,11 @@ for(let i=0;i<2;i++){
   console.log(fonts,errors.slice(0,2));
   assert.ok(fonts.includes('Barlow Condensed')&&fonts.includes('Space Grotesk'));
   if(i){
+   await page.locator('#menu-settings').click();
+   await page.locator('#tab-video').click();
+   assert.equal(await page.locator('#video-resolution b').textContent(),'720p');
+   await page.locator('#video-auto').click();
+   await page.keyboard.press('Escape');
    await page.locator('#menu-play').click();
    await page.evaluate(()=>{
     const quality=document.getElementById('menu-quality');
@@ -132,6 +171,8 @@ for(let i=0;i<2;i++){
    await page.waitForLoadState('networkidle');
    await page.screenshot({path:join(profile,'ultra.jpg'),quality:95});
    assert.equal(stats.effectiveQuality,'ultra');
+   assert.equal(stats.frameLimit,0);
+   assert.ok(stats.postEnabled&&stats.bloomEnabled);
    assert.equal(stats.reliefSamples,28);
    assert.equal(stats.shadowResolution,3072);
    console.log('Ultra optics',stats.precisionModels,'internal width',stats.sceneWidth);

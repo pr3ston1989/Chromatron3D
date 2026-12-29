@@ -22,7 +22,11 @@ Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an in
 
 The Windows app starts in full screen on first launch. **Alt+Enter**, **F11** and the Settings button switch the same window. The app remembers your display mode, size and position on exit and fits the window to the available monitor on startup. The title menu shows your current 3D board. Use **↑ / ↓** to navigate, **Enter** to choose, **← / →** to adjust settings and **Esc** to go back. Quit Game asks for confirmation. You can adjust the five mixer levels even with sound switched off.
 
-On desktop, **Settings → Reduce 3D motion** keeps a still image while you think. The board updates on input, previews, model loads and camera changes. The system preference for reduced motion takes precedence. You can use this with any graphics quality.
+**Settings → Video & effects** controls the display mode, 3D resolution, frame limit, model detail, shadows, reflections, anti-aliasing, bloom and post-processing. Choose a preset or override individual effects. The labels show the values inherited from the active preset. Changes apply when you close Settings. Resolution follows the window aspect ratio up to the UHD pixel budget. The desktop resolution and interface scale stay independent of the 3D buffer.
+
+**Auto-detect quality** clears video overrides, starts at Balanced and measures sustained frame rate during play. It can select Performance or Cinematic. Menus and still frames do not count. A tier that runs too slowly stays disabled until you restart or change video settings. Ultra remains a manual choice.
+
+On desktop, **Settings → Game & audio → Reduce 3D motion** keeps a still image while you think. The board updates on input, previews, model loads and camera changes. The system preference for reduced motion takes precedence. You can use this with any graphics quality.
 
 Leave Graphics on **Auto** for laptops. **Ultra** is opt-in. It loads a separate set of 21 Blender meshes, supports up to three live 512 px mirror reflections, 3072 px directional shadows where enabled and supersampling up to a total of 3840 × 2160 pixels. Actual frame rate depends on the GPU. The desktop interface scales with available window space after Windows display scaling. **Shift + arrow** moves a selected movable instrument one square in the corresponding view direction.
 

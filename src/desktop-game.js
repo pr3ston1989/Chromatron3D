@@ -1,8 +1,9 @@
 import './desktop-game.css';
+import {mountVideoSettings} from './video-settings.js';
 
 // The installed game shares one native display mode with its keyboard
 // shortcuts. A regular tab continues to use the document Fullscreen API.
-export function mountDesktop($,onDisplay){
+export function mountDesktop($,onDisplay,videoActions){
  const bridge=window.chromatronDesktop;
  if(!bridge||location.protocol!=='chromatron:')return null;
  const app=$('app'),menu=$('main-menu'),actions=menu.querySelector('nav');
@@ -35,6 +36,7 @@ export function mountDesktop($,onDisplay){
  quit.innerHTML='<h2 id="exit-title"></h2><div><button id="exit-back" type="button" autofocus></button><button id="exit-game" type="button"></button></div>';
  menu.append(quit);
  const settings=$('settings-content');
+ const video=mountVideoSettings($,videoActions);
  // Keep one source of truth for quality, locale and persistence.
  const controls=['menu-language','menu-quality'].map(id=>{
   const select=$(id),button=document.createElement('button');
@@ -82,6 +84,7 @@ export function mountDesktop($,onDisplay){
   caption.textContent=$('mission-world').textContent;
  }
  function changed(mode){
+  if(full===mode)return;
   full=mode;
   update();
   onDisplay();
@@ -125,9 +128,10 @@ export function mountDesktop($,onDisplay){
   items[next].focus({preventScroll:true});
  });
  return {
+  video,
   get fullscreen(){return full},
   toggle:async()=>changed(await bridge.toggle()),
-  syncControls(){for(const refresh of controls)refresh()},
+  syncControls(){for(const refresh of controls)refresh();video.sync(pl,full)},
   sync(language){pl=language==='pl';update()}
  };
 }

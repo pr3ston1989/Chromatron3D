@@ -91,6 +91,7 @@ async function start(){
   if(url.protocol!=='chromatron:'||url.host!=='game'||url.pathname!=='/index.html')e.preventDefault();
  });
  function fitInterface(){
+  if(win.isMinimized())return;
   const factor=windowZoom(...win.getContentSize());
   if(Math.abs(win.webContents.getZoomFactor()-factor)>.001)win.webContents.setZoomFactor(factor);
  }
