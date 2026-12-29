@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {createCampaignTraffic,trafficProgress,stationFlights} from '../src/campaign-traffic.js';
 import {createGroundContact} from '../src/scree.js';
+import {volumeSwitch} from '../src/scenic-light.js';
 
 test('background flybys leave a quiet interval and rail traffic parks in reduced motion',()=>{
  const flight={period:30,duration:10,offset:2};
@@ -22,6 +23,7 @@ test('background flybys leave a quiet interval and rail traffic parks in reduced
 test('all campaign traffic models load and remain below the active puzzle during their entire route',async()=>{
  const loader=new GLTFLoader();
  const expected=['heliostat','grotto','frost','forge','abyss','sanctuary','observatory','shipyard'];
+ const budgets=[2200,1100,2200,2600,1300,3300,2300,2200];
  const definitions=CAMPAIGN_WORLDS.filter(world=>world.traffic).concat(
   Object.entries(stationFlights).map(([id,traffic])=>({id,traffic})));
  assert.deepEqual(definitions.map(world=>world.id),expected);
@@ -30,6 +32,9 @@ test('all campaign traffic models load and remain below the active puzzle during
   const source=await readFile(new URL('../assets/models/scenery/'+traffic.model+'.glb',import.meta.url));
   const asset=await loader.parseAsync(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'');
   const animated=createCampaignTraffic(THREE,asset.scene,traffic);
+  const surfaces=animated.root.children.filter(n=>n.isInstancedMesh);
+  const triangles=surfaces.reduce((sum,n)=>sum+n.geometry.index.count/3,0);
+  assert.ok(triangles<=budgets[expected.indexOf(id)],id+' triangle budget');
   const rotors=animated.root.children.filter(part=>part.name.startsWith('Rotor_'));
   const powered=id==='frost'||id==='sanctuary';
   assert.equal(rotors.length,powered?2:0,id+' engine count');
@@ -68,7 +73,7 @@ test('all campaign traffic models load and remain below the active puzzle during
   }
   assert.ok(animated.root.children.length>0,id+' has a modeled actor');
   const child=animated.root.children[0],first=new THREE.Matrix4(),next=new THREE.Matrix4();
-  const shaders=animated.root.children.map(mesh=>{
+  const shaders=surfaces.map(mesh=>{
    const shader={uniforms:{},vertexShader:'#include <beginnormal_vertex>\n#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
    mesh.material.onBeforeCompile(shader);
    if(traffic.motion)assert.match(shader.vertexShader,/objectNormal\./);
@@ -76,6 +81,51 @@ test('all campaign traffic models load and remain below the active puzzle during
    assert.equal(shader.uniforms.skylight.value.getHex(),traffic.glint);
    return shader;
   });
+  const response=shaders.reduce((mask,shader)=>mask|shader.uniforms.flightFinish.value.reduce(
+   (n,v,i)=>n+(v<<i),0),0);
+  const coatings={observatory:2,heliostat:3,shipyard:1,sanctuary:5,frost:1,forge:8};
+  assert.equal(response,coatings[id]??0,id+' matching optical response');
+  if(traffic.motion){
+   // The shoal turns in a travelling wave and the moths veer independently.
+   // A rigid group moving sideways would not point along these tangents.
+   const matrix=new THREE.Matrix4();
+   for(let i=0;i<traffic.count;i++){
+    const locate=t=>{
+     animated.update(t,false);
+     child.getMatrixAt(i,matrix);
+     return new THREE.Vector3().setFromMatrixPosition(matrix).setY(0);
+    };
+    const velocity=locate(1.51).sub(locate(1.49)).normalize();
+    locate(1.5);
+    const forward=new THREE.Vector3(0,0,1).transformDirection(matrix).setY(0).normalize();
+    assert.ok(velocity.dot(forward)>.999,id+' turn '+i);
+   }
+   for(let t=0;t<traffic.period;t+=.1){
+    animated.update(t,false);
+    if(!animated.root.visible)continue;
+    const centres=[];
+    for(let i=0;i<traffic.count;i++){
+     child.getMatrixAt(i,matrix);
+     const point=new THREE.Vector3().setFromMatrixPosition(matrix);
+     for(const other of centres)
+      assert.ok(point.distanceTo(other)>(id==='grotto'?2.5:1.75),id+' clearance at '+t);
+     centres.push(point);
+    }
+   }
+  }
+  if(traffic.shuttle){
+   const wheels=shaders.filter(s=>s.uniforms.axleRoll);
+   assert.equal(wheels.length,2,'tyres and hubs');
+   assert.equal(wheels[0].uniforms.axleRoll,wheels[1].uniforms.axleRoll);
+   const angle=t=>{animated.update(t,false);return wheels[0].uniforms.axleRoll.value};
+   const start=traffic.period-traffic.offset;
+   const distance=new THREE.Vector3(...traffic.to).distanceTo(new THREE.Vector3(...traffic.from));
+   assert.equal(Math.abs(angle(start)),0);
+   assert.ok(Math.abs(angle(start+traffic.period*.5)*.35*traffic.scale+distance)<1e-6);
+   assert.ok(Math.abs(angle(start+1)-angle(start+traffic.period-1))<1e-6);
+   animated.update(2,true);
+   assert.equal(Math.abs(wheels[0].uniforms.axleRoll.value),0);
+  }
   animated.update(1,false);child.getMatrixAt(0,first);
   animated.update(3,false);child.getMatrixAt(0,next);
   if(casts)assert.ok(animated.shadow.flightCentre.value.w>0);
@@ -85,7 +135,7 @@ test('all campaign traffic models load and remain below the active puzzle during
   for(let t=0;t<traffic.period;t+=.5){
    animated.update(t,false);
    if(!animated.root.visible)continue;
-   for(const part of animated.root.children){
+   for(const part of surfaces){
     part.geometry.computeBoundingBox();
     for(let i=0;i<part.count;i++){
      part.getMatrixAt(i,next);
@@ -104,4 +154,42 @@ test('all campaign traffic models load and remain below the active puzzle during
    assert.deepEqual(first.toArray(),next.toArray(),id+' rail traffic stays at its berth');
   }
  }
+});
+
+test('ion trails stay attached to the orbital engines and switch off with motion or quality',async()=>{
+ const enabled=volumeSwitch(THREE),saved=enabled.value;
+ try{
+  for(const spec of Object.values(stationFlights)){
+   const bytes=await readFile(new URL('../assets/models/scenery/'+spec.model+'.glb',import.meta.url));
+   const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+   const {root,update}=createCampaignTraffic(THREE,scene,spec);
+   const trail=root.getObjectByName('Ion exhaust');
+   assert.equal(trail.geometry.instanceCount,spec.nozzles.length*16);
+   const lights=root.children.find(p=>p.material.name.endsWith('pilot lights'));
+   const position=lights.geometry.attributes.position;
+   for(const nozzle of spec.nozzles){
+    const point=new THREE.Vector3(...nozzle),v=new THREE.Vector3();
+    let rim=0;
+    for(let i=0;i<position.count;i++){
+     v.fromBufferAttribute(position,i);
+     if(Math.abs(point.z-v.z)<.001&&point.distanceTo(v)<.26)rim++;
+    }
+    assert.ok(rim>=8,'engine light surrounds the jet');
+   }
+   enabled.value=true;
+   for(const t of [0,.28,2.4]){
+    update(t,false);
+    assert.equal(trail.visible,true);
+    const matrix=new THREE.Matrix4();
+    lights.getMatrixAt(0,matrix);
+    assert.ok(matrix.elements.every((v,i)=>Math.abs(v-trail.matrix.elements[i])<1e-5));
+   }
+   update(3,true);
+   assert.equal(trail.visible,false);
+   enabled.value=false;
+   update(3,false);
+   assert.equal(trail.visible,false);
+   assert.equal(root.visible,true);
+  }
+ }finally{enabled.value=saved}
 });

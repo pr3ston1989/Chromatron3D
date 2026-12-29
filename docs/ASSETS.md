@@ -137,6 +137,30 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Przeloty, fauna i transport rudy · 0.2.32
+
+Osiem modeli `assets/models/scenery/ambient-*.glb` ma źródła Blender obok plików GLB. [campaign-traffic.js](../src/campaign-traffic.js) steruje położeniem, oświetleniem i animacją. Ryby oraz ćmy skręcają w kierunku ruchu. Różnice fazy dają falę w ławicy i niezależne zmiany kierunku ciem. Wózek pokonuje odcinek wzdłuż własnej osi X. Kąt obrotu czterech kół wynika z przebytej drogi i skalowanego promienia 0,35 m. Przy ograniczonym ruchu wózek parkuje na początku szyny, a przeloty są wyłączone.
+
+| Model | Główne detale | Trójkąty / budżet na model |
+| --- | --- | ---: |
+| `ambient-relay-probe` | Zawiasy paneli, miedziane szyny zbiorcze, kołnierz dyszy | 1 808 / 2 300 |
+| `ambient-survey-glider` | Stateczniki, owiewka kabiny i ogniwa słoneczne | 1 796 / 2 200 |
+| `ambient-cavern-moth` | Użyłkowane skrzydła, czułki i segmenty odwłoka | 986 / 1 100 |
+| `ambient-quay-courier` | Żebra gondoli, wzmocnienia kabiny i osłony ładowni | 1 844 / 2 200 |
+| `ambient-polar-mapper` | Żebra silników, krawędzie natarcia i światła końcówek skrzydeł | 1 772 / 2 200 |
+| `ambient-forge-hauler` | Stalowe obręcze, szprychy, osie i rozgrzana ruda | 2 302 / 2 600 |
+| `ambient-pelagic-fish` | Pokrywy skrzelowe i rzędy fotoforów | 1 104 / 1 300 |
+| `ambient-meridian-aerostat` | Mosiężna siatka nośna, obręcze i ciepłe prześwity tkaniny | 2 796 / 3 300 |
+
+W profilu filmowym i Ultra sonda i statek kurierski zostawiają krótki ślad za dyszami. Pozycje wylotów są podane w metrach względem kadłuba. Test sprawdza ich zbieżność z pierścieniami silników w GLB. Ławica płynie w trzech przesuniętych rzędach. Odległości między rybami i między ćmami są sprawdzane co 0,1 s.
+
+Eksport pojedynczego modelu i test wszystkich tras
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/biome-landmarks.py -- ambient-meridian-aerostat
+node --test tests/campaign-traffic.test.js
+```
+
 ### Ruch przy konstrukcjach i na rafie · 0.2.31
 
 Modele `assets/models/scenery/*-atelier.{blend,glb}` są osadzone w lokalnym układzie istniejącej konstrukcji. [atelier.js](../src/atelier.js) określa położenie, ruch i odbicia. Na ekranie jest jeden zestaw. Profil filmowy i Ultra wyświetlają dodatkowo iskry lub krople w jednym wywołaniu rysowania w czterech biomach. Wszystkie animacje korzystają z zegara scenerii, przy ograniczonym ruchu jest on zerowany.

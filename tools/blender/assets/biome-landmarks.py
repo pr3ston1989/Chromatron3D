@@ -2002,6 +2002,18 @@ def ambient_quay_courier():
     for i in range(3):
         y=.65+.26*i
         m.pipe([(-.42,y,1.14),(.42,y,1.14)],.058,m.stone,5)
+    # Split cockpit frame and the high-visibility shoulders of the cargo bay.
+    for sign in (-1,1):
+        m.pipe([(sign*.15,-2.16,.72),(sign*.38,-1.23,.99),(sign*.36,-.46,1.17),
+                (sign*.47,.39,1.1)],.057,enamel,6)
+        m.s.blade([(sign*.28,-1.39,.86,.06,.021),(sign*.63,-.69,.99,.24,.051),
+                   (sign*.77,-.06,.92,.16,.045),(sign*.78,.43,.83,.03,.021)],m.edge,enamel)
+        for i in range(8):
+            a=tau*i/8
+            x=sign*1.36
+            m.pipe([(x+.36*cos(a),1.52,.60+.36*sin(a)),(x+.44*cos(a),1.8,.60+.44*sin(a)),
+                    (x+.38*cos(a),2.02,.60+.38*sin(a))],.049,enamel,4)
+    m.slab((0,.26),.31,.17,1.06,.16,.071,m.body,cap=m.signal)
     return m
 
 
@@ -2038,6 +2050,20 @@ def ambient_relay_probe():
     for side in (-1,1):
         m.pipe([(side*.29,.49,.59),(side*.58,1.2,.73),(side*.64,1.77,.82)],.061,m.edge,6)
         m.pipe([(side*.63,1.65,.80),(side*.67,1.94,.86)],.069,m.signal,6)
+        # Copper bus bars and hinged return panels under the solar cassettes.
+        for i in range(3):
+            x=side*(.70+i*.66)
+            for dx in (-.162,.162):
+                h=.633+i*.082+dx*.124
+                m.pipe([(x+side*dx,-.88,h),(x+side*dx,.88,h)],.021,m.edge,4)
+            h=.53+i*.082
+            m.s.blade([(x,.91,h,.29,.05),(x,1.16,h-.16,.24,.045),
+                       (x,1.32,h-.22,.19,.018)],cell,m.edge)
+        m.pipe([(side*.43,-.23,.54),(side*.71,-1.03,.76),(side*1.36,-1.,.82),
+                (side*2.48,-.98,.97)],.039,m.edge,5)
+        m.pipe([(side*2.4,-.98,.97),(side*2.56,-.98,1.)],.066,m.signal,6)
+    nacelle(m,0,.49,[(1.06,.39),(1.19,.41),(1.29,.34),(1.27,.262)],
+            [m.edge,m.dark,m.edge],12)
     return m
 
 
@@ -2084,6 +2110,19 @@ def ambient_survey_glider():
               window,10,bands=[window,m.body])
     m.pipe([(0,.98,.60),(0,1.37,.60)],.137,m.stone)
     m.pipe([(0,1.35,.60),(0,1.44,.60)],.093,m.signal)
+    # Twin upright steering vanes, with a bright tip and two fillets that
+    # fair the glass observation blister into the centre of the hull.
+    for side in (-1,1):
+        m.s.blade([(side*.41,.87,.85,.18,.048),(side*.54,1.04,1.15,.22,.07),
+                   (side*.72,1.26,1.42,.125,.036),(side*.81,1.34,1.474,.034,.018)],cells,m.body)
+        m.pipe([(side*.41,.73,.85),(side*.58,.97,1.26),(side*.77,1.29,1.46)],.041,m.edge,5)
+        m.pipe([(side*.27,-1.04,.93),(side*.10,-.91,1.),(0,-.87,1.015)],.03,m.body,5)
+        m.pipe([(side*.35,-.18,1.04),(side*.22,-.16,1.097),(0,-.16,1.15)],.03,m.edge,5)
+        m.s.blade([(side*.29,-.92,.8,.046,.026),(side*.64,-.26,.75,.19,.063),
+                   (side*.68,.32,.71,.18,.065),(side*.54,.76,.66,.033,.021)],m.body,m.edge)
+        for j in range(3):
+            x=side*(.89+j*.47)
+            m.pipe([(x,.027+.17*j,.85+.05*j),(x+side*.27,.114+.17*j,.85+.05*j)],.027,m.glass,4)
     return m
 
 
@@ -2193,6 +2232,20 @@ def ambient_meridian_aerostat():
                    (side*1.58,2.97,3.22,.25,.06),(side*1.67,3.61,3.39,.03,.023)],indigo,m.edge)
     m.s.lathe([(0,-.32,z,r,r) for z,r in ((3.48,.29),(3.59,.31),(3.69,.13),(3.73,.11))],
               m.body,12,bands=[m.body,m.edge,m.signal])
+    # Gilded load net. Follow the actual sixteen-sided envelope so the ribs
+    # never float above a narrowing end or clip through an inflated gore.
+    for i in (0,1,2,6,7,8):
+        a=i*tau/16
+        m.pipe([((r+.026)*cos(a),y,2.38+(.85*r+.026)*sin(a)) for y,r in stations],.029,m.edge,4)
+    for y,r in [stations[1],stations[3],stations[5]]:
+        m.pipe([((r+.02)*cos(tau*i/16),y,2.38+(.85*r+.02)*sin(tau*i/16))
+                for i in range(17)],.034,m.body,4)
+    for sign in (-1,1):
+        for y in (-1.78,1.25):
+            m.pipe([(sign*1.18,y,2.52),(sign*1.29,y,2.41),(sign*1.21,y,2.21)],.091,m.edge,6)
+            m.pipe([(sign*1.285,y,2.44),(sign*1.347,y,2.44)],.084,m.signal,7)
+        m.pipe([(sign*.72,-2.89,2.47),(sign*.42,-1.03,.53),(sign*.47,1.01,.54),
+                (sign*.83,2.43,2.27)],.028,m.edge,4)
     return m
 
 
@@ -2240,6 +2293,17 @@ def ambient_polar_mapper():
         m.pipe([(x,-.4,.74),(x,-.12,.28),(x,.66,.28),(x,.21,.76)],.064,m.stone,5)
         m.s.blade([(x,-.91,.37,.09,.04),(x,-.62,.21,.17,.06),
                    (x,.82,.21,.17,.05),(x,1.1,.25,.13,.04)],orange,m.stone)
+        # Leading edge de-icers, airfoil fences and a stepped engine cowl.
+        m.pipe([(side*.38,-.72,.92),(side*1.4,-.63,.93),(side*2.78,-.18,1.),
+                (side*3.59,.25,1.17)],.05,m.stone,5)
+        for j in range(4):
+            y=-.59+.214*j
+            m.pipe([(x-.22,y,.988),(x-.12,y,1.087),(x+.12,y,1.087),(x+.22,y,.988)],.032,m.stone,4)
+        m.pipe([(x,1.37,1.15),(x,.82,1.13),(x,.23,1.12)],.045,orange,5)
+        m.pipe([(side*.397,-1.22,.93),(side*.27,-1.23,1.072),(0,-1.24,1.16)],.029,m.body,5)
+        m.s.blade([(side*.37,-.98,.68,.054,.041),(side*.52,-.62,.77,.128,.045),
+                   (side*.54,.18,.77,.136,.047),(side*.35,.87,.79,.05,.016)],orange,m.stone)
+        m.pipe([(side*3.69,.53,1.64),(side*3.72,.74,1.68)],.064,m.signal,6)
     return m
 
 
@@ -2263,6 +2327,20 @@ def ambient_cavern_moth():
         m.s.blade([(side*.54,.47,.54,.085,.023),(side*.65,.82,.46,.045,.02),
                    (side*.55,1.03,.37,.075,.016),(side*.49,1.18,.34,.012,.008)],spot,wing)
         m.pipe([(side*.08,-.28,.47),(side*.45,-.5,.56),(side*.83,-.57,.65)],.026,spot,4)
+        # Forewing veins terminate in scalloped, violet marginal scales.
+        for j in range(3):
+            x=.48+.168*j
+            h=.57+.032*j
+            m.pipe([(side*.14,-.066,.495),(side*x,-.128-.082*j,h+.031),
+                    (side*(x+.10),-.40-.08*j,h+.047)],.013,m.glass,4)
+            m.s.blade([(side*x,-.35-.06*j,h,.084,.023),
+                       (side*(x+.18),-.57-.063*j,h+.05,.097,.022),
+                       (side*(x+.31),-.54-.091*j,h+.097,.019,.011)],wing,spot)
+        m.pipe([(side*.07,-.35,.458),(side*.122,-.432,.437)],.046,spot,6)
+        m.pipe([(side*.23,-.52,.609),(side*.31,-.71,.66),(side*.44,-.76,.70)],.017,m.body,4)
+    for i in range(3):
+        y=.13+i*.108
+        m.pipe([(0,y,.45-i*.023),(0,y+.045,.44-i*.023)],.109-i*.012,m.glass,7)
     return m
 
 
@@ -2302,6 +2380,17 @@ def ambient_pelagic_fish():
                    ((.86,-.018),(1.13,.23),(1.62,.53),(1.41,.16),(1.19,.014),(.94,-.044))]
                   for x in (-.046,.046)],belly,[m.body])
         m.pipe([(0,1.12,.50+sign*.21),(0,1.58,.50+sign*.49)],.026,stripe,4)
+    # A silver gill plate separates the face from the long striped flank.
+    for side in (-1,1):
+        m.pipe([(side*.144,-.708,.551),(side*.184,-.705,.551)],.093,stripe,9)
+        m.pipe([(side*.187,-.71,.554),(side*.213,-.71,.554)],.062,pupil,8)
+        m.s.blade([(side*.123,-.71,.60,.04,.021),(side*.25,-.46,.63,.156,.121),
+                   (side*.313,-.37,.54,.145,.12),(side*.253,-.21,.423,.04,.02)],belly,m.body)
+        m.pipe([(side*.09,-.45,.78),(side*.26,-.37,.73),(side*.32,-.3,.55),
+                (side*.228,-.21,.36)],.024,m.body,4)
+        for i in range(5):
+            m.pipe([(side*(.24-.025*i),-.09+.15*i,.58),
+                    (side*(.284-.025*i),-.08+.15*i,.566)],.034,stripe,5)
     return m
 
 
@@ -2309,11 +2398,24 @@ def ambient_forge_hauler():
     m = Landmark("Foundry ore hauler", "graphite", "copper", "amber", "obsidian")
     load = paint("Glowing ore fragments", (.94,.23,.033), .09,.64,1.36)
     m.slab((0,0),1.79,1.08,.36,.31,.26,m.body)
+    wheel=paint('Hauler steel tyre',(.048,.075,.11),.72,.38)
+    flange=paint('Hauler brass hub',(.64,.247,.067),.61,.27)
     for x in (-1.21,1.21):
         for side in (-1,1):
             y=side*.92
-            m.pipe([(x,y-.17,.35),(x,y+.17,.35)],.35,m.dark,9)
-            m.pipe([(x,y-.18,.35),(x,y+.18,.35)],.16,m.edge,7)
+            m.s.cable([(x,y+side*dy,.35,r) for dy,r in
+                       [(-.185,.31),(-.156,.35),(.126,.35),(.18,.30),(.184,.19)]],wheel,12)
+            m.pipe([(x,y+.18*side,.35),(x,y+.24*side,.35)],.146,flange,9)
+            for k in range(5):
+                a=k*tau/5
+                m.pipe([(x+r*cos(a),y+side*.19,.35+r*sin(a)) for r in (.105,.288)],.032,flange,4)
+    for side in (-1,1):
+        y=side*1.04
+        m.pipe([(-1.26,y,.795),(-.84,y,.795),(-.61,y,.58),(.61,y,.58),(.84,y,.795),
+                (1.26,y,.795)],.072,m.dark,6)
+        for i in range(4):
+            x=(i-1.5)*.24
+            m.pipe([(x-.14,y,.57),(x+.06,y,.78)],.055,m.edge,4)
     m.slab((0,-.10),1.41,.87,.66,.69,.30,m.stone,cap=load)
     for x,y,z in [(-.78,.21,1.20),(.08,-.44,1.29),(.79,.14,1.24),(-.56,-.52,1.11),(.18,.37,1.34)]:
         m.rock((x,y,z),(.49,.41),.71,int((x+1)*93),cap=load)
@@ -2423,10 +2525,10 @@ LANDMARK_BUDGETS = {
     "sanctuary-terrace": 2600,
     "sanctuary-leaf-court": 4400,
     "station-service-gallery": 5200,
-    "ambient-survey-glider": 1600, "ambient-cavern-moth": 600,
-    "ambient-quay-courier": 1500, "ambient-relay-probe": 1500,
-    "ambient-meridian-aerostat": 2100, "ambient-polar-mapper": 1500,
-    "ambient-pelagic-fish": 800, "ambient-forge-hauler": 1600, "forge-service-rail": 1800,
+    "ambient-survey-glider": 2200, "ambient-cavern-moth": 1100,
+    "ambient-quay-courier": 2200, "ambient-relay-probe": 2300,
+    "ambient-meridian-aerostat": 3300, "ambient-polar-mapper": 2200,
+    "ambient-pelagic-fish": 1300, "ambient-forge-hauler": 2600, "forge-service-rail": 1800,
 }
 
 
