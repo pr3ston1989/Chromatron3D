@@ -206,15 +206,16 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return active;
   };
-  window.visibleFittings=()=>{
+  window.visibleFittings=(prefix='landmark-fitting-')=>{
    const active=[];
    for(const scene of scenes)scene.traverseVisible(node=>{
     if(!node.isMesh)return;
     const key=node.material.customProgramCacheKey?.();
-    if(!key?.startsWith('landmark-fitting-'))return;
+    if(!key?.startsWith(prefix))return;
     const shader={uniforms:{},vertexShader:'',fragmentShader:''};
     node.material.onBeforeCompile(shader);
-    active.push([key,shader.uniforms.detailTime.value]);
+    const u=shader.uniforms;
+    active.push(prefix==='shore-'?[key,u.shoreTime.value,u.movingShore.value]:[key,u.detailTime.value]);
    });
    return active;
   };
@@ -257,6 +258,8 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   expect(await page.evaluate(()=>window.visibleFittings())).toEqual(
    Array(5).fill(['landmark-fitting-'+biome,0])
   );
+  const shore=await page.evaluate(()=>window.visibleFittings('shore-'));
+  expect(shore.sort()).toEqual([...Array(4).fill(['shore-'+biome,0,false]),['shore-'+biome+'-lit',0,false]].sort());
   expect(await page.evaluate(()=>window.litTraffic()),biome+' reduced motion').toBe(false);
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});

@@ -10,6 +10,7 @@ import {createCampaignTraffic,stationFlights} from './campaign-traffic.js';
 import {mountExhibit} from './kinetic-stations.js';
 import {loadAtelier,mountAtelier} from './atelier.js';
 import {mountFitting} from './landmark-fittings.js';
+import {mountShore} from './shorelines.js';
 import {finishObservatory,finishSatinDeck} from './kepler-lighting.js';
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
@@ -295,6 +296,7 @@ export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSup
    inspection=mountExhibit(THREE,'observatory',sentry.scene,gate);
    antenna=mountAtelier(THREE,'observatory',atelier.main,station,galleryClock);
    mountFitting(THREE,'observatory',atelier.fitting,dock,galleryClock);
+   mountShore(THREE,'observatory',root,atelier.shore,galleryClock);
    mountOuterTrail(THREE,root,rocks.scene,false);
    probe=createCampaignTraffic(THREE,craft.scene,stationFlights.observatory);
    root.add(probe.root);

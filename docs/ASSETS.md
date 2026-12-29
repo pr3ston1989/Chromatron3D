@@ -137,6 +137,25 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Pierwszy plan przy podstawie planszy · 0.2.37
+
+`tools/blender/assets/shorelines.py` eksportuje do `assets/models/scenery/<biom>-shore.blend` oraz `.glb`. Aby odtworzyć pojedynczy model, uruchom np. `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/shorelines.py -- grotto`. Układ współrzędnych każdego zespołu odnosi się do punktu podparcia w `sites` w `src/shorelines.js`.
+
+| Biom | Model i miejsce montażu | Trójkąty / budżet |
+|---|---|---:|
+| observatory | Lampy podejścia po bokach nosa promu | 648 / 1800 |
+| shipyard | Dwie szafki przy stanowisku zasilania przed końcem toru bramownicy | 896 / 2100 |
+| heliostat | Nasturcje na żywopłocie przy kanale | 2478 / 3100 |
+| grotto | Kolonia świecących grzybów między misami naciekowymi | 4648 / 5700 |
+| frost | Spękane płyty lodu na grzbiecie przy podporze | 792 / 1600 |
+| forge | Słupy bazaltu ze szczelinami pod stygnącą skorupą | 1080 / 1600 |
+| abyss | Podwodne rośliny po obu stronach przewodu stacji | 1524 / 2500 |
+| sanctuary | Kwiaty na skraju żywopłotu przy sadzawkach z lotosami | 2366 / 3100 |
+
+W każdym biomie dochodzi pięć grup materiałowych. Rośliny reagują na wiatr lub prąd wody w trybach filmowym i Ultra. Lampy na lądowisku sygnalizują odlot i podejście promu, a w Stoczni dojazd bramownicy. Zegar sceny zatrzymuje ruch i zmianę światła przy ograniczonym ruchu.
+
+Przy zmianie terenu sprawdź `tests/shorelines.test.js`. Pionowe promienie przechodzą przez 45 miejsc podparcia. W Stoczni test mierzy luz przed wysuniętą bramownicą. W doku Keplera sprawdza trójkąty kadłuba i skrzydeł względem obu lamp z marginesem 4 cm co 0,1 s przez cały cykl 57 s.
+
 ### Oszklenie, powłoki i odbicia · 0.2.36
 
 Skrypty `tools/blender/assets/kepler-dock.py` i `tools/blender/assets/shipyard-slipway.py -- --slipway-only` przebudowują kabiny obu promów. Wyłącznie szkło ma wygładzoną krzywiznę. Przekroje ram mają dwie fazy i kończą się w poszyciu. Dok ma 25 992 trójkąty z budżetu 26 000. Pochylnia ma 5364 trójkąty z budżetu 6900, w tym 1816 z 1850 na prom.

@@ -18,8 +18,9 @@ export const mounts={
 export async function loadAtelier(loader,id){
  const url=new URL(`../assets/models/scenery/${id}-atelier.glb`,import.meta.url);
  const detail=new URL(`../assets/models/scenery/${id}-fitting.glb`,import.meta.url);
- const [main,fitting]=await Promise.all([loader.loadAsync(url.href),loader.loadAsync(detail.href)]);
- return {main:main.scene,fitting:fitting.scene};
+ const margin=new URL(`../assets/models/scenery/${id}-shore.glb`,import.meta.url);
+ const [main,fitting,shore]=await Promise.all([url,detail,margin].map(path=>loader.loadAsync(path.href)));
+ return {main:main.scene,fitting:fitting.scene,shore:shore.scene};
 }
 
 // One draw for the whole wake. All motion is analytic in the same absolute

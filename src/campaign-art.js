@@ -26,6 +26,7 @@ import {mountPierAtmosphere} from './pier-atmosphere.js';
 import {exhibits,mountExhibit} from './kinetic-stations.js';
 import {loadAtelier,mountAtelier,mounts} from './atelier.js';
 import {mountFitting,seats} from './landmark-fittings.js';
+import {mountShore} from './shorelines.js';
 import {mountWatershed} from './watershed.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
@@ -382,6 +383,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   record.atelier=mountAtelier(THREE,definition.id,atelier.main,support,record.scenicTime);
   const seat=record.props.find(prop=>prop.id===seats[definition.id].host);
   mountFitting(THREE,definition.id,atelier.fitting,seat.mesh,record.scenicTime);
+  mountShore(THREE,definition.id,root,atelier.shore,record.scenicTime);
   record.acoustics={seconds:0,traffic:record.traffic,
    extra:record.props.find(p=>p.role==='manta'||p.id==='frost-icefall'||p.role==='press')?.mesh,
    furnace:record.props.find(p=>p.id==='forge-tapping-furnace')?.mesh};
