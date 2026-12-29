@@ -137,6 +137,10 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Światło przy podstawie modeli · 0.2.38
+
+W trybach Filmowym i Ultra `src/shore-light.js` nakłada lokalny cień i barwę odbitą na materiały podpierające osiem zestawów pierwszego planu. Fragmenty pokładu odtwarzają ten sam cykl i fazę błysku co lampy. Odbłysk na metalowym poszyciu zmienia położenie z kamerą. To przybliżenie bez dodatkowych świateł punktowych, map cieni i wywołań rysowania. Po zmianie nazw materiałów w Blenderze zaktualizuj filtry `receivers`. Testy sprawdzają przypisanie odbiorcy we wszystkich 45 punktach styku.
+
 ### Pierwszy plan przy podstawie planszy · 0.2.37
 
 `tools/blender/assets/shorelines.py` eksportuje do `assets/models/scenery/<biom>-shore.blend` oraz `.glb`. Aby odtworzyć pojedynczy model, uruchom np. `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/shorelines.py -- grotto`. Układ współrzędnych każdego zespołu odnosi się do punktu podparcia w `sites` w `src/shorelines.js`.

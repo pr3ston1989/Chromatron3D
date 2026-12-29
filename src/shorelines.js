@@ -1,4 +1,5 @@
 import {volumeSwitch} from './scenic-light.js';
+import {beaconCycles,beaconLight,lightShore} from './shore-light.js';
 
 // Model pivots surveyed at the actual support in the landscape frame.
 // Each Blender assembly has roots sunk into the terrain or pad below it.
@@ -13,21 +14,7 @@ export const sites={
  abyss:[-2.,-10.,12.98]
 };
 
-// Same seconds as createDockPatrol and mountSlipway. Signal the lift and
-// final approach, then dim the threshold while the pad is unoccupied.
-const approach=`
- float cycle=mod(t,57.);
- float depart=smoothstep(.15,1.8,cycle)*(1.-smoothstep(4.,7.,cycle));
- float arrive=smoothstep(46.,50.,cycle)*(1.-smoothstep(54.,56.7,cycle));
- float activity=depart+arrive;
-`;
-const inspection=`
- float activity=smoothstep(.25,1.,-cos(t*3.14159265/7.));
-`;
-const glass=`
- float flash=.5+.5*cos(t*5.03+sign(p.x)*1.57);
- float signal=activity*(.25+.75*pow(flash,3.));
- vec3 beacon=vec3(.11,.68,1.);
+const glass=beaconLight+`
  float ring=exp(-19.*abs(p.y-.68));
  outgoingLight+=beacon*(.16+.84*signal)*(ring*.56+lit*.96);
  outgoingLight+=vec3(.32,.54,.79)*metalnessFactor*exp(-7.*abs(r.y-.42));
@@ -42,7 +29,8 @@ const blossom=`
 `;
 
 const shading={
- observatory:approach+glass,shipyard:inspection+glass,heliostat:blossom,sanctuary:blossom,
+ observatory:beaconCycles.observatory+glass,shipyard:beaconCycles.shipyard+glass,
+ heliostat:blossom,sanctuary:blossom,
  grotto:`
   float wave=.5+.5*sin(p.x*3.1-t*1.27+.3*p.z);
   outgoingLight*=mix(vec3(.29,.26,.54),vec3(.61,.71,.99),rise);
@@ -91,6 +79,7 @@ const tide=`
 export function mountShore(THREE,id,root,model,clock){
  model.name=id+'-shore';
  model.position.fromArray(sites[id]);
+ lightShore(THREE,id,root,model.position,clock);
  root.add(model);
  const mobile=id==='abyss'?tide:['heliostat','sanctuary'].includes(id)?wind:'';
  const seen=new Set(),enabled=volumeSwitch(THREE);

@@ -41,7 +41,12 @@ for(const world of CAMPAIGN_WORLDS)test(world.id+' foreground meets its support 
  else base.scale.setScalar(scale);
  base.updateMatrixWorld(true);
  const root=new THREE.Group(),time={value:0};
+ root.add(base);
+ const material=new THREE.MeshStandardMaterial({name:'Satin deck'});
+ root.add(new THREE.Mesh(new THREE.BoxGeometry(),material));
+ const deckKey=material.customProgramCacheKey();
  mountShore(THREE,id,root,model,time);
+ assert.equal(material.customProgramCacheKey(),deckKey,'The playing field keeps its own light');
  root.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(model,true);
  assert.ok(!box.intersectsBox(new THREE.Box3(
@@ -70,6 +75,15 @@ for(const world of CAMPAIGN_WORLDS)test(world.id+' foreground meets its support 
   const contact=ray.intersectObject(base,true).find(hit=>!/^Survey_|^Inspection/.test(hit.object.parent.name));
   const hits=ray.intersectObject(model,true);
   assert.ok(contact&&hits.length,rootLabel(x,z));
+  const receiver=contact.object.material;
+  assert.ok(receiver.customProgramCacheKey().endsWith('-shore-receiver-'+id),rootLabel(x,z));
+  const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  receiver.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.nearSite.value,model.position);
+  assert.equal(shader.uniforms.nearLight,volumeSwitch(THREE));
+  assert.equal(shader.uniforms.nearTime,time);
+  assert.ok(shader.fragmentShader.includes('if(nearLight)'));
+  assert.equal(shader.fragmentShader.match(/#include <opaque_fragment>/g).length,1);
   assert.ok(hits.at(-1).point.y<contact.point.y&&hits[0].point.y>contact.point.y,rootLabel(x,z));
  }
  function rootLabel(x,z){return id+' root at '+x+', '+z}

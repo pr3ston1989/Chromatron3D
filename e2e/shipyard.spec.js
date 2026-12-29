@@ -206,6 +206,18 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return active;
   };
+  window.shoreReceivers=biome=>{
+   const materials=new Set();
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(node.isMesh&&node.material.customProgramCacheKey?.().endsWith('-shore-receiver-'+biome))
+     materials.add(node.material);
+   });
+   return [...materials].map(material=>{
+    const shader={uniforms:{},defines:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'};
+    material.onBeforeCompile(shader);
+    return [shader.fragmentShader.includes('if(nearLight)'),shader.uniforms.nearLight.value,shader.uniforms.nearTime.value];
+   });
+  };
   window.visibleFittings=(prefix='landmark-fitting-')=>{
    const active=[];
    for(const scene of scenes)scene.traverseVisible(node=>{
@@ -260,6 +272,9 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   );
   const shore=await page.evaluate(()=>window.visibleFittings('shore-'));
   expect(shore.sort()).toEqual([...Array(4).fill(['shore-'+biome,0,false]),['shore-'+biome+'-lit',0,false]].sort());
+  const receivers=await page.evaluate(id=>window.shoreReceivers(id),biome);
+  expect(receivers.length).toBeGreaterThan(0);
+  expect(receivers).toEqual(Array(receivers.length).fill([true,false,0]));
   expect(await page.evaluate(()=>window.litTraffic()),biome+' reduced motion').toBe(false);
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});
