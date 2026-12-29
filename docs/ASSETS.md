@@ -137,6 +137,29 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Emitery i mechanizmy przechwytujące · 0.2.43
+
+[Obudowy](../tools/blender/emitter_jackets.py) mają wspólną oś optyczną na wysokości 0,78 m. W Blenderze światło biegnie wzdłuż +Y, w grze wzdłuż lokalnej −Z. Szklany grot na górze i odbicie w kołnierzu mają kolor źródła. Gra współdzieli geometrię i materiały danego koloru. W widoku z góry strzałka obraca się co 45° razem z emiterem.
+
+| Biom | Obudowa | Reakcja na trafienie w barierę |
+|---|---|---|
+| Obserwatorium | Dzielony radiator z ceramiczną krawędzią | Obrót przesłony |
+| Ogród | Profil liści z metalowym żebrem | Odchylenie wachlarza luster |
+| Grota | Stopniowane osłony fasetowe | Przejście światła przez geodę |
+| Stocznia | Wzmocnienia przemysłowe | Ruch bębna indukcyjnego |
+| Laboratorium polarne | Podwójna osłona z przewodem grzejnym | Ruch żeber wymiennika |
+| Kuźnia | Radiator z sześcioma żebrami na stronę | Uchylenie żaluzji |
+| Głębiny | Dwa obiegi ciśnieniowe | Wychylenie wskazówek manometrów |
+| Sanktuarium | Łukowate płetwy | Wahanie wskazówki południka |
+
+W Blenderze uruchom kolejno skrypty z katalogu `tools/blender/assets` z opcjami `-b --factory-startup --python-exit-code 1 -P`.
+
+- `optical-workshops.py` zapisuje siedem zestawów w `assets/models/workshops`. Węzeł `Lamp` ma limit 900 trójkątów.
+- `shipyard-refit.py` zawiera obudowę `Yard_laser` w `assets/models/scenery/shipyard-tooling.glb`. Cały zestaw ma limit 3400 trójkątów.
+- `collector-kit.py` zapisuje `assets/models/scenery/collector-kit.glb` i edytowalny plik Blender. Limit modułu `intake` wynosi 1600 trójkątów. Przy eksporcie zachowaj UV1. Pierwsza współrzędna określa mechanizm (0 oznacza nieruchomy wspornik), druga położenie osi, kąt lub fazę.
+
+[Mechanizmy](../src/collector-drive.js) korzystają z tych samych ośmiu sygnałów co światłowody, bez dodatkowych wywołań rysowania. Tryb wydajności i ograniczenie ruchu wyłączają animację. [Oświetlenie](../src/bench-light.js) zmienia barwę odbicia od podłoża, doświetlenie krawędzi i mgłę przy zmianie biomu. Dla cieni obiektów w locie kierunek słońca musi odpowiadać `traffic.shadow.sun`.
+
 ### Szlify rezonatorów i rama · 0.2.42
 
 W [receiver_cuts.py](../tools/blender/receiver_cuts.py) każda korona ma własne proporcje. Dolny ośmiokąt zachowuje poziom wejścia wiązki na 0,78 m. Węzeł `Jewel` współdzieli plik z oprawą. Modele podstawowe i precyzyjne używają tej samej siatki korony i zachowują własne podstawy. Limit wynosi 240 trójkątów na kamień, 220 na odcinek ramy i 280 na narożnik.
