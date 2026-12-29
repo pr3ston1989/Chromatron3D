@@ -270,7 +270,8 @@ test.describe('touch scenery',()=>{
  // worlds as in the laptop checks, including one orbital dock per group.
  for(const levels of [[1,2,3,8],[4,5,6,7]])
  test(`phone boards fit around scenery in Map and 3D views for worlds ${levels.join(', ')}`,async({page})=>{
-  test.setTimeout(120000);
+  // Match the per-world SwiftShader budget of the desktop raycast checks.
+  test.setTimeout(process.env.CI?60000*levels.length:120000);
   await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
   await page.goto('/?debug=1');
   const status=()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus);
