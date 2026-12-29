@@ -14,7 +14,18 @@ for(let i=0;i<2;i++){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-300))});
   await page.waitForFunction(()=>window.chromatron,null,{timeout:60000});
   const firstBounds=await page.evaluate(()=>[innerWidth,innerHeight]);
+  await page.evaluate(()=>{
+   const meter=document.querySelector('#startup-track');
+   const record=()=>window.launchSteps.push(Number(meter.getAttribute('aria-valuenow')));
+   window.launchSteps=[];
+   record();
+   new MutationObserver(record).observe(meter,{attributes:true,attributeFilter:['aria-valuenow']});
+  });
   await page.locator('#startup-screen').waitFor({state:'hidden',timeout:120000});
+  const steps=await page.evaluate(()=>window.launchSteps);
+  assert.ok(steps.every((v,i)=>v>=0&&v<=100&&(!i||v>=steps[i-1])));
+  assert.equal(steps.at(-1),100);
+  console.log('Loading',steps.length,'updates,',steps.filter(v=>v>36&&v<98).length,'lighting steps');
   assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight]),firstBounds);
   assert.equal(await page.locator('#startup-track').getAttribute('aria-valuenow'),'100');
   assert.equal(await page.locator('#scene').getAttribute('data-pending'),null);

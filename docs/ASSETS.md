@@ -156,6 +156,8 @@ Każdy zestaw ma pięć materiałów i wypalone w wierzchołkach zacienienie wn�
 
 Znak `public/chromatron-reborn.svg` zawiera litery zamienione na ścieżki. Ekran startowy i menu używają całego znaku, a wąski pasek gry korzysta tylko z górnej części. Procent na ekranie startowym określa postęp etapów. `src/launch-progress.js` śledzi zasoby w Three.js, a aplikacja Windows odsłania menu po pierwszej klatce sceny i załadowaniu fontów. Skrócone animacje pomijają przejście znaku.
 
+W Windows od 36% do 98% pasek pokazuje odsetek gotowych programów graficznych. Przy wsparciu `KHR_parallel_shader_compile` gra zleca kompilację przed rysowaniem do liniowego bufora kompozytora i co klatkę sprawdza pozostałe programy. Sterownik bez tego rozszerzenia przechodzi prosto do renderowania. Wartość 100% oznacza gotowość pierwszej klatki. Test `desktop/smoke.mjs` sprawdza stałość rozmiaru okna i postęp na dwóch uruchomieniach.
+
 ### Światło przy podstawie modeli · 0.2.38
 
 W trybach Filmowym i Ultra `src/shore-light.js` nakłada lokalny cień i barwę odbitą na materiały podpierające osiem zestawów pierwszego planu. Fragmenty pokładu odtwarzają ten sam cykl i fazę błysku co lampy. Odbłysk na metalowym poszyciu zmienia położenie z kamerą. To przybliżenie bez dodatkowych świateł punktowych, map cieni i wywołań rysowania. Po zmianie nazw materiałów w Blenderze zaktualizuj filtry `receivers`. Testy sprawdzają przypisanie odbiorcy we wszystkich 45 punktach styku.

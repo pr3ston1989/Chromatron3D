@@ -3068,6 +3068,8 @@ function renderFrame(time){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
  }
+ if(desktopGame&&$('scene').hasAttribute('data-pending')&&usesNewArt()&&
+    launch.preparing(renderer,scene,camera,composer.readBuffer))return;
  // Use the player's existing scene as the backdrop. The menu never counts
  // towards automatic quality decisions and idles when unfocused.
  if(menu){
