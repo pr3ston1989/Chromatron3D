@@ -40,6 +40,18 @@ for(const [name,level,channel] of [
  const magnitude=async()=>Math.abs((await motion())??NaN);
  await expect.poll(magnitude).toBe(0);
  await page.emulateMedia({reducedMotion:'no-preference'});
+ if(channel==='pressTravel'){
+  // The press parks for two seconds in every six. Sample its actual
+  // working stroke even on software GPUs rendering less than one FPS.
+  await page.waitForFunction(()=>!window.chromatron.getVisualStats().reducedMotion);
+  await page.evaluate(()=>window.__debug.renderPreviewAt(1.5));
+  expect(await motion()).toBeCloseTo(.98,2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>window.chromatron.getVisualStats().reducedMotion);
+  await page.evaluate(()=>window.__debug.renderPreviewAt(1.5));
+  expect(await motion()).toBe(0);
+  return;
+ }
  await expect.poll(magnitude,{timeout:15000}).toBeGreaterThan(.10);
  if(channel==='waterwheelAngle')expect(await motion()).toBeGreaterThan(0);
  await page.emulateMedia({reducedMotion:'reduce'});

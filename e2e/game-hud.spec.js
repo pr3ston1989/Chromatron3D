@@ -93,7 +93,8 @@ test('the playable campaign and Kepler share their header, inventory and context
  const chrome=()=>page.evaluate(()=>{
   const box=selector=>document.querySelector(selector).getBoundingClientRect();
   const header=box('.header'),dock=box('.game-dock');
-  return {brand:getComputedStyle(document.querySelector('.brand'),'::after').content,
+  const mark=getComputedStyle(document.querySelector('.brand'),'::after');
+  return {brand:mark.backgroundImage,wordmarkWidth:parseFloat(mark.width),
    header:[header.left,header.right,header.height],dock:[dock.left,dock.right,dock.bottom,dock.height],
    font:getComputedStyle(document.querySelector('#level-title')).fontFamily};
  });
@@ -108,7 +109,8 @@ test('the playable campaign and Kepler share their header, inventory and context
  expect(slot.height).toBeCloseTo(768*.0835,1);
  expect(campaign.dock[3]).toBe(slot.height+18);
  expect(768-slot.y-slot.height).toBe(9);
- expect(campaign.brand).toContain('CHROMATRON');
+ expect(campaign.brand).toContain('chromatron-reborn.svg');
+ expect(campaign.wordmarkWidth).toBeGreaterThanOrEqual(110);
  await expect(page.locator('#mission-world')).toBeInViewport();
  await expect(page.locator('.header #camera-preset')).toBeVisible();
  await expect(page.locator('#receiver-card')).toBeHidden();

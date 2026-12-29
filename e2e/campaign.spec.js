@@ -80,12 +80,19 @@ test.describe('touch gestures',()=>{
   expect(await page.evaluate(()=>window.carryStarts)).toBe(0);
   expect(await page.evaluate(()=>window.chromatron.getState().selectedId)).toBeNull();
 
-  await slots.evaluate(el=>{el.scrollLeft=0});
   await page.locator('#phone-camera-orbit').tap();
+  // Stop the previous fling after the camera change. A bounding box can
+  // exist while the first slot is still clipped by the scrolling viewport.
+  await slots.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+  await expect.poll(()=>mirror.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })).toBe(true);
   const box=await mirror.boundingBox();
   const pickup={x:box.x+box.width/2,y:box.y+box.height/2};
   const dest=await page.evaluate(()=>window.chromatron.projectCell(7,7));
   await send('touchStart',pickup);
+  await send('touchMove',{x:pickup.x+1,y:pickup.y-7});
   await send('touchMove',{x:pickup.x+2,y:pickup.y-18});
   await expect(page.locator('body')).toHaveClass(/carrying-optic/);
   await send('touchMove',dest);
