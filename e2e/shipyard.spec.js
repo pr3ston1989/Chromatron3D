@@ -470,6 +470,7 @@ test('top view labels adjacent optics without intercepting their cells',async({p
   ['laser',1,6,2,1],['target',11,4,0,1],['mirror',7,8,0,0],['splitter',8,8,1,0]
  ]}]));
  await expect(symbols.locator('.board-symbol')).toHaveCount(4);
+ await expect(symbols.locator('[data-optic-type=laser] path')).toHaveAttribute('transform','rotate(90 8 8)');
  const mirror=symbols.locator('[data-optic-type=mirror]');
  const splitter=symbols.locator('[data-optic-type=splitter]');
  expect(await mirror.locator('path').getAttribute('d')).not.toBe(await splitter.locator('path').getAttribute('d'));
@@ -506,6 +507,36 @@ test('top view labels adjacent optics without intercepting their cells',async({p
  await page.reload();
  await camera.click();
  await expect(symbols).toBeHidden();
+});
+
+test('laser direction, line readout and keyboard magnification follow a source near the edge',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron?.loadLevels!==undefined);
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Północny zachód',pieces:[
+  ['laser',13,12,7,2],['target',10,9,0,1],['wall',8,7,0,0]
+ ]}]));
+ await page.locator('#camera-preset').click();
+ const arrow=page.locator('.board-symbol[data-optic-type=laser] path');
+ await expect(arrow).toHaveAttribute('transform','rotate(315 8 8)');
+ const position=()=>page.evaluate(()=>window.chromatron.projectCell(13,12));
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await expect(arrow).toBeVisible();
+  await page.mouse.move(1,300);
+  const before=await position();
+  await page.mouse.move(before.x,before.y);
+  await expect(page.locator('#optic-tooltip')).toContainText('(10, 9)');
+  await page.keyboard.press('Equal');
+  await page.keyboard.press('Equal');
+  const after=await position();
+  expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(2);
+  expect(await page.evaluate(()=>window.chromatron.projectCell(7,7).x)).toBeLessThan(width/2-10);
+  await page.keyboard.press('Home');
+  await expect.poll(position).toEqual(before);
+ }
+ await expect(page.locator('#undo')).toBeDisabled();
 });
 
 test('shipyard pilot frames the mobile grid and keeps the same playable splitter puzzle',async({page})=>{

@@ -62,6 +62,18 @@ test('all eight collector housings are outboard, share one contact map and reuse
   assert.ok(corner.geometry.index.count/3<=280);
   swatches.add(shader.uniforms.samplesRGB.value[1].getHex());
   assert.ok(bays.geometry.index.count/3<=1600);
+  const {coupling,position}=bays.geometry.attributes;
+  const mode=['observatory','shipyard','frost','forge','heliostat','grotto','abyss','sanctuary'].indexOf(id)+1;
+  let driven=0;
+  for(let i=0;i<coupling.count;i++){
+   if(!coupling.getX(i))continue;
+   assert.equal(coupling.getX(i),mode,id);
+   assert.ok(Number.isFinite(coupling.getY(i)));
+   assert.ok(position.getY(i)>1&&position.getZ(i)<-.3,id+' motion stays above the fixed socket and outside the deck');
+   driven++;
+  }
+  assert.ok(driven>0&&driven<position.count,id+' has both a moving part and a fixed bracket');
+  for(const fixed of [ruler,corner])assert.ok(fixed.geometry.attributes.coupling.array.every(v=>v===0));
   for(const part of parts){
    for(let i=0;i<part.count;i++){
     const matrix=new THREE.Matrix4();

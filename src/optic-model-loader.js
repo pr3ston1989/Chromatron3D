@@ -303,11 +303,50 @@ function coatedFilter(shader){
 }
 
 // Every placement shares its geometry, metalwork and cached lens colours.
+// Raking reflection from the chevron and the two halves of the focusing
+// collar. Use unrotated GLB coordinates, so both lights follow the barrel.
+function sightReflection(shader){
+ shader.uniforms.sightColor={value:this.userData.sightColor};
+ shader.vertexShader='varying vec3 jacketPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  jacketPos=position;
+ `);
+ shader.fragmentShader='varying vec3 jacketPos; uniform vec3 sightColor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  vec2 p=vec2(abs(jacketPos.x),jacketPos.z+.106);
+  vec2 arm=vec2(.195,.234);
+  vec2 delta=p-arm*clamp(dot(p,arm)/dot(arm,arm),0.,1.);
+  float roof=smoothstep(1.02,1.15,jacketPos.y)/(1.+154.*dot(delta,delta));
+  vec2 lens=vec2(length(jacketPos.xy-vec2(0.,.78))-.21,jacketPos.z+.41);
+  float spill=1./(1.+130.*dot(lens,lens));
+  outgoingLight+=sightColor*(.33*roof+.38*spill);
+  #include <opaque_fragment>`);
+}
+
 export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},detailUrls={},portraitUrls={},illumination,onReady,loader=new GLTFLoader()}){
  const catalog=new Map(), precision=new Map(), lenses=new Map();
  let detailed=false;
  const portraits=new Map();
  const finishes=new WeakMap();
+ const sightCoatings=new WeakMap();
+ function mountTool(tool,type,color){
+  const shell=tool.clone(true);
+  if(type!=='laser')return shell;
+  const mask=color.getHex();
+  shell.traverse(node=>{
+   if(!node.isMesh||node.material.name==='Emitter sight')return;
+   const source=node.material;
+   if(!sightCoatings.has(source))sightCoatings.set(source,new Map());
+   const coatings=sightCoatings.get(source);
+   if(!coatings.has(mask)){
+    const mat=source.clone();
+    mat.userData.sightColor=color.clone();
+    mat.onBeforeCompile=sightReflection;
+    coatings.set(mask,mat);
+   }
+   node.material=coatings.get(mask);
+  });
+  return shell;
+ }
  const fittingFor=createWorkshopFittings(loader,onReady);
  // Load the small, shared set of mechanical fittings only on this deck.
  // The base optics remain playable if the optional GLB is still in transit.
@@ -447,7 +486,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   model.traverse(node=>{
    if(!node.isMesh)return;
    const role=node.material.name;
-   if(!['glow','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
+   if(!['glow','Emitter sight','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
    const finish=node.userData.crystalFinish;
    const key=role+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic')+(finish?':'+finish:'');
    if(!lenses.has(key)){
@@ -459,7 +498,11 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
      mat.emissive.copy(color);
      mat.emissiveIntensity=energized?1.55:.64;
     }
-    if(role==='Resonance crystal'){
+    if(role==='Emitter sight'){
+     mat.color.multiplyScalar(.16);
+     mat.emissiveIntensity=1.5;
+     mat.envMapIntensity=.15;
+    }else if(role==='Resonance crystal'){
      mat.userData.powered=energized;
      mat.color.copy(color);
      mat.emissiveIntensity=energized?1.18:.035;
@@ -504,7 +547,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
     }
     node.material=finish(node.material,deck);
    });
-   if(tool)model.add(tool.clone(true));
+   if(tool)model.add(mountTool(tool,type,color));
    tint(model,color,energized,type);
   }
   return model;

@@ -1,9 +1,21 @@
-import {COLORS} from './optics.js';
+import {COLORS,DX,DY} from './optics.js';
+
+// Only the straight line leaving the aperture. The first object may itself
+// transmit light, so never describe this as the end of the beam.
+export function firstInBeam(source,pieces,size){
+ const dx=DX[source.rot],dy=DY[source.rot];
+ if(!source.color||source.inTray||(!dx&&!dy))return null;
+ for(let x=source.x+dx,y=source.y+dy;x>=0&&y>=0&&x<size&&y<size;x+=dx,y+=dy){
+  const found=pieces.find(p=>!p.inTray&&p.x===x&&p.y===y);
+  if(found)return found;
+ }
+ return null;
+}
 
 // Optical diagrams kept legible at one small corner of a board tile.
 const glyphs={
  wall:'M3 4h10M3 8h10M3 12h10',
- laser:'M3 4h5l5 4-5 4H3z',
+ laser:'M8 2L14 9H10V14H6V9H2Z',
  mirror:'M4 12l8-8',
  bender:'M4 12h5V4m-3 3 3-3 3 3',
  filter:'M5 3h6v10H5z',
@@ -58,6 +70,10 @@ export function createBoardSymbols(layer,project){
    marker.hidden=left+size<=0||top+size<=0||left>=width||top>=height;
    marker.style.transform='translate('+left+'px,'+top+'px)';
    marker.classList.toggle('selected',piece===selected);
+   if(piece.type==='laser'){
+    const arrow=marker.firstElementChild.firstElementChild;
+    arrow.setAttribute('transform','rotate('+(piece.rot*45)+' 8 8)');
+   }
    const color=['laser','target','filter'].includes(piece.type)?COLORS[piece.color]:null;
    marker.style.setProperty('--symbol-accent',color||'#acc1ce');
   }

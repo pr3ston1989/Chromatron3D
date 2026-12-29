@@ -8,6 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
 from tools.blender.receiver_cuts import jewel
+from tools.blender.emitter_jackets import jacket
 from tools.style import export
 from blender_sculpt import paint
 
@@ -285,20 +286,10 @@ def build_dispatch():
 def build_tools():
     # The laser axis at .78 m and the splitter's four non-axial windows
     # are kept open. All three assemblies fit the same 1.30 m pitch.
-    gun,splitter,target=Sculpture(),Sculpture(),Sculpture()
+    gun=jacket('drydock',blue,orange,ivory)
+    splitter,target=Sculpture(),Sculpture()
     lock=paint('Receiver lock',(.015,.052,.10),.28,.32)
     for s in (-1,1):
-        # Paired liquid-cooled cheeks, with a ceramic spine and exhaust slots.
-        gun.loft([[(s*x,y,z) for x,z in [(.18,h-.09),(w-.035,h-.09),(w,h-.05),
-                  (w,h+.04),(w-.065,h+.086),(.18,h+.086)]]
-                  for y,h,w in [(-.39,.81,.29),(-.28,.815,.357),(-.20,.83,.36),
-                                (.062,.84,.348),(.182,.82,.253)]],ink,[blue,orange,ivory,steel])
-        for i in range(3):
-            y=-.149+.071*i
-            tube(gun,(s*.21,y,.928),(s*.303,y+.02,.915),.019,ink,4)
-        gun.cable([(s*.325,-.24,.784,.033),(s*.405,-.21,.61,.039),
-                   (s*.387,.174,.339,.038),(s*.31,.22,.21,.03)],orange,7)
-        tube(gun,(s*.34,-.21,.59),(s*.378,-.21,.59),.095,steel,8)
         # Tall forked axial end stops and white inlays delineate the
         # splitter plane even in the overhead view.
         splitter.loft([[(x,s*(v+y),h) for x,y in [(-w,-d),(w,-d),(w,d*.45),
@@ -321,13 +312,6 @@ def build_tools():
                      for h,r,w,d in [(.138,.457,.113,.063),(.245,.463,.119,.071),(.352,.437,.103,.071),
                                     (.56,.375,.069,.059),(.632,.368,.067,.042)]],
                     ink,[blue,orange,ivory,steel])
-    # A two-stage collar follows the exciter behind its light aperture.
-    for y,r,t,material in [(.238,.265,.071,orange),(.316,.254,.038,blue),(.356,.255,.03,ivory)]:
-        gun.loft([[(w*cos(k*tau/16),v,.78+w*sin(k*tau/16)) for k in range(16)]
-                  for v,w in [(y,.228),(y+.006,r),(y+t,r),(y+t,.228)]],ink,[steel,material,steel])
-        # Loft end caps would obstruct the aperture. Keep just the annulus.
-        del gun.faces[-1],gun.finishes[-1]
-        del gun.faces[-49],gun.finishes[-49]
     return {'Yard_laser':gun,'Yard_target':target,'Yard_splitter':splitter,'Jewel':jewel('drydock')}
 
 

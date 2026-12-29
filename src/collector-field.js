@@ -22,6 +22,7 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
   `,
   fragmentShader:`
    uniform sampler2D contacts;
+   uniform vec3 glassTint;
    uniform float slots,pitch;
    varying vec3 field;
    vec3 hit(float i){
@@ -41,8 +42,10 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
     vec3 light=hit(cell);
     light+=hit(cell+1.)*step(cell+1.,slots-1.);
     float energy=max(light.r,max(light.g,light.b));
-    vec3 cold=vec3(.12,.44,.60);
-    float ink=.067+.40*top+.12*bottom+.25*notch;
+    // Coloured laminated edge, with the strongest reflection at the foot.
+    // The contact itself always takes the incident wavelength.
+    vec3 cold=mix(vec3(.12,.44,.60),glassTint,.62)+vec3(.14*top+.08*bottom);
+    float ink=.038+.41*top+.14*bottom+.23*notch+.074*pow(max(0.,1.-field.y),3.);
     gl_FragColor=vec4(mix(cold,light/max(energy,.001),smoothstep(.01,.42,energy)),
                       clamp(ink+energy*.93,0.,.94));
     #include <tonemapping_fragment>

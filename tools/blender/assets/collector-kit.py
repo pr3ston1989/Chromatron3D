@@ -44,6 +44,11 @@ class Casting(Sculpture):
     def export_part(self,name,budget):
         obj=self.object(name)
         finish_surface(obj,reach=.24)
+        if isinstance(self,Receiver):
+            drive=obj.data.uv_layers.new(name='Bay coupling')
+            for loop in obj.data.loops:
+                mode,axis=self.couplings.get(loop.vertex_index,(0,0))
+                drive.data[loop.index].uv=(mode,1-axis)
         obj.data.calc_loop_triangles()
         count=len(obj.data.loop_triangles)
         assert count<=budget and abs(min(v.co.z for v in obj.data.vertices))<1e-6,(name,count)
@@ -138,7 +143,14 @@ def perimeter(key):
 
 
 class Receiver(Casting):
+    def couple(self,first,mode,axis=0):
+        # UV1 keeps each movable assembly together after glTF splits
+        # the mesh into finishes. The mounting sockets always stay fixed.
+        for i in range(first,len(self.vertices)):
+            self.couplings[i]=(mode,axis)
+
     def exchange(self):
+        self.couplings={}
         # A light pipe in a stepped recess follows the rake of the hull.
         # The two return ribs bridge the pipe to the polished upper sill.
         def strip(rows,mat):
@@ -187,7 +199,9 @@ class Receiver(Casting):
         self.dial(0,1.082,[(1.66,.152,0),(1.717,.132,3),(1.75,.081,4)],12)
         for i in range(6):
             a=tau*i/6
+            start=len(self.vertices)
             self.ring(0,1.082,.235,.034,1.603,.078,a+.09,a+.82,3,bright)
+            self.couple(start,1)
 
     def shipyard(self):
         # Inductive cable reel between split bearing blocks.
@@ -195,9 +209,11 @@ class Receiver(Casting):
                     for i in range(12)] for x in (-.91,.91)],dark)
         for i in range(-4,5):
             x=i*.187
+            start=len(self.vertices)
             self.loft([[(x+v,1.09+r*cos(a),1.25+r*sin(a))
                         for v,r in [(-.066,.363),(.066,.363),(.066,.39),(.03,.419),(-.066,.419)]]
                        for a in [pi*(.15+.7*j/6) for j in range(7)]],light if abs(i)==3 else trim)
+            self.couple(start,2)
         for k in (-1,1):
             self.stack([(1.36,1.09,.135,.48,1),(1.56,1.09,.134,.411,2),
                         (1.68,1.09,.105,.25,1)],.925*k)
@@ -208,9 +224,11 @@ class Receiver(Casting):
         for i in range(-4,5):
             x=.212*i
             h=1.74-.022*abs(i)
+            start=len(self.vertices)
             self.loft([[(x+u,d,z) for d,z in ((.48,1.45),(.55,h-.08),
                        (.76,h),(1.24,h),(1.68,1.39),(1.56,1.3))]
                        for u in (-.069,.069)],bright,[trim if abs(i)%2 else bright])
+            self.couple(start,3,i/4)
         self.stack([(1.28,1.699,.8,.046,4),(1.36,1.66,.768,.047,4)])
         for k in (-1,1):
             self.pipe([(k*.906,.616,1.458),(k*.987,.703,1.646),(k*.98,1.205,1.64),
@@ -223,9 +241,11 @@ class Receiver(Casting):
         self.stack([(1.42,1.04,.98,.46,4),(1.501,1.04,.97,.45,4)])
         for i in range(4):
             d=.67+i*.204
+            start=len(self.vertices)
             self.loft([[(x,d+dy,h) for dy,h in ((-.09,1.51),(-.076,1.571),
                        (.043,1.653),(.094,1.65),(.04,1.564))]
                        for x in (-.92,.92)],shell,[dark])
+            self.couple(start,4,d)
         for k in (-1,1):
             self.pipe([(k*.82,.51,1.44),(k*.82,.71,1.69),(k*.82,1.47,1.69),
                        (k*.82,1.8,1.23),(k*.66,1.72,.92)],.067,trim)
@@ -240,9 +260,11 @@ class Receiver(Casting):
         # Fan of leaf-shaped mirrors converging on a sunstone.
         for i in range(-4,5):
             a=pi*.5+i*.334
+            start=len(self.vertices)
             self.blade([(r*cos(a),.58+r*sin(a),h,w,v) for r,h,w,v in
                        [(.12,1.51,.053,.045),(.686,1.56,.133,.079),
                         (.914,1.541,.087,.052),(1.068,1.51,.013,.024)]],trim if i%2 else bright,bright)
+            self.couple(start,5,a)
         self.dial(0,.74,[(1.48,.29,1),(1.62,.277,2),(1.68,.211,4),(1.74,.098,4)])
         for a in (.27,.81,2.33,2.87):
             self.ring(0,.74,.27,.034,1.58,.108,a-.24,a+.24,4,trim)
@@ -253,9 +275,11 @@ class Receiver(Casting):
             x=i*.278
             dy=.124*cos(i*pi)
             z=1.826-.075*abs(i)
+            start=len(self.vertices)
             self.lathe([(x,1.01,1.426,.162,.371),(x,1.01,1.55,.155,.31),
                        (x*1.033,1.01+dy,z,.046,.078,.40)],trim,5,
                        bands=[shell,trim if i else light])
+            self.couple(start,6,i/3)
         for k in (-1,1):
             self.pipe([(k*1.01,.54,1.46),(k*.65,.675,1.591),(0,.597,1.612),
                        (k*.497,1.56,1.54),(k*1.03,1.44,1.48)],.039,bright)
@@ -275,9 +299,11 @@ class Receiver(Casting):
                 self.dial(x+.409*cos(a),1.09+.409*sin(a),
                           [(1.533,.064,0),(1.615,.054,2)],6)
             # Separate pressure needles and central retaining pins.
+            start=len(self.vertices)
             self.loft([[(x+k*r,1.09+.32*r+u,z) for u,z in
                        [(-w,1.69),(0,1.735),(w,1.69),(0,1.656)]]
                        for r,w in [(-.133,.06),(.099,.047),(.304,.008)]],shell,[dark,bright])
+            self.couple(start,7,x)
             self.dial(x,1.09,[(1.694,.091,0),(1.752,.081,2),(1.765,.042,0)],8)
         self.pipe([(-.95,1.42,1.48),(-.72,1.73,1.38),(0,1.82,1.29),
                    (.72,1.73,1.38),(.95,1.42,1.48)],.056,bright)
@@ -294,10 +320,12 @@ class Receiver(Casting):
             self.ring(0,1.073,.404,.031,1.532,.076,a+.19,a+pi-.19,10,bright)
         self.pipe([(-.714,1.073,1.494),(-.463,1.073,1.62),(.398,1.073,1.62),
                    (.72,1.073,1.484)],.036,bright)
+        start=len(self.vertices)
         for k in (-1,1):
             self.loft([[(x,1.073+k*u,z+v) for x,v in [(-w,0),(0,.04),(w,0),(0,-.045)]]
                        for u,z,w in [(.046,1.647,.079),(.163,1.604,.058),(.446,1.598,.009)]],
                       dark,[bright,light if k>0 else trim])
+        self.couple(start,8)
 
 
 for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary'):

@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
 from tools.blender.receiver_cuts import jewel
+from tools.blender.emitter_jackets import jacket
 from tools.style import export, make_material
 
 # Enamel, edge metal, ceramic or stone, illuminated inlay.
@@ -165,30 +166,7 @@ def receiver(key):
 
 
 def emitter(key):
-    m=Sculpture()
-    # Open saddles over the barrel. No end cap across the optical axis.
-    for s in (-1,1):
-        m.loft([[(s*x,y,h) for x,h in [(.199,.58),(w-.053,.58),(w,.65),
-                 (w,.88),(w-.067,.979),(.19,.984)]]
-                for y,w in [(-.385,.261),(-.32,.332),(-.251,.344),(.092,.324),(.183,.257)]],
-               body,[metal,ceramic,body,metal])
-        if key in ('garden','sanctuary','abyss'):
-            m.cable([(s*.314,-.242,.837,.039),(s*.36,-.209,.719,.04),
-                     (s*.393,-.135,.51,.04),(s*.392,.013,.373,.04),
-                     (s*.288,.193,.191,.043)],metal,7)
-        else:
-            for j in range(3):
-                cap(m,s*.297,-.21+.116*j,.712,.066,.029,.22,body,metal)
-    spacing={'forge':5,'polar':2,'grotto':3,'kepler':2}.get(key,3)
-    for i in range(spacing):
-        y=-.295+.403*i/(spacing-1)
-        w=.024 if spacing>3 else .042
-        r=.322 if key!='grotto' or i==1 else .28
-        m.loft([[(sin(a)*d,v,.78+cos(a)*d) for d,v in
-                 [(.232,y-w),(r-.018,y-w),(r,y-w*.63),(r,y+w*.63),(r-.018,y+w),(.232,y+w)]]
-                for a in (pi*(j/8-.5) for j in range(9))],
-               ceramic if key=='polar' else metal)
-    return m
+    return jacket(key, body, metal, ceramic)
 
 
 def mirror(key):

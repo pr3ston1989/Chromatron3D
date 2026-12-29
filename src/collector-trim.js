@@ -1,4 +1,5 @@
 import {volumeSwitch} from './scenic-light.js';
+import {collectorDrive} from './collector-drive.js';
 
 // Blender uses the same five finishes on the ruler, mitre and outboard units.
 // Keep the original baked cavity and vertex normals, but submit each repeating
@@ -26,18 +27,19 @@ const railWave=`
 
 // Shade the structure behind each bay. Use the same linear RGB values and
 // phase as the physical light pipe. No point lights or per-ray scene nodes.
-function bindExchange(material,links,station,linkTime,enabled,charge){
+function bindExchange(material,links,station,linkTime,enabled,charge,bayTint){
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|exchange';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge});
+  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge,bayTint});
   const header='varying vec3 bayPosition; uniform bool bayEnabled;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`
    bayPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
    #include <project_vertex>`);
   shader.fragmentShader=header+railWave+`
    uniform vec4 bayLinks[8];
+   uniform vec3 bayTint;
    uniform float bayStation,bayClock,collectorCharge;
   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    if(bayEnabled && bayPosition.y<-.4){
@@ -47,8 +49,17 @@ function bindExchange(material,links,station,linkTime,enabled,charge){
     // the receivers lock. The reflected pool stays below the optics.
     float reach=abs(face.y)-11.47;
     float pool=1./(1.+.47*face.x*face.x+.72*reach*reach);
-    outgoingLight*=.99+.46*collectorCharge*pool;
     float lateral=abs(face.x)-bayStation;
+    // The sill casts a short contact shadow. Its central lamp and the two
+    // lateral housings cast widening pools onto the ribs below it.
+    float fall=max(0.,-bayPosition.y-.52);
+    float inset=abs(face.y)-10.53;
+    float width=.69+.28*fall;
+    float shade=1./(1.+6.*inset*inset+4.*fall*fall);
+    float sidePool=1./(1.+3.*lateral*lateral/(width*width)+1.4*inset*inset+.35*fall*fall);
+    float centerPool=pool/(1.+.26*fall*fall);
+    outgoingLight*=1.-.32*shade+.32*collectorCharge*centerPool;
+    outgoingLight+=bayTint*(.085*sidePool+(.093+.096*collectorCharge)*centerPool);
     // Outside the cone the normal gallery shading remains untouched.
     if(abs(lateral)<2.65){
      int index=(eastWest?4:0)+(face.y>0.?2:0)+(face.x>0.?1:0);
@@ -70,10 +81,10 @@ function bindExchange(material,links,station,linkTime,enabled,charge){
 }
 
 function casting(THREE,model){
- const vertices=[],normals=[],finish=[],indices=[];
+ const vertices=[],normals=[],finish=[],coupling=[],indices=[];
  model.traverse(part=>{
   if(!part.isMesh)return;
-  const {attributes:{position,normal,color},index}=part.geometry;
+  const {attributes:{position,normal,color,uv1},index}=part.geometry;
   const role=roles.indexOf(part.material.name.slice('Collector '.length));
   if(role<0)throw Error('Unknown collector coating '+part.material.name);
   const base=vertices.length/3;
@@ -81,6 +92,7 @@ function casting(THREE,model){
    vertices.push(position.getX(i),position.getY(i),position.getZ(i));
    normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
    finish.push(role,color?.getX(i)??1);
+   coupling.push(uv1?.getX(i)??0,uv1?.getY(i)??0);
   }
   for(let i=0;i<(index?.count??position.count);i++)indices.push(base+(index?index.getX(i):i));
  });
@@ -88,6 +100,7 @@ function casting(THREE,model){
  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
  geo.setAttribute('finish',new THREE.Float32BufferAttribute(finish,2));
+ geo.setAttribute('coupling',new THREE.Float32BufferAttribute(coupling,2));
  geo.setIndex(indices);
  return geo;
 }
@@ -97,15 +110,21 @@ function collectorPaint(THREE,uniforms){
  paint.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   const header='varying vec3 coating, response, bezel;\n';
-  shader.vertexShader=header+'attribute vec2 finish; uniform vec3 samplesRGB[5];\n'+
-   shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=header+railWave+collectorDrive+'attribute vec2 finish; uniform vec3 samplesRGB[5];\n'+
+   shader.vertexShader.replace('#include <beginnormal_vertex>',`
+    #include <beginnormal_vertex>
+    vec3 partPosition=position;
+    float glow=runBay(partPosition,objectNormal);
+   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
+    transformed=partPosition;
     int layer=int(finish.x);
     coating=samplesRGB[layer]*finish.y;
     // roughness, metalness and internal light
     response=layer==4?vec3(.27,.09,1.):layer==3?vec3(.38,.29,0.):
      layer==2?vec3(.28,.53,0.):layer==1?vec3(.39,.43,0.):vec3(.62,.19,0.);
-    bezel=(instanceMatrix*vec4(position,1.)).xyz;
+    response.z+=glow;
+    bezel=(instanceMatrix*vec4(transformed,1.)).xyz;
    `);
   shader.fragmentShader=header+railWave+`
    uniform sampler2D contacts;
@@ -172,6 +191,8 @@ function collectorPaint(THREE,uniforms){
 
 export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const samplesRGB={value:roles.map(()=>new THREE.Color())};
+ const bayTint={value:samplesRGB.value[4]};
+ uniforms.glassTint={value:samplesRGB.value[3]};
  const address={value:new THREE.Vector3()};
  const charge={value:0};
  const stationSlot=10; // half-cell intervals from the centre
@@ -262,7 +283,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
   else address.value.set(0,0,0);
  }
- const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge);
+ const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge,bayTint);
  function setCharge(active,total){charge.value=total?Math.min(1,Math.max(0,active/total)):0}
  return {setRail,setBiome,align,contactsChanged,lightSupport,setCharge,stats:()=>({world,bays:bays?.count??0})};
 }

@@ -59,7 +59,8 @@ import {createPlacementGuide} from './placement-guide.js';
 import {createPortalGuide,isPortal,portalExits,portalLabel} from './portal-guide.js';
 import {createDesktopFraming,createInspection,revealDestination,zoomDirection} from './desktop-framing.js';
 import {createReceiverLabels} from './receiver-labels.js';
-import {createBoardSymbols} from './board-symbols.js';
+import {createBoardSymbols,firstInBeam} from './board-symbols.js';
+import {lightBench} from './bench-light.js';
 import {createOverheadGrid} from './overhead-grid.js';
 import {createOpticContactShadows} from './optic-contact-shadows.js';
 import {createDeckReflection} from './deck-reflection.js';
@@ -180,7 +181,7 @@ const fill=new THREE.PointLight(0x2c6bff,25,35);fill.position.set(9,9,-9);scene.
 const world=new THREE.Group();scene.add(world);
 function mesh(geo,mat,parent=world){const m=new THREE.Mesh(geo,mat);parent.add(m);return m;}
 const setOverheadGrid=createOverheadGrid(THREE,world,{cells:GRID,tileSize:T});
-scene.add(new THREE.HemisphereLight(0xc7efff,0x243448,.58));
+const hemisphere=new THREE.HemisphereLight(0xc7efff,0x243448,.58);scene.add(hemisphere);
 // A still frame remains on the canvas until the board, camera, guides
 // or a resource changes. DOM-only operations do not need a continuous
 // WebGL pass. The normal animated view always renders at display cadence.
@@ -262,26 +263,10 @@ function syncBoardPresentation(){
   $('scene-retry').textContent=language==='pl'?'Wczytaj ponownie':'Reload';
  }
  collectorField.group.visible=true;
- key.color.setHex(activeEnvironment.key);
- const sunset=activeEnvironment.id==='heliostat';
- key.position.set(sunset?9:-8,sunset?12:16,sunset?-8:12);
- key.intensity=sunset?2.04:1.61;
- fill.intensity=sunset?9:16;
- ambient.intensity=.43;
- const grotto=preview&&activeEnvironment.id==='grotto';
- if(grotto){
-  key.position.set(-15,11,-9);key.intensity=1.94;
-  ambient.intensity=.49;fill.intensity=13;
- }
- if(orbitalScene.isVisible()){
-  // Grazing morning light across the panels, with cool fill from the planet.
-  key.position.set(-18,16,-12);key.color.setHex(0xffead2);
-  key.intensity=2.48;ambient.intensity=.33;
-  renderer.shadowMap.needsUpdate=true;
- }
+ const mist=lightBench(activeEnvironment,key,fill,hemisphere,ambient);
  if(preview){
   scene.fog.color.setHex(activeEnvironment.fog);
-  scene.fog.density=grotto?.013:.007;
+  scene.fog.density=mist;
   if(levelTransition)levelTransition.fogTo=scene.fog.density;
  }
  if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
@@ -1915,6 +1900,13 @@ function cellAt(clientX,clientY,offset){
 function cellOccupant(cell){
  return cell&&pieces.find(p=>!p.inTray&&p.x===cell.x&&p.y===cell.y);
 }
+function laserLine(source){
+ if(!source.color)return t(language,'analysisNoLight');
+ const next=firstInBeam(source,pieces,GRID);
+ if(!next)return language==='pl'?'Wiązka biegnie do bariery':'Beam runs to the barrier';
+ const name=t(language,'type'+next.type[0].toUpperCase()+next.type.slice(1));
+ return (language==='pl'?'Na drodze wiązki · ':'First in path · ')+name+' ('+cellAddress(next)+')';
+}
 function frontPiece(){
  const front=ray.intersectObjects(hitObjects,false)[0];
  if(!front)return null;
@@ -2070,6 +2062,7 @@ function showOpticTooltip(e,hovered){
     t(language,'spectralNeed')+' '+colour(required)+' · '+t(language,'spectralReceived')+' '+colour(received));
   }else{
    if(p.type==='filter'||p.type==='laser')message+=' · '+colorName(p.color,language);
+   if(p.type==='laser')message+='\n'+laserLine(p);
    if(pointedPortal)message+='\n'+portalLabel(portalExits(pieces,p,p,currentResult?.segments),language);
    message+='\n'+t(language,movable.has(p.type)?'tipSelect':'tipFixed');
   }
@@ -2202,6 +2195,7 @@ function refreshKeyboardCursor(){
  const part=keyboardOccupant();
  let content=part?t(language,'type'+part.type[0].toUpperCase()+part.type.slice(1)):t(language,'boardEmpty');
  if(part&&['laser','target','filter'].includes(part.type))content+=' · '+colorName(part.color,language);
+ if(part?.type==='laser'&&!placingByCell())content+=' · '+laserLine(part);
  const action=placingByCell()?(relocation?'boardMoving':'boardCarrying'):null;
  const onSelection=desktopOptics.matches&&part&&part===selected&&!action&&!isPortal(part);
  if(onSelection)content+=' · '+part.rot*45+'°';
@@ -2534,7 +2528,10 @@ document.addEventListener('keydown',e=>{
   stopInspection();
   const focus=keyboardCursor.visible?keyboardCell:
    inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):
-   placementPreview.visible?previewCell:selected&&!selected.inTray?selected:null;
+   placementPreview.visible?previewCell:selected&&!selected.inTray?selected:
+   zoomStep<0&&inspectionPointer?hit(inspectionPointer.x,inspectionPointer.y)?.piece:null;
+  // Hold the foot on the deck even when the pointer hits a tall crown
+  // that projects beyond the last row of the board.
   const anchor=focus?projectSymbol(focus.x,focus.y):null;
   hideOpticTooltip();
   setBoardZoom(activeZoom().target+zoomStep*5.5,anchor&&{clientX:anchor.x,clientY:anchor.y});
