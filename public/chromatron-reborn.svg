@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="184" viewBox="0 0 948 184">
+ <title>Chromatron Reborn</title>
+ <defs>
+  <linearGradient id="titanium" x1="0" x2=".09" y2="1">
+   <stop stop-color="#b9f4ff"/><stop offset=".18" stop-color="#ffffff"/>
+   <stop offset=".5" stop-color="#edfaff"/><stop offset=".51" stop-color="#bbddf6"/>
+   <stop offset=".85" stop-color="#89bfed"/><stop offset="1" stop-color="#ecffff"/>
+  </linearGradient>
+  <linearGradient id="side" x1="0" x2="0" y2="1">
+   <stop stop-color="#347cae"/><stop offset=".67" stop-color="#154180"/><stop offset="1" stop-color="#13355d"/>
+  </linearGradient>
+  <linearGradient id="aqua" x1="0" x2="0" y2="1">
+   <stop stop-color="#eaffff"/><stop offset=".5" stop-color="#6ceaff"/><stop offset="1" stop-color="#32a7ff"/>
+  </linearGradient>
+  <linearGradient id="left">
+   <stop stop-color="#098eff" stop-opacity=".06"/><stop offset=".86" stop-color="#31daff"/><stop offset="1" stop-color="#cbffff"/>
+  </linearGradient>
+  <linearGradient id="right">
+   <stop stop-color="#cbffff"/><stop offset=".14" stop-color="#31daff"/><stop offset="1" stop-color="#098eff" stop-opacity=".06"/>
+  </linearGradient>
+  <radialGradient id="spark"><stop stop-color="#ffffff"/><stop offset=".15" stop-color="#8af8ff"/><stop offset="1" stop-color="#02bcff" stop-opacity="0"/></radialGradient>
+  <path id="R" d="M0 100V0H65L81 16V52L65 67H60L84 100H55L26 56V49H56V22H24V100Z"/>
+  <path id="O" fill-rule="evenodd" d="M18 0H63L82 18V82L63 100H18L0 82V18ZM30 22L24 28V72L30 78H52L58 72V28L52 22Z"/>
+  <path id="N" d="M0 100V0H23L61 57V0H84V100H61L23 43V100Z"/>
+  <g id="name" transform="translate(24 9) skewX(-9)">
+   <path d="M78 0L64 22H30L24 28V72L30 78H78L64 100H18L0 82V18L18 0Z"/>
+   <path transform="translate(87)" d="M0 0H24V38H56V0H80V100H56V60H24V100H0Z"/>
+   <use href="#R" x="179"/>
+   <use href="#O" x="271"/>
+   <path transform="translate(365)" d="M0 100V0H22L50 42L78 0H100V100H77V41L50 80L23 41V100Z"/>
+   <path transform="translate(469)" d="M0 100L36 0H62L99 100H73L49 29L25 100Z"/>
+   <path transform="translate(552)" d="M0 0H88L80 22H55V100H31V22H8Z"/>
+   <use href="#R" x="644"/>
+   <use href="#O" x="736"/>
+   <use href="#N" x="830"/>
+  </g>
+  <g id="subtitle" transform="translate(288 137) scale(.38 .37) skewX(-9)">
+   <use href="#R"/>
+   <path transform="translate(184)" d="M0 100V0H79V20H24V40H67V60H24V80H79V100Z"/>
+   <path fill-rule="evenodd" transform="translate(364)" d="M0 100V0H65L80 14V40L70 50L82 61V86L67 100ZM23 19V41H54L57 38V22L54 19ZM23 59V81H55L58 78V62L55 59Z"/>
+   <use href="#O" x="550"/><use href="#R" x="735"/><use href="#N" x="920"/>
+  </g>
+ </defs>
+ <use href="#name" y="6" fill="#060f27" stroke="#031328" stroke-width="8" stroke-linejoin="round"/>
+ <use href="#name" y="3" stroke="url(#side)" stroke-width="4" fill="url(#side)"/>
+ <use href="#name" fill="url(#titanium)" stroke="#d7f9ff" stroke-width="1.25"/>
+ <path fill="#48dcff" d="M40 11H97L93 16H35ZM854 11H877L882 18H862Z"/>
+ <path fill="#45bdff" d="M286 99L295 107H341L351 97L339 101H298ZM754 99L762 107H806L816 97L804 101H765Z"/>
+ <path fill="#083661" d="M529 59L541 103L518 103Z"/>
+ <path fill="#ff536d" d="M532 61L536 77L524 81Z"/>
+ <path fill="#52ffc7" d="M523 84L537 80L539 88L518 93Z"/>
+ <path fill="#36aaff" d="M517 96L540 91L543 102H514Z"/>
+ <path fill="#9ceaff" d="M929 9H938L922 109H913Z" opacity=".58"/>
+ <ellipse cx="432" cy="10" rx="78" ry="10" fill="url(#spark)" opacity=".8"/>
+ <path fill="#fff" d="M386 10L427 8L433 1L435 8L482 10L434 12L429 27L428 12Z"/>
+ <use href="#subtitle" y="3" fill="#075493"/>
+ <use href="#subtitle" fill="url(#aqua)"/>
+ <path fill="url(#left)" d="M6 156L249 152L244 159Z"/>
+ <path fill="url(#right)" d="M700 152L938 156L696 159Z"/>
+ <path fill="#68eaff" d="M255 152H263L258 159H250ZM685 152H694L690 159H681Z"/>
+</svg>

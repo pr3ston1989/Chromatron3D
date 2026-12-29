@@ -138,3 +138,21 @@
  .native-game .menu-actions button {transition:color .12s,transform .15s}
  .native-game .menu-actions button:is(:hover,:focus-visible) {transform:translateX(5px)}
 }
+
+/* Preserve the real heading and its accessible name. The small mark uses
+   the upper view of the same paths so the subtitle never shrinks to dots. */
+@media (min-width:961px) and (min-height:501px) {
+ #app.game-hud #game-title {
+  --sign:min(46vw,82vh,1050px);
+  width:var(--sign);height:calc(var(--sign) * .17);padding:0;
+  line-height:0;font-size:0;text-shadow:none;
+  background:url('/chromatron-reborn.svg') right center / 80.5% auto no-repeat;
+  filter:drop-shadow(0 4px 10px #020e25a6);
+ }
+ #app.game-hud #game-title span {font-size:0;margin:0;padding:0}
+ #app.game-hud #game-title img {width:17%;height:auto}
+ #app.game-hud .header .brand::after {
+  content:"";width:clamp(110px,10.5vw,166px);aspect-ratio:948/125;
+  background:url('/chromatron-reborn.svg') center top/100% auto no-repeat;
+ }
+}

@@ -137,6 +137,25 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Drugi plan i ekran startowy · 0.2.40
+
+Modele w `assets/models/scenery/*-horizon.blend` i odpowiadające im pliki GLB powstają w `tools/blender/assets/horizons.py`. Lokalna oś X biegnie od pierwszej podpory do ostatniej. Położenie końców w świecie, rozproszenie światła i ruch definiuje `src/horizons.js`. Ładowany jest tylko zestaw dla danego biomu.
+
+| Biom | Powiązanie z terenem | Trójkąty |
+|---|---|---:|
+| Obserwatorium | Wysięgnik anteny na nieruchomym rdzeniu satelity | 1984 |
+| Ogród | Cztery kamienne przęsła i przelew do młynówki | 4856 |
+| Grota | Pięć skupisk nacieków pod sklepieniem | 2640 |
+| Stocznia | Zbiorniki paliwa na końcu doku | 2152 |
+| Laboratorium | Dwa maszty i kabina na linie złożonej z 24 odcinków | 3480 |
+| Kuźnia | Para wymienników połączonych z piecem | 3112 |
+| Głębiny | Pięć kęp brunatnic na uskoku rafy | 6040 |
+| Sanktuarium | Brama z lampionami nad ścieżką ogrodu | 3238 |
+
+Każdy zestaw ma pięć materiałów i wypalone w wierzchołkach zacienienie wnęk. Kabina ma własny węzeł. Testy `tests/horizons.test.js` odczytują wyeksportowane modele, sprawdzają osadzenie podpór na siatkach docelowych i prześwit kabiny w 73 położeniach.
+
+Znak `public/chromatron-reborn.svg` zawiera litery zamienione na ścieżki. Ekran startowy i menu używają całego znaku, a wąski pasek gry korzysta tylko z górnej części. Procent na ekranie startowym określa postęp etapów. `src/launch-progress.js` śledzi zasoby w Three.js, a aplikacja Windows odsłania menu po pierwszej klatce sceny i załadowaniu fontów. Skrócone animacje pomijają przejście znaku.
+
 ### Światło przy podstawie modeli · 0.2.38
 
 W trybach Filmowym i Ultra `src/shore-light.js` nakłada lokalny cień i barwę odbitą na materiały podpierające osiem zestawów pierwszego planu. Fragmenty pokładu odtwarzają ten sam cykl i fazę błysku co lampy. Odbłysk na metalowym poszyciu zmienia położenie z kamerą. To przybliżenie bez dodatkowych świateł punktowych, map cieni i wywołań rysowania. Po zmianie nazw materiałów w Blenderze zaktualizuj filtry `receivers`. Testy sprawdzają przypisanie odbiorcy we wszystkich 45 punktach styku.

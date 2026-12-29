@@ -11,6 +11,7 @@ test('a slow bundle keeps the styled startup screen over the untouched game',asy
  const startup=page.locator('#startup-screen'),app=page.locator('#app');
  await expect.poll(()=>Boolean(bundle)).toBe(true);
  await expect(startup).toBeVisible();
+ await expect(startup.getByRole('progressbar')).toHaveAttribute('aria-valuenow','3');
  await expect(startup.getByRole('status')).toHaveText('Ładowanie gry…');
  await expect(app).toHaveCSS('opacity','0');
  await expect(app).toHaveAttribute('inert','');
@@ -19,6 +20,7 @@ test('a slow bundle keeps the styled startup screen over the untouched game',asy
  await page.screenshot({path:testInfo.outputPath('loading.png')});
  await bundle.continue();
  await expect(startup).toBeHidden();
+ await expect(startup.locator('#startup-track')).toHaveAttribute('aria-valuenow','100');
  await expect(app).not.toHaveAttribute('data-booting');
  await expect(page.locator('#scene canvas')).toBeVisible();
 });

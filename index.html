@@ -8,18 +8,31 @@
  #app[data-booting] {opacity:0!important;pointer-events:none}
  #startup-screen[hidden],#startup-retry[hidden] {display:none}
  #startup-screen {position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;color:#edf7ff;background:radial-gradient(ellipse at 50% 37%,#142b49,#080d1b 67%);font:500 15px/1.45 system-ui,sans-serif;text-align:center}
- .startup-content {width:min(100%,350px)}
+ .startup-content {width:min(100%,580px);position:relative}
+ .startup-sign {display:block}
  .startup-mark {display:block;width:76px;height:76px;margin:0 auto 20px;filter:drop-shadow(0 0 15px #47c9ff42)}
- .startup-brand {display:block;letter-spacing:.24em;font-size:clamp(16px,5vw,24px);font-weight:800}
- .startup-track {height:2px;margin:23px auto 14px;width:min(100%,222px);overflow:hidden;background:#284360}
- .startup-track::after {content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,#4594b7,#a1f3ff);animation:startup-sweep 1.55s ease-in-out infinite alternate}
- #startup-copy {margin:0;color:#b6c9db}
+ .startup-brand {display:block;width:100%;height:auto;margin:auto}
+ .startup-track {position:relative;height:2px;margin:38px auto 14px;width:100%;background:#284360}
+ .startup-track i {position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--amount,.03));background:linear-gradient(90deg,#137ac6,#68dfff 85%,white);box-shadow:0 0 11px #4bdcff}
+ #startup-screen .startup-mark {width:clamp(80px,14vh,155px);height:auto;margin-bottom:clamp(18px,3vh,40px)}
+ #startup-meter {display:flex;justify-content:space-between;align-items:baseline;color:#c2ddf6;font:600 clamp(12px,1.42vh,18px)/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase}
+ #startup-copy {margin:0}
+ #startup-value {color:#81e7ff;font-variant-numeric:tabular-nums}
  #startup-retry {margin:16px auto 0;padding:8px 15px;border:1px solid #75adcc;border-radius:5px;background:#132b44;color:#eff7ff;font:inherit;cursor:pointer}
  #startup-retry:focus-visible {outline:2px solid #bdf1ff;outline-offset:3px}
- #startup-screen[data-failed] .startup-track {display:none}
+ #startup-screen[data-failed] :is(.startup-track,#startup-value) {display:none}
+ #startup-screen[data-failed] #startup-meter {justify-content:center}
  #startup-screen[data-failed] #startup-copy {margin-top:14px}
- @keyframes startup-sweep {from{transform:translateX(-85%)}to{transform:translateX(207%)}}
- @media(prefers-reduced-motion:reduce) {.startup-track::after {animation:none;transform:translateX(61%)}}
+ @media(prefers-reduced-motion:no-preference) {
+  .startup-track i {transition:transform .13s ease-out}
+  .startup-track[aria-valuenow="100"] i {transition:none}
+ }
+ @media(min-width:961px) and (min-height:501px){
+  #startup-screen .startup-content {width:min(46vw,82vh,1050px)}
+  #startup-screen .startup-sign {display:flex;align-items:center;justify-content:space-between}
+  #startup-screen .startup-mark {width:17%;margin:0}
+  #startup-screen .startup-brand {width:80.5%;margin:0}
+ }
 </style>
 <noscript><style>.startup-track,#startup-copy {display:none}</style></noscript>
 <link rel="icon" type="image/svg+xml" href="%BASE_URL%chromatron.svg">
@@ -28,10 +41,12 @@
 <body>
 <div id="startup-screen">
  <div class="startup-content">
-  <img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt="">
-  <strong class="startup-brand">CHROMATRON</strong>
-  <div class="startup-track" aria-hidden="true"></div>
-  <p id="startup-copy" role="status">Ładowanie gry…</p>
+  <div class="startup-sign">
+   <img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt="">
+   <img class="startup-brand" src="%BASE_URL%chromatron-reborn.svg" width="948" height="184" alt="Chromatron Reborn">
+  </div>
+  <div id="startup-track" class="startup-track" role="progressbar" aria-labelledby="startup-copy" aria-valuenow="3"><i></i></div>
+  <div id="startup-meter"><p id="startup-copy" role="status">Ładowanie gry…</p><span id="startup-value" aria-hidden="true">3%</span></div>
   <button id="startup-retry" type="button" hidden>Ponów</button>
   <noscript><p>Włącz JavaScript, aby uruchomić grę.</p></noscript>
  </div>
@@ -48,18 +63,41 @@
   function fail(event){
    const entryFailure=event.target instanceof HTMLScriptElement&&event.target.type==='module';
    const gameFailure=event instanceof ErrorEvent&&event.filename?.startsWith(location.origin+'/');
-   if(!entryFailure&&!gameFailure)return;
-   copy.textContent=document.getElementById('startup-status')?.textContent||
+   if(!entryFailure&&!gameFailure&&event.type!=='chromatron:failed')return;
+   copy.textContent=event.detail?.message||document.getElementById('startup-status')?.textContent||
     (english?'The game could not start.':'Nie udało się uruchomić gry.');
    screen.dataset.failed='';
+   window.chromatronDesktop?.progress(100);
    retry.hidden=false;retry.focus();
   }
   window.addEventListener('error',fail,true);
+  window.addEventListener('chromatron:failed',fail,{once:true});
   window.addEventListener('chromatron:ready',()=>{
+   if(screen.hasAttribute('data-failed'))return;
    window.removeEventListener('error',fail,true);
+   window.removeEventListener('chromatron:failed',fail);
    const reveal=()=>{
-    const app=document.getElementById('app');
-    app.inert=false;app.removeAttribute('data-booting');screen.hidden=true;
+    const app=document.getElementById('app'),title=document.getElementById('game-title');
+    const from=screen.querySelector('.startup-sign').getBoundingClientRect();
+    app.inert=false;app.removeAttribute('data-booting');
+    if(window.chromatronDesktop&&!document.hidden&&matchMedia('(prefers-reduced-motion:no-preference)').matches){
+     const to=title.getBoundingClientRect();
+     const move=to.width>0&&Math.abs(to.width-from.width)<2;
+     if(move){
+      screen.querySelector('.startup-sign').style.visibility='hidden';
+      title.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)'},{transform:'none'}],
+                    {duration:485,easing:'cubic-bezier(.27,.58,.21,1)'});
+      // The title moves as one mark over the fading splash background.
+      screen.style.background='transparent';
+      const menu=document.getElementById('main-menu');
+      menu.animate([{backgroundColor:'#080d1b'},{backgroundColor:'transparent'}],450);
+      for(const row of menu.querySelectorAll('nav,.desktop-legend,.desktop-place'))
+       row.animate([{opacity:0},{opacity:1}],{delay:140,duration:300,fill:'backwards'});
+     }
+     screen.style.pointerEvents='none';
+     const hide=()=>screen.hidden=true;
+     screen.animate([{opacity:1},{opacity:0}],240).finished.then(hide,hide);
+    }else screen.hidden=true;
     if(!document.getElementById('main-menu').classList.contains('hidden'))
      document.getElementById('menu-play').focus({preventScroll:true});
    };
@@ -83,7 +121,7 @@
   </div>
  </main>
  <div id="play-surface" inert>
- <div id="scene" data-pending="loading"><div id="scene-curtain"><img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt=""><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
+ <div id="scene" data-pending="loading"><div id="scene-curtain"><img class="startup-mark" src="%BASE_URL%chromatron.svg" width="76" height="76" alt=""><div id="scene-track" class="startup-track" role="progressbar" aria-labelledby="scene-message" aria-valuenow="0"><i></i></div><span id="scene-message" role="status"></span><button type="button" id="scene-retry" hidden></button></div></div><div class="grain"></div>
  <div id="receiver-labels" aria-hidden="true" hidden></div>
  <div id="board-symbols" aria-hidden="true" hidden></div>
  <div id="board-keyboard" class="board-keyboard">

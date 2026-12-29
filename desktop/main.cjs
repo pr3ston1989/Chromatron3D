@@ -45,10 +45,12 @@ async function start(){
  const display=Number.isSafeInteger(saved?.x)&&Number.isSafeInteger(saved?.y)?
   screen.getDisplayNearestPoint({x:saved.x,y:saved.y}):screen.getPrimaryDisplay();
  const {fullscreen,...bounds}=windowBounds(saved,display.workArea);
+ const initial=fullscreen?display.bounds:saved?.maximized?display.workArea:bounds;
  win=new BrowserWindow({
   ...bounds,minWidth:Math.min(display.workArea.width,980),minHeight:Math.min(display.workArea.height,560),show:false,
   backgroundColor:'#080d1b',icon:join(root,'icon.png'),
-  webPreferences:{preload:join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}
+  webPreferences:{preload:join(__dirname,'preload.cjs'),zoomFactor:windowZoom(initial.width,initial.height),
+   contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}
  });
  let normal=bounds,maximized=saved?.maximized===true;
  function rememberWindow(){
@@ -67,6 +69,10 @@ async function start(){
  }
  ipcMain.handle('game:display',e=>trusted(e)?{full:win.isFullScreen(),version:app.getVersion()}:null);
  ipcMain.handle('game:toggle',e=>trusted(e)&&toggle());
+ ipcMain.on('game:progress',(event,value)=>{
+  if(trusted(event)&&Number.isInteger(value)&&value>=0&&value<=100)
+   win.setProgressBar(value===100?-1:value/100);
+ });
  ipcMain.on('game:exit',e=>{if(trusted(e))win.close()});
  win.on('close',()=>{
   rememberWindow();
@@ -88,13 +94,13 @@ async function start(){
   const factor=windowZoom(...win.getContentSize());
   if(Math.abs(win.webContents.getZoomFactor()-factor)>.001)win.webContents.setZoomFactor(factor);
  }
+ // Lay out the first document at the target bounds. Showing the normal
+ // window first would briefly expose a smaller splash and resize the GPU.
+ if(maximized)win.maximize();
+ if(fullscreen)win.setFullScreen(true);
+ fitInterface();
  win.on('resize',fitInterface);
- win.webContents.on('did-finish-load',fitInterface);
- win.once('ready-to-show',()=>{
-  if(maximized)win.maximize();
-  if(fullscreen)win.setFullScreen(true);
-  win.show();
- });
+ win.once('ready-to-show',()=>win.show());
  await win.loadURL('chromatron://game/index.html');
 }
 if(!app.requestSingleInstanceLock())app.quit();

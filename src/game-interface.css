@@ -339,6 +339,8 @@
   color:#cee7ff; font:600 16px/1.3 "Space Grotesk",sans-serif;
 }
 #scene-curtain .startup-mark { margin:0 }
+#scene-curtain #scene-track {width:min(360px,64vw);margin:7px 0}
+#scene[data-pending=error] #scene-track {display:none}
 #scene-retry { pointer-events:auto; padding:10px 24px; border:1px solid #65d8ff; border-radius:8px; color:white; background:#0c243d }
 #scene-retry[hidden] { display:none }
 .board-keyboard {

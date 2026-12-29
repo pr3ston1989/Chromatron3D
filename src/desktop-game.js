@@ -104,7 +104,8 @@ export function mountDesktop($,onDisplay){
  exit.onclick=()=>quit.showModal();
  $('exit-back').onclick=()=>quit.close();
  $('exit-game').onclick=()=>bridge.exit();
- quit.addEventListener('close',()=>exit.focus({preventScroll:true}));
+ // showModal restores the opener synchronously. Focusing again from
+ // the later close event would steal the player's next arrow key.
  quit.addEventListener('keydown',e=>{
   // Native Escape dismisses the confirmation without resuming the board.
   e.stopPropagation();

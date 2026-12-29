@@ -73,6 +73,7 @@ import './main-menu.css';
 import './orbital-benchmark.css';
 import './phone-board.css';
 import {mountDesktop} from './desktop-game.js';
+import {trackLaunch} from './launch-progress.js';
 import {createPhoneOverview,fitPhoneOrbit,mountPhoneControls} from './phone-controls.js';
 const $=id=>document.getElementById(id);
 const GRID=15, HALF=7, T=1.3;
@@ -181,11 +182,7 @@ scene.add(new THREE.HemisphereLight(0xc7efff,0x243448,.58));
 // WebGL pass. The normal animated view always renders at display cadence.
 let sceneDirty=true,drawnStill=false;
 function invalidateScene(){sceneDirty=true}
-const loaded=THREE.DefaultLoadingManager.onLoad;
-THREE.DefaultLoadingManager.onLoad=function(){
- loaded?.call(this);
- invalidateScene();
-};
+const launch=trackLaunch(THREE.DefaultLoadingManager,desktopGame,invalidateScene);
 document.addEventListener('visibilitychange',invalidateScene);
 renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
@@ -258,6 +255,7 @@ function syncBoardPresentation(){
    ?(language==='pl'?'Nie udało się wczytać otoczenia.':'Could not load the environment.')
    :(language==='pl'?'Ładowanie otoczenia…':'Loading environment…');
   $('scene-retry').hidden=!failed;
+  if(failed)launch.failed($('scene-message').textContent);
   $('scene-retry').textContent=language==='pl'?'Wczytaj ponownie':'Reload';
  }
  collectorField.group.visible=true;
@@ -3065,6 +3063,7 @@ function animate(time){
 let lastMenuFrame=-Infinity;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
+ if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
  if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
@@ -3185,7 +3184,10 @@ function renderFrame(time){
  drawnForecast=still?forecast:null;
  drawnTarget=still?alignment:null;
  drawnPortal=still?pointedPortal:null;
- if($('scene').hasAttribute('data-pending'))delete $('scene').dataset.pending;
+ if($('scene').hasAttribute('data-pending')){
+  delete $('scene').dataset.pending;
+  launch.firstFrame();
+ }
  // The DOM overlay and WebGL frame must publish the same camera projection.
  syncBoardOverlay();
  if(debugEnabled)debugFrames++;
@@ -3432,4 +3434,4 @@ if(debugEnabled){
   switchCampaign
  });
 }
-window.dispatchEvent(new Event('chromatron:ready'));
+launch.menuReady();

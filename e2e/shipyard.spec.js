@@ -206,6 +206,13 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return active;
   };
+  window.horizonParts=()=>{
+   const names=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(node.isMesh&&node.material.name.startsWith('Vista '))names.push(node.material.name);
+   });
+   return names;
+  };
   window.shoreReceivers=biome=>{
    const materials=new Set();
    for(const scene of scenes)scene.traverseVisible(node=>{
@@ -267,6 +274,9 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    level===1||level===8?[]:[[biome+'-watershed',0]]
   );
   expect(await page.evaluate(()=>window.visibleAteliers())).toEqual([biome+'-atelier']);
+  const vista=await page.evaluate(()=>window.horizonParts());
+  expect(vista).toHaveLength(biome==='frost'?10:5);
+  expect(vista).toContain('Vista lamp');
   expect(await page.evaluate(()=>window.visibleFittings())).toEqual(
    Array(5).fill(['landmark-fitting-'+biome,0])
   );

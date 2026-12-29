@@ -13,6 +13,12 @@ for(let i=0;i<2;i++){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-300))});
   await page.waitForFunction(()=>window.chromatron,null,{timeout:60000});
+  const firstBounds=await page.evaluate(()=>[innerWidth,innerHeight]);
+  await page.locator('#startup-screen').waitFor({state:'hidden',timeout:120000});
+  assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight]),firstBounds);
+  assert.equal(await page.locator('#startup-track').getAttribute('aria-valuenow'),'100');
+  assert.equal(await page.locator('#scene').getAttribute('data-pending'),null);
+  assert.equal(await page.locator('.startup-brand').evaluate(img=>img.naturalWidth),948);
   assert.equal(page.url(),'chromatron://game/index.html');
   const marks=await page.locator('img[src$="/chromatron.svg"]').evaluateAll(async images=>{
    await Promise.all(images.map(img=>img.decode()));
@@ -43,11 +49,13 @@ for(let i=0;i<2;i++){
     await page.keyboard.press('Escape');
    }
    await cdp.send('Emulation.clearDeviceMetricsOverride');
+   await page.locator('#menu-play').focus();
    await page.keyboard.press('End');
    await page.keyboard.press('Enter');
    await page.locator('#exit-prompt[open]').waitFor();
    await page.keyboard.press('Escape');
    await page.locator('#exit-prompt').waitFor({state:'hidden'});
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'menu-exit');
    await page.keyboard.press('Home');
    await page.keyboard.press('ArrowDown');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'menu-campaign');
