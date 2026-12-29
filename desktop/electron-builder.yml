@@ -3,6 +3,8 @@ directories:
   output: ../release
 files:
   - main.cjs
+  - preload.cjs
+  - display.cjs
   - scale.cjs
   - game/**/*
   - "!game/models/biomes/**/*"

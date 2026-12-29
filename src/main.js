@@ -72,6 +72,7 @@ import './game-interface.css';
 import './main-menu.css';
 import './orbital-benchmark.css';
 import './phone-board.css';
+import {mountDesktop} from './desktop-game.js';
 import {createPhoneOverview,fitPhoneOrbit,mountPhoneControls} from './phone-controls.js';
 const $=id=>document.getElementById(id);
 const GRID=15, HALF=7, T=1.3;
@@ -79,6 +80,9 @@ const searchParams=new URLSearchParams(location.search);
 const debugEnabled=searchParams.get('debug')==='1';
 const orbitalPilot=searchParams.get('benchmark')==='orbital';
 const startsInGame=orbitalPilot||debugEnabled||searchParams.get('play')==='1';
+const desktopGame=mountDesktop($,()=>{
+ syncFullscreenButton();syncMenuSettings();resize();
+});
 $('app').classList.toggle('orbital-pilot',orbitalPilot);
 document.querySelector('.header-right').append($('camera-preset'),$('orbital-settings'),$('help'));
 document.querySelector('.hud-bottom').append($('hint'),$('review-result'));
@@ -656,6 +660,7 @@ function menuResumeIndex(){
  return getLevelAtlas().entries.find(entry=>entry.index>levelIndex&&entry.status==='available')?.index??null;
 }
 function syncMainMenu(){
+ desktopGame?.sync(language);
  const index=menuResumeIndex();
  const label=!hasPlayed?'menuPlay':index===null?'menuReviewCampaign':index===levelIndex?'menuContinue':'menuNextPuzzle';
  $('menu-play-label').textContent=t(language,label);
@@ -970,6 +975,7 @@ function setLanguage(next){
  syncFullscreenButton();syncBoardFocus();
  $('language').textContent=language.toUpperCase();
  $('menu-language').value=language;
+ desktopGame?.syncControls();
  renderer.domElement.setAttribute('aria-label',t(language,'boardKeyboardLabel'));
  updateLocalizedLevel();
  refreshKeyboardCursor();
@@ -1796,7 +1802,7 @@ function toggleBoardDrawer(selector){
  syncBoardFocus();
 }
 function syncFullscreenButton(){
- const full=Boolean(document.fullscreenElement);
+ const full=desktopGame?.fullscreen??Boolean(document.fullscreenElement);
  const btn=$('fullscreen');
  btn.setAttribute('aria-pressed',String(full));
  btn.title=t(language,full?'fullscreenExit':'fullscreenEnter');
@@ -1804,7 +1810,8 @@ function syncFullscreenButton(){
 }
 async function toggleFullscreen(){
  try{
-  if(document.fullscreenElement)await document.exitFullscreen();
+  if(desktopGame)await desktopGame.toggle();
+  else if(document.fullscreenElement)await document.exitFullscreen();
   else await document.documentElement.requestFullscreen();
  }catch{
   toast(t(language,'fullscreenUnavailable'));
@@ -2581,7 +2588,7 @@ $('levels-close').onclick=closeLevelAtlas;
 $('main-menu-toggle').onclick=openMainMenu;
 $('menu-orbital').onclick=()=>location.assign('?benchmark=orbital');
 function openSettings({currentTarget:button}){
- showScreen('settings-overlay','menu-language',button.closest('details')?.querySelector('summary')??button);
+ showScreen('settings-overlay',desktopGame?'menu-language-cycle':'menu-language',button.closest('details')?.querySelector('summary')??button);
  $('settings-content').scrollTop=0;
 }
 $('orbital-settings').onclick=openSettings;
@@ -2944,12 +2951,13 @@ function syncMenuSettings(){
  $('menu-symbols').textContent=t(language,showBoardSymbols?'symbolsOn':'symbolsOff');
  $('menu-symbols').setAttribute('aria-pressed',String(showBoardSymbols));
  $('menu-audio').textContent=t(language,wantsAudio?'soundOn':'soundOff');
- $('sound-mix').hidden=!wantsAudio;
+ $('sound-mix').hidden=!desktopGame&&!wantsAudio;
  $('menu-audio').setAttribute('aria-pressed',String(wantsAudio));
  $('audio').setAttribute('aria-pressed',String(wantsAudio));
  $('audio').classList.toggle('enabled',wantsAudio);
  $('menu-quality').value=graphicsMode;
- const full=Boolean(document.fullscreenElement);
+ desktopGame?.syncControls();
+ const full=desktopGame?.fullscreen??Boolean(document.fullscreenElement);
  $('settings-fullscreen').textContent=t(language,full?'settingsFullExit':'settingsFullEnter');
  $('settings-fullscreen').setAttribute('aria-pressed',String(full));
 }
@@ -2978,6 +2986,7 @@ for(const channel of Object.keys(defaultMix)){
  }catch{}
  function adjust(){
   const level=Number(input.value);
+  if(desktopGame)input.style.setProperty('--gain',level+'%');
   $('value-'+channel).textContent=level+'%';
   input.setAttribute('aria-valuetext',level+'%');
   soundscape.setMix(channel,level);
@@ -3053,10 +3062,19 @@ function animate(time){
  requestAnimationFrame(animate);
  if(!manualFrames)renderFrame(time);
 }
+let lastMenuFrame=-Infinity;
 function renderFrame(time){
- if(document.hidden||screenVisible('main-menu')||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ const menu=screenVisible('main-menu');
+ if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=0;return;
+ }
+ // Use the player's existing scene as the backdrop. The menu never counts
+ // towards automatic quality decisions and idles when unfocused.
+ if(menu){
+  if(!manualFrames&&!sceneDirty&&(!document.hasFocus()||time-lastMenuFrame<1000/24))return;
+  lastMenuFrame=time;fpsMark=fpsFrames=0;
+  if(audioEnabled)soundscape.pauseScene();
  }
  const still=debugFrozen||reducedMotion.matches;
  if(!manualFrames&&still){
@@ -3065,7 +3083,7 @@ function renderFrame(time){
   // A fast preference toggle can be coalesced into a single media event.
   // Park the last moving frame before idling, even without an invalidation.
   if(drawnStill&&!needsStillFrame())return;
- }else if(!manualFrames)trackFrameRate(time);
+ }else if(!manualFrames&&!menu)trackFrameRate(time);
  const animationTime=still?0:time;
  const sceneryDelta=Math.min(.25,Math.max(0,(time-(lastSceneryFrame??time))*.001));
  lastSceneryFrame=time;
@@ -3127,7 +3145,7 @@ function renderFrame(time){
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
- if(audioEnabled){
+ if(audioEnabled&&!menu){
   const sceneAudio=orbitalScene.isVisible()?orbitalScene.acoustics:
    shipyard.isVisible()?shipyard.acoustics:campaignArt.acoustics;
   soundscape.frame(camera,cameraTarget,sceneAudio,skyMeteor.mesh,still);

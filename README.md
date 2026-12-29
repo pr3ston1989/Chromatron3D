@@ -18,7 +18,9 @@ To play the 200 classic puzzles in 3D, supply your own copies of the original Wi
 
 ## Windows 10 / 11 x64 desktop
 
-Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Press **F11** for full screen. Desktop progress and local imports are separate from browser saves.
+Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Desktop progress and local imports are separate from browser saves.
+
+The Windows app starts in full screen on first launch. **Alt+Enter**, **F11** and the Settings button switch the same window. The app remembers your display mode, size and position on exit and fits the window to the available monitor on startup. The title menu shows your current 3D board. Use **↑ / ↓** to navigate, **Enter** to choose, **← / →** to adjust settings and **Esc** to go back. Quit Game asks for confirmation. You can adjust the five mixer levels even with sound switched off.
 
 On desktop, **Settings → Reduce 3D motion** keeps a still image while you think. The board updates on input, previews, model loads and camera changes. The system preference for reduced motion takes precedence. You can use this with any graphics quality.
 

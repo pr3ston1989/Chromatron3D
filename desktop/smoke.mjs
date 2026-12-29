@@ -21,8 +21,49 @@ for(let i=0;i<2;i++){
   assert.deepEqual(marks,[256,256,256,256]);
   assert.equal(await page.evaluate(()=>typeof window.require),'undefined');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
+  const checkMode=async full=>{
+   await page.waitForFunction(mode=>document.querySelector('#settings-fullscreen').getAttribute('aria-pressed')===String(mode),full);
+   assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen()),full);
+   assert.equal(await page.evaluate(()=>document.fullscreenElement),null);
+  };
+  await checkMode(!i);
   if(!i){
    await page.waitForLoadState('networkidle');
+   await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+   const cdp=await page.context().newCDPSession(page);
+   for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    assert.ok(await page.evaluate(()=>{
+     const rect=id=>document.querySelector(id).getBoundingClientRect();
+     return rect('#menu-exit').bottom<rect('.desktop-legend').top&&
+      getComputedStyle(document.querySelector('#mission-world')).visibility==='hidden';
+    }));
+    await page.locator('#menu-settings').click();
+    assert.ok(await page.locator('#settings-content').evaluate(el=>el.clientHeight>=el.scrollHeight&&el.clientWidth>=el.scrollWidth));
+    await page.keyboard.press('Escape');
+   }
+   await cdp.send('Emulation.clearDeviceMetricsOverride');
+   await page.keyboard.press('End');
+   await page.keyboard.press('Enter');
+   await page.locator('#exit-prompt[open]').waitFor();
+   await page.keyboard.press('Escape');
+   await page.locator('#exit-prompt').waitFor({state:'hidden'});
+   await page.keyboard.press('Home');
+   await page.keyboard.press('ArrowDown');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'menu-campaign');
+   await page.keyboard.press('Alt+Enter');
+   await checkMode(false);
+   assert.equal(await page.locator('#level-menu').isVisible(),false);
+   await page.keyboard.press('F11');
+   await checkMode(true);
+   await page.locator('#menu-settings').click();
+   await page.keyboard.press('ArrowRight');
+   assert.equal(await page.evaluate(()=>window.chromatron.getLanguage()),'en');
+   await page.keyboard.press('ArrowLeft');
+   assert.equal(await page.evaluate(()=>window.chromatron.getLanguage()),'pl');
+   await page.locator('#settings-fullscreen').click();
+   await checkMode(false);
+   await page.keyboard.press('Escape');
    await page.screenshot({path:join(profile,'menu.jpg'),quality:95});
    await page.locator('#menu-campaign').click();
    await page.locator('#campaign-master').click();

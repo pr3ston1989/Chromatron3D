@@ -1,7 +1,9 @@
-const {app,BrowserWindow,Menu,protocol,session,dialog}=require('electron');
+const {app,BrowserWindow,Menu,protocol,session,dialog,ipcMain,screen}=require('electron');
 const {join,extname}=require('node:path');
+const {writeFileSync}=require('node:fs');
 const {readFile,readdir}=require('node:fs/promises');
 const windowZoom=require('./scale.cjs');
+const {windowBounds}=require('./display.cjs');
 
 protocol.registerSchemesAsPrivileged([{
  scheme:'chromatron',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}
@@ -37,21 +39,50 @@ async function start(){
  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},
   (_details,done)=>done({cancel:true}));
  session.defaultSession.setPermissionRequestHandler((_contents,permission,done)=>done(permission==='fullscreen'));
+ const settings=join(app.getPath('userData'),'display.json');
+ let saved;
+ try{saved=JSON.parse(await readFile(settings,'utf8'))}catch{/* First run. */}
+ const display=Number.isSafeInteger(saved?.x)&&Number.isSafeInteger(saved?.y)?
+  screen.getDisplayNearestPoint({x:saved.x,y:saved.y}):screen.getPrimaryDisplay();
+ const {fullscreen,...bounds}=windowBounds(saved,display.workArea);
  win=new BrowserWindow({
-  width:1440,height:900,minWidth:800,minHeight:560,show:false,
+  ...bounds,minWidth:Math.min(display.workArea.width,980),minHeight:Math.min(display.workArea.height,560),show:false,
   backgroundColor:'#080d1b',icon:join(root,'icon.png'),
-  webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}
+  webPreferences:{preload:join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}
  });
+ let normal=bounds,maximized=saved?.maximized===true;
+ function rememberWindow(){
+  if(win.isMinimized()||win.isFullScreen())return;
+  maximized=win.isMaximized();
+  if(!maximized)normal=win.getNormalBounds();
+ }
+ function toggle(){
+  rememberWindow();
+  win.setFullScreen(!win.isFullScreen());
+  return win.isFullScreen();
+ }
+ function trusted(event){
+  return !win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame&&
+   event.senderFrame?.url.split('?')[0]==='chromatron://game/index.html';
+ }
+ ipcMain.handle('game:display',e=>trusted(e)?{full:win.isFullScreen(),version:app.getVersion()}:null);
+ ipcMain.handle('game:toggle',e=>trusted(e)&&toggle());
+ ipcMain.on('game:exit',e=>{if(trusted(e))win.close()});
+ win.on('close',()=>{
+  rememberWindow();
+  try{writeFileSync(settings,JSON.stringify({...normal,maximized,fullscreen:win.isFullScreen()}))}
+  catch(error){console.warn('Could not save display settings',error.message)}
+ });
+ for(const change of ['enter-full-screen','leave-full-screen']){
+  win.on(change,()=>{
+   fitInterface();
+   win.webContents.send('game:mode',win.isFullScreen());
+  });
+ }
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.webContents.on('will-navigate',(e,destination)=>{
   const url=new URL(destination);
   if(url.protocol!=='chromatron:'||url.host!=='game'||url.pathname!=='/index.html')e.preventDefault();
- });
- win.webContents.on('before-input-event',(event,key)=>{
-  if(key.type==='keyDown'&&key.key==='F11'&&!key.isAutoRepeat){
-   event.preventDefault();
-   win.setFullScreen(!win.isFullScreen());
-  }
  });
  function fitInterface(){
   const factor=windowZoom(...win.getContentSize());
@@ -59,7 +90,11 @@ async function start(){
  }
  win.on('resize',fitInterface);
  win.webContents.on('did-finish-load',fitInterface);
- win.once('ready-to-show',()=>win.show());
+ win.once('ready-to-show',()=>{
+  if(maximized)win.maximize();
+  if(fullscreen)win.setFullScreen(true);
+  win.show();
+ });
  await win.loadURL('chromatron://game/index.html');
 }
 if(!app.requestSingleInstanceLock())app.quit();

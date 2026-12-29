@@ -1,0 +1,140 @@
+/* Installed Windows build. The same 3D canvas stays resident across Escape. */
+#app.native-game { user-select:none; -webkit-user-drag:none }
+.native-game img { -webkit-user-drag:none }
+.native-game .main-menu:not(.hidden) ~ #play-surface > :not(#scene),
+.native-game .main-menu:not(.hidden) ~ #play-surface > :not(#scene) * {visibility:hidden!important}
+.native-game .main-menu:not(.hidden) ~ #play-surface #scene { transform:translateX(15%); pointer-events:none }
+.native-game #main-menu {
+  background:linear-gradient(90deg,#030915 0% 15.1%,#030915f7 20%,#071021de 29%,#08162c62 44%,transparent 67%),
+             linear-gradient(0deg,#030910ee,transparent 23% 78%,#040c1b96);
+  color:#f3f8ff;
+}
+.native-game #main-menu .menu-art {
+  inset:0; background:radial-gradient(ellipse at 18% 83%,#0a598222,transparent 50%);
+}
+.native-game .menu-content {
+  box-sizing:border-box;min-height:100%;width:52%;
+  padding:4vh 0 9vh clamp(40px,6.6vw,176px);
+}
+.native-game .menu-content h1 {
+  font:italic 800 clamp(52px,min(6.6vw,12vh),144px)/.8 var(--display);
+  color:#f8fbff;letter-spacing:-.012em;margin-bottom:clamp(23px,6.8vh,80px);
+  text-shadow:0 6px 24px #02061380;
+}
+.native-game .menu-content h1 span {font:700 .25em/1.1 var(--body);letter-spacing:.62em;color:#93e5ff}
+.native-game .menu-actions {gap:clamp(2px,.72vh,10px);width:clamp(285px,26vw,515px)}
+.native-game .menu-actions button {
+  clip-path:none;background:transparent;
+  font:700 clamp(16px,min(1.27vw,2.4vh),28px)/1.12 var(--body);
+  text-transform:uppercase;letter-spacing:.094em;
+  min-height:clamp(38px,5.86vh,65px);padding:4px 5%;border:none;
+  color:#bcd0df;gap:.92em;outline:none;
+}
+.native-game .menu-actions .menu-symbol {display:grid;place-items:center;min-width:0;width:1.13em;color:#7cbdd8}
+.native-game .menu-symbol svg {display:block;width:100%;aspect-ratio:1}
+.native-game .menu-actions button:not(.menu-play) .menu-arrow {display:none}
+.native-game .menu-actions button:not(.menu-play):is(:hover,:focus-visible) {
+  color:white;background:linear-gradient(90deg,#167b9d65,transparent);
+  box-shadow:inset 3px 0 #7aeaff;
+}
+.native-game .menu-actions button:is(:hover,:focus-visible) .menu-symbol {color:#b4f4ff}
+.native-game .menu-actions .menu-play {
+  display:grid;gap:4px 12px;color:#201709;padding:11px 6%;margin:0 0 1.25vh;
+  min-height:clamp(58px,9vh,105px);background:linear-gradient(100deg,#ffe6a5,#ffb851);
+  box-shadow:inset 0 2px #fff3cc,inset 0 -3px #ab531588;
+  clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%);
+}
+.native-game .menu-actions .menu-play:is(:hover,:focus-visible) {background:linear-gradient(105deg,#ffedc5,#ffc354);color:#251603}
+.native-game .menu-play strong {font:800 clamp(24px,3.8vh,43px)/.98 var(--display)}
+.native-game #menu-destination {font-size:clamp(11px,1.42vh,18px);text-transform:none}
+.native-game #menu-exit {color:#94a9bb;margin-top:1.6vh}
+.native-game .menu-actions #menu-exit:is(:hover,:focus-visible) {color:white}
+.native-game .desktop-legend {
+  position:absolute;bottom:3.4%;left:6.6vw;right:4.2vw;display:flex;
+  gap:2.1vw;align-items:center;color:#8daabc;font:500 clamp(12px,1.46vh,18px)/1.45 var(--body);
+}
+.native-game .desktop-legend b {font-weight:550;margin-left:4px}
+#app.native-game .desktop-legend kbd {color:#c3e6fb;font:600 .94em/1 var(--body);padding:2px 6px;border-color:#789bb975;opacity:1}
+.native-game .desktop-legend small {margin-left:auto;font:inherit;letter-spacing:.09em;color:#95aebe}
+.native-game .desktop-place {
+  position:absolute;right:4.2vw;bottom:8.4%;
+  text-shadow:0 1px 5px #000b;font:700 clamp(13px,1.64vh,22px)/1.2 var(--body);
+  letter-spacing:.2em;color:#e8f6ff;text-align:right;text-transform:uppercase;
+}
+.native-game .desktop-place::before {content:'';display:block;margin:0 0 .76em auto;width:46px;height:2px;background:#ffca78}
+.native-game #exit-prompt {
+  margin:auto;color:#f5fbff;background:linear-gradient(120deg,#132739,#091421);
+  border:1px solid #6390a677;border-top:2px solid #8adfff;
+  padding:30px;box-shadow:0 25px 100px #000b;width:min(420px,86vw)
+}
+.native-game #exit-prompt::backdrop {background:#020a17c9}
+.native-game #exit-prompt h2 {margin:0 0 25px;font:700 29px/1.2 var(--body)}
+.native-game #exit-prompt div {display:flex;gap:16px}
+.native-game #exit-prompt button {flex:1;padding:13px;font:700 16px var(--body);color:#edf6ff;border:1px solid #7092a6;background:#142b40}
+.native-game #exit-prompt button:is(:hover,:focus-visible) {background:#ffcf80;color:#181507;outline:1px solid white}
+.native-game #settings-overlay .settings-modal {
+  width:min(1090px,93vw);padding:clamp(18px,3vw,40px);padding-top:18px;
+  background:linear-gradient(112deg,#0d2136fa,#071221fa);border:0;border-top:2px solid #61d6f9;
+  border-radius:0;box-shadow:0 40px 130px #0009;
+}
+.native-game #settings-overlay .settings-heading {
+  background:none;padding:0 0 12px;border:0;
+}
+.native-game #settings-overlay #settings-title {font:750 clamp(32px,5vh,50px)/1 var(--display);letter-spacing:.04em}
+.native-game #close-settings {background:transparent;color:#c6ebff;border:0}
+.native-game #settings-overlay .settings-content {
+  display:grid;grid-template-columns:1.13fr 1fr;gap:0 5%;align-items:stretch;padding:0;
+  font:500 clamp(14px,1.58vh,18px)/1.2 var(--body);
+}
+.native-game #settings-overlay :is(.settings-row,.motion-option) {
+  grid-column:1;min-height:clamp(58px,7.2vh,88px);padding:4px 0;
+  border:0;border-radius:0;border-top:1px solid #6aa2bf45;background:none;
+}
+.native-game #settings-overlay .settings-row {grid-template-columns:1fr 1.05fr}
+.native-game #settings-overlay .settings-row:has(#menu-audio) {grid-area:1/2}
+.native-game #settings-overlay #sound-mix:not([hidden]) {
+  grid-area:2/2/6;display:grid;grid-template-columns:1fr;
+  border:0;background:none;gap:4px;padding:4px 0;
+}
+.native-game #settings-overlay #sound-mix label {
+  grid-column:1;grid-template-columns:1fr auto;font:inherit;text-align:left;align-content:center;
+}
+.native-game #settings-overlay #sound-mix input {
+  appearance:none;height:22px;min-height:22px;background:transparent;
+  --track:#6ce3ff;
+}
+.native-game #sound-mix input::-webkit-slider-runnable-track {
+  height:4px;background:linear-gradient(to right,var(--track) var(--gain),#304560 var(--gain));
+}
+.native-game #sound-mix input::-webkit-slider-thumb {
+  appearance:none;width:9px;height:16px;margin-top:-6px;background:var(--track);
+  box-shadow:0 2px 6px #0006;transform:skewX(-10deg);
+}
+.native-game #settings-overlay:has(#menu-audio[aria-pressed=false]) #sound-mix input {--track:#819ab3}
+.native-game #settings-overlay #sound-mix input:focus-visible {--track:#ffcd7b;outline:none}
+.native-game #settings-overlay #sound-mix label:focus-within {color:#ffd997}
+.native-game #settings-overlay #sound-mix output {font-weight:700}
+.native-game #settings-overlay #settings-fullscreen {grid-area:5/1;align-self:end;margin-top:8px;display:flex;justify-content:space-between}
+.native-game #settings-fullscreen::after {content:'Alt + Enter';color:#aed0e6}
+.native-game #settings-overlay .settings-row button,
+.native-game #settings-overlay #settings-fullscreen {
+  border-radius:0;border:0;min-height:44px;background:#1a354c;color:white;
+  font:650 .96em/1.1 var(--body);padding:6px 12px;
+}
+.native-game #settings-overlay .settings-row button[aria-pressed=true] {color:#81e7ff}
+.native-game #settings-overlay :is(.settings-row button,#settings-fullscreen):is(:hover,:focus-visible) {
+  color:#fff;background:#1a516d;box-shadow:inset 3px 0 #92e8ff;outline:0;
+}
+.native-game .desktop-cycle {display:flex;align-items:center;justify-content:space-between}
+.native-game .desktop-cycle i {font:500 24px/1 var(--body);color:#89e0fa;width:24px;padding:5px 0}
+.native-game .desktop-cycle b {overflow-wrap:anywhere}
+@media (max-height:640px) {
+ .native-game .menu-content {padding-top:2vh}
+ .native-game .menu-content h1 {margin-bottom:4vh}
+ .native-game .menu-actions button {min-height:36px}
+ .native-game #menu-exit {margin-top:4px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .native-game .menu-actions button {transition:color .12s,transform .15s}
+ .native-game .menu-actions button:is(:hover,:focus-visible) {transform:translateX(5px)}
+}
