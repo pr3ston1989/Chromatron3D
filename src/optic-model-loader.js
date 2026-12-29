@@ -135,9 +135,29 @@ function shadeCrystal(shader,finish,powered){
   // Preserve a saturated, darker centre for idle receivers. Even when
   // the camera catches the key light on a cyan facet, a white highlight
   // here must mean that the player supplied the exact colour.
-  float centre=1.-smoothstep(.10,.31,length(jewelImage));
-  float peak=max(unlit.r,max(unlit.g,unlit.b));
-  unlit=mix(unlit,unlit*(.12+.88*diffuse)/(1.+1.72*peak),centre);
+  // A pair of narrow softboxes is reflected in the crown facets. Keep
+  // their images away from the confirmation mark and the primary hue
+  // visible through the table, also from directly overhead.
+  float radius=length(jewelImage);
+  float centre=1.-smoothstep(.085,.254,radius);
+  float slash=abs(reflected.x+.48*reflected.y-.31);
+  float cut=1.-smoothstep(.018,.085+min(.14,fwidth(slash)),slash);
+  float crownEdge=smoothstep(.04,.31,jewelPosition.y);
+  float foil=pow(clamp(dot(bounce,normalize(vec3(.33,.87,-.47))),0.,1.),9.);
+  float window=(cut*.33+fill*.31+rim*.11)*crownEdge;
+  float spoke=.42*foil+.25*gleam+.14*girdleLight;
+  // The reflected ground and sky are separated at a horizon. Its
+  // orientation changes at every facet instead of darkening a circular
+  // patch in screen space. Thin white reflections stay off the centre.
+  float sunward=dot(reflected,normalize(vec3(-.25,.84,-.47)));
+  float horizonLight=smoothstep(-.30,.64,sunward);
+  float pavilion=dot(bounce,normalize(vec3(.79,.24,.56)));
+  float split=1.-smoothstep(.10,.31,abs(pavilion-.18));
+  float brilliance=.46+.64*horizonLight+.27*split;
+  float ribbonEdge=(1.-smoothstep(.025,.12,abs(sunward-.63)))*crownEdge;
+  unlit=unlit*brilliance+diffuse*(.027+spoke+.057*skylight+.12*split)
+    +flash*(window+.24*ribbonEdge)*(1.-centre);
+  unlit*=mix(vec3(1.),.31+.69*diffuse,.63*centre);
   // Keep the jewel's own hue around the white star. Compress the energy
   // in the coloured facets before bloom so even a yellow or cyan crown has
   // room for the highlight, including under the warmer ACES key.
@@ -145,7 +165,8 @@ function shadeCrystal(shader,finish,powered){
   vec3 stone=outgoingLight*(.49+.21*facet)*(.08+.92*diffuse)
     +diffuse*(.18+.26*heart+.14*belt);
   stone/=1.+.62*max(stone.r,max(stone.g,stone.b));
-  vec3 lit=stone*(1.-.39*surround)+flash*(.12*belt+.045*strip+.36*arcLight+2.55*spark);
+  vec3 lit=(stone+diffuse*spoke*.38)*(1.-.39*surround)
+    +flash*(.12*belt+.045*strip+.36*arcLight+.53*window*(1.-centre)+2.55*spark);
   // White on white loses the confirmation mark. Let the cut beside the
   // reflection return the dark interior of the collet, even in a white ray.
   float white=smoothstep(.86,.99,neutral);
@@ -466,6 +487,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
  }
  function cloneOptic(type,color,{energized=false,deck}={}){
   const tool=modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
+  // One shared cut in the same file as the collet. Substitute only the
+  // crystal mesh, retaining the stock depth, hit testing and signal material.
+  const cut=type==='target'&&tool?.parent?.getObjectByName('Jewel');
   const detail=detailed&&precision.get(type);
   const model=(detail||catalog.get(type))?.clone(true);
   if(model){
@@ -474,6 +498,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    model.traverse(node=>{
     if(!node.isMesh)return;
     if(node.material.name==='Resonance crystal'){
+     if(cut?.isMesh)node.geometry=cut.geometry;
      if(deck==='sanctuary'||deck==='drydock')node.userData.crystalFinish=deck;
      else if(workshopPaint[deck])node.userData.crystalFinish='faceted';
     }

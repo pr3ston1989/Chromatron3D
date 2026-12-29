@@ -570,6 +570,7 @@ function rebuildBeams(){
  if(laserVisuals)laserVisuals.dispose();
  disposeGroupChildren(beamGroup);
  currentResult=trace(pieces);
+ collectorField.setCharge(currentResult.active,currentResult.total);
  boardOverlayDirty=true;
  soundscape.updateBoard(pieces,prior,currentResult,vec);
  lightContacts(currentResult);

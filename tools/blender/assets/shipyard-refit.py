@@ -7,6 +7,7 @@ import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
+from tools.blender.receiver_cuts import jewel
 from tools.style import export
 from blender_sculpt import paint
 
@@ -311,8 +312,8 @@ def build_tools():
         tube(splitter,(s*.43,-.057,1.185),(s*.43,.057,1.185),.031,orange,6)
     for i in range(4):
         a=i*pi/2
-        sector(target,0,0,.427,.10,.187,.117,a-.443,a+.443,4,blue,steel)
-        sector(target,0,0,.459,.067,.304,.053,a-.38,a+.38,4,lock)
+        sector(target,0,0,.48,.088,.301,.127,a-.529,a+.529,4,blue,orange)
+        sector(target,0,0,.49,.048,.423,.034,a-.405,a+.405,4,lock)
         # Segmented ceramic collet below the crystal girdle.
         u=a+pi/4
         target.loft([[((r+x)*cos(u)-y*sin(u),(r+x)*sin(u)+y*cos(u),h)
@@ -327,16 +328,17 @@ def build_tools():
         # Loft end caps would obstruct the aperture. Keep just the annulus.
         del gun.faces[-1],gun.finishes[-1]
         del gun.faces[-49],gun.finishes[-49]
-    return {'Yard_laser':gun,'Yard_target':target,'Yard_splitter':splitter}
+    return {'Yard_laser':gun,'Yard_target':target,'Yard_splitter':splitter,'Jewel':jewel('drydock')}
 
 
 if __name__=='__main__':
     bpy.context.preferences.filepaths.save_version=0
-    reset_scene()
-    palette()
-    save('shipyard-refit',{'Transfer_ring':build_apron(),'Apron_lights':build_rim(),
-         'Freighter':build_vessel(),'Radiator':build_array(),'Welding_head':build_head(),
-         'Dispatch':build_dispatch()},30000)
+    if '--tools-only' not in sys.argv:
+        reset_scene()
+        palette()
+        save('shipyard-refit',{'Transfer_ring':build_apron(),'Apron_lights':build_rim(),
+             'Freighter':build_vessel(),'Radiator':build_array(),'Welding_head':build_head(),
+             'Dispatch':build_dispatch()},30000)
     if '--refit-only' not in sys.argv:
         reset_scene()
         palette()

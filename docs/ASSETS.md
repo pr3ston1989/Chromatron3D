@@ -137,6 +137,29 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Szlify rezonatorów i rama · 0.2.42
+
+W [receiver_cuts.py](../tools/blender/receiver_cuts.py) każda korona ma własne proporcje. Dolny ośmiokąt zachowuje poziom wejścia wiązki na 0,78 m. Węzeł `Jewel` współdzieli plik z oprawą. Modele podstawowe i precyzyjne używają tej samej siatki korony i zachowują własne podstawy. Limit wynosi 240 trójkątów na kamień, 220 na odcinek ramy i 280 na narożnik.
+
+| Biom | Szlif | Trójkąty kamienia | Krawędź |
+|---|---|---:|---|
+| Obserwatorium | Dwa rzędy trójkątnych faset | 156 | Srebrna prowadnica |
+| Ogród | Słoneczna rozeta | 220 | Profil liścia |
+| Grota | Graniastosłup ametystu | 152 | Para kryształów |
+| Stocznia | Stopniowy z obciętymi narożnikami | 156 | Pasy nabrzeża |
+| Laboratorium | Sześć żeber lodu | 188 | Dwa okna |
+| Kuźnia | Piramida na obróconym kwadracie | 156 | Żaluzje pieca |
+| Głębiny | Poduszka z fasetami latawcowymi | 192 | Miedziana rura nad falą |
+| Sanktuarium | Podwójny okap | 156 | Wygięty profil dachu |
+
+W każdym biomie 60 listew, 4 narożniki i 8 kolektorów korzystają z trzech grup instancji. Od środka każdego boku rośnie podświetlenie proporcjonalne do liczby poprawnie zasilonych kryształów. Podgląd ruchu nie zmienia tego wskazania.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/optical-workshops.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/shipyard-refit.py -- --tools-only
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/collector-kit.py
+```
+
 ### Drugi plan i ekran startowy · 0.2.40
 
 Modele w `assets/models/scenery/*-horizon.blend` i odpowiadające im pliki GLB powstają w `tools/blender/assets/horizons.py`. Lokalna oś X biegnie od pierwszej podpory do ostatniej. Położenie końców w świecie, rozproszenie światła i ruch definiuje `src/horizons.js`. Ładowany jest tylko zestaw dla danego biomu.

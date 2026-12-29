@@ -52,11 +52,14 @@ test('all eight collector housings are outboard, share one contact map and reuse
  const shader={...THREE.ShaderLib.standard,uniforms:{}};
  ruler.material.onBeforeCompile(shader);
  assert.equal(shader.uniforms.contacts.value,field.group.getObjectByName('collector-membrane').material.uniforms.contacts.value);
- const geometries=new Map(),swatches=new Set();
+ const geometries=new Map(),swatches=new Set(),profiles=new Set();
  for(const {id} of CAMPAIGN_WORLDS){
   field.setBiome(id);
   assert.equal(field.getStats().world,id);
-  geometries.set(id,bays.geometry);
+  geometries.set(id,parts.map(p=>p.geometry));
+  profiles.add(ruler.geometry.attributes.position.array.join(','));
+  assert.ok(ruler.geometry.index.count/3<=220);
+  assert.ok(corner.geometry.index.count/3<=280);
   swatches.add(shader.uniforms.samplesRGB.value[1].getHex());
   assert.ok(bays.geometry.index.count/3<=1600);
   for(const part of parts){
@@ -71,10 +74,10 @@ test('all eight collector housings are outboard, share one contact map and reuse
    }
   }
  }
- assert.equal(new Set(geometries.values()).size,8);
+ assert.equal(profiles.size,8);
  assert.equal(swatches.size,8);
  field.setBiome('forge');
- assert.equal(bays.geometry,geometries.get('forge'));
+ parts.forEach((p,i)=>assert.equal(p.geometry,geometries.get('forge')[i]));
  const guide=shader.uniforms.address.value;
  field.align({x:2,y:7,occupied:false});
  assert.deepEqual(guide.toArray(),[-6.5,0,1]);
@@ -94,13 +97,21 @@ test('all eight collector housings are outboard, share one contact map and reuse
   assert.equal(under.uniforms.bayClock,shader.uniforms.linkTime);
   assert.equal(under.uniforms.bayStation,shader.uniforms.station);
   assert.equal(under.uniforms.bayEnabled,volumeSwitch(THREE));
+  assert.equal(under.uniforms.collectorCharge,shader.uniforms.collectorCharge);
   assert.match(under.vertexShader,/modelMatrix\*instanceMatrix/);
   assert.match(under.fragmentShader,/bayPosition.y<-.4/);
   assert.match(under.fragmentShader,/reflectedRail/);
   support.dispose();
  }
  const first=links[0];
+ field.setCharge(4,12);
+ assert.equal(shader.uniforms.collectorCharge.value,1/3);
  field.updateHits([{nx:1,ny:-.5,color:1},{nx:6,ny:-.5,color:2},{nx:12,ny:-.5,color:4}]);
+ assert.equal(shader.uniforms.collectorCharge.value,1/3,'preview contacts never change the solved fraction');
+ field.setCharge(2,2);
+ assert.equal(shader.uniforms.collectorCharge.value,1);
+ field.setCharge(0,0);
+ assert.equal(shader.uniforms.collectorCharge.value,0);
  assert.equal(first.w,6*1.3);
  assert.ok(first.x>first.y&&first.x>first.z);
  assert.ok(links[1].z>links[1].x&&links[1].w===5*1.3);

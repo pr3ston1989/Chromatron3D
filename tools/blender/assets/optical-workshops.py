@@ -7,6 +7,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, plate, reset_scene
 from tools.blender.orbital_finish import finish_surface
+from tools.blender.receiver_cuts import jewel
 from tools.style import export, make_material
 
 # Enamel, edge metal, ceramic or stone, illuminated inlay.
@@ -142,20 +143,23 @@ def receiver(key):
     for j in range(count):
         a=(j+.5)*tau/count
         span=pi/count
-        arc(m,0,0,.472,.086,.165,.112,a-.91*span,a+.91*span,3,body,metal)
-        arc(m,0,0,.495,.046,.276,.041,a-.53*span,a+.53*span,3,lock,lock)
+        # A scalloped, two-tone lip above the common light pipe, with
+        # inset windows that remain visible from a steep viewing angle.
+        arc(m,0,0,.503,.072,.296,.107,a-.93*span,a+.93*span,3,body,metal)
+        arc(m,0,0,.510,.038,.398,.033,a-.65*span,a+.65*span,3,lock,lock)
         if key in ('garden','grotto'):
-            socket(m,a+span,[(.166,.442,.089,.058),(.323,.478,.128,.077),
-                             (.44,.432,.096,.065),(.641 if j%2 else .54,.382,.018,.027)],
+            socket(m,a+span,[(.22,.442,.089,.058),(.379,.491,.109,.077),
+                             (.512,.460,.099,.065),(.7 if j%2 else .61,.374,.018,.027)],
                    body,[metal,ceramic if key=='grotto' else body,metal])
         elif key=='abyss':
-            socket(m,a+span,[(.19,.45,.08,.067),(.316,.483,.077,.068),(.36,.471,.065,.044)],
-                   body,[metal,ceramic])
+            socket(m,a+span,[(.19,.45,.08,.067),(.37,.491,.103,.071),
+                             (.49,.472,.075,.051),(.567,.447,.044,.036),
+                             (.608,.407,.084,.031)],body,[metal,body,ceramic,metal])
         else:
             tall=key in ('sanctuary','polar')
             socket(m,a+span,[(.108,.447,.116,.065),(.251,.493,.122,.069),
-                             (.354,.467,.112,.069),(.549 if tall else .428,.419,.072,.062),
-                             (.633 if tall else .475,.389,.044,.045)],
+                             (.385,.491,.112,.069),(.565 if tall else .485,.461,.072,.062),
+                             (.687 if tall else .571,.389,.044,.045)],
                    body,[body,metal,ceramic,metal])
     return m
 
@@ -251,6 +255,7 @@ def build(key):
                                         ('Edging',.26,.32,0),('Marker',.14,.28,1.58)])]
     parts=[]
     for name,builder,budget in [('Verge',bench,2500),('Lamp',emitter,900),('Collet',receiver,1100),
+                                ('Jewel',jewel,240),
                                 ('Wheel',lambda k:yoke(k,False),420),('Fork',lambda k:yoke(k,True),420),
                                 ('Pivot',mirror,500),('Shoe',foot,300)]:
         obj=builder(key).object(name)

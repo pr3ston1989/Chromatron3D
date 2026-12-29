@@ -53,22 +53,88 @@ class Casting(Sculpture):
         parts.append(obj)
 
 
-def perimeter():
-    # Recessed guide light, ceramic lining and continuous polished bevel.
+def perimeter(key):
+    # The collector follows one 1.30 m tile. The inner lip seats the
+    # barrier at y=0, leaving the full landing area free on the tile.
     m=Casting()
     section=[(0,.01),(0,.061),(.035,.118),(.108,.118),(.137,.079),
              (.219,.079),(.249,.126),(.344,.126),(.412,.054),(.412,0)]
     m.loft([[(x,y,h) for y,h in section] for x in (-.65,.65)],shell)
-    m.stack([(.076,.179,.596,.039,0),(.085,.179,.586,.037,0)])
-    m.stack([(.084,.179,.452,.026,4),(.094,.179,.438,.024,4)])
-    m.stack([(.122,.297,.639,.044,2),(.135,.297,.63,.039,2)])
-    m.stack([(.072,.19,.062,.197-.013,0),(.143,.19,.061,.17,3),(.161,.19,.047,.142,2)],x=-.551)
-    m.export_part("ruler",220)
+
+    def ribbon(profile,colour,lip):
+        # x, lateral centre, half width, height. A ridge between two
+        # differently polished sides catches the key along each casting.
+        m.loft([[(x,y-w,.083),(x,y-w,h-.015),(x,y,h),
+                 (x,y+w,h-.015),(x,y+w,.083)] for x,y,w,h in profile],colour)
+        if lip not in m.palette:
+            m.palette.append(lip)
+        for i in range(len(profile)-1):
+            m.finishes[-1-5*(i+1)+2]=m.palette.index(lip)
+
+    m.stack([(.076,.179,.603,.041,0),(.086,.179,.586,.038,0)])
+    if key=='observatory':
+        # Silver guides, paired clips and one interrupted strip.
+        ribbon([(-.63,.304,.044,.16),(-.39,.306,.06,.19),
+                (.26,.306,.06,.19),(.43,.304,.044,.16)],bright,trim)
+        ribbon([(-.518,.177,.012,.123),(-.46,.177,.037,.134),
+                (.307,.177,.037,.134),(.418,.177,.014,.123)],light,light)
+        for x in (.46,.548):
+            m.stack([(.072,.19,.037,.18,0),(.189,.19,.029,.153,2)],x)
+    elif key in ('heliostat','sanctuary','abyss'):
+        # The millrace has a feather edge, the temple an upswept eave,
+        # the diving bell a copper pipe above a wave of luminous glass.
+        if key=='heliostat':
+            ribbon([(-.61,.28,.009,.15),(-.33,.266,.072,.191),
+                    (-.13,.284,.085,.206),(.18,.323,.071,.18),
+                    (.63,.295,.009,.154)],trim,bright)
+            ribbon([(-.59,.188,.009,.125),(-.27,.166,.043,.144),
+                    (.16,.178,.035,.133),(.53,.163,.006,.136)],light,light)
+        elif key=='sanctuary':
+            ribbon([(-.635,.294,.034,.215),(-.36,.282,.076,.184),
+                    (0,.285,.073,.165),(.36,.282,.076,.184),
+                    (.635,.294,.034,.215)],bright,trim)
+            ribbon([(-.47,.173,.006,.118),(0,.151,.062,.157),
+                    (.47,.173,.006,.118)],light,light)
+        else:
+            m.pipe([(-.65,.297,.148),(.65,.297,.148)],.052,bright)
+            ribbon([(-.58,.176,.015,.137),(-.32,.204,.041,.14),
+                    (0,.174,.059,.161),(.34,.141,.04,.14),(.57,.177,.015,.137)],light,light)
+        m.dial(.543,.19,[(.076,.103,0),(.156,.1,2),(.197,.065,3)],6)
+    elif key in ('frost','grotto'):
+        # A low cluster of opposed crystal faces in a dark retaining channel.
+        for side in (-1,1):
+            ribbon([(side*x,y,w,h) for x,y,w,h in [
+                (.015,.274,.032,.17),(.184,.267,.105,.224),
+                (.49,.308,.064,.186),(.63,.311,.015,.145)]],
+                trim,bright if key=='frost' else trim)
+        if key=='grotto':
+            ribbon([(-.55,.147,.011,.132),(0,.137,.064,.188),
+                    (.55,.147,.011,.132)],bright,light)
+        else:
+            for x in (-.32,.32):
+                m.stack([(.088,.143,.21,.057,0),(.133,.143,.172,.037,4)],x)
+    else:
+        # Vent blades over a furnace slot or a striped deck cleat.
+        hot=key=='forge'
+        ribbon([(-.566,.176,.04,.133),(.566,.176,.04,.133)],light,light)
+        for i in range(-2,3):
+            x=.244*i
+            v=.108 if hot else -.067
+            ribbon([(x-v,.25,.061,.167),(x,.263,.093,.194),
+                    (x+.066,.307,.052,.164)],trim,bright if hot or i%2 else shell)
+    m.export_part('ruler_'+key,220)
+
+    # Quarter-turn survey heads. Keep the mitre below the optical plane.
     cap=Casting()
-    cap.stack([(0,.204,.204,.204,0),(.115,.204,.204,.204,1),
-               (.154,.204,.175,.175,2)],x=.204)
-    cap.dial(.204,.204,[(.153,.14,0),(.188,.128,3),(.206,.087,4)],8)
-    cap.export_part("mitre",140)
+    cap.stack([(0,.217,.217,.217,0),(.115,.217,.217,.217,1),
+               (.154,.217,.182,.182,2)],x=.217)
+    sides={'observatory':8,'heliostat':12,'grotto':6,'shipyard':8,
+           'frost':6,'forge':4,'abyss':10,'sanctuary':8}[key]
+    cap.dial(.217,.217,[(.139,.17,0),(.179,.179,3),(.228,.16,2),
+                         (.245,.134,0),(.279,.11,4),(.302,.058,4)],sides)
+    for k in (-1,1):
+        cap.ring(.217,.217,.178,.017,.19,.069,k*pi/2-.65,k*pi/2+.65,3,bright)
+    cap.export_part('mitre_'+key,280)
 
 
 class Receiver(Casting):
@@ -234,8 +300,8 @@ class Receiver(Casting):
                       dark,[bright,light if k>0 else trim])
 
 
-perimeter()
 for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary'):
+    perimeter(key)
     model=Receiver()
     model.cradle()
     model.exchange()

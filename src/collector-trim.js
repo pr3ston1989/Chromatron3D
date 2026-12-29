@@ -26,23 +26,28 @@ const railWave=`
 
 // Shade the structure behind each bay. Use the same linear RGB values and
 // phase as the physical light pipe. No point lights or per-ray scene nodes.
-function bindExchange(material,links,station,linkTime,enabled){
+function bindExchange(material,links,station,linkTime,enabled,charge){
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|exchange';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled});
+  Object.assign(shader.uniforms,{bayLinks:links,bayStation:station,bayClock:linkTime,bayEnabled:enabled,collectorCharge:charge});
   const header='varying vec3 bayPosition; uniform bool bayEnabled;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`
    bayPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
    #include <project_vertex>`);
   shader.fragmentShader=header+railWave+`
    uniform vec4 bayLinks[8];
-   uniform float bayStation,bayClock;
+   uniform float bayStation,bayClock,collectorCharge;
   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    if(bayEnabled && bayPosition.y<-.4){
     bool eastWest=abs(bayPosition.x)>abs(bayPosition.z);
     vec2 face=eastWest?bayPosition.zx:bayPosition.xz;
+    // Let the lamp at the centre of each sill warm its housing when
+    // the receivers lock. The reflected pool stays below the optics.
+    float reach=abs(face.y)-11.47;
+    float pool=1./(1.+.47*face.x*face.x+.72*reach*reach);
+    outgoingLight*=.99+.46*collectorCharge*pool;
     float lateral=abs(face.x)-bayStation;
     // Outside the cone the normal gallery shading remains untouched.
     if(abs(lateral)<2.65){
@@ -104,7 +109,7 @@ function collectorPaint(THREE,uniforms){
    `);
   shader.fragmentShader=header+railWave+`
    uniform sampler2D contacts;
-   uniform float slots,pitch,linkTime,station;
+   uniform float slots,pitch,linkTime,station,collectorCharge;
    uniform vec4 links[8];
    uniform vec3 address;
    vec3 incidence(float u,float channel,float at){
@@ -129,6 +134,12 @@ function collectorPaint(THREE,uniforms){
      float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
      float stripe=smoothstep(.22,.96,normal.y);
      outgoingLight+=coating*(response.z*.84+.34*rim*rim+.17*stripe);
+     // Four matching inlays fill continuously from the central lantern
+     // outwards. Preserve incoming beam colours and placement highlights.
+     float progress=1.-smoothstep(-.19,.19,abs(along)-halfSpan*pitch*collectorCharge);
+     float power=progress*step(.0001,collectorCharge);
+     float track=1.-smoothstep(.33,.51,offset);
+     outgoingLight+=coating*response.z*track*(1.55*power-.47);
      outgoingLight+=spill*exp(-1.9*max(0.,offset))*(.4+stripe);
      // Carry the closest strike down the inlaid guide to its outboard bay.
      // No light crosses the play surface or wraps around a corner.
@@ -162,10 +173,11 @@ function collectorPaint(THREE,uniforms){
 export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const samplesRGB={value:roles.map(()=>new THREE.Color())};
  const address={value:new THREE.Vector3()};
+ const charge={value:0};
  const stationSlot=10; // half-cell intervals from the centre
  const station={value:stationSlot*uniforms.pitch.value},linkTime={value:-1};
  const links={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
- const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links});
+ const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge});
  const half=cells*tileSize/2;
  const pose=new THREE.Object3D();
  const batch=(geometry,count,name,arrange)=>{
@@ -183,35 +195,41 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   group.add(mesh);
   return mesh;
  };
- let world,kit,bays;
+ let world,kit,bays,ruler,mitres;
  const forms=new Map();
  function intake(){
   if(!kit||!world)return;
-  if(!forms.has(world))forms.set(world,casting(THREE,kit.getObjectByName('intake_'+world)));
-  const geo=forms.get(world);
+  if(!forms.has(world)){
+   const mesh=name=>casting(THREE,kit.getObjectByName(name+'_'+world));
+   forms.set(world,{rail:mesh('ruler'),corner:mesh('mitre'),intake:mesh('intake')});
+  }
+  const {rail,corner,intake:geo}=forms.get(world);
   if(!bays){
+   ruler=batch(rail,4*cells,'collector-cassettes',i=>{
+    const a=Math.floor(i/cells)*Math.PI/2;
+    const d=(i%cells-(cells-1)/2)*tileSize;
+    return [d*Math.cos(a)-half*Math.sin(a),0,-d*Math.sin(a)-half*Math.cos(a),a];
+   });
+   mitres=batch(corner,4,'collector-mitres',i=>{
+    const a=i*Math.PI/2;
+    return [half*(Math.cos(a)-Math.sin(a)),0,-half*(Math.cos(a)+Math.sin(a)),a];
+   });
    bays=batch(geo,8,'collector-bays',i=>{
     const a=Math.floor(i/2)*Math.PI/2;
     const d=(i%2?1:-1)*station.value;
     return [d*Math.cos(a)-half*Math.sin(a),-1.42,-d*Math.sin(a)-half*Math.cos(a),a];
    });
   }else{
-   bays.geometry=geo;
-   bays.computeBoundingSphere();
+   for(const [part,geometry] of [[ruler,rail],[mitres,corner],[bays,geo]]){
+    part.geometry=geometry;
+    part.computeBoundingSphere();
+    part.boundingBox=null;
+   }
   }
  }
  function setRail(source){
   if(kit)return;
   kit=source;
-  batch(casting(THREE,kit.getObjectByName('ruler')),4*cells,'collector-cassettes',i=>{
-   const a=Math.floor(i/cells)*Math.PI/2;
-   const d=(i%cells-(cells-1)/2)*tileSize;
-   return [d*Math.cos(a)-half*Math.sin(a),0,-d*Math.sin(a)-half*Math.cos(a),a];
-  });
-  batch(casting(THREE,kit.getObjectByName('mitre')),4,'collector-mitres',i=>{
-   const a=i*Math.PI/2;
-   return [half*(Math.cos(a)-Math.sin(a)),0,-half*(Math.cos(a)+Math.sin(a)),a];
-  });
   intake();
  }
  function setBiome(id){
@@ -244,6 +262,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
   else address.value.set(0,0,0);
  }
- const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE));
- return {setRail,setBiome,align,contactsChanged,lightSupport,stats:()=>({world,bays:bays?.count??0})};
+ const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge);
+ function setCharge(active,total){charge.value=total?Math.min(1,Math.max(0,active/total)):0}
+ return {setRail,setBiome,align,contactsChanged,lightSupport,setCharge,stats:()=>({world,bays:bays?.count??0})};
 }
