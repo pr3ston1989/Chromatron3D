@@ -192,6 +192,13 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return state;
   };
+  window.visibleRanges=()=>{
+   const ridges=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(node.material?.name==='Distant ridges')ridges.push([node.name,node.material.uniforms.clock.value]);
+   });
+   return ridges;
+  };
   window.landmarkCentre=name=>{
    const actor=scenes.map(scene=>scene.getObjectByName(name)).find(Boolean);
    const pivot=actor.getObjectByName('Rotor')??actor;
@@ -212,12 +219,16 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
   await page.evaluate(n=>{window.__debug.loadLevel(n);window.__debug.freezeAnimations(true,{onDemand:true})},level);
   await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
   if(level===1)expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
-  const model=exhibits[campaignWorld('demo',level-1).id].model;
+  const biome=campaignWorld('demo',level-1).id;
+  const model=exhibits[biome].model;
   const centre=await page.evaluate(name=>window.landmarkCentre(name),model);
   if(level===1||level===8){
    await page.evaluate(()=>window.__debug.renderStill());
    expect(await page.evaluate(()=>window.keelLighting())).toEqual([[4,0,true]]);
   }
+  expect(await page.evaluate(()=>window.visibleRanges())).toEqual(
+   level===1||level===8?[]:[[biome+'-watershed',0]]
+  );
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{

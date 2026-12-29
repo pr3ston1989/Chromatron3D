@@ -260,7 +260,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
     ['sanctuary-approaches',[0,-14.8499,0],1,0,'outlet'],
     ['sanctuary-service-link',[0,-16.8362,0],1,0],
     ['sanctuary-verges',[0,-17.540,0],1,0],
-    ['sanctuary-meridian',[-10.4,-8.5,-15.4],[1.00,1.19,1.10],-.43,'left'],
+    ['sanctuary-meridian',[-10.4,-15.64,-15.4],[1.00,1.19,1.10],-.43,'left'],
     ['sanctuary-collimator',[12.8,-9.02,12.25],1.28,-.54],
     ['sanctuary-broken-span',[17,-12.6,-24.4],1.45,-.53],
     ['sanctuary-calibration',[36.4,-14.83,2.8],1.24,-.62,'calibration'],

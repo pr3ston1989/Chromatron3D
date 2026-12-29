@@ -5,6 +5,7 @@ import {PNG} from 'pngjs';
 import {lightGallery,galleryLamp} from '../src/gallery-light.js';
 import {mountPierAtmosphere} from '../src/pier-atmosphere.js';
 import {keelBase,mountKeel} from '../src/orbital-keel.js';
+import {mountWatershed} from '../src/watershed.js';
 import {createGroundContact} from '../src/scree.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -40,6 +41,48 @@ async function loadScenery([id,anchor=[0,0,0],scale=1,yaw=0]){
   scene.updateMatrixWorld(true);
   return scene;
 }
+
+test('both ridgelines close the distant terrain around all six basins in one draw',async()=>{
+ for(const id of ['heliostat','grotto','frost','forge','abyss','sanctuary']){
+  const model=await loadScenery([id+'-watershed']);
+  const clock={value:0};
+  mountWatershed(THREE,model,id,clock);
+  model.updateMatrixWorld(true);
+  let draws=0;
+  model.traverse(node=>{
+   if(!node.isMesh)return;
+   draws++;
+   assert.equal(node.material.uniforms.clock,clock);
+   assert.ok(node.geometry.index.count<=9000*3);
+   assert.equal(node.castShadow,false);
+   assert.equal(node.receiveShadow,false);
+  });
+  assert.equal(draws,1);
+  const ray=new Raycaster(new Vector3(0,-14,0),new Vector3(),0,111);
+  for(let i=0;i<72;i++){
+   const a=(i+.17)*Math.PI/36;
+   ray.ray.direction.set(Math.sin(a),0,Math.cos(a));
+   const hits=ray.intersectObject(model,true);
+   assert.ok(hits.length>=2,id+' open at '+i*5+' degrees');
+   assert.ok(hits[0].distance>42&&hits.at(-1).distance>hits[0].distance+11,id);
+  }
+ }
+});
+
+test('the meridian shelves extend into the sanctuary hillside without moving the instrument',async()=>{
+ const fixtures=campaignWorld('demo',6).models;
+ const [terrain,ruin]=await Promise.all(['sanctuary-terrain','sanctuary-meridian'].map(name=>
+  loadScenery(fixtures.find(([id])=>id===name))
+ ));
+ ruin.traverse(node=>{if(node.isMesh)node.material.side=THREE.DoubleSide});
+ for(const [x,z] of [[-6.7,-.38],[-.8,-.58],[4.9,-1.16],[6.38,.53],[6.85,-2.09],[4.38,-3.67]]){
+  const ray=new Raycaster(ruin.localToWorld(new Vector3(x,0,z)).setY(12),new Vector3(0,-1,0));
+  const floor=ray.intersectObject(terrain,true)[0].point.y;
+  const heights=ray.intersectObject(ruin,true).map(hit=>hit.point.y);
+  assert.ok(heights.at(-1)<floor,'exposed underside at '+x);
+  assert.ok(heights.some(y=>Math.abs(y+8.50)<.001),'original shelf elevation at '+x);
+ }
+});
 
 test('one tileable linear field supplies the rock, foliage and sky materials',()=>{
  let loads=0;

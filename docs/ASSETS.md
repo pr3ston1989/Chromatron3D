@@ -137,6 +137,21 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Panorama przy obrocie kamery · 0.2.30
+
+W sześciu biomach z terenem dwa pasma otaczają dolinę na całym obwodzie. Mają osobne grzbiety, dzięki czemu przy obrocie bliższe zbocza przesuwają się względem dalszych. W Ogrodzie są to łagodne wzgórza, w Grocie ostre iglice, w Laboratorium zaśnieżone szczyty, w Kuźni uskoki, w Głębinach urwiska rafy, a w Sanktuarium przełęcze.
+
+Modele `assets/models/scenery/*-watershed.{blend,glb}` mają po 8 960 trójkątów na biom przy limicie 9 000. [watershed.js](../src/watershed.js) ustawia podstawę na wysokości −30 m. Oba pasma korzystają z jednego materiału bez tekstur. Mgła porusza się zgodnie z zegarem scenerii i zatrzymuje się przy ograniczeniu ruchu.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/watershed.py
+node --test --test-name-pattern "both ridgelines" tests/atelier-assets.test.js
+```
+
+W teście 72 promienie na wysokości −14 m sprawdzają osadzenie obu pasm. Do kontroli wizualnej na poziomie 3–15 przeciągnij puste pole o 318 pikseli w prawo i 59 w górę. Za lodowcem powinny być widoczne dalsze ośnieżone grzbiety.
+
+W Sanktuarium model `sanctuary-meridian` ma siedem skalnych podpór pod półkami i liczy 4 292 trójkąty z budżetu 4 300. Eksportuje go `tools/blender/assets/biome-landmarks.py -- sanctuary-meridian`. Początek modelu obniżono do −15,64 m, zachowując poziom oparcia kolumn na −8,50 m. Test sprawdza zagłębienie w zboczu w sześciu punktach.
+
 ### Podłoże i dolne pokłady · 0.2.29
 
 Poziomy z tabeli służą do porównań w standardowym ujęciu kampanii. Każdy model działa w całym swoim biomie. Pliki źródłowe `.blend` i modele `.glb` znajdują się w [assets/models/scenery](../assets/models/scenery).

@@ -1345,6 +1345,15 @@ def sanctuary_meridian():
                              for x,y,z in m.s.vertices[ring_start:]]
     for i in range(5):
         m.rock((4.8+.58*i,-2.49+.23*i,1.1+i*.10),(.87,.64),1.56,931+i)
+    # The outer shelves project over the slope behind the colonnade.
+    # Socket both ends into bedrock, keeping the dial at its surveyed height.
+    for i,(x,y,rx,ry,top) in enumerate([
+        (-6.7,.38,3.54,3.62,1.52),(-4.3,.73,2.38,3.5,1.13),
+        (2.14,.36,2.72,3.32,1.45),(4.9,1.16,3.62,4.12,1.92),
+        (6.38,-.53,2.24,2.82,1.42),(6.85,2.09,1.63,2.62,.75),
+        (4.38,3.67,1.91,2.28,.96)
+    ]):
+        m.rock((x,y,-6),(rx,ry),6+top,1174+i,cap=carved)
     return m
 
 

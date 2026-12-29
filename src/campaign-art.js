@@ -23,6 +23,7 @@ import {galleryBase,loadPierGallery,mountServiceRing} from './station-gallery.js
 import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
 import {exhibits,mountExhibit} from './kinetic-stations.js';
+import {mountWatershed} from './watershed.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -167,11 +168,12 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit){
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit,ridges){
   const {definition,root}=record;
   const plantings=definition.scatter?.[3];
   const probe=createScenicProbe(THREE,definition.id);
   record.scenicTime={value:0};
+  root.add(mountWatershed(THREE,ridges,definition.id,record.scenicTime));
   const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
   const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
   const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
@@ -453,8 +455,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
     const gallery=loadPierGallery(loader,definition.id);
     const exhibit=load(urlFor(scenery,'scenery/'+exhibits[definition.id].model));
-    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor);
+    const watershed=load(urlFor(scenery,'scenery/'+definition.id+'-watershed'));
+    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,watershed,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,ridges,...models])=>{
+     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor,ridges);
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{
