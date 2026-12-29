@@ -44,6 +44,10 @@ labels or select a receiver to inspect its incoming channels. On a lit crystal,
 **+G** means green is missing and **−B** means there is too much blue.
 **Shift+I** or **Shift+click** on the info button cycles through unresolved
 receivers, visiting incorrect mixtures before unlit crystals. **I** closes the card.
+On desktop, click the instrument name in the beam readout to locate the last
+device feeding that receiver. Click again to return to the crystal. Hold **Z**
+for a closer look. With focus in the card, **↑ / ↓** switch incoming beams
+and **← / →** switch receivers. Reviewing a path does not play a move.
 
 Use **[** and **]** on a laptop or desktop to select the previous or next movable
 instrument already on the board. The order follows the grid by row, even when
@@ -383,6 +387,8 @@ Podczas ustawiania przyrządu podświetlają się rząd i kolumna wskazanego pol
 Widok z góry (**C**) pokazuje symbole przyrządów. Lustro oznacza ukośna kreska, a rozdzielacz rozwidlenie. Symbole można wyłączyć w ustawieniach z menu gry.
 
 Przytrzymaj **X** lub kliknij **RGB**, aby sprawdzić wymagane barwy. Na oświetlonym krysztale **+G** oznacza brak zielonej składowej, a **−B** nadmiar niebieskiej. **Shift+I** lub kliknięcie ikony „i” z wciśniętym klawiszem **Shift** przechodzi kolejno przez rezonatory ze złą barwą i te bez światła. Pomija poprawnie zasilone kryształy. Klawisz **I** zamyka podgląd.
+
+Na laptopie i PC kliknij nazwę przyrządu w informacji o wiązce. Na planszy zobaczysz, skąd światło dociera do kryształu. Przytrzymaj **Z**, żeby obejrzeć ten przyrząd z bliska. Kliknij ponownie, żeby wrócić do rezonatora. Gdy panel ma fokus, strzałki **↑ / ↓** zmieniają wiązkę, a **← / →** zmieniają rezonator. Podgląd nie zmienia ustawienia przyrządów.
 
 W polskiej wersji gry pełne kampanie klasyczne mają spolszczone tytuły i instrukcje. Dotyczy to również kampanii zapisanych wcześniej na urządzeniu. Nie trzeba importować ich ponownie. Zmiana języka na angielski przywraca oryginalne teksty.
 

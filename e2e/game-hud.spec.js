@@ -54,6 +54,16 @@ test('receiver follows the incoming leg that adds an extra channel, including li
   await note.click();
  }
  await page.screenshot({path:testInfo.outputPath('receiver-path.png')});
+ const locate=page.locator('#receiver-locate');
+ await locate.click();
+ await expect(locate).toHaveAttribute('aria-pressed','true');
+ await locate.press('ArrowDown');
+ await expect(row.locator('span')).toHaveText('LASER (1, 7)');
+ await locate.press('ArrowUp');
+ await expect(row.locator('span')).toHaveText('LUSTRO (7, 12)');
+ await locate.press('Enter');
+ await expect(locate).toHaveAttribute('aria-pressed','false');
+ expect(await state()).toEqual(before);
  const previous=page.getByRole('button',{name:'Poprzedni rezonator'});
  await expect(page.locator('#receiver-index')).toHaveText('1 / 2');
  await previous.click();

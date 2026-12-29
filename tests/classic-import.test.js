@@ -14,6 +14,7 @@ test('old bilingual cache gets Polish copy by source id with no change to progre
  // Retail indices are sparse and independent of the order of the atlas.
  for(const [old,id] of [[5,51],[11,52],[35,53],[46,54]])pack[old-1].sourceIndex=id;
  pack[18].title.pl='Własny tytuł';
+ pack[16].description.pl='Wirnik zawsze skręca światło o 90° w prawo. Przy powrocie promień wybierze inną drogę.';
  const localized=localizeClassic(pack);
  assert.equal(packFingerprint(pack),packFingerprint(localized));
  assert.equal(localized[5].title.pl,'CHROMATRON 4 — 01 · Zamieszanie');
@@ -21,6 +22,9 @@ test('old bilingual cache gets Polish copy by source id with no change to progre
  assert.equal(localized[5].description.en,'Device note');
  assert.equal(pack[5].description.pl,'Device note');
  assert.equal(localized[18].title.pl,'Własny tytuł');
+ assert.match(localized[16].description.pl,/90° w lewo/);
+ const turn=trace([{id:1,type:'laser',x:7,y:8,rot:0,color:1},{id:2,type:'twister',x:7,y:7,rot:0}]);
+ assert.ok(turn.segments.some(s=>s.x===7&&s.y===7&&s.nx===6&&s.ny===7));
  assert.deepEqual(localizeClassic(localized),localized);
  const custom=pack.slice(0,12);
  assert.equal(localizeClassic(custom),custom);

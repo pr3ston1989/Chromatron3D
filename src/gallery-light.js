@@ -267,7 +267,57 @@ function lightLantern(material,world,clock){
  };
 }
 
+// One casting per side. In Blender the outboard strip follows the curved
+// lip of the span, so its highlights stay on the metal in either view.
+function lightSpan(material,world,clock){
+ const [lamp,height,cycle]=lanternProfiles[world];
+ const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>key+'|span-'+world;
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.spanClock=clock;
+  shader.uniforms.lampCharge={value:0};
+  const header='varying vec3 spanP; varying vec2 spanSurface;\n';
+  shader.vertexShader=header+`
+   #ifndef USE_UV1
+    attribute vec2 uv1;
+   #endif
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   spanP=position;
+   spanSurface=vec2(uv1.x,1.713*float(gl_InstanceID));
+  `);
+  shader.fragmentShader=header+reflectedRail+'uniform float spanClock,lampCharge;\n'+shader.fragmentShader
+   .replace('#include <metalnessmap_fragment>',`
+    #include <metalnessmap_fragment>
+    float bevelMetal=1.-step(.4,abs(spanSurface.x-2.));
+    metalnessFactor=mix(.26,.64,bevelMetal);
+    roughnessFactor=mix(.41,.235,bevelMetal);
+   `)
+   .replace('#include <opaque_fragment>',`
+   {
+    float t=spanClock+spanSurface.y;
+    vec2 q=spanP.xz-vec2(0.,11.47);
+    float distanceAlong=abs(q.x)-1.9;
+    float pool=exp(-.29*distanceAlong*distanceAlong-1.6*pow(abs(spanP.y-${height}),2.));
+    float cycle=${cycle};
+    vec3 glow=vec3(${lamp});
+    vec3 eye=normalize(vViewPosition);
+    float graze=1.-clamp(dot(eye,normal),0.,1.);
+    float pulse=pow(.5+.5*cos(1.94*distanceAlong-1.83*t),5.);
+    float feed=.33+.35*cycle+.32*pulse;
+    float glass=step(3.5,spanSurface.x);
+    float fringe=exp(-7.*abs(q.y-.24))*smoothstep(1.73,2.,spanP.y);
+    outgoingLight+=glow*(pool*(.095+.18*cycle)+fringe*feed*(.10+.12*lampCharge));
+    outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,feed);
+    outgoingLight+=glow*glass*(.39+.72*feed+.38*lampCharge+.31*graze);
+   }
+   #include <opaque_fragment>`);
+ };
+}
+
 export function lightGallery(material,world,clock){
+ if(material.name.startsWith('Span '))return lightSpan(material,world,clock);
  if(material.name.startsWith('Lantern '))return lightLantern(material,world,clock);
  if(material.name.startsWith('Corbel '))return finishCorbel(material,world,clock);
  const {colour,opening}=profiles[world];

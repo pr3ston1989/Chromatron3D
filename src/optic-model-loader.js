@@ -2,6 +2,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
 import {applyOpticFinish} from './optic-textures.js';
 import {createWorkshopFittings,workshopPaint} from './optical-workshops.js';
+import {createHousings} from './drive-housings.js';
 
 const housings={
  ...workshopPaint,
@@ -389,6 +390,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   return shell;
  }
  const fittingFor=createWorkshopFittings(loader,onReady);
+ const driveFor=createHousings(THREE,loader,onReady,illumination);
  // Load the small, shared set of mechanical fittings only on this deck.
  // The base optics remain playable if the optional GLB is still in transit.
  let tooling;
@@ -583,7 +585,8 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   });
  }
  function cloneOptic(type,color,{energized=false,deck}={}){
-  const tool=modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
+  const drive=modelUrls[type]&&driveFor(type,deck,housings[deck]);
+  const tool=!drive&&modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
   // One shared cut in the same file as the collet. Substitute only the
   // crystal mesh, retaining the stock depth, hit testing and signal material.
   const cut=type==='target'&&tool?.parent?.getObjectByName('Jewel');
@@ -601,7 +604,8 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
     }
     node.material=finish(node.material,deck);
    });
-   if(tool)model.add(mountTool(tool,type,color));
+   if(drive)model.add(drive);
+   else if(tool)model.add(mountTool(tool,type,color));
    tint(model,color,energized,type);
   }
   return model;

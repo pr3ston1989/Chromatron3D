@@ -642,6 +642,39 @@ test('pier lanterns sit inside the sill, light the facing and stay below the pla
  }
 });
 
+test('illuminated paired spans bridge the bearings in each biome without crossing the board or the collector',async()=>{
+ const loader={loadAsync:async url=>({scene:await loadScenery([url.split('/').at(-1).slice(0,-4)])})};
+ for(const {id} of CAMPAIGN_WORLDS){
+  const root=new THREE.Group(),clock={value:0};
+  mountServiceRing(THREE,root,await loadPierGallery(loader,id),galleryBase(id));
+  const spans=root.children.filter(n=>n.material.name==='Span '+id);
+  assert.equal(spans.length,1,id);
+  const span=spans[0];
+  assert.ok(span.isInstancedMesh&&span.count===4);
+  assert.ok(span.geometry.index.count/3<=2200);
+  const {position,uv1,color}=span.geometry.attributes;
+  assert.equal(color.count,position.count);
+  const sides=new Set(),glass=new Set();
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),r=position.getZ(i);
+   assert.ok(Math.abs(x)>1.65&&Math.abs(x)<6.25&&r>9.15&&r<12,id);
+   if(r<9.5)sides.add(Math.sign(x));
+   if(uv1.getX(i)===4)glass.add(Math.sign(x));
+  }
+  assert.deepEqual(sides,new Set([-1,1]));
+  assert.deepEqual(glass,sides);
+  const box=new Box3().setFromObject(span);
+  assert.ok(Math.abs(box.min.y+3.50)<.001&&box.max.y<-.6,id);
+  lightGallery(span.material,id,clock);
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,
+    fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  span.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.spanClock,clock);
+  assert.equal(shader.uniforms.lampCharge.value,0);
+  assert.doesNotMatch(shader.fragmentShader,/undefined|NaN/);
+ }
+});
+
 test('each campaign gallery covers four bearing faces without entering the optical deck',async()=>{
  for(const {id,models} of CAMPAIGN_WORLDS){
   const asset=id+'-gallery';

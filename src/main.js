@@ -413,7 +413,7 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
-const showReceiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'));
+const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell);
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -1233,7 +1233,7 @@ let inspectedReceiver=null;
 function closeReceiver(restoreFocus=false){
  if(inspectedReceiver!==null){
   boardOverlayDirty=true;
-  showReceiverPath(null);
+  receiverPath.show(null);
  }
  inspectedReceiver=null;
  $('receiver-card').hidden=true;
@@ -1265,7 +1265,7 @@ function refreshReceiver(){
  if(diagnosis.textContent!==message)diagnosis.textContent=message;
  diagnosis.classList.toggle('matched',correct);
  $('receiver-card').classList.toggle('matched',correct);
- showReceiverPath(part,pieces,currentResult,language);
+ receiverPath.show(part,pieces,currentResult,language);
 }
 function inspectReceiver(part){
  if(!part)return;
@@ -2542,8 +2542,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyZ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&
     !cameraTween&&!down&&!trayGesture&&!won&&activeZoom().target===activeZoom().current){
-  const focus=keyboardCursor.visible?keyboardCell:
-   inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):null;
+  const focus=receiverPath.focus()??(keyboardCursor.visible?keyboardCell:null);
   const anchor=focus?projectSymbol(focus.x,focus.y,.65):inspectionPointer??
    (selected&&!selected.inTray?projectSymbol(selected.x,selected.y,.65):projectSymbol(HALF,HALF));
   e.preventDefault();
@@ -2554,10 +2553,9 @@ document.addEventListener('keydown',e=>{
  if(zoomStep&&desktopOptics.matches&&!e.target.isContentEditable&&!down&&!trayGesture&&!cameraTween&&!won){
   e.preventDefault();
   stopInspection();
-  const focus=keyboardCursor.visible?keyboardCell:
-   inspectedReceiver!==null?pieces.find(p=>p.id===inspectedReceiver):
+  const focus=receiverPath.focus()??(keyboardCursor.visible?keyboardCell:
    placementPreview.visible?previewCell:selected&&!selected.inTray?selected:
-   zoomStep<0&&inspectionPointer?hit(inspectionPointer.x,inspectionPointer.y)?.piece:null;
+   zoomStep<0&&inspectionPointer?hit(inspectionPointer.x,inspectionPointer.y)?.piece:null);
   // Hold the foot on the deck even when the pointer hits a tall crown
   // that projects beyond the last row of the board.
   const anchor=focus?projectSymbol(focus.x,focus.y):null;
@@ -2671,6 +2669,14 @@ $('receiver-next').onclick=()=>stepReceiver(1);
 $('receiver-prev').onclick=()=>stepReceiver(-1);
 $('receiver-card').addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ if(desktopOptics.matches&&(event.key==='ArrowUp'||event.key==='ArrowDown')){
+  if(receiverPath.step(event.key==='ArrowUp'?-1:1)){
+   event.preventDefault();
+   event.stopPropagation();
+   invalidateScene();
+  }
+  return;
+ }
  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
  event.preventDefault();
  event.stopPropagation();

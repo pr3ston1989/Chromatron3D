@@ -1,5 +1,22 @@
 # Inwentarz modeli · faza 2
 
+## Oprawy przyrządów i przęsła galerii w 0.2.46
+
+Uruchamiaj skrypty w Blenderze z opcjami `-b --factory-startup --python-exit-code 1 -P`.
+Oba skrypty zapisują również edytowalne pliki Blendera.
+
+| Źródło | Wynik w assets/models | Budżet | Montaż w grze |
+|---|---|---:|---|
+| [drive-housings.py](../tools/blender/assets/drive-housings.py) | `workshops/drive-housings.glb` | do 620 trójkątów na przyrząd | [drive-housings.js](../src/drive-housings.js) dobiera jedną z 15 opraw i wykończenie dla biomu |
+| [pier-spans.py](../tools/blender/assets/pier-spans.py) | `scenery/*-span.glb` | do 2200 trójkątów na parę przęseł | [station-gallery.js](../src/station-gallery.js) montuje cztery instancje na wysokości −3,50 m |
+
+W drugiej warstwie UV współrzędna X koduje rodzaj powierzchni od 0 do 4.
+W oprawach 4 oznacza okno skierowane ku portowi. Oświetlenie pobiera barwę
+z mapy wiązek dla danej strony przyrządu. W przęsłach 4 oznacza szkło
+zasilane w tym samym cyklu co środkowa lampa. Wierzchołki zachowują
+przyciemnienie wnęk. Każda oprawa i każdy zestaw czterech par przęseł
+wymaga jednego wywołania rysowania w głównym przebiegu.
+
 Rozmiary w metrach, w kolejności X × Y × Z w Three.js. Y oznacza wysokość.
 Wymiary plików GLB wynikają z ich obwiedni przed skalowaniem instancji.
 „Do przeglądu” oznacza model działający w grze, który porównamy ze wspólnym stylem.

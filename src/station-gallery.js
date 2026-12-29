@@ -19,6 +19,11 @@ export function loadPierGallery(loader,world){
  const url=new URL(`../assets/models/scenery/${world}-gallery.glb`,import.meta.url);
  const corner=new URL(`../assets/models/scenery/${world}-corbel.glb`,import.meta.url);
  const lantern=new URL(`../assets/models/scenery/${world}-lantern.glb`,import.meta.url);
+ const bridge=new URL(`../assets/models/scenery/${world}-span.glb`,import.meta.url);
+ const sill=loader.loadAsync(bridge.href).catch(error=>{
+  console.warn('Gallery bridge unavailable',world,error);
+  return null;
+ });
  const centre=loader.loadAsync(lantern.href).catch(error=>{
   console.warn('Pier light unavailable',world,error);
   return null;
@@ -27,7 +32,11 @@ export function loadPierGallery(loader,world){
   console.warn('Corner unavailable',world,error);
   return null;
  });
- return Promise.all([loader.loadAsync(url.href),fitting,centre]).then(([asset,part,light])=>{
+ return Promise.all([loader.loadAsync(url.href),fitting,centre,sill]).then(([asset,part,light,span])=>{
+  if(span){
+   span.scene.position.y=-3.50-galleryBase(world);
+   asset.scene.add(span.scene);
+  }
   if(light){
    light.scene.position.set(0,-3.50-galleryBase(world),10.65);
    asset.scene.add(light.scene);

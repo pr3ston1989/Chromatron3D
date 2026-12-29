@@ -64,7 +64,7 @@ const notes={
   13:'Zagadka na rozgrzewkę. Jeśli zabraknie Ci jednego przyrządu, sprawdź, który z ustawionych można wykorzystać dwukrotnie.',
   15:'Zacznij od końca. Sprawdź, z których stron światło może dotrzeć do kryształu.',
   41:'Filtr wielobarwny wybiera składową na podstawie kierunku, z którego nadchodzi światło.',
-  10:'Wirnik skręca każdą wiązkę o 90° w prawo. Po odwróceniu kierunku światło skręci w inną stronę.',
+  10:'Wirnik skręca każdą wiązkę o 90° w lewo. Promień biegnący w górę wyjdzie z lewej strony.',
   8:'Na rozdzielaczu śledź oba tory. Jeden prowadzi na wprost, drugi odbija się od przedniej powierzchni.',
   18:'Spróbuj zawrócić promień dokładnie po jego wcześniejszym torze.',
   35:'Dopełniacz zamienia czerwień z cyjanem, niebieski z żółtym i zieleń z magentą. Biała wiązka gaśnie.',
@@ -85,7 +85,7 @@ const notes={
   7:'Dopełniacz oddaje składowe, których brakuje do bieli. Czerwony zmienia w cyjan, a magentę w zielony.',
   6:'Rozbłysk przerywa splątanie promieni, podobnie jak rozdzielacz i splątywacz.',
   16:'Ruchomy teleporter można ustawić na dowolnym wolnym polu. Wybierz miejsce na przedłużeniu wiązki.',
-  17:'Wirnik zawsze skręca światło o 90° w prawo. Przy powrocie promień wybierze inną drogę.',
+  17:'Wirnik zawsze skręca światło o 90° w lewo. Przy powrocie promień wybierze inną drogę.',
   51:'Przez zajęte pole światło przechodzi swobodnie. Nie można tam ustawić przyrządu.',
   32:'W filtrze wielobarwnym kierunek padania decyduje, czy przejdzie czerwień, zieleń czy błękit.',
   36:'Lustro podwójne może odbić wiązkę pod kątem prostym lub zawrócić ją. Działa z obu stron.',
@@ -106,7 +106,9 @@ export function localizeClassic(pack){
   const name=names[game]?.[id],note=notes[game][id];
   const base=typeof title?.en==='string'?title.en.split(' · ')[0]:'';
   const showName=name&&title?.pl===title?.en&&base?.startsWith('CHROMATRON '+game+' — ');
-  const showNote=note&&description?.en&&description.pl===description.en;
+  const previousTurn=(game===2&&id===10&&description?.pl==='Wirnik skręca każdą wiązkę o 90° w prawo. Po odwróceniu kierunku światło skręci w inną stronę.')||
+   (game===4&&id===17&&description?.pl==='Wirnik zawsze skręca światło o 90° w prawo. Przy powrocie promień wybierze inną drogę.');
+  const showNote=note&&description?.en&&(description.pl===description.en||previousTurn);
   if(!showName&&!showNote)return level;
   return {...level,...(showName&&{title:{...title,pl:base+' · '+name}}),
    ...(showNote&&{description:{...description,pl:note}})};

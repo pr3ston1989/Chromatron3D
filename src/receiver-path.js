@@ -73,14 +73,17 @@ export function createPathMarkers(THREE,parent,vec){
  });
  const stamp=new THREE.Object3D();
  stamp.rotation.x=-Math.PI/2;
- return function mark(target,source,matched){
+ return function mark(target,source,matched,atSource=false){
   root.visible=!!target;
   if(!target)return;
   focus.position.copy(vec(target.x,target.y,.085));
   focus.material.uniforms.tint.value.setHex(matched?0x5effc3:0xffc457);
   origin.visible=!!source;
   line.visible=!!source;
+  focus.material.uniforms.source.value=atSource;
   if(!source)return;
+  origin.material.uniforms.source.value=!atSource;
+  origin.scale.setScalar(atSource?1.18:1);
   origin.position.copy(vec(source.x,source.y,.085));
   const start=vec(source.x,source.y,.78),end=vec(target.x,target.y,.78);
   const length=start.distanceTo(end);
@@ -100,9 +103,12 @@ export function createPathMarkers(THREE,parent,vec){
  };
 }
 
-export function createReceiverPath(THREE,parent,vec,navigation){
+export function createReceiverPath(THREE,parent,vec,navigation,reveal){
  const mark=createPathMarkers(THREE,parent,vec);
- const row=document.createElement('div'),detail=document.createElement('div');
+ const row=document.createElement('div'),detail=document.createElement('button');
+ const desktop=matchMedia('(min-width:961px) and (orientation:landscape)');
+ detail.id='receiver-locate';
+ detail.type='button';
  const mask=document.createElement('strong'),source=document.createElement('span');
  const next=document.createElement('button');
  row.id='receiver-path';
@@ -115,10 +121,11 @@ export function createReceiverPath(THREE,parent,vec,navigation){
  row.append(detail,next);
  navigation.before(row);
 
- let target=null,rays=[],index=0,lang;
+ let target=null,rays=[],index=0,lang,atSource=false;
+ const focus=()=>atSource?rays[index]?.source:target;
  function render(){
   const ray=rays[index];
-  mark(target,ray?.source,target&&(lastResult?.received.get(target.id)??0)===target.color);
+  mark(target,ray?.source,target&&(lastResult?.received.get(target.id)??0)===target.color,atSource);
   row.hidden=!ray;
   if(!ray)return;
   const en=lang==='en',part=ray.source;
@@ -131,20 +138,36 @@ export function createReceiverPath(THREE,parent,vec,navigation){
   mask.title=sequence||colorName(ray.color,lang);
   mask.setAttribute('aria-label',(en?'Beam ':'Wiązka ')+(ray.changes??[ray.color]).map(c=>colorName(c,lang)).join(' → '));
   source.textContent=name+' ('+cellAddress(part)+')';
+  detail.disabled=!desktop.matches;
+  detail.setAttribute('aria-pressed',String(atSource));
+  detail.title=atSource?(en?'Back to receiver':'Wróć do rezonatora'):
+   (en?'Locate the instrument · Hold Z to magnify':'Wskaż przyrząd · Przytrzymaj Z, żeby powiększyć');
+  detail.setAttribute('aria-label',detail.title+' · '+source.textContent+' · '+mask.getAttribute('aria-label'));
   next.hidden=rays.length<2;
   next.textContent=(index+1)+'/'+rays.length+' ›';
   const label=en?'Next incoming beam':'Następna wiązka';
   next.title=label;
   next.setAttribute('aria-label',label+' · '+(index+1)+' / '+rays.length);
  }
- next.onclick=()=>{
-  if(rays.length<2)return;
-  index=(index+1)%rays.length;
+ desktop.addEventListener('change',()=>{atSource=false;render()});
+ detail.onclick=()=>{
+  if(!rays[index]||!desktop.matches)return;
+  atSource=!atSource;
   render();
+  reveal(focus());
  };
+ function step(delta){
+  if(rays.length<2)return false;
+  index=(index+delta+rays.length)%rays.length;
+  render();
+  if(atSource)reveal(focus());
+  return true;
+ }
+ next.onclick=()=>step(1);
  let lastResult;
- return function show(part,pieces,result,language){
+ function show(part,pieces,result,language){
   if(target!==part||lastResult!==result){
+   atSource=false;
    target=part;
    lastResult=result;
    rays=part?receiverInputs(pieces,result,part):[];
@@ -152,5 +175,6 @@ export function createReceiverPath(THREE,parent,vec,navigation){
   }
   lang=language;
   render();
- };
+ }
+ return {show,step,focus};
 }

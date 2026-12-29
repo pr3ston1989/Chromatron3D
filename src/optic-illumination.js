@@ -25,12 +25,12 @@ export function createOpticIllumination(THREE,cells,pitch){
   }
   map.needsUpdate=true;
  }
- function apply(material,{prism=false,trim=false,well=false,absorber=false,socket=false}={}){
+ function apply(material,{prism=false,trim=false,well=false,absorber=false,socket=false,drive=false}={}){
   if(treated.has(material))return;
   treated.add(material);
   const previous=material.onBeforeCompile;
   const cacheKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(prism?'|prism':trim?'|trim':well?'|well':absorber?'|absorber':socket?'|socket':'');
+  material.customProgramCacheKey=()=>cacheKey+'|optic-entry-exit'+(drive?'|drive':prism?'|prism':trim?'|trim':well?'|well':absorber?'|absorber':socket?'|socket':'');
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
@@ -58,13 +58,20 @@ export function createOpticIllumination(THREE,cells,pitch){
      return vec3(dot(light,mod(mask,2.)),dot(light,mod(floor(mask*.5),2.)),
                  dot(light,mod(floor(mask*.25),2.)));
     }
-    vec3 surfaceContact(){
+    vec3 surfaceContact(${drive?'float slot':''}){
      vec2 cell=floor(beamSurface.xz/opticGrid.y+.5);
      vec2 local=beamSurface.xz-cell*opticGrid.y;
      vec2 texel=cell+floor(opticGrid.x*.5);
      vec4 lo=floor(texture2D(opticRays,(texel+vec2(.25,.5))/opticGrid.x)*255.+.5);
      vec4 hi=floor(texture2D(opticRays,(texel+vec2(.75,.5))/opticGrid.x)*255.+.5);
      float height=beamSurface.y-.78;
+     ${drive?`
+     // Short light pipes lead down from the objective. Read the actual
+     // ray on this side of the glass, including any wavelength change.
+     float reach=smoothstep(.22,.39,length(local));
+     vec3 spill=lightAt(local,0.,lo,hi);
+     return spill*reach*(.16+.86*step(3.5,slot));
+     `:''}
      ${socket?`
      // Every witness window sits directly above its own port. Use the
      // incident half-ray at that port, never the union of the gate inputs.
@@ -130,7 +137,7 @@ export function createOpticIllumination(THREE,cells,pitch){
      return contact;
     }
    `+shader.fragmentShader.replace('#include <tonemapping_fragment>',
-     'gl_FragColor.rgb+=surfaceContact();\n #include <tonemapping_fragment>');
+     `gl_FragColor.rgb+=surfaceContact(${drive?'driveSlot':''});\n #include <tonemapping_fragment>`);
   };
  }
  return {update,apply,map,setTime(seconds){phaseAngle.value=seconds*2.35}};
