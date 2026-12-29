@@ -16,7 +16,9 @@ export const CAMPAIGN_WORLDS=Object.freeze([
    landscapeOrbit:{yawOffset:-2.80,distanceScale:1.245,pitchOffset:.107,focus:[4.3,-.88,.5]},
    face:.48,groove:.65,dust:0xc5ac82,air:'sunset',masonry:true,surface:'limestone',footing:{body:0x766044,bevel:0x9a8059,substructure:0x554940},
    traffic:{model:'ambient-survey-glider',period:30,duration:10,offset:2.6,
-    from:[-24,-3.15,-7],to:[-23,-3.2,15],scale:.92,glint:0xffdb89,bank:.24,
+    // Descend towards the orchard instead of disappearing behind the
+    // receiver count. The wing clears the canopy even at full bank.
+    from:[-24,-3.68,-5.85],to:[-20.55,-5.8,11.86],scale:.92,glint:0xffdb89,bank:.10,
     shadow:{sun:[.75,-.666667],span:3.26,length:1.55}},
    models:[
     ['heliostat-terrain',[0,-40,0],[1,1,1],0,'ground'],

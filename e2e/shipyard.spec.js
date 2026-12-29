@@ -206,6 +206,18 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    });
    return active;
   };
+  window.visibleFittings=()=>{
+   const active=[];
+   for(const scene of scenes)scene.traverseVisible(node=>{
+    if(!node.isMesh)return;
+    const key=node.material.customProgramCacheKey?.();
+    if(!key?.startsWith('landmark-fitting-'))return;
+    const shader={uniforms:{},vertexShader:'',fragmentShader:''};
+    node.material.onBeforeCompile(shader);
+    active.push([key,shader.uniforms.detailTime.value]);
+   });
+   return active;
+  };
   window.litTraffic=()=>scenes.some(scene=>{
    let lit=false;
    scene.traverseVisible(node=>{if(node.name==='Traffic lights')lit=true});
@@ -242,6 +254,9 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
    level===1||level===8?[]:[[biome+'-watershed',0]]
   );
   expect(await page.evaluate(()=>window.visibleAteliers())).toEqual([biome+'-atelier']);
+  expect(await page.evaluate(()=>window.visibleFittings())).toEqual(
+   Array(5).fill(['landmark-fitting-'+biome,0])
+  );
   expect(await page.evaluate(()=>window.litTraffic()),biome+' reduced motion').toBe(false);
   for(const [width,height] of [[1366,768],[1280,720],[1093,614],[390,844]]){
    await page.setViewportSize({width,height});

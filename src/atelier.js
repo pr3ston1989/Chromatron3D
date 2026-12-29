@@ -14,9 +14,11 @@ export const mounts={
  abyss:{host:'abyss-terrain',position:[0,22,0]}
 };
 
-export function loadAtelier(loader,id){
+export async function loadAtelier(loader,id){
  const url=new URL(`../assets/models/scenery/${id}-atelier.glb`,import.meta.url);
- return loader.loadAsync(url.href).then(asset=>asset.scene);
+ const detail=new URL(`../assets/models/scenery/${id}-fitting.glb`,import.meta.url);
+ const [main,fitting]=await Promise.all([loader.loadAsync(url.href),loader.loadAsync(detail.href)]);
+ return {main:main.scene,fitting:fitting.scene};
 }
 
 // One draw for the whole wake. All motion is analytic in the same absolute

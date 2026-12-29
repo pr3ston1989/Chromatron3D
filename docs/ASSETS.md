@@ -137,6 +137,23 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/kineti
 
 Testy w `tests/atelier-assets.test.js` kontrolują budżety, ruch i odstęp od planszy. Testy `e2e/shipyard.spec.js` sprawdzają widoczność mechanizmów na laptopach oraz zatrzymanie animacji żółwia.
 
+### Osprzęt budowli · 0.2.35
+
+Skrypt `tools/blender/assets/landmark-fittings.py` zapisuje źródła i modele w `assets/models/scenery/<biom>-fitting.{blend,glb}`. Uruchomienie przez `blender -b -P tools/blender/assets/landmark-fittings.py -- frost forge` przebudowuje tylko wybrane modele. Bez argumentów powstaje komplet.
+
+| Biom | Mocowanie i działanie | Trójkąty / budżet |
+|---|---|---:|
+| observatory | Odbiornik na wspornikach czaszy, odblask na obwodzie | 3024 / 4000 |
+| heliostat | Wzmocnienia obręczy i piasty na osi koła wodnego | 2228 / 4000 |
+| grotto | Rozety kryształów wyrastające ze sklepienia łuku | 3986 / 5200 |
+| shipyard | Olinowanie i prowadnice na ruchomej bramownicy | 2016 / 3400 |
+| frost | Rękaw wiatrowy z nieruchomym kołnierzem na dachu laboratorium | 1416 / 2200 |
+| forge | Dwa pokrętła zaworów nad przelewem, obrót wokół osobnych trzpieni | 2528 / 3400 |
+| abyss | Osłona kopuły i iluminatory ze światłem latarni | 3160 / 4600 |
+| sanctuary | Para wahadłowych dzwonów przy schodach | 4472 / 5100 |
+
+Moduł `src/landmark-fittings.js` umieszcza osprzęt w układzie lokalnym budowli. Każdy biom korzysta z pięciu grup materiałowych. Odbicia i ruch korzystają z zegara sceny, który zatrzymuje się przy ograniczonym ruchu. Testy `tests/landmark-fittings.test.js` sprawdzają geometrię, montaż i prześwit dla szybowca nad sadem. W przeglądarce `e2e/shipyard.spec.js` sprawdza widoczne grupy, zegar i odsłonięcie pól.
+
 ### Światła w ruchu · 0.2.34
 
 `src/traffic-effects.js` wiąże poświaty z punktami w lokalnych współrzędnych GLB. Korzysta z tej samej macierzy instancji co kadłub oraz z tego samego zegara co skrzydła, koła i płetwy. Dla całej grupy, również ławicy, wystarcza jedno dodatkowe wywołanie rysowania i najwyżej 64 trójkąty. Efekt nie wymaga tekstury ani rejestrowania historii ruchu. Jest wyłączony w trybach wydajności i zrównoważonym, przy ograniczonym ruchu i pomiędzy przelotami.

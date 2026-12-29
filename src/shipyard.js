@@ -7,6 +7,7 @@ import {lightGallery} from './gallery-light.js';
 import {mountPierAtmosphere} from './pier-atmosphere.js';
 import {mountExhibit} from './kinetic-stations.js';
 import {loadAtelier,mountAtelier} from './atelier.js';
+import {mountFitting} from './landmark-fittings.js';
 
 import {createOrbitalSky} from './orbital-benchmark.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -137,7 +138,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
     lightSupport?.(node.material);
    });
    finishKeel();
-   const scan=mountAtelier(THREE,'shipyard',atelier,gantry,trafficTime);
+   const scan=mountAtelier(THREE,'shipyard',atelier.main,gantry,trafficTime);
+   mountFitting(THREE,'shipyard',atelier.fitting,berth,trafficTime);
    for(const x of [-1.05,1.05])tug.add(createScenicDrift(THREE,trafficTime,{
     count:12,origin:[x,.37,-1.60],spread:[.16,.15,.13],travel:[0,.03,-1.27],
     tint:0x55c7fc,size:.18,length:.41,opacity:.64,rate:1.65
