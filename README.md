@@ -297,6 +297,22 @@ edges. If it finds no finish, the guide can still show the reference route.
 This does not rule out other solutions. Changing the board or the level
 invalidates a pending result. The hint price is unchanged.
 
+### Reading the receiver
+
+The upper crystal shows the requested spectrum. Paired windows in its four
+feet show the light it receives now. A four-point reflection confirms a
+match, while a receiver that calls for darkness shows a hollow ring. The
+information card gives the same comparison in text. On Cinematic and Ultra,
+each environment has a separate shadow colour for surrounding terrain. The
+play surface and beam field stay clear of that lighting pass.
+
+When a verified alternate path needs three or four linked operations, the
+first clue can explain why the counter won't change immediately. The exact
+clue identifies the later instruments, with left and right relative to the
+incoming beam. The guide removes each step in a separate simulation to
+check that the same receiver actually depends on all of them. A spare is
+omitted only after the remaining placements still win a full trace.
+
 ### Repeatable hint checks
 
 Run `node scripts/audit-continuations.mjs` to test Expert with the reference

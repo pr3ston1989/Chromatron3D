@@ -391,3 +391,61 @@ test('Expert recovery can chain independent branches without a reference, preser
   }
  }
 });
+
+test('a linked alternative explains a delayed gain in beam-relative terms without changing the draft',()=>{
+ const board=folded(),pieces=createPuzzlePieces(board);
+ const {solution}=findContinuation(board,[]);
+ for(const p of pieces)p.id+=900;
+ const copy=structuredClone(pieces);
+ const hint=(step,lang)=>contextualHint(board,pieces,step,lang,solution,trace(pieces),true);
+ for(const lang of ['pl','en']){
+  const one=hint(1,lang),two=hint(2,lang),three=hint(3,lang);
+  assert.match(one.body,/3 (ruchy|moves)/);
+  assert.doesNotMatch(one.body,/\d+°|\(\d+,/);
+  assert.doesNotMatch(two.body,/\(10, 9\)/);
+  assert.deepEqual(one.crystal,{x:10,y:9});
+  assert.equal(three.forecast.gained,0);
+  assert.equal(three.forecast.lost,0);
+  assert.match(three.reason,/\(10, 9\)/);
+  assert.equal(three.reason.match(/\((w prawo|right)\)/g)?.length,2);
+  assert.ok(pieces.some(p=>p.id===three.action.pieceId));
+ }
+ assert.deepEqual(pieces,copy);
+});
+
+test('a later independent gain cannot be credited to a preceding detour',()=>{
+ // The red beam turns first. Two subsequent green bends light their own
+ // goal independently. The fourth move adds blue to complete magenta.
+ const board={sourceGame:4,pieces:[
+  ['laser',0,1,2,1],['laser',0,4,2,2],['laser',12,14,0,4],
+  ['target',13,8,0,2],['target',2,12,0,5],
+  ...Array.from({length:4},()=>['mirror',-1,-1,0,0])
+ ]};
+ const solution=[{index:5,x:2,y:1,rot:7},{index:6,x:7,y:4,rot:7},
+  {index:7,x:7,y:8,rot:3},{index:8,x:12,y:12,rot:7}];
+ assert.equal(verifyPuzzleSolution(board,solution.slice(1,3)).result.active,1);
+ const pieces=createPuzzlePieces(board);
+ assert.ok(verifyPuzzleSolution(board,solution).valid);
+ const hint=contextualHint(board,pieces,3,'pl',solution,trace(pieces),true);
+ assert.equal(hint.forecast.gained,0);
+ assert.equal(hint.preview.x,2);
+ assert.equal(hint.preview.y,1);
+ assert.doesNotMatch(hint.reason,/Kolejne kroki|\(13, 8\)/);
+});
+
+test('off-route hints skip a parked spare only when the shortened solution also wins',()=>{
+ const board={sourceGame:4,pieces:[
+  ['laser',0,1,2,1],['laser',0,7,2,2],['target',13,10,0,2],['wall',2,3,0,0],
+  ...Array.from({length:3},()=>['mirror',-1,-1,0,0])
+ ]};
+ const solution=[{index:4,x:2,y:1,rot:7},{index:5,x:7,y:7,rot:7},{index:6,x:7,y:10,rot:3}];
+ const pieces=createPuzzlePieces(board),copy=structuredClone(solution);
+ assert.ok(verifyPuzzleSolution(board,solution).valid);
+ assert.ok(verifyPuzzleSolution(board,solution.slice(1)).valid);
+ for(const lang of ['pl','en']){
+  const clue=contextualHint(board,pieces,3,lang,solution,trace(pieces),true);
+  assert.deepEqual([clue.preview.x,clue.preview.y],[7,7]);
+  assert.ok(clue.verified);
+ }
+ assert.deepEqual(solution,copy);
+});

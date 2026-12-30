@@ -152,6 +152,64 @@ function nextAction(pieces,solution,actual,solved){
  return {};
 }
 
+function nextTool(action,solved,lang){
+ const {part,x,y}=action;
+ const tool=label(part,lang);
+ if(!['mirror','bender','dualReflector','quadBender'].includes(part.type))return tool;
+ const input=solved.segments.filter(s=>s.nx===x&&s.ny===y);
+ const output=solved.segments.filter(s=>s.x===x&&s.y===y);
+ if(input.length!==1||output.length!==1)return tool;
+ const a=input[0],b=output[0];
+ const cross=(x-a.x)*(b.ny-y)-(y-a.y)*(b.nx-x);
+ if(!cross)return tool;
+ const right=lang==='en'?'right':'w prawo',left=lang==='en'?'left':'w lewo';
+ return tool+' ('+(cross>0?right:left)+')';
+}
+
+// A correct placement may leave the counter unchanged for several turns.
+// Forecast a short prefix of the verified guide on copies with the player's
+// actual IDs. A later gain on a different branch is not evidence that these
+// steps belong together: omit each step and re-trace the same receiver.
+function linkedGain(pieces,actual,plan,first,lang){
+ if(plan.remaining<3||actual.truncated||actual.unsupported.length)return;
+ const goals=pieces.filter(p=>p.type==='target'&&p.color&&!p.inTray&&actual.received.get(p.id)!==p.color);
+ if(!goals.length)return;
+ const changed=new Map(),sequence=[];
+ let state=pieces,action=first;
+ for(let i=0;i<4;i++){
+  if(!action||!['place','turn'].includes(action.kind))return;
+  const {part,x,y,rot}=action;
+  if(changed.has(part.id)||state.some(p=>!p.inTray&&p!==part&&p.x===x&&p.y===y))return;
+  changed.set(part.id,part);
+  if(i)sequence.push(nextTool(action,plan.result,lang));
+  state=state.map(p=>p===part?{...p,x,y,rot,inTray:false}:p);
+  const after=trace(state);
+  if(after.truncated||after.unsupported.length)return;
+  let lit=goals.filter(p=>after.received.get(p.id)===p.color);
+  if(lit.length){
+   // The existing one- and two-bend lessons already cover short paths.
+   if(i<2)return;
+   for(const old of changed.values()){
+    const without=trace(state.map(p=>p.id===old.id?old:p));
+    if(without.truncated||without.unsupported.length)return;
+    lit=lit.filter(p=>without.received.get(p.id)!==p.color);
+    if(!lit.length)return;
+   }
+   const goal=lit[0],parts=sequence.join(' → ');
+   const hue=colorName(goal.color,lang);
+   const detail=lang==='en'
+    ?'Looking along the beam, follow with '+parts+'. This lights the '+hue.toLowerCase()+' crystal at ('+cellAddress(goal)+').'
+    :'Kolejne kroki względem wiązki — '+parts+'. Wtedy zadziała kryształ „'+hue+'” na polu ('+cellAddress(goal)+').';
+   const idea=lang==='en'
+    ?'Work back from the '+hue.toLowerCase()+' crystal. Plan '+(i+1)+' moves together. The first leaves the counter unchanged.'
+    :'Prześledź tor od kryształu „'+hue+'” wstecz. Zaplanuj od razu '+(i+1)+' ruchy. Pierwszy nie zmieni licznika.';
+   return {crystal:{x:goal.x,y:goal.y},idea,detail};
+  }
+  if(after.won||i===3)return;
+  action=nextAction(state,plan.moves,after,plan.result).action;
+ }
+}
+
 export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null,alternative=false){
  const en=lang==='en';
  const reply=(body,verified=false,focus=null)=>({body,verified,focus,...(alternative?{alternative:true}:{})});
@@ -166,8 +224,22 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
   const clue=!alternative&&master&&masterClue(level,pieces,actual,step);
   if(clue)return reply(loc(clue,lang),true);
   const authored=alternative||master?null:openingClue(level,pieces,step,lang);
-  const solved=plan.result;
+  let solved=plan.result;
   let {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
+  // Don't spend a clue on a spare stowed in a live lane. Drop only
+  // pending tray placements, and only if the entire shorter plan wins.
+  if(alternative){
+   for(let i=0;i<4&&action?.kind==='place';i++){
+    const moves=plan.moves.filter(m=>m.x!==action.x||m.y!==action.y);
+    if(moves.length===plan.moves.length)break;
+    const shorter=verifyPuzzleSolution(level,moves);
+    if(!shorter.valid)break;
+    plan.moves=moves;
+    plan.remaining--;
+    plan.result=solved=shorter.result;
+    ({action,ray,exit}=nextAction(pieces,moves,actual,solved));
+   }
+  }
   if(action){
    const archive=!alternative&&archiveStory(level,solution);
    const advice=archive&&archiveAdvice(archive,plan,pieces,actual,action,lang);
@@ -176,7 +248,9 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    const entry=!alternative&&level.sourceGame&&classicTechnique(level,solution);
    const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,
     remaining:plan.remaining,moves:plan.moves,showPath:step===3});
-   const visual={beam:lesson.beam,crystal:lesson.crystal};
+   const chain=alternative&&lesson.forecast?.changes.length===0
+    ?linkedGain(pieces,actual,plan,action,lang):null;
+   const visual={beam:lesson.beam,crystal:chain?.crystal??lesson.crystal};
    const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};
    if(archive&&step<3&&pieces.every(p=>p.inTray||!movable.has(p.type))){
     const clue=step===1?archive.look:archive.try;
@@ -196,6 +270,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    // Editorial technique is tied to the verified opening and leaves the tile
    // for the player to discover. As the board changes, use the live beam path.
    if(step===2&&editorial)return {...reply(editorial.technique,true),...visual,area:focus};
+   if(chain&&step===1)return {...reply(chain.idea,true),...visual};
    if((level.sourceGame||master)&&!shifted&&step===1)return {...reply(lesson.observe,true),...visual};
    if((level.sourceGame||master)&&step===2&&kind!=='remove'){
     const verb=kind==='turn'?(en?'Turn':'Obróć'):kind==='move'?(en?'Move':'Przenieś'):(en?'Place':'Ustaw');
@@ -205,7 +280,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
     return {...reply(body,true,focus),...visual};
    }
    function exact(instruction){
-    const reason=advice?.reason||editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
+    const reason=chain?.detail||advice?.reason||editorial?.confirmation||((level.sourceGame||master)?lesson.reason:'');
     return {...reply(reason?instruction+' '+reason:instruction,true,focus),...visual,instruction,preview,reason,
      forecast:lesson.forecast,action:{kind,pieceId:part.id}};
    }
