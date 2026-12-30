@@ -1,3 +1,28 @@
+import {receiverInputs} from './analysis.js';
+
+const through=new Set(['mirror','dualReflector','doppler','bender','splitter','tangler',
+ 'prism','filter','multiFilter','conduit','twister','quadBender','starburst']);
+const maxLegs=8;
+
+// Trace back from the chosen input, never across a portal, a logic gate,
+// a fork with multiple parents or a repeated cell. Honour spectral changes
+// along the path rather than tinting every segment with the final colour.
+export function incidentChain(segments,pieces,source,target){
+ const chain=[],visited=new Set();
+ while(source&&target&&chain.length<maxLegs&&!visited.has(source)){
+  const bands=incomingBand(segments,source,target);
+  if(!bands.length)break;
+  chain.push({source,target,bands});
+  if(!through.has(source.type))break;
+  visited.add(source);
+  const inputs=receiverInputs(pieces,{segments},source);
+  if(inputs.length!==1)break;
+  target=source;
+  source=inputs[0].source;
+ }
+ return chain;
+}
+
 // The normal beam mesh merges colours travelling in either direction.
 // Reconstruct just the incoming side for inspection. Use the actual mask
 // of each edge, including a mid-flight change of an entangled photon.
@@ -19,26 +44,27 @@ export function incomingBand(segments,source,target){
 export function createIncidentStrip(THREE,parent,point,palette){
  const geometry=new THREE.BufferGeometry();
  function attribute(name,size){
-  const buffer=new THREE.BufferAttribute(new Float32Array(14*6*size),size);
+  const buffer=new THREE.BufferAttribute(new Float32Array(maxLegs*14*6*size),size);
   buffer.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute(name,buffer);
   return buffer;
  }
  const position=attribute('position',3),coord=attribute('uv',2),tint=attribute('tint',3);
+ const heading=attribute('heading',4);
  const axis=new THREE.Vector3(),color=new THREE.Color();
  const material=new THREE.ShaderMaterial({
   transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,
   forceSinglePass:true,toneMapped:false,
-  uniforms:{axis:{value:axis},clock:{value:0}},
+  uniforms:{clock:{value:0}},
   vertexShader:`
-   uniform vec3 axis;
+   attribute vec4 heading;
    attribute vec3 tint;
    varying vec3 hue;
    varying vec2 route;
    void main(){
     vec4 eye=modelViewMatrix*vec4(position,1.);
-    vec3 side=cross(mat3(modelViewMatrix)*axis,normalize(eye.xyz));
-    eye.xyz+=side/max(length(side),.0001)*uv.y*.30;
+    vec3 side=cross(mat3(modelViewMatrix)*heading.xyz,normalize(eye.xyz));
+    eye.xyz+=side/max(length(side),.0001)*uv.y*heading.w;
     route=uv;
     hue=tint;
     gl_Position=projectionMatrix*eye;
@@ -67,22 +93,26 @@ export function createIncidentStrip(THREE,parent,point,palette){
  mesh.frustumCulled=false;
  mesh.renderOrder=13;
  parent.add(mesh);
- function set(source,target,bands){
-  const a=point(source.x,source.y,.78),b=point(target.x,target.y,.78);
-  const length=a.distanceTo(b),step=length/bands.length;
-  axis.subVectors(b,a).normalize();
-  let n=0;
-  for(const [i,mask] of bands.entries()){
-   color.set(palette[mask]);
-   for(const k of [0,1,2,0,2,3]){
-    const along=Math.min(length-.31,Math.max(.38,(i+Number(k>=2))*step));
-    position.setXYZ(n,a.x+axis.x*along,a.y+axis.y*along,a.z+axis.z*along);
-    coord.setXY(n,along,k===1||k===2?1:-1);
-    tint.setXYZ(n++,color.r,color.g,color.b);
+ function set(legs){
+  let n=0,offset=0;
+  for(const [leg,{source,target,bands}] of legs.entries()){
+   const a=point(source.x,source.y,.78),b=point(target.x,target.y,.78);
+   const length=a.distanceTo(b),step=length/bands.length;
+   axis.subVectors(b,a).normalize();
+   offset-=length;
+   for(const [i,mask] of bands.entries()){
+    color.set(palette[mask]);
+    for(const k of [0,1,2,0,2,3]){
+     const along=Math.min(length-.31,Math.max(.38,(i+Number(k>=2))*step));
+     position.setXYZ(n,a.x+axis.x*along,a.y+axis.y*along,a.z+axis.z*along);
+     heading.setXYZW(n,axis.x,axis.y,axis.z,leg?.233:.30);
+     coord.setXY(n,offset+along,k===1||k===2?1:-1);
+     tint.setXYZ(n++,color.r,color.g,color.b);
+    }
    }
   }
   geometry.setDrawRange(0,n);
-  position.needsUpdate=coord.needsUpdate=tint.needsUpdate=true;
+  heading.needsUpdate=position.needsUpdate=coord.needsUpdate=tint.needsUpdate=true;
  }
  return {mesh,set,update(seconds){material.uniforms.clock.value=seconds}};
 }

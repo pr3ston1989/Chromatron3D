@@ -67,6 +67,16 @@ def fit(s, kind, fine, pipe, finishes):
                     (.094,k*.468,1.344,.013)],copper,silver,.106)
             runner([(.083,k*.206,1.095,.028),(.076,k*.312,1.203,.045),
                     (.101,k*.424,1.307,.023)],ceramic,body,.054)
+            # Scalloped cheeks tie both ends of the curved blade to the
+            # swivel. Leave the concave side and the sight line open.
+            runner([(.083,k*.324,1.155,.054),(.194,k*.323,1.089,.061),
+                    (.253,k*.276,.986,.047),(.243,k*.198,.951,.021)],body,copper,.095)
+            runner([(.122,k*.331,1.151,.019),(.196,k*.326,1.104,.032),
+                    (.241,k*.287,1.017,.017)],glass,silver,.053)
+        runner([(.118,y,z,w) for y,z,w in [
+            (-.315,1.16,.031),(-.176,1.088,.053),(0,1.046,.061),
+            (.176,1.088,.053),(.315,1.16,.031)]],steel,body,.086)
+        boss(.119,0,1.104,.076,glass)
     elif kind == 'dualReflector':
         # Two long, parallel skates with a dark slot between them.
         for k in sides:
@@ -133,6 +143,21 @@ def fit(s, kind, fine, pipe, finishes):
                     (x,.045,h,.041),(x-.026,span,h-.081,.024)],ceramic,silver,.055)
         pipe(s,6,.30,1.068,.082,.051,.142)
         pipe(s,2,.306,1.239,.084,.058,.116)
+        # Fluted wavelength scale. The broad end has a double rim;
+        # three successive shoulders step out from the narrow throat.
+        for k in sides:
+            for j in range(3):
+                x=-.267+j*.167
+                width=.146+.067*j
+                runner([(x-.043,k*.053,1.015+.068*j,.019),
+                        (x-.012,k*width,.962+.046*j,.043),
+                        (x+.059,k*(width+.04),.905+.019*j,.025)],
+                       copper if j==1 else body,silver,.082)
+            runner([(.21,k*.123,1.133,.054),(.293,k*.213,1.117,.063),
+                    (.369,k*.342,1.005,.046),(.386,k*.382,.912,.023)],
+                   violet,copper,.064)
+            runner([(.24,k*.156,1.148,.015),(.305,k*.221,1.126,.031),
+                    (.376,k*.334,1.026,.018)],ceramic,steel,.039)
     elif kind == 'tangler':
         # A single inlet feeds two divergent ceramic arms. Their apertures
         # point north and south even though the joint is offset to the right.
@@ -160,14 +185,28 @@ def fit(s, kind, fine, pipe, finishes):
                 scroll(a-.892,1.774,[(j/steps,.36,.961+.052*sin(pi*j/steps),
                        .035+.024*sin(pi*j/steps)) for j in range(steps+1)],steel,silver,.109)
                 boss(.355*cos(a),.355*sin(a),1.043,.061,violet,6)
+            # Movable poles carry open curved bails. Fixed stators carry
+            # recessed arcs of violet glass between three solid bearings.
+            if mobile:
+                for offset in (-.11,.11):
+                    scroll(a+offset,.39,[(0,.423,.955,.028),(.31,.462,1.165,.036),
+                           (.65,.396,1.28,.032),(1,.319,1.252,.023)],body,silver,.075)
+                scroll(a+.18,.30,[(0,.426,1.248,.021),(.5,.388,1.295,.044),
+                       (1,.329,1.263,.023)],violet,steel,.071)
+            else:
+                steps=16 if fine else 8
+                scroll(a+.19,1.558,[(j/steps,.412,1.028+.048*sin(pi*j/steps),
+                       .019+.035*sin(pi*j/steps)) for j in range(steps+1)],violet,copper,.132)
+                scroll(a+.39,1.16,[(j/steps,.411,1.041+.045*sin(pi*j/steps),.016)
+                       for j in range(steps+1)],glass,steel,.031)
     elif kind == 'multiFilter':
         # Fine inter-sector septa prevent the four channel pairs from
         # reading as a solid disc. Leave all eight colour wedges visible.
         for i in range(8):
             a = (i+.5)*pi/4
-            scroll(a,0,[(0,.152,1.101,.012),(.43,.285,1.085,.024),
-                         (1,.432,1.009,.013)],body,silver,.081)
-        boss(0,0,1.165,.127,dark)
+            scroll(a,0,[(0,.156,1.19,.011),(.43,.285,1.16,.021),
+                         (1,.448,1.069,.016)],body,silver,.121)
+        boss(0,0,1.209,.151,dark)
     elif kind in ('logicGate','primaryLogicGate'):
         # The comb takes three insulated keys. The ordinary gate instead
         # has a single round balance dial with a split guard.
@@ -191,13 +230,26 @@ def fit(s, kind, fine, pipe, finishes):
             scroll(angle,sweep,[(0,.115,1.018,.048),(.24,.204,1.138,.056),
                    (.52,.313,1.214,.073),(.84,.403,1.223,.049),
                    (1,.457,1.169,.012)],ceramic if count==3 else copper,silver,.103)
-        boss(0,0,1.131,.115,body,count*2)
+            if count==4:
+                # A hollow elbow on each vane, highlighted at the turn.
+                scroll(angle+.19,-.82,[(0,.163,1.058,.031),(.42,.255,1.198,.061),
+                       (.65,.371,1.279,.055),(1,.472,1.204,.016)],body,copper,.097)
+                scroll(angle+.05,-.59,[(0,.226,1.19,.015),(.55,.356,1.289,.046),
+                       (1,.438,1.245,.02)],ceramic,silver,.046)
+        boss(0,0,1.19 if count==4 else 1.131,.115,body,count*2)
     elif kind == 'starburst':
         for i in range(8):
             scroll(i*pi/4,0,[(0,.071,1.09,.025),(.34,.162,1.134,.046),
                    (1,.364 if i%2==0 else .282,.949 if i%2==0 else 1.027,.013)],
                    ceramic if i%2==0 else copper,silver,.108)
-        boss(0,0,1.158,.089,glass)
+            if i%2==0:
+                # Four split lance tips around a faceted central lens.
+                for k in sides:
+                    scroll(i*pi/4,.17*k,[(0,.143,1.125,.023),(.69,.276,1.19,.047),
+                           (.87,.392,1.11,.026),(1,.463,.993,.012)],ceramic,copper,.103)
+        boss(0,0,1.205,.133,glass)
+        s.lathe([(0,0,z,r,r) for z,r in [(1.168,.069),(1.222,.087),(1.27,.042)]],
+                glass,8,bands=[silver,glass])
     elif kind == 'complementor':
         # Two opposing comma-shaped halves, one light and one dark.
         for i,coat in enumerate([body,ceramic]):

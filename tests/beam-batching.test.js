@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createBeamBatcher} from '../src/beam-batching.js';
-import {incomingBand} from '../src/incident-light.js';
+import {incomingBand,incidentChain} from '../src/incident-light.js';
 import {renderLaserFX} from '../src/laser-vfx.js';
 import {beamSpans} from '../src/beam-profile.js';
 import {COLORS} from '../src/optics.js';
@@ -260,4 +260,28 @@ test('a west-facing source is trimmed to its lens after canonicalising the span'
  assert.equal(positions.getY(2),Math.fround(.78));
  const muzzle=scene.children.find(obj=>obj.isSprite);
  assert.ok(Math.abs(muzzle.position.x-(3-.515))<1e-5);
+});
+
+test('inspect a bent colour-changing route without guessing parents at a merge or portal',()=>{
+ const a={id:1,type:'laser',x:1,y:5,color:7,rot:2};
+ const f={id:2,type:'filter',x:3,y:5,color:1,rot:2};
+ const m={id:3,type:'mirror',x:5,y:5,rot:1};
+ const t={id:4,type:'target',x:5,y:2,color:1};
+ const pieces=[a,f,m,t];
+ const edges=[1,2,3,4].map(x=>({x,y:5,nx:x+1,ny:5,color:x<3?7:1}))
+  .concat([5,4,3].map(y=>({x:5,y,nx:5,ny:y-1,color:1})));
+ const route=incidentChain(edges,pieces,m,t);
+ assert.deepEqual(route.map(l=>l.bands),[[1,1,1],[1,1],[7,7]]);
+ const scene=new THREE.Group(),point=(x,y,z)=>new THREE.Vector3(x,z,y);
+ const fx=renderLaserFX(THREE,scene,edges,pieces,new Map([[4,1]]),COLORS,point);
+ const draws=fx.geometryStats.drawCalls;
+ fx.inspect(m,t);
+ assert.equal(fx.incidentLegs,3);
+ assert.equal(fx.geometryStats.drawCalls,draws+1);
+ assert.equal(scene.getObjectByName('incident-spectrum').geometry.drawRange.count,42);
+ assert.equal(incidentChain(edges,pieces,{...m,type:'teleporter'},t).length,1);
+ const side={...a,id:5,x:5,y:6,rot:0};
+ assert.equal(incidentChain([...edges,{x:5,y:6,nx:5,ny:5,color:4}],[...pieces,side],m,t).length,1);
+ fx.inspect(null,null);
+ assert.equal(fx.incidentLegs,0);
 });

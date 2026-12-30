@@ -1,3 +1,4 @@
+import {COLORS} from './optics.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
 import {applyOpticFinish} from './optic-textures.js';
@@ -36,6 +37,12 @@ function lacquer(shader){
     // A soft return from the coloured bench below the neutral key light.
     float sill=1.-smoothstep(.04,.31+min(.21,fwidth(ridge)),abs(ridge+.66));
     outgoingLight+=sillTint*foot*(.11*sill+.035*(1.-sky));
+    // A ribbon of skylight resolves the shoulder against adjacent tools.
+    float fold=abs(ridge-.52+.11*reflected.z);
+    float lobe=1.-smoothstep(.012,.10+min(.19,fwidth(fold)),fold);
+    float facing=smoothstep(-.81,.49,reflected.x-.28*reflected.z);
+    outgoingLight+=skyTint*lobe*foot*(.043+.185*facing)*(.55+rim);
+    outgoingLight*=.92+.08*smoothstep(-.17,.23,ridge);
    }
    #include <opaque_fragment>`);
 }
@@ -43,7 +50,8 @@ function lacquer(shader){
 // The opaque faceted mesh owns depth, so beams disappear into its entry face
 // and emerge on the far side. A refracted view vector models colour depth
 // inside each cut without transmission buffers or a second render of the scene.
-function shadeCrystal(shader,finish,powered){
+function shadeCrystal(shader,finish,{powered,stray}){
+ shader.uniforms.strayLight={value:stray};
  shader.uniforms.receiverPowered={value:powered?1:0};
  const varyings='varying vec3 jewelPosition;\nvarying vec3 jewelCamera;\nvarying vec2 jewelImage;\n';
  shader.vertexShader=varyings+shader.vertexShader
@@ -51,7 +59,7 @@ function shadeCrystal(shader,finish,powered){
    jewelPosition=position-vec3(0.,.78,0.);
    jewelImage=(mat3(modelViewMatrix)*(jewelPosition-vec3(0.,.128,0.))).xy;
    jewelCamera=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-vec3(0.,.78,0.);`);
- shader.fragmentShader=varyings+'uniform float receiverPowered;\n'+shader.fragmentShader
+ shader.fragmentShader=varyings+'uniform vec3 strayLight; uniform float receiverPowered;\n'+shader.fragmentShader
  .replace('#include <opaque_fragment>',`
   vec3 incoming=normalize(jewelPosition-jewelCamera);
   vec3 face=normalize(cross(dFdx(jewelPosition),dFdy(jewelPosition)));
@@ -185,8 +193,16 @@ function shadeCrystal(shader,finish,powered){
    float r=length(crown);
    float edge=clamp(fwidth(r)*.57,.009,.071);
    float ring=1.-smoothstep(.021,.021+edge,abs(r-.168));
-   unlit=vec3(.004,.008,.018)+vec3(.075,.102,.164)*(.55*facet+strip+.63*rim);
-   lit=unlit+vec3(.46,.79,.92)*(ring+.35*belt);
+   // A narrow internal reflection shows which light enters an obsidian
+   // receiver even in a dense bank that hides the rays between crystals.
+   float glint=(.23*window+.13*foil+.25*ribbonEdge+.065*split)*(1.-centre);
+   vec3 obsidian=vec3(.003,.007,.015)+vec3(.064,.102,.165)*(.36*facet+strip+.64*rim);
+   obsidian+=vec3(.54,.78,1.)*glint;
+   float waist=jewelPosition.y;
+   float width=clamp(.65*fwidth(waist),.008,.060);
+   float leak=1.-smoothstep(.017,.041+width,abs(waist));
+   unlit=obsidian+strayLight*(.87*leak+.094*belt+.09*rim);
+   lit=obsidian*(1.-.55*centre)+vec3(.53,.82,1.)*(ring+.23*belt);
   }
   outgoingLight=mix(unlit,lit,receiverPowered);
   #include <opaque_fragment>`);
@@ -311,10 +327,10 @@ function polishedSilver(shader){
   #include <opaque_fragment>`);
 }
 
-function cutCrystal(shader){shadeCrystal(shader,null,this.userData.powered)}
-function sanctuaryCrystal(shader){shadeCrystal(shader,'sanctuary',this.userData.powered)}
-function yardCrystal(shader){shadeCrystal(shader,'drydock',this.userData.powered)}
-function facetedCrystal(shader){shadeCrystal(shader,'faceted',this.userData.powered)}
+function cutCrystal(shader){shadeCrystal(shader,null,this.userData)}
+function sanctuaryCrystal(shader){shadeCrystal(shader,'sanctuary',this.userData)}
+function yardCrystal(shader){shadeCrystal(shader,'drydock',this.userData)}
+function facetedCrystal(shader){shadeCrystal(shader,'faceted',this.userData)}
 
 // A coated doublet returns a bright grazing reflection and a coloured band
 // through the thicker centre, including when a filter is seen from behind.
@@ -416,6 +432,15 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   if(polished.has(mat))return;
   polished.add(mat);
   switch(mat.name){
+   case 'Pass R':case 'Pass G':case 'Pass B':case 'Pass W':
+    // The dial is read by axis, even from a low camera under a coloured sky.
+    mat.color.setHex({'Pass R':0xf31c27,'Pass G':0x18e953,'Pass B':0x235bff,'Pass W':0xe1ecff}[mat.name]);
+    mat.emissive.copy(mat.color);
+    mat.emissiveIntensity=mat.name==='Pass W'?.22:.56;
+    mat.roughness=.32;
+    mat.metalness=.10;
+    mat.envMapIntensity=.24;
+    break;
    case 'Absorber cells':
     // Smoked ceramic under glass. Keep the untreated sectors dark enough
     // to read a blue hit even under the glacial sky.
@@ -528,7 +553,8 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    if(cache===precision)loadInto(catalog,type,modelUrls[type]??baseUrl+type+'.glb');
   });
  }
- function tint(model,color,energized,type){
+ function tint(model,color,energized,type,incident=0){
+  const leak=type==='target'&&!energized&&color.getHex()===0?incident:0;
   const isSignal=type==='laser'||type==='target'||Boolean(modelUrls[type]&&type==='filter');
   const intensity=type==='target'&&!energized?.43:1;
   model.traverse(node=>{
@@ -549,7 +575,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    const role=node.material.name;
    if(!['glow','Emitter sight','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
    const finish=node.userData.crystalFinish;
-   const key=role+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic')+(finish?':'+finish:'');
+   const key=role+':'+(role==='Resonance crystal'?leak:0)+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic')+(finish?':'+finish:'');
    if(!lenses.has(key)){
     const mat=isSignal&&role==='glow'
      ?new THREE.MeshBasicMaterial({name:'glow',side:node.material.side,toneMapped:false})
@@ -565,6 +591,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
      mat.envMapIntensity=.15;
     }else if(role==='Resonance crystal'){
      mat.userData.powered=energized;
+     mat.userData.stray=new THREE.Color(COLORS[leak]);
      mat.color.copy(color);
      mat.emissiveIntensity=energized?1.18:.035;
      mat.envMapIntensity=.78;
@@ -589,7 +616,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    node.material=lenses.get(key);
   });
  }
- function cloneOptic(type,color,{energized=false,deck}={}){
+ function cloneOptic(type,color,{energized=false,deck,incident=0}={}){
   const drive=modelUrls[type]&&driveFor(type,deck,housings[deck]);
   const tool=!drive&&modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
   // One shared cut in the same file as the collet. Substitute only the
@@ -611,7 +638,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    });
    if(drive)model.add(drive);
    else if(tool)model.add(mountTool(tool,type,color));
-   tint(model,color,energized,type);
+   tint(model,color,energized,type,incident);
   }
   return model;
  }

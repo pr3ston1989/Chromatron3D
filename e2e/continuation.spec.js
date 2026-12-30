@@ -57,3 +57,35 @@ test('receiver isolation follows the incoming direction, preserves play and rele
  expect(await board()).toEqual(original);
  await expect(page.locator('#undo')).toBeDisabled();
 });
+
+test('verified alternate plan stays pinned across two turns and follows the entire bent ray',async({page})=>{
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Relay II',
+  pieces:[['laser',0,3,2,1],['target',13,9,0,1],['laser',0,12,2,2],['target',12,10,0,2],
+   ['mirror',8,3,7,0],['mirror',8,9,3,0],['mirror',12,12,0,0],
+   ['laser',1,1,2,4],['target',3,2,0,4],['mirror',3,1,0,0]],
+  solution:[{index:4,x:5,y:3,rot:7},{index:5,x:5,y:9,rot:3},{index:6,x:12,y:12,rot:1},{index:9,x:3,y:1,rot:7}]
+ }]));
+ const state=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
+ const legs=()=>page.evaluate(()=>window.chromatron.getVisualStats().incidentLegs);
+ // I prioritises the dark receivers. Pick the already working one explicitly.
+ const target=await page.evaluate(()=>window.chromatron.projectCell(13,9,.86));
+ await page.mouse.click(target.x,target.y);
+ await expect.poll(legs).toEqual(3);
+ await page.keyboard.press('i');
+ await expect.poll(legs).toEqual(0);
+ await page.locator('#hint').click();
+ await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:5});
+ for(let i=0;i<3;i++)await page.locator('#reveal-hint').click();
+ await page.locator('#hint-show-move').click();
+ const guide=page.locator('#hint-guide-copy');
+ await expect(guide).toContainText(/Obróć/);
+ const first=(await guide.textContent()).includes('12, 12');
+ for(const green of [first,!first]){
+  await expect(guide).toContainText(green?'12, 12':'3, 1');
+  await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:0});
+  const xy=await page.evaluate(([x,y])=>window.chromatron.projectCell(x,y,.78),green?[12,12]:[3,1]);
+  await page.mouse.click(xy.x,xy.y);
+  await page.keyboard.press(green?'e':'q');
+ }
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getState().result.won)).toBe(true);
+});

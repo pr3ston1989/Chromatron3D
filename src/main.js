@@ -27,7 +27,7 @@ import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
-import {boardDraft,fitsRoute} from './continuation.js';
+import {boardDraft,fitsRoute,followsPlan} from './continuation.js';
 import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
@@ -465,8 +465,9 @@ function rebuildPieces(){
   if(wallBatch&&p.type==='wall')continue;
   const g=new THREE.Group();g.position.copy(vec(p.x,p.y,.24));g.userData.piece=p;componentGroup.add(g);
   const color=pieceColor(p);
-  const energized=p.type==='target'&&(currentResult?.received.get(p.id)||0)===p.color;
-  const model=opticModels.cloneOptic(p.type,color,{energized,deck});
+  const incident=p.type==='target'?currentResult?.received.get(p.id)||0:0;
+  const energized=p.type==='target'&&incident===p.color;
+  const model=opticModels.cloneOptic(p.type,color,{energized,deck,incident});
   if(model){
    const head=new THREE.Group();
    head.userData.motionHead=true;
@@ -475,7 +476,7 @@ function rebuildPieces(){
    model.position.y=-(g.position.y+head.position.y);
    head.add(model);g.add(head);
    if(reflectingIds.has(p.id))mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
-   if(p.type==='target')g.userData.modelActive=energized;
+   if(p.type==='target')g.userData.receiverSignal=p.color?energized:incident;
    model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.userData.piece=p;hitObjects.push(c)}});
   }else{
    // Keep the exact silhouette visible and selectable while the mesh arrives.
@@ -539,20 +540,20 @@ function referenceSolution(){
 }
 // Keep an alternative local to this attempt. A saved canonical solution
 // must still be available after undo, a restart or a campaign switch.
-let branchWorker=null,branchKey=null,branchPlan=null;
+let branchWorker=null,branchKey=null,branchPlan=null,branchStart=null;
 function verifiedSolutionForCurrent(){
  const known=referenceSolution();
  if(!branchPlan)return known;
  const level=levels[levelIndex],draft=boardDraft(pieces);
  if(!draft.length||(known&&fitsRoute(level,draft,known)))return known;
- return JSON.stringify(draft)===branchKey||fitsRoute(level,draft,branchPlan)?branchPlan:known;
+ return followsPlan(level,draft,branchPlan,branchStart)?branchPlan:known;
 }
 function stopBranch(){
  branchWorker?.terminate();
- branchWorker=null;branchKey=null;branchPlan=null;
+ branchWorker=null;branchKey=null;branchPlan=null;branchStart=null;
 }
 function requestContinuation(){
- if(!globalThis.Worker||currentResult?.won||currentResult?.truncated){stopBranch();return}
+ if(!globalThis.Worker||currentResult?.won){stopBranch();return}
  const level=levels[levelIndex],draft=boardDraft(pieces),key=JSON.stringify(draft);
  if(branchKey===key)return;
  const known=verifiedSolutionForCurrent();
@@ -569,13 +570,15 @@ function requestContinuation(){
    worker.terminate();branchWorker=null;
    if(id!==currentLevelKey()||key!==JSON.stringify(boardDraft(pieces))){stopBranch();return}
    if(solution&&verifyPuzzleSolution(level,solution).valid&&
-      (!known||solution.length!==known.length||!fitsRoute(level,solution,known)))branchPlan=solution;
+      (!known||solution.length!==known.length||!fitsRoute(level,solution,known))){
+    branchPlan=solution;branchStart=draft;
+   }
    if(!$('hint-overlay').classList.contains('hidden'))renderHints();
    else if(guidedStage)refreshHintGuide();
   }
   worker.onmessage=({data})=>finish(data.id===id&&data.status==='solved'?data.solution:null);
   worker.onerror=()=>finish(null);
-  worker.postMessage({id,level,draft});
+  worker.postMessage({id,level:known?{...level,solution:known}:level,draft});
  }catch{
   branchWorker?.terminate();branchWorker=null;
  }
@@ -1539,11 +1542,13 @@ function animateRotationTo(piece,previousRotation,dir){
 function syncTargetGlow(){
  for(const group of componentGroup.children){
   const piece=group.userData.piece;
-  if(piece?.type!=='target'||group.userData.modelActive===undefined)continue;
-  const active=(currentResult?.received.get(piece.id)||0)===piece.color;
-  if(group.userData.modelActive!==active){
-   opticModels.tint(group,new THREE.Color(COLORS[piece.color]),active,piece.type);
-   group.userData.modelActive=active;
+  if(piece?.type!=='target'||group.userData.receiverSignal===undefined)continue;
+  const incident=currentResult?.received.get(piece.id)||0;
+  const active=incident===piece.color;
+  const signal=piece.color?active:incident;
+  if(group.userData.receiverSignal!==signal){
+   opticModels.tint(group,new THREE.Color(COLORS[piece.color]),active,piece.type,incident);
+   group.userData.receiverSignal=signal;
   }
  }
 }
@@ -3528,7 +3533,7 @@ window.chromatron={
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
-  incidentColors:laserVisuals?.incidentColors??[],
+  incidentColors:laserVisuals?.incidentColors??[],incidentLegs:laserVisuals?.incidentLegs??0,
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},

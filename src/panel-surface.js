@@ -1,3 +1,4 @@
+import {galleryProfile} from './gallery-light.js';
 import {deckUniforms} from './deck-reflection.js';
 
 // Blender's linear sample packs tone, roughness and the two surface slopes.
@@ -83,7 +84,17 @@ const surfaceSample=`
     *(1.-smoothstep(vec2(.204)+tickWidth-aaPanel,vec2(.204)+tickWidth+aaPanel,rimDist))
     *smoothstep(vec2(.090-aaPanel),vec2(.090+aaPanel),rimDist);
  float tick=max(ticks.x,ticks.y);
- float insetMetal=strength*(socket+tick)*detail;
+ // Scribe a fine channel along every fifth joint, with paired shallow
+ // landings at the outer rail. Screen-space coverage keeps the partitions
+ // visible under foreshortening without drawing lines through the cells.
+ vec2 fifth=abs(abs(panelXZ)-vec2(3.25));
+ vec2 division=1.-smoothstep(vec2(.022)+.20*footprint,vec2(.062)+.96*footprint,fifth);
+ vec2 bracket=abs(fifth.yx+.38*rimDist-vec2(.22));
+ vec2 land=(1.-smoothstep(vec2(.02),vec2(.065)+footprint.yx,bracket))
+         *(1.-smoothstep(vec2(.34),vec2(.43),rimDist));
+ float rule=max(division.x,division.y);
+ diffuseColor.rgb*=1.-strength*.34*rule;
+ float insetMetal=strength*max(max(socket,tick),max(land.x,land.y))*detail;
  diffuseColor.rgb*=1.-.63*insetMetal;
  diffuseColor.rgb+=strength*detail*ring*vec3(.18,.19,.20);
  // The sides of the tray occlude progressively more of the sky at the rim.
@@ -102,11 +113,13 @@ export const polishByWorld={
 function attach(material,THREE){
  const state={kind:null,tex:{value:null},ready:{value:0},contrast:{value:0},inset:{value:0},relief:{value:1}};
  state.polish={value:null};
+ state.centres={value:null};
+ state.tint={value:null};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>key+'|cut-panel';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,deckUniforms(THREE),{panelPolish:state.polish,panelSample:state.tex,panelReady:state.ready,
+  Object.assign(shader.uniforms,deckUniforms(THREE),{galleryCentres:state.centres,galleryTint:state.tint,panelPolish:state.polish,panelSample:state.tex,panelReady:state.ready,
    panelContrast:state.contrast,panelInset:state.inset,panelRelief:state.relief});
   shader.vertexShader='varying vec2 panelXZ;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`
    #include <worldpos_vertex>
@@ -120,6 +133,7 @@ function attach(material,THREE){
    uniform sampler2D panelSample;
    uniform sampler2D reflectedInstruments;
    uniform vec2 panelPolish;
+   uniform vec3 galleryCentres,galleryTint;
    uniform float reflectionScale;
    uniform float panelReady, panelContrast, panelInset, panelRelief;
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceSample)
@@ -149,6 +163,21 @@ function attach(material,THREE){
      outgoingLight+=strength*source*(glint+aperture*(.018+.056*gloss));
     }
     #endif
+    // Coloured spill at the rim, aligned with the actual light bays.
+    // The tight reflection shifts with the eye, the diffuse pool stays put.
+    if(railDistance<2.1 && strength>0.){
+     bool side=rimDist.x<rimDist.y;
+     float along=side?panelXZ.y:panelXZ.x;
+     float eyeShift=(side?cameraPosition.z:cameraPosition.x)-along;
+     float tilt=clamp(eyeShift/max(1.,cameraPosition.y),-1.,1.);
+     vec3 dist=abs(abs(along-tilt*railDistance*.55)-galleryCentres);
+     float nearest=min(dist.x,min(dist.y,dist.z));
+     float apron=1.-smoothstep(.0,2.1,railDistance);
+     float pool=exp(-1.27*nearest*nearest);
+     float gloss=1.-clamp(roughnessFactor,0.,1.);
+     float shine=exp(-6.3*nearest*nearest)*(.48+lip)*gloss;
+     outgoingLight+=strength*apron*apron*(1.-insetMetal)*galleryTint*(.085*pool+.22*shine);
+    }
     if(reflectionScale>0. && field>0.){
      vec3 sight=normalize(cameraPosition-vec3(panelXZ.x,0.,panelXZ.y));
      float grazing=1.-clamp(sight.y,0.,1.);
@@ -171,6 +200,9 @@ function attach(material,THREE){
 export function applyPanelSurface(THREE,material,world,inset=.043){
  const kind=families[world]??'ceramic';
  const state=surfaces.get(material)??attach(material,THREE);
+ const {centres,tint}=galleryProfile(world);
+ state.centres.value=centres;
+ state.tint.value=tint;
  state.polish.value=polishByWorld[world]??polishByWorld.observatory;
  state.inset.value=inset;
  state.relief.value=({frost:.28,forge:.32,abyss:.32,sanctuary:.23,shipyard:.38})[world]??1;

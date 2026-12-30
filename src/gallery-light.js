@@ -91,9 +91,24 @@ export const galleryBounce=`
   float range=1./(1.+.037*dot(toLamp,toLamp));
   vec2 foot=q-vec2(11.04);
   float corner=exp(-.235*dot(foot,foot))*max(0.,n.y);
-  return tint*(incidence*falloff*range+.25*corner)*smoothstep(9.5,10.65,face);
+  // The bright centre and a dimmer pair of reflected lobes pick out
+  // facets below the lamp. The narrow lobe stretches away from the pier.
+  vec3 eye=normalize(cameraPosition-p);
+  vec3 halfRay=eye+normalize(toLamp);
+  float reflection=max(0.,dot(n,halfRay)*inversesqrt(max(.001,dot(halfRay,halfRay))));
+  float sheen=.42*pow(reflection,12.)+.83*pow(reflection,47.);
+  float skirt=exp(-dot(offset*vec2(.73,.071),offset));
+  float lit=incidence*range*(falloff+sheen*skirt);
+  return tint*(lit+.25*corner)*smoothstep(9.5,10.65,face);
  }
 `;
+
+// Reflections on the underside of the rail and on the polished deck use
+// the same emitter spacing and linear light as the actual gallery below.
+export function galleryProfile(world){
+ const {lamps,colour}=profiles[world]??profiles.observatory;
+ return {centres:lamps.slice(0,3),tint:colour.split(',').map(Number)};
+}
 
 export function galleryLamp(world){
  const {lamps,colour}=profiles[world];
@@ -111,7 +126,14 @@ const reflectedRail=`
   float sky=1.-smoothstep(.0,width+.14,abs(height-.27));
   float rail=1.-smoothstep(.0,width,abs(height+.18));
   float strength=(.14+.86*metal)*(1.-.78*roughness);
-  return strength*(vec3(.18,.28,.44)*sky+lamps*rail*energy*.65);
+  // A broken skylight on curved casings. Blur the bar boundaries when
+  // the normal changes faster than a pixel across a bevel.
+  float rib=abs(ray.x*.86-ray.z*.51);
+  float soft=.045+.15*roughness;
+  float pane=smoothstep(.15,.15+soft,rib)*(1.-smoothstep(.59,.59+soft,rib));
+  float trim=1.-smoothstep(.0,soft,abs(height-.49));
+  return strength*(vec3(.20,.31,.48)*sky*(.79+.51*pane)+lamps*rail*energy*.76
+    +vec3(.49,.69,.97)*trim*(.12+.55*pane));
  }
 `;
 

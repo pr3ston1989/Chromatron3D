@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {boardDraft,findContinuation,fitsRoute} from '../src/continuation.js';
+import {boardDraft,findContinuation,fitsRoute,followsPlan} from '../src/continuation.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {trace} from '../src/optics.js';
@@ -126,4 +126,52 @@ test('empty budget, collisions and an incomplete search do not certify a positio
  const miss=findContinuation(impossible,[{index:2,x:2,y:3,rot:0}]);
  assert.equal(miss.status,'incomplete');
  assert.equal(miss.solution,null);
+});
+
+test('without a reference, separate branches can be completed in three or four moves',()=>{
+ const relay={pieces:[
+  ['laser',0,3,2,1],['target',4,1,0,1],['laser',0,7,2,2],['target',8,5,0,2],
+  ['laser',0,11,2,4],['target',12,9,0,4],['laser',0,14,2,1],['target',2,13,0,1],
+  ...[0,1,2,3].map(i=>['mirror',i,0,0,0])
+ ]};
+ const built={index:11,x:2,y:14,rot:1};
+ const doubleTurn=[{index:9,x:8,y:7,rot:6},{index:10,x:12,y:11,rot:0}];
+ for(const draft of [[],[built],doubleTurn]){
+  const {status,solution,checks}=findContinuation(relay,draft);
+  assert.equal(status,'solved');
+  assert.ok(checks<=4500);
+  assert.ok(verifyPuzzleSolution(relay,solution).valid);
+  if(draft.includes(built))assert.ok(fitsRoute(relay,draft,solution));
+  for(const lang of ['pl','en']){
+   const live=createPuzzlePieces(relay);
+   for(const p of live)p.id+=100;
+   for(const {index,...rest} of draft)Object.assign(live[index],rest,{inTray:false});
+   for(let i=0;i<4&&!trace(live).won;i++){
+    const h=contextualHint(relay,live,3,lang,solution,trace(live),true);
+    assert.ok(h.verified&&h.alternative);
+    assert.ok(['turn','place'].includes(h.action.kind));
+    Object.assign(live.find(p=>p.id===h.action.pieceId),h.preview,{inTray:false});
+    assert.ok(followsPlan(relay,boardDraft(live),solution,draft));
+   }
+   assert.ok(trace(live).won);
+  }
+  assert.equal(followsPlan(relay,[{...built,y:8}],solution,draft),false);
+ }
+});
+
+test('two shifted filters retain their actual colours and leave four slots to fill',()=>{
+ const l={pieces:[['laser',0,3,2,7],['target',4,1,0,1],['laser',0,7,2,7],['target',8,5,0,2],
+  ['filter',1,3,0,1],['filter',1,7,0,2],['mirror',4,3,1,0],['mirror',8,7,1,0],
+  ['laser',0,11,2,4],['target',12,9,0,4],['laser',0,14,2,1],['target',2,13,0,1],
+  ['mirror',12,11,1,0],['mirror',2,14,1,0]]};
+ l.solution=[4,5,6,7,12,13].map(index=>{
+  const [,x,y,rot]=l.pieces[index];
+  return {index,x,y,rot};
+ });
+ const draft=[{...l.solution[0],x:2},{...l.solution[1],x:5}];
+ assert.ok(verifyPuzzleSolution(l,l.solution).valid);
+ const answer=findContinuation(l,draft,{maxChecks:4});
+ assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+ assert.ok(fitsRoute(l,draft,answer.solution));
+ assert.equal(findContinuation(l,draft.map(m=>({...m,index:9-m.index})),{maxChecks:4}).solution,null);
 });

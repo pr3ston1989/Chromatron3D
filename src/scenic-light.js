@@ -39,7 +39,7 @@ export const scenicLight=`
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float phase=max(0.,dot(-ray,normalize(vec3(slope.x,1.,slope.y))));
   vec2 drift=vec2(.0031,-.0022)*clock;
-  float transmission=1.,scatter=0.,pool=0.;
+  float transmission=1.,scatter=0.,pool=0.,shafts=0.;
   // The gaps between clouds, rocks or waves have the same light-space
   // footprint on the ground as in the air column directly above it.
   for(int i=0;i<10;i++){
@@ -56,6 +56,10 @@ export const scenicLight=`
    float density=margin*smoothstep(9.,17.,length(q.xz))*(1.-smoothstep(-2.,4.,q.y));
    float tau=exp(-ds*density*(.0028+.015*opening));
    scatter=scatter*tau+(1.-tau)*sun*(.105+1.81*opening);
+   // A narrow sunlit core within the wider opening. Use the same
+   // occluders and wind as the diffuse light without another texture read.
+   float clear=smoothstep(.53,.73,gaps.b*.63+gaps.r*.37);
+   shafts=shafts*tau+ds*density*sun*opening*clear*.019;
    transmission*=tau;
   }
   // Keep the sheltered foreground cool. A peak that breaks the cloud
@@ -66,7 +70,12 @@ export const scenicLight=`
   float exposure=pool*(nearBank+.51*peak);
   vec3 bounced=rgb*(1.-vec3(.18,.14,.088)*nearBank+(.31+.45*tint)*exposure);
   bounced+=tint*exposure*(.026+.061*peak);
-  return bounced*transmission+tint*scatter*(.93+phase*phase);
+  float distant=smoothstep(16.,38.,radius);
+  float valley=distant*(1.-smoothstep(-18.,-4.,p.y));
+  // Separate silhouettes from the valley without bleaching the foreground.
+  vec3 air=mix(vec3(.19,.28,.42),tint,.46);
+  vec3 lit=mix(bounced*transmission,air,.13*valley);
+  return lit+tint*(scatter*(.93+phase*phase)+shafts*(.47+.41*distant));
  }
  #ifdef TERRAIN_CONTACT
  ${galleryBounce}

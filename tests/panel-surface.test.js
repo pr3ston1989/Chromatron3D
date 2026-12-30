@@ -14,6 +14,8 @@ test('a late mineral sample cannot replace the current deck, and cached sheets a
  const shader={vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
  deck.onBeforeCompile(shader);
  assert.equal(shader.uniforms.panelReady.value,0);
+ assert.deepEqual(shader.uniforms.galleryCentres.value,[5.34,6.58,6.58]);
+ assert.deepEqual(shader.uniforms.galleryTint.value,[1,.31,.048]);
  assert.deepEqual(requests.map(req=>new URL(req.url).pathname.split('/').pop()),['slate.png','alloy.png']);
  const metal={},stone={};
  requests[1].resolve(metal);
@@ -24,5 +26,7 @@ test('a late mineral sample cannot replace the current deck, and cached sheets a
  applyPanelSurface(THREE,deck,'sanctuary');
  await new Promise(done=>setImmediate(done));
  assert.equal(shader.uniforms.panelSample.value,stone);
+ assert.deepEqual(shader.uniforms.galleryCentres.value,[1.69,5.55,5.55]);
+ assert.deepEqual(shader.uniforms.galleryTint.value,[1,.46,.133]);
  assert.equal(requests.length,2);
 });

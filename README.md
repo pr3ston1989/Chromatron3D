@@ -41,7 +41,9 @@ The prism has an open triangular crown and refracts the view towards its three
 polished faces. The light entering those faces comes from the current beam
 paths. A coloured receiver keeps a dark centre until its incoming light matches
 the requested colour exactly. A white four-point glint then appears. A receiver
-that calls for darkness shows a hollow ring instead. Hold **X** to check colour
+that calls for darkness shows a hollow ring when correct. A narrow band
+on an obsidian crystal shows the colour that is leaking into it.
+Hold **X** to check colour
 labels or select a receiver to inspect its incoming channels. On a lit crystal,
 **+G** means green is missing and **−B** means there is too much blue.
 An octagon marks an incident beam that stopped at a device. **Shift+X**
@@ -54,7 +56,10 @@ receivers, visiting incorrect mixtures before unlit crystals. **I** closes the c
 On desktop, click the instrument name in the beam readout to locate the last
 device feeding that receiver. Click again to return to the crystal. Hold **Z**
 for a closer look. With focus in the card, **↑ / ↓** switch incoming beams
-and **← / →** switch receivers. Reviewing a path does not play a move.
+and **← / →** switch receivers. The selected beam stands out through up to
+eight consecutive sections, preserving the colour of each edge. Inspection
+stops at a portal, a logic gate or an ambiguous input.
+Reviewing a path does not play a move.
 
 Use **[** and **]** on a laptop or desktop to select the previous or next movable
 instrument already on the board. The order follows the grid by row, even when
@@ -246,11 +251,13 @@ GitHub Actions runs the unit suite and Vite build on every push. A passing build
 
 ## Following your own solution
 
-The guide tests groups of repositioned instruments together. When your
-position diverges from a known route, a local worker can also look for a
-finish by placing one or two spare optics on lit cells, moving or turning one
-instrument or returning it to the tray. Longer routes can also keep a pair
-of mirrors translated along a beam. **Your route** identifies an alternative validated
+When your position diverges from a known route, a local worker checks whether
+the remaining pieces can finish your layout. It tries groups of substitutions
+at once and can keep a shifted pair of mirrors. It also explores up to four
+steps of placements, turns and removals or a single relocation. It prioritizes
+correct receivers and channels, keeping up to sixteen candidates per step.
+Pinned hints follow the chosen variant through successive corrections.
+**Your route** identifies an alternative validated
 by the game engine. A search stops at 4,500 candidate checks or 380,000 traced
 edges. If it finds no finish, the guide can still show the reference route.
 This does not rule out other solutions. Changing the board or the level

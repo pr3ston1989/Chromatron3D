@@ -252,7 +252,7 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
         # Eight labelled sockets in four opposed pairs. From +Y clockwise
         # the axes transmit B, G, R and all channels, exactly as in trace().
         mount(s,True)
-        tints=[swatch("Pass "+channel,channel,.12,.19,.19,tones={channel:{0:colour}})
+        tints=[swatch("Pass "+channel,channel,.16,.17,.42,tones={channel:{0:colour}})
                for channel,colour in zip("BGRW",["306AFF","29FA23","FF252F","FFFFFF"])]
         s.lathe([(0,0,z,r,r) for z,r in [(.21,.158),(.323,.254),(.438,.192),(.499,.307),
             (.561,.39),(.612,.368),(.711,.302),(.868,.296),(.924,.22)]],
@@ -262,8 +262,13 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
             objective(s,a,.503,.133,steel)
             sector(s,a,.703,[(.154,.859),(.388,.852),(.438,.913),(.442,.973),
                    (.392,1.015),(.192,1.052)],body,copper,6)
-            sector(s,a,.51,[(.213,1.03),(.402,.978),(.405,1.02),(.367,1.047),
-                   (.232,1.072)],tints[i%4],alloy,8 if precision else 5)
+            # Raised dichroic wedges. Each radial section folds over the
+            # perimeter so the pass band is also legible at grazing angles.
+            sector(s,a,.60,[(.165,1.028),(.424,.941),(.461,.996),(.459,1.077),
+                   (.392,1.128),(.225,1.166),(.174,1.147)],
+                   tints[i%4],ink,12 if precision else 7)
+            sector(s,a,.46,[(.408,1.103),(.432,1.085),(.433,1.106),(.417,1.119)],
+                   alloy,steel,6 if precision else 3)
         sleeve(s,"Z",(0,0,1.014),[(-.186,.16),(-.036,.203),(.047,.177),(.07,.139),
                (.064,.079),(-.095,.079)],[ink,steel,alloy,copper,body,ink],12)
         s.lathe([(0,0,z,r,r) for z,r in [(.956,.094),(1.095,.072),(1.122,.048)]],

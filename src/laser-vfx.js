@@ -1,4 +1,4 @@
-import {createIncidentStrip,incomingBand} from './incident-light.js';
+import {createIncidentStrip,incidentChain} from './incident-light.js';
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
 import {edgeId,spanCoverage} from './beam-forecast.js';
@@ -402,12 +402,12 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,crowding);
  if(pool)laserGeometryStats.drawCalls++;
  const lamps=parent.children.filter(x=>x.isPointLight).map(light=>[light,light.intensity*(1-.35*crowding)]);
- let activePath=null,strip=null,bands=[];
+ let activePath=null,strip=null,legs=[];
  const baseCalls=laserGeometryStats.drawCalls;
  function syncExposure(){
   // Move previews compare against the real, unisolated field. Restore
   // inspection after the preview ends, without changing tracer state.
-  const inspecting=!activePath&&bands.length>0;
+  const inspecting=!activePath&&legs.length>0;
   if(strip)strip.mesh.visible=inspecting;
   laserGeometryStats.drawCalls=baseCalls+Number(inspecting);
   for(const [key,mat] of materials){
@@ -425,12 +425,13 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  syncExposure();
  return {
   geometryStats:laserGeometryStats,
-  get incidentColors(){return strip?.mesh.visible?bands.slice():[]},
+  get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
+  get incidentLegs(){return strip?.mesh.visible?legs.length:0},
   inspect(source,target){
-   bands=source&&target?incomingBand(segments,source,target):[];
-   if(bands.length){
+   legs=incidentChain(segments,activePieces,source,target);
+   if(legs.length){
     strip??=createIncidentStrip(THREE,parent,point,palette);
-    strip.set(source,target,bands);
+    strip.set(legs);
    }
    syncExposure();
   },
