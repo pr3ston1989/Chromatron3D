@@ -8,8 +8,47 @@ from math import cos, sin, pi, tau
 
 
 def fit(s, kind, fine, pipe, finishes):
-    dark, body, steel, silver, ceramic, copper, glass, violet = finishes
+    dark, body, steel, silver, ceramic, copper, glass, violet, lens = finishes
     sides = (-1, 1)
+
+    def channel(port, height, slope, span):
+        """A sloping, faceted glass rail in a two-piece milled shoe.
+
+        The live lens stays within its own angular sector at every
+        station. Its seat steps down, leaving a continuous dark gasket.
+        """
+        a=port*pi/4
+        def rail(profile, transverse, metal, coats):
+            rings=[]
+            for t,w,z in profile:
+                r=.138+t*span
+                h=height+slope*(r-.138)+z
+                rings.append([(r*sin(a)+v*w*cos(a),r*cos(a)-v*w*sin(a),h+dz)
+                              for v,dz in transverse])
+            s.loft(rings,metal,coats)
+
+        shoe=[(-.83,-.102),(-1,-.078),(-1,-.017),(-.74,0),
+              (.74,0),(1,-.017),(1,-.078),(.83,-.102)]
+        rail([(-.09,.043,-.021),(.06,.069,.009),(.56,.096,.014),
+              (.93,.108,.008),(1,.084,-.014)],shoe,steel,[silver,body,body,copper])
+        rail([(.02,.036,.014),(.34,.064,.021),(.88,.078,.018),(.965,.061,.009)],
+             [(-1,-.026),(-1,0),(1,0),(1,-.026)],steel,[dark]*3)
+        rail([(.05,.022,.021),(.19,.035,.038),(.57,.050,.041),
+              (.81,.055,.039),(.94,.038,.016)],
+             [(-1,-.04),(-1,-.013),(-.69,0),(.69,0),(1,-.013),(1,-.04)],
+             silver,[lens]*4)
+        if fine:
+            for k in sides:
+                rail([(.08,.069,.009),(.49,.089,.015),(.78,.099,.012),(.96,.091,-.003)],
+                     [(k*v,d) for v,d in [(.72,-.028),(.76,.005),(.88,.01),
+                                            (1,.003),(1,-.028)]],steel,[silver,copper,silver])
+                for i in (.49,.65,.81):
+                    r=.138+span*i
+                    v=k*(.067+i*.026)
+                    z=height+slope*(r-.138)+.025
+                    s.lathe([(r*sin(a)+v*cos(a),r*cos(a)-v*sin(a),z+dz,w,w)
+                             for dz,w in [(-.016,.013),(.001,.013),(.006,.009),(.004,.006)]],
+                            dark,6,bands=[steel,silver,dark])
 
     def runner(knots, coat, bevel, depth=.076):
         """Swept inset strap. Each station describes centre, top and half width."""
@@ -206,63 +245,58 @@ def fit(s, kind, fine, pipe, finishes):
                     (.278,.259,.917,.042),(.302,.252,.807,.012)]],
                     ceramic,steel,.087)
     elif kind == 'doppler':
-        # Progressive pitch comb on the expanding throat, low and high ends.
-        runner([(-.312,0,.962,.087),(-.166,0,1.052,.075),(.158,0,1.16,.093),
-                (.315,0,1.182,.096)],body,copper,.09)
+        # A stepped tuning comb links two independent wavelength scales.
+        # The narrow mouth sits lower. A wide copper rim identifies the bell.
+        channel(6,1.187,-.54,.244)
+        channel(2,1.243,.146,.271)
+        runner([(-.223,0,1.067,.064),(-.107,0,1.171,.106),
+                (.086,0,1.224,.141),(.224,0,1.206,.073)],body,copper,.116)
         for i in range(3):
-            x = -.139+i*.133
-            h = 1.074+i*.052
-            span = .108+i*.043
-            runner([(x-.026,-span,h-.081,.024),(x,-.045,h,.041),
-                    (x,.045,h,.041),(x-.026,span,h-.081,.024)],ceramic,silver,.055)
-        pipe(s,6,.30,1.068,.082,.051,.142)
-        pipe(s,2,.306,1.239,.084,.058,.116)
-        # Fluted wavelength scale. The broad end has a double rim;
-        # three successive shoulders step out from the narrow throat.
+            x=-.098+i*.10
+            h=1.209+i*.058
+            span=.189+i*.061
+            w=.042
+            runner([(x-.043,-span,h-.22,w*.66),(x-.025,-span*.78,h-.086,w),
+                    (x,-.078,h-.012,w),(x,0,h,w),(x,.078,h-.012,w),
+                    (x-.025,span*.78,h-.086,w),(x-.043,span,h-.22,w*.66)],
+                   ceramic if i!=1 else copper,silver,.145)
+            runner([(x-.009,-span*.52,h-.04,.019),(x,-.065,h+.004,.026),
+                    (x,.065,h+.004,.026),(x-.009,span*.52,h-.04,.019)],
+                   body,steel,.025)
+            for k in sides:
+                runner([(x,k*.102,h-.018,.023),(x-.024,k*span*.8,h-.085,.027),
+                        (x+.052,k*(span+.034),h-.195,.03)],violet,copper,.070)
+                if fine:
+                    runner([(x-.016,k*.132,h-.003,.009),(x-.019,k*.139,h-.008,.015),
+                            (x-.021,k*.15,h-.022,.011)],glass,steel,.034)
         for k in sides:
-            for j in range(3):
-                x=-.267+j*.167
-                width=.146+.067*j
-                runner([(x-.043,k*.053,1.015+.068*j,.019),
-                        (x-.012,k*width,.962+.046*j,.043),
-                        (x+.059,k*(width+.04),.905+.019*j,.025)],
-                       copper if j==1 else body,silver,.082)
-            runner([(.21,k*.123,1.133,.054),(.293,k*.213,1.117,.063),
-                    (.369,k*.342,1.005,.046),(.386,k*.382,.912,.023)],
-                   violet,copper,.064)
-            runner([(.24,k*.156,1.148,.015),(.305,k*.221,1.126,.031),
-                    (.376,k*.334,1.026,.018)],ceramic,steel,.039)
-        # A directional spine widens along the wavelength scale. The
-        # pale vane, dark channel and fork point at the wide collar.
-        runner([(x,0,h,w) for x,h,w in [
-            (-.321,1.03,.024),(-.188,1.094,.055),(.146,1.234,.053),
-            (.23,1.244,.018)]],steel,silver,.084)
-        for k in sides:
-            runner([(-.144,.021*k,1.124,.016),(.081,.022*k,1.223,.022),
-                    (.119,.104*k,1.209,.033),(.225,.053*k,1.262,.027),
-                    (.26,.009*k,1.271,.011)],copper,body,.073)
+            runner([(.166,k*.079,1.235,.035),(.224,k*.209,1.176,.059),
+                    (.295,k*.32,1.088,.063),(.319,k*.382,.937,.039),
+                    (.296,k*.427,.816,.025)],copper,silver,.104)
+            runner([(.197,k*.168,1.223,.012),(.25,k*.26,1.163,.031),
+                    (.293,k*.326,1.095,.019)],steel,body,.034)
     elif kind == 'tangler':
-        # A single inlet feeds two divergent ceramic arms. Their apertures
-        # point north and south even though the joint is offset to the right.
+        # A common socket, two rising shoulders, then two individually
+        # lit arms. They remain legible looking straight down the stem.
+        channel(6,1.238,-.284,.235)
         for k in sides:
-            runner([(-.275,0,1.131,.046),(-.125,k*.029,1.178,.055),
-                    (.055,k*.128,1.192,.057),(.107,k*.269,1.097,.058),
-                    (.093,k*.363,1.018,.023)],ceramic,copper,.117)
-            runner([(.118,k*.232,1.099,.044),(.082,k*.301,1.073,.056),
-                    (0,k*.36,1.056,.058)],body,silver,.1)
-        pipe(s,6,.269,1.167,.084,.058,.115)
-        for port in (0,4):
-            pipe(s,port,.345,1.069,.073,.053,.092)
-        # Nested split yoke rising above the two connected drums.
-        for k in sides:
-            runner([(-.194,k*.019,1.184,.02),(-.092,k*.068,1.227,.047),
-                    (.047,k*.166,1.236,.055),(.091,k*.264,1.151,.036),
-                    (.037,k*.357,1.044,.021)],violet,silver,.089)
-            runner([(-.136,k*.054,1.222,.009),(-.032,k*.115,1.259,.022),
-                    (.077,k*.203,1.227,.01)],ceramic,copper,.05)
+            channel(0 if k>0 else 4,1.241,-.477,.293)
+            runner([(-.236,k*.046,1.145,.052),(-.148,k*.087,1.224,.066),
+                    (-.065,k*.151,1.223,.059),(-.092,k*.315,1.091,.055),
+                    (-.064,k*.372,1.023,.024)],ceramic,copper,.113)
+            runner([(.026,k*.037,1.194,.047),(.103,k*.111,1.245,.065),
+                    (.13,k*.205,1.198,.063),(.104,k*.326,1.047,.055),
+                    (.072,k*.385,1.023,.021)],body,silver,.134)
+            runner([(.069,k*.064,1.239,.026),(.115,k*.108,1.258,.032),
+                    (.132,k*.208,1.211,.035),(.108,k*.307,1.086,.026)],
+                   violet,copper,.068)
             scroll(k*.83,k*1.52,[(i/8,.322+.066*sin(i*pi/8),
                    .956+.064*sin(i*pi/8),.032) for i in range(9)],steel,copper,.097)
-        boss(-.102,0,1.257,.072,glass)
+            if fine:
+                boss(.213,k*.196,1.068,.046,dark,6)
+                runner([(-.134,k*.097,1.229,.011),(-.083,k*.151,1.235,.019),
+                        (-.103,k*.251,1.156,.009)],steel,silver,.039)
+        boss(-.036,0,1.279,.127,glass)
     elif kind in ('teleporter','mobileTeleporter'):
         # The traveller has three lifting hooks. The stationary portal has
         # a continuous visual horizon with notched, overlapping flywheel rims.

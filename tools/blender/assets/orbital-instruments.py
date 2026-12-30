@@ -791,7 +791,7 @@ for name,build in builders.items():
         continue
     sculpture=Sculpture();build(sculpture)
     if name not in ("laser","target"):
-        fit(sculpture,name,ultra,light_pipe,(ink,body,steel,alloy,porcelain,bronze,glass,violet))
+        fit(sculpture,name,ultra,light_pipe,(ink,body,steel,alloy,porcelain,bronze,glass,violet,port_lens))
     if ultra and name=="occupiedSquare":
         # Countersunk fasteners at the ends of the four locking petals.
         for i in range(4):
