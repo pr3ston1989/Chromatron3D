@@ -250,3 +250,12 @@ for(const game of [1,2,3,4]){
   }
  });
 }
+
+test('local Archive XII keeps the board intact with three and four pieces missing',
+ {skip:!existsSync(originalI)},async()=>{
+ const {checkEndings}=await import('../scripts/audit-continuations.mjs');
+ const {archive}=convertRetailLibrary(extractChromatronExecutable(readFileSync(originalI)));
+ const rows=checkEndings(archive[11],512,[3,4]);
+ assert.equal(rows.length,2);
+ assert.ok(rows.every(r=>r.status==='solved'&&r.preserved));
+});

@@ -1,6 +1,6 @@
 import {movable} from './optics.js';
 import {bendRoutes,distinctTurns} from './bend-routes.js';
-import {finishFromLight} from './lit-routes.js';
+import {finishFromLight,makeFallback} from './lit-routes.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 
 // The tray order is stable, but two mirrors can trade places and still
@@ -186,13 +186,14 @@ export function followsPlan(level,draft,plan,initial){
 // Search from a real position, including all of the player's working paths.
 // Only the worker explores branches. A miss does not disprove this layout.
 export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}){
- let checks=0,edges=0;
+ let checks=0,edges=0,fallback=null;
  const stop=()=>checks>=maxChecks||edges>=maxEdges;
  const end=(status,solution=null)=>({status,solution,checks});
  function probe(moves){
   checks++;
   const check=verifyPuzzleSolution(level,moves);
   edges+=check.result?.segments.length??0;
+  if(fallback)fallback.remember(moves,check.result);
   return check;
  }
  if(stop())return end('budget');
@@ -362,6 +363,9 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
    }
   }
  }
+ if(tray.length>=3&&tray.length<=5){
+  fallback=makeFallback({pieces,targets,draft,left:tray.length,signature,score,probe,additions});
+ }
  // Try to close dark routes before asking the player to turn or remove
  // working optics. Keep several distinct improvements for independent
  // receivers. Spent checks and edges come out of the same worker budget.
@@ -450,6 +454,14 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   }
   const route=finishFromLight({pieces,targets,draft,result:start.result,left:tray.length,
    additions,signature,score,probe,allowance});
+  if(route)return end('solved',route);
+ }
+ if(fallback){
+  // Leave the final fifth of the remaining budget for edits to a bad draft.
+  const ceiling=checks+(maxChecks-checks)*.8,edgeCeiling=edges+(maxEdges-edges)*.8;
+  const {resume}=fallback;
+  fallback=null;
+  const route=resume(()=>checks<ceiling&&edges<edgeCeiling);
   if(route)return end('solved',route);
  }
  seen.add(signature(draft));

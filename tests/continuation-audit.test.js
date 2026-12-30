@@ -78,3 +78,28 @@ test('the live port pass respects tiny worker budgets',async()=>{
   }
  }
 });
+
+test('resume a partial double bend only while budget remains and keep the player’s draft',async()=>{
+ const {makeFallback}=await import('../src/lit-routes.js');
+ const {createPuzzlePieces,verifyPuzzleSolution}=await import('../src/puzzle-solver.js');
+ const level={sourceGame:4,pieces:[['laser',0,3,2,1],['target',13,9,0,1],
+  ['laser',0,12,2,2],['target',12,10,0,2],['laser',1,1,2,4],['target',8,2,0,4],
+  ...Array(4).fill(['mirror',0,0,0,0])]};
+ const draft=[{index:8,x:12,y:12,rot:1}];
+ const setup=[...draft,{index:9,x:8,y:1,rot:7},{index:6,x:5,y:3,rot:7}];
+ const before=structuredClone(setup);
+ const pieces=createPuzzlePieces(level),targets=pieces.filter(p=>p.type==='target');
+ let checks=0;
+ const probe=moves=>{checks++;return verifyPuzzleSolution(level,moves)};
+ const search=makeFallback({pieces,targets,draft,left:3,signature:JSON.stringify,
+  score:()=>0,probe,additions:()=>[]});
+ const partial=verifyPuzzleSolution(level,setup);
+ assert.equal(partial.valid,false);
+ search.remember(setup,partial.result);
+ assert.equal(search.resume(()=>false),undefined);
+ assert.equal(checks,0);
+ const route=search.resume(()=>checks<56);
+ assert.ok(verifyPuzzleSolution(level,route).valid);
+ assert.deepEqual(setup,before);
+ assert.deepEqual(route.slice(0,setup.length),before);
+});

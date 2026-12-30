@@ -65,3 +65,61 @@ export function finishFromLight({pieces,targets,draft,result,left,additions,sign
   front=next;
  }
 }
+
+// The forward and reverse passes prune different prefixes. Keep a small
+// cross-section at each depth, then try the remaining bends from there.
+// All moves here append to an untouched draft. Only the suffix is needed
+// to detect repeats. Never keep a frontier full of beam traces.
+export function makeFallback({pieces,targets,draft,left,signature,score,probe,additions}){
+ const seen=new Set(),byDepth=[null,[],[],[]];
+ function remember(layout,r){
+  const suffix=layout.slice(draft.length);
+  const hash=signature(suffix);
+  if(seen.has(hash))return;
+  seen.add(hash);
+  const list=byDepth[suffix.length];
+  if(!list||suffix.length===left||!r||r.truncated||!r.segments.length)return;
+  // A working AND has already connected two paths. Preserve this
+  // junction even if no receiver can see its output until the next turn.
+  let rank=score(r)+Math.min(50,r.segments.length*.42);
+  for(const p of suffix){
+   if(pieces[p.index].type.endsWith('Gate')&&r.segments.some(s=>s.x===p.x&&s.y===p.y))rank+=50;
+  }
+  if(list.length===10&&rank<=list.at(-1).rank)return;
+  const key=targets.map(t=>r.received.get(t.id)??0).join('')+':'+suffix.map(a=>a.index).sort().join();
+  let same=0;
+  const index=list.findIndex(b=>b.key===key&&++same===3);
+  if(index>=0){
+   if(list[index].rank>=rank)return;
+   list.splice(index,1);
+  }
+  list.push({layout,key,rank});
+  list.sort((a,b)=>b.rank-a.rank);
+  if(list.length>10)list.pop();
+ }
+ function* options(layout,result){
+  const remaining=left-(layout.length-draft.length);
+  yield* bendRoutes(pieces,layout,result,Math.min(3,remaining));
+  if(remaining===1){
+   for(const a of litTurns(pieces,result,additions(layout,result)))yield [...layout,a];
+  }
+ }
+ function resume(available){
+  const [,one,two,three]=byDepth;
+  const priority=[...one.slice(0,4),...two.slice(0,4),...three,...one.slice(4),...two.slice(4)];
+  for(const {layout} of priority){
+   if(!available())break;
+   const {result}=probe(layout);
+   let count=0;
+   for(const route of options(layout,result)){
+    if(!available()||count>=55)break;
+    const hash=signature(route.slice(draft.length));
+    if(seen.has(hash))continue;
+    seen.add(hash);
+    count++;
+    if(probe(route).valid)return route;
+   }
+  }
+ }
+ return {remember,resume};
+}
