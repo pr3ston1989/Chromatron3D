@@ -28,7 +28,7 @@ and the halftone skyline of Ink City. Each region has its own instruments
 and matching tray portraits. The coastal gardens, distant settlements,
 canal works and skyline have separate silhouettes. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
-[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0270).
+[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0272).
 
 ## Windows 10 / 11 x64 desktop
 

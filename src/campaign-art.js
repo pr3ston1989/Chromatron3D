@@ -472,9 +472,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   if(definition.region){
    // The entire coast, foundation and skyline travel together in one GLB.
    const actors=load(urlFor(scenery,'scenery/court-life')).catch(()=>null);
-   const [base,fittings,coast,traffic]=await Promise.all([deck,kit,props[0],actors]);
+   const beacons=load(urlFor(scenery,'scenery/court-beacons')).catch(()=>null);
+   const [base,fittings,coast,traffic,lamps]=await Promise.all([deck,kit,props[0],actors,beacons]);
    mountPlatform(record,base,fittings);
-   mountCourt(THREE,record,coast,traffic);
+   mountCourt(THREE,record,coast,traffic,lamps);
    mountDust(record);
    record.props=[];
    record.acoustics={seconds:0};

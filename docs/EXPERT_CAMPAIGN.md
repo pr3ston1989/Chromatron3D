@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.70
+### Challenge environments in 0.2.72
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -226,6 +226,18 @@ parts are authored in `court-life.blend`. The time and path mapping is in
 `src/court-life.js`. Reduced motion resets all poses to time zero. If the
 actor file is unavailable the court remains playable.
 
+The eight courts also have local light fixtures. Hanging lanterns mark the
+Japanese bridges. Armillary spheres stand on the Greek terrace and water
+wheels turn beside the Roman aqueducts. The Nordic braziers flicker above
+the quay. The other four courts use neon prisms, piston pumps, flower
+pinwheels and rooftop searchlights. Each fixture has a fixed support and
+a moving part in `assets/models/scenery/court-beacons.blend`. The GLB has
+10,040 triangles across all 16 parts. `src/court-beacons.js` instances
+only the local pair at four sites, driven by the existing scenery clock.
+Four light positions feed the local shading in `src/court-light.js`.
+The light pools and highlights follow the fixtures without additional
+shadow maps. The same shader adds wood grain and sky glints on metal.
+
 Rebuild from the repository root with Blender 5.3 and Node.js.
 
 ```sh
@@ -233,6 +245,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/herita
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/fantasy-courts.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-instruments.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-life.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-beacons.py
 node tools/render-court-portraits.mjs
 node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk
 node tools/bake-scenic-probes.mjs cyber steam springs ink cyber-dusk steam-dusk springs-dusk ink-dusk

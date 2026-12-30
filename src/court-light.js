@@ -85,3 +85,39 @@ export const ashlar=`
  float grout=1.-min(smoothstep(.0,.018+delta.x,seams.x),smoothstep(.0,.037+delta.y,seams.y));
  float fade=(1.-smoothstep(.11,.41,n.y))*(1.-smoothstep(.18,.58,max(delta.x,delta.y)));
  diffuseColor.rgb*=1.-.39*grout*fade;`;
+
+// Keep light pools in metres. Only the local scene samples them, so adding
+// a fixture doesn't add four shadowed lights to every glass or beam shader.
+export const lampLight=`
+ vec3 surfaceAxis=normal*mat3(viewMatrix);
+ vec3 toEye=normalize(cameraPosition-shore);
+ float pool=0.;
+ for(int j=0;j<4;j++){
+  vec3 delta=lampSite[j].xyz-shore;
+  float sq=dot(delta,delta);
+  float energy=lampSite[j].w*max(0.,1.-sq/24.)/(.59+sq);
+  vec3 toBulb=delta*inversesqrt(sq+.035);
+  float bounce=max(0.,dot(surfaceAxis,toBulb));
+  float spec=max(0.,dot(reflect(-toBulb,surfaceAxis),toEye));
+  pool+=energy*(.18+1.23*bounce+pow(spec,12.)*.96);
+ }
+ outgoingLight+=lampTint*pool*(vec3(.11)+1.62*diffuseColor.rgb);`;
+
+// A broad sky reflection above a narrow warm bounce from the ground.
+// Avoid adding a separate cube map to the inventory of each landscape.
+export const brushed=`
+ vec3 reflectedAxis=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+ float streak=pow(max(0.,1.-abs(reflectedAxis.y-.28)),8.);
+ float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
+ float gleam=(streak*.56+edge*.29+.12*smoothstep(.22,.91,reflectedAxis.y));
+ outgoingLight+=gleam*(.48+.52*skyTint)*mix(vec3(.32),diffuseColor.rgb,.71);`;
+
+// A board foot, a roof beam and the side of a pier follow their own
+// grain directions. Screen derivatives fade hairlines before they alias.
+export const timber=`
+ vec3 plane=abs(normalize(cross(dFdx(shore),dFdy(shore))));
+ float crosscut=plane.y>.6?shore.z:shore.y;
+ float along=plane.x>.7?shore.z:shore.x;
+ float rings=31.*crosscut+sin(2.4*along)+sin(5.*crosscut+along*1.3)+patina.b*1.38;
+ float line=sin(rings)*.115+sin(rings*2.08)*.052;
+ diffuseColor.rgb*=1.+line*(1.-smoothstep(.76,2.4,fwidth(rings)));`;
