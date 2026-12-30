@@ -881,6 +881,7 @@ test('rotation eases visually without delaying the optical logic',async({page})=
 
 
 test('wheel and trackpad rotate continuously without recreating mirror geometry',async({page})=>{
+ if(process.env.CI)test.setTimeout(300000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?play=1');
  // Pin a fixed profile so automatic GPU downgrades cannot invalidate counts.

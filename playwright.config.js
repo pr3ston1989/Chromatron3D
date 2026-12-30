@@ -14,7 +14,9 @@ export default defineConfig({
  reporter:process.env.CI?[['list'],['html',{open:'never',outputFolder:'playwright-report'}]]:'list',
  use:{
   baseURL,
-  trace:'retain-on-failure',
+  // Avoid recording a second video stream on the software WebGL renderer.
+  // Keep failed screenshots and a detailed retry trace with DOM snapshots.
+  trace:process.env.CI?{mode:'on-first-retry',screenshots:false,snapshots:true}:'retain-on-failure',
   screenshot:'only-on-failure',
   launchOptions:{executablePath:process.env.CHROMATRON_CHROME_PATH,
    args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}

@@ -267,7 +267,8 @@ test('dragging a tray mirror to the board never opens file import',async({page})
 });
 
 test('the workshop shows Blender portraits and cancels a carried optic released on the tray',async({page})=>{
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?300000:120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{
   localStorage.setItem('chromatron-start-campaign','demo');
   localStorage.setItem('chromatron-graphics-quality','performance');

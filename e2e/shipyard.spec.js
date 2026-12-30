@@ -188,7 +188,7 @@ const serviceFittings={
 
 for(const levels of [[1,2,3,8],[4,5,6,7]])
 test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,async({page})=>{
- test.setTimeout(process.env.CI?60000*levels.length:120000);
+ test.setTimeout(process.env.CI?90000*levels.length:120000);
  await page.addInitScript(()=>{
   const scenes=[];
   window.__THREE_DEVTOOLS__=new EventTarget();
@@ -327,7 +327,7 @@ test.describe('touch scenery',()=>{
  for(const levels of [[1,2,3,8],[4,5,6,7]])
  test(`phone boards fit around scenery in Map and 3D views for worlds ${levels.join(', ')}`,async({page})=>{
   // Match the per-world SwiftShader budget of the desktop raycast checks.
-  test.setTimeout(process.env.CI?60000*levels.length:120000);
+  test.setTimeout(process.env.CI?90000*levels.length:120000);
   await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
   await page.goto('/?debug=1');
   const status=()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus);
@@ -525,6 +525,9 @@ test('laser direction, line readout and keyboard magnification follow a source n
  for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
   await page.setViewportSize({width,height});
   await expect(arrow).toBeVisible();
+  // The old arrow is already visible before Chromium dispatches resize.
+  // Sample the projected foot after the resized HUD has been measured.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
   await page.mouse.move(1,300);
   const before=await position();
   await page.mouse.move(before.x,before.y);

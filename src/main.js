@@ -3663,13 +3663,30 @@ if(debugEnabled){
    const meshes=[];
    scenery.traverseVisible(node=>{if(node.isMesh)meshes.push(node)});
    collectorField.group.traverseVisible(node=>{if(node.isInstancedMesh)meshes.push(node)});
+   // A sphere around a harbour floor can surround the entire camera.
+   // Reject only world bounds outside each finite segment, then keep the
+   // exact Three.js triangle test, including rays starting inside a box.
+   const bounds=meshes.map(node=>{
+    if(node.isSkinnedMesh||node.morphTargetInfluences)return null;
+    const shape=node.isInstancedMesh?node:node.geometry;
+    if(node.isInstancedMesh||!shape.boundingBox)shape.computeBoundingBox();
+    return shape.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(.001);
+   });
+   const edge=new THREE.Vector3(),candidates=[];
    const sight=new THREE.Raycaster();
    const hits=[];
    for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
     const delta=vec(x,y,.11).sub(camera.position);
     sight.far=delta.length()-.04;
     sight.set(camera.position,delta.normalize());
-    const blocker=sight.intersectObjects(meshes,false)[0];
+    candidates.length=0;
+    for(let i=0;i<meshes.length;i++){
+     const box=bounds[i];
+     if(!box||box.containsPoint(camera.position)||
+        (sight.ray.intersectBox(box,edge)&&edge.distanceTo(camera.position)<=sight.far))
+      candidates.push(meshes[i]);
+    }
+    const blocker=sight.intersectObjects(candidates,false)[0];
     if(blocker)hits.push({x,y,object:blocker.object.name});
    }
    return hits;

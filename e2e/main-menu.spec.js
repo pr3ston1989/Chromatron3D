@@ -70,7 +70,8 @@ test('sound mixer loads local audio on demand, remembers silence and resumes a s
 });
 
 test('main menu owns focus, settings apply and Continue restores a partial puzzle',async({page})=>{
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?300000:120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1366,height:768});
  await page.goto('/');

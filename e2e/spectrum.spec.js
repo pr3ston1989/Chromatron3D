@@ -20,7 +20,7 @@ function colourScores(frame,points){
 }
 
 test('beam cores and receiver lenses keep distinct hues at playable screen sizes',async({page})=>{
- test.setTimeout(120000);
+ test.setTimeout(process.env.CI?300000:120000);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/?debug=1');
  await page.waitForFunction(()=>Boolean(window.__debug));
