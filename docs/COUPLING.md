@@ -72,3 +72,17 @@ opposite corners of a rectangle. It validates each candidate against both
 ends of every pair. The guide separates outgoing colours by direction and
 warns about temporary losses. The regression fixtures include 18 partial
 solutions with complete guided continuations in Polish and English.
+
+## Following a detour (Windows 0.2.64)
+
+In a pinned verified guide, **Locate** (**J**) focuses the suggested
+mirror or destination. Check the preview and confirm a placement with
+**Enter**. Either end of a pair still turns both mirrors. The forecast
+counts changes at both ends. **Why?** shows the paths and the reason
+for the move. You can still select and drag a piece by hand.
+
+On Trading places (5), the guide also handles a mirror placed at the
+right corner before its three-step rotation. The continuation tests
+walk all eight arrival angles for each guided tray placement in
+18 detours. An unrelated location, a different filter colour or a turn
+past the intended angle can trigger a fresh search.

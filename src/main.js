@@ -32,8 +32,8 @@ import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
-import {boardDraft,fitsRoute,followsPlan} from './continuation.js';
-import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
+import {boardDraft,fitsRoute,followsPlan,placementBaseline} from './continuation.js';
+import {cellAddress,createHintControls,guideTarget,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
 import {loadLevelBundle} from './classic-import.js';
@@ -392,7 +392,7 @@ let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
 const verifiedSolutions=new Map();
 let hintWorker=null,solvingId=null,solverStatus='';
 let offeredGuide=null,guidedStage=0,guidedFocus=null;
-const hintControls=createHintControls($,pickGuidedPiece);
+const hintControls=createHintControls($,pickGuidedPiece,aimGuidedPiece);
 let coachDismissed=false;
 let placementMode=false,relocation=false,draggedPiece=null;
 let hasPlayed=false,winPending=false;
@@ -1626,6 +1626,10 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  const cue=selected.inTray?'place':'move',type=selected.type;
+ if(branchPlan&&verifiedSolutionForCurrent()===branchPlan){
+  branchStart=placementBaseline(levels[levelIndex],branchPlan,branchStart,
+   {index:pieces.indexOf(selected),x,y,rot:rotation});
+ }
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
  placementMode=false;relocation=false;draggedPiece=null;update();playCue(cue,type);
  return true;
@@ -2470,6 +2474,13 @@ renderer.domElement.addEventListener('focus',()=>{
  if(renderer.domElement.matches(':focus-visible'))setKeyboardCursor(true);
 });
 renderer.domElement.addEventListener('blur',()=>setKeyboardCursor(false));
+// Losing canvas focus also removes the cursor and resizes the placement
+// controls. Keep the pressed button under the mouse through click. Tab
+// navigation and controls that explicitly move focus are unaffected.
+document.querySelector('.optic-workbench').addEventListener('mousedown',event=>{
+ if(desktopOptics.matches&&event.button===0&&keyboardCursor.visible&&
+    document.activeElement===renderer.domElement&&event.target.closest('button'))event.preventDefault();
+});
 function setHoverGlow(piece){
  const visible=Boolean(piece&&!piece.inTray&&movable.has(piece.type)&&!placingByCell()&&!keyboardCursor.visible);
  if(visible!==hoverOutline.visible)invalidateScene();
@@ -2799,6 +2810,9 @@ document.addEventListener('keydown',e=>{
   stepPlacedOptic(e.key===']'?1:-1);
   return;
  }
+ if(e.code==='KeyJ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
+    !e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.target.isContentEditable&&
+    !e.repeat&&hintControls.aim())e.preventDefault();
  if(handleBoardKeyboard(e))return;
  if(e.code==='Escape'){
   if(inspectedReceiver!==null){closeReceiver(true);return}
@@ -3487,14 +3501,42 @@ function pickGuidedPiece({kind,pieceId},focus){
  if(kind==='move'&&!relocation)toggleRelocation();
  if(phoneBoard.matches&&cameraTop)refreshOverheadLayout(focus);
 }
+// Put the keyboard cursor on the verified tile. Never move or turn an
+// optic here. Enter / Q / E remain explicit, undoable player gestures.
+function aimGuidedPiece(hint){
+ if(!desktopOptics.matches||guidedStage!==3||activeScreen()||down||trayGesture||
+    cameraTween||won||branchWorker)return false;
+ const target=guideTarget(hint,pieces,selected);
+ if(!target)return false;
+ const {part,x,y}=target;
+ closeReceiver();
+ if(part.inTray){
+  if(selected!==part)selectFromTray(part);
+ }else{
+  const moving=hint.action.kind==='move';
+  if(selected!==part||(!moving&&relocation))select(part);
+  if(moving&&!relocation)toggleRelocation();
+ }
+ keyboardCell={x,y};
+ renderer.domElement.focus({preventScroll:true});
+ setKeyboardCursor(true);
+ return true;
+}
+desktopOptics.addEventListener('change',()=>{if(guidedStage)refreshHintGuide()});
 function showHintGuide(hint,reveal=false){
  invalidateScene();
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
- const exact=guidedStage===3&&hint?.verified&&hint.instruction;
+ const pending=guidedStage===3&&!!branchWorker&&!currentResult?.won;
+ const exact=!pending&&guidedStage===3&&hint?.verified&&hint.instruction;
+ const compact=!!exact&&desktopOptics.matches;
  guideForecast=exact?hint.forecast:null;
- const body=guidedStage===3?(exact?[hint.instruction,hint.reason,previewLabel(guideForecast,language)]
-  .filter(Boolean).join(' '):''):(hint?.body??'');
- const focus=body?(hint.focus??hint.area??hint.crystal):null;
+ const outcome=previewLabel(guideForecast,language);
+ const body=pending?(language==='pl'?'Sprawdzam Twój układ…':'Checking your layout…'):
+  compact?hint.instruction:guidedStage===3?(exact?[hint.instruction,hint.reason,outcome]
+   .filter(Boolean).join(' '):''):(hint?.body??'');
+ if(pending)hint=null;
+ guide.classList.toggle('guided-action',compact||pending&&desktopOptics.matches);
+ const focus=body&&hint?(hint.focus??hint.area??hint.crystal):null;
  const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
  guidedFocus=focus;
  guide.hidden=!body;
@@ -3508,8 +3550,8 @@ function showHintGuide(hint,reveal=false){
    return pair;
   }));
  }
- hintControls.show(body&&guidedStage===3?hint:null,selected,relocation,language,reveal);
- setHintMarker(body&&guidedStage>1?hint.focus:null);
+ hintControls.show(exact?hint:null,selected,relocation,language,reveal,compact,outcome);
+ setHintMarker(body&&guidedStage>1?hint?.focus:null);
  hintVisuals.show(body?hint:null,activeEnvironment?.deck);
  // Follow a new verified destination. Ordinary redraws leave manual panning alone.
  if(focus&&(reveal||changed)&&phoneBoard.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)

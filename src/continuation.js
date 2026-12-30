@@ -171,8 +171,18 @@ function* repairs(level,pieces,draft){
  }
 }
 
-// Several corrections may be pending when the player follows a guide.
-// Keep it while the remaining discrepancies are a subset of the initial ones.
+// A placement and its rotation are separate player gestures. If the
+// player puts the right optic at a verified destination, track turns from
+// its arrival angle, just like parts already present when the worker ran.
+// Never adopt an unrelated move as an intermediate step of this plan.
+export function placementBaseline(level,plan,initial,pose){
+ const target=plan.find(m=>m.x===pose.x&&m.y===pose.y);
+ if(!target||!fitsRoute(level,[{...pose,rot:target.rot}],plan))return initial;
+ return [...initial.filter(m=>m.index!==pose.index||m.x!==pose.x||m.y!==pose.y),pose];
+}
+
+// A guide can have several uncorrected angles. Preserve it while the
+// remaining discrepancies are on the way from their baseline to the plan.
 export function followsPlan(level,draft,plan,initial){
  const distance=(a,b)=>Math.min((a-b+8)%8,(b-a+8)%8);
  return draft.every(p=>{

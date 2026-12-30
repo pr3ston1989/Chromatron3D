@@ -58,3 +58,62 @@
   #hint-overlay .hint-step {padding:5px 10px}
   #hint-overlay .hint-step p {font-size:13px;line-height:1.35}
 }
+
+/* Desktop guide. Keep the actual instruction and its net effect in view.
+   Long optical explanations expand independently of the action buttons. */
+#app #hint-guide.guided-action:not([hidden]) {
+ position:relative;display:flex;flex-wrap:wrap;align-items:center;
+ gap:6px 4px;margin:0;padding:9px 10px 10px;border:1px solid #9580bc99;
+ border-radius:12px;background:linear-gradient(125deg,#222345fa,#0a1427fa);
+ box-shadow:inset 0 1px #dcc2ff24,0 6px 20px #0004;
+ font:600 12px/1.35 var(--pilot-font);
+}
+#app #hint-guide.guided-action > div {flex:0 0 100%;min-width:0}
+#app #hint-guide.guided-action strong {
+ display:inline-block;color:#dbc1ff;letter-spacing:.08em;font:750 11px/1.4 var(--pilot-font);
+}
+#app #hint-guide.guided-action #hint-guide-copy {
+ font:550 13px/1.32 var(--pilot-font);color:#eff6ff;margin:8px 0 2px;
+ max-height:none;overflow:visible;text-wrap:pretty;
+}
+#app #hint-guide.guided-action #hint-guide-copy span {
+ color:#a3ecff;font-weight:750;font-variant-numeric:tabular-nums;
+}
+#app #hint-guide.guided-action #hint-dismiss-guide {
+ position:absolute;right:5px;top:4px;width:26px;height:24px;
+ color:#cedbed;background:transparent;border:0;border-radius:6px;font-size:17px;
+}
+#app #hint-guide.guided-action :is(#hint-pick,#hint-aim,#hint-why):not([hidden]) {
+ flex:1 0 auto;min-height:31px;height:auto;width:auto;padding:3px 5px;
+ border:1px solid #8299ba65;border-radius:6px;background:#1a2c46;color:#e3efff;
+ font:650 12px/1.3 var(--pilot-font);cursor:pointer;
+}
+#app #hint-guide.guided-action #hint-pick:not([hidden]) {
+ background:#473667;color:#fffbff;border-color:#c4a0f4;
+}
+#app #hint-guide.guided-action #hint-aim kbd {
+ font:inherit;font-size:10px;padding:0 3px;border:1px solid #90ccef80;border-radius:3px;color:#bdefef;
+}
+#app #hint-guide.guided-action button:is(:hover,:focus-visible,[aria-expanded=true]):not([hidden]) {
+ background:#345073;border-color:#9bdfff;color:white;
+}
+#app #hint-outcome:not(:empty) {
+ display:block;color:#86f1d5;font:650 12px/1.4 var(--pilot-font);
+ font-variant-numeric:tabular-nums;
+}
+#app #hint-outcome.has-loss:not(:empty) {color:#ffd190}
+#app #hint-guide.guided-action #hint-reason:not([hidden]) {
+ flex:0 0 100%;margin:1px 0 0;padding-top:6px;border-top:1px solid #a68bcc55;
+ max-height:min(20vh,144px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ color:#d5e5fb;font:500 13px/1.4 var(--pilot-font);
+}
+
+/* The workbench normally changes sides when the board gains focus.
+   In guided play the mouse-down and click on Locate must hit the same
+   button even when the keyboard cursor was showing. */
+@media (min-width:961px) and (orientation:landscape) {
+ #app.game-hud #play-surface:not(:has(#receiver-card:not([hidden],.left-margin)))
+ .optic-workbench:has(#hint-guide.guided-action:not([hidden])) {
+  left:auto;right:1.2vw;transform:none;width:clamp(258px,21vw,324px);
+ }
+}

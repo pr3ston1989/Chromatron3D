@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cellAddress,guideCue,turnLabel,turnSteps} from '../src/hint-controls.js';
+import {cellAddress,guideCue,guideTarget,turnLabel,turnSteps} from '../src/hint-controls.js';
 
 test('guide and inspector use logical coordinates including the outermost cells',()=>{
  assert.equal(cellAddress({x:0,y:14}),'0, 14');
@@ -36,4 +36,24 @@ test('all 64 rotations lead to the verified angle within four detents',()=>{
  }
  assert.equal(turnLabel(turnSteps(0,6),'pl'),'2 × w lewo');
  assert.equal(turnLabel(turnSteps(7,0),'en'),'1 × right');
+});
+
+test('locating a verified destination preserves equivalent tray rotations, never moving a board piece',()=>{
+ const stock={id:1,type:'filter',color:1,rot:0,inTray:true};
+ const copy={...stock,id:2,rot:4};
+ const blue={...stock,id:3,color:4};
+ const mount={id:4,type:'mirror',x:7,y:2,coupling:{peer:5}};
+ const pieces=[stock,copy,blue,mount];
+ const saved=structuredClone(pieces);
+ const hint={verified:true,action:{pieceId:1,kind:'place'},focus:{x:14,y:0}};
+ assert.equal(guideTarget(hint,pieces,copy).part,copy);
+ assert.equal(guideTarget(hint,pieces,blue).part,stock);
+ assert.equal(guideTarget({...hint,verified:false},pieces),null);
+ assert.equal(guideTarget({...hint,focus:mount},pieces),null);
+ assert.equal(guideTarget({...hint,focus:{x:15,y:0}},pieces),null);
+ assert.equal(guideTarget({...hint,action:{pieceId:4,kind:'move'}},pieces),null);
+ const turn={...hint,action:{pieceId:4,kind:'turn'}};
+ assert.equal(guideTarget(turn,pieces),null);
+ assert.equal(guideTarget({...turn,focus:mount},pieces,blue).part,mount);
+ assert.deepEqual(pieces,saved);
 });

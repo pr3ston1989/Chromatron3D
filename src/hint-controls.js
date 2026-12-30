@@ -27,12 +27,38 @@ export function guideCue(hint,selected,relocating){
  return steps?{control:steps>0?'turn-right':'turn-left',trayTurns:place?steps:0}:{};
 }
 
-export function createHintControls($,onPick){
+// Preserve the angle of a matching tray copy. A mounted mirror or a
+// board move, on the other hand, is tied to one exact ID.
+export function guideTarget(hint,pieces,selected){
+ if(!hint?.verified||!hint.action||!hint.focus)return null;
+ const {pieceId,kind}=hint.action;
+ const {x,y}=hint.focus;
+ if(![x,y].every(n=>Number.isInteger(n)&&n>=0&&n<15))return null;
+ let part=pieces.find(p=>p.id===pieceId);
+ if(!part||Boolean(part.inTray)!==(kind==='place'))return null;
+ if(kind==='place'||kind==='move'){
+  if(part.coupling||pieces.some(p=>!p.inTray&&p.x===x&&p.y===y))return null;
+  if(kind==='place'&&selected?.inTray&&pieces.includes(selected)&&slotKey(selected)===slotKey(part))part=selected;
+ }else if(!['turn','remove'].includes(kind)||part.x!==x||part.y!==y)return null;
+ return {part,x,y};
+}
+
+export function createHintControls($,onPick,onAim){
+ const aim=$('hint-aim'),why=$('hint-why'),reason=$('hint-reason'),outcome=$('hint-outcome');
+ function expand(open){
+  why.setAttribute('aria-expanded',String(open));
+  reason.hidden=!open;
+  reason.tabIndex=open?0:-1;
+  if(open)reason.scrollTop=0;
+ }
+ why.onclick=()=>expand(reason.hidden);
+ const locate=()=>!aim.hidden&&current&&onAim(current);
+ aim.onclick=locate;
  const pick=document.createElement('button');
  pick.id='hint-pick';
  pick.type='button';
  pick.hidden=true;
- $('hint-dismiss-guide').before(pick);
+ aim.before(pick);
  const turns=document.createElement('span');
  turns.id='hint-turns';
  turns.setAttribute('role','status');
@@ -68,9 +94,28 @@ export function createHintControls($,onPick){
   const label=cue.trayTurns?turnLabel(cue.trayTurns,lang):'';
   if(turns.textContent!==label)turns.textContent=label;
  }
- return {sync,show(hint,selected,relocating,lang,reveal){
-  const changed=hint?.action?.pieceId!==current?.action?.pieceId||hint?.action?.kind!==current?.action?.kind;
+ return {sync,aim:locate,show(hint,selected,relocating,lang,reveal,compact,label){
+  const changed=hint?.action?.pieceId!==current?.action?.pieceId||hint?.action?.kind!==current?.action?.kind||
+   hint?.focus?.x!==current?.focus?.x||hint?.focus?.y!==current?.focus?.y;
   current=hint?.action?hint:null;
+  aim.hidden=!compact||!current;
+  why.hidden=!compact||!hint?.reason;
+  if(changed||why.hidden||reveal)expand(false);
+  if(compact){
+   const en=lang==='en';
+   aim.firstElementChild.textContent=en?'Locate':'Namierz';
+   aim.title=en?'Select the optic and point to its tile without playing the move (J)':
+    'Wybierz przyrząd i wskaż pole bez wykonywania ruchu (J)';
+   why.textContent=en?'Why?':'Dlaczego?';
+  }
+  const explanation=compact&&hint?.reason||'';
+  if(reason.textContent!==explanation){
+   reason.textContent=explanation;
+   reason.scrollTop=0;
+  }
+  const forecast=compact&&label||'';
+  if(outcome.textContent!==forecast)outcome.textContent=forecast;
+  outcome.classList.toggle('has-loss',!!hint?.forecast?.lost);
   sync(selected,relocating,lang,reveal||changed);
  }};
 }

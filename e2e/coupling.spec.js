@@ -110,14 +110,63 @@ test('a saved crossed path and a shifted filter survive guidance and a joint tur
  await page.locator('#hint-show-move').click();
  await expect(page.locator('#hint-guide-title')).toHaveText('TWÓJ WARIANT');
  await expect(page.locator('#hint-guide-copy')).toContainText('135°');
+ await expect(page.locator('#hint-outcome')).toHaveText('Po ruchu 5/12 (+1)');
+ await expect(page.locator('#hint-reason')).toBeHidden();
  await expect(page.locator('#hint-guide-copy')).toBeInViewport({ratio:.95});
  await page.locator('#hint-pick').click();
  expect(await board()).toEqual(before);
  await page.keyboard.press('KeyE');
  await expect(page.locator('#hint-guide-copy')).toContainText('(4, 10)');
+ await expect(page.locator('#hint-outcome')).toBeEmpty();
  await expect.poll(tools).toMatchObject({alternative:true});
  await page.evaluate(()=>window.chromatron.setLanguage('en'));
  await expect(page.locator('#hint-guide-title')).toHaveText('YOUR ROUTE');
  const after=await board();
  expect(after.filter(p=>p.coupling?.letter!=='B')).toEqual(before.filter(p=>p.coupling?.letter!=='B'));
+ const guide=page.locator('#hint-guide-copy');
+ const why=page.locator('#hint-why'),reason=page.locator('#hint-reason');
+ await expect(why).toHaveText('Why?');
+ await expect(reason).toBeHidden();
+ await why.click();
+ await expect(reason).toBeVisible();
+ await expect(why).toHaveAttribute('aria-expanded','true');
+ await expect(guide).toContainText('135°');
+ await why.click();
+ await page.evaluate(()=>window.chromatron.setLanguage('pl'));
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await expect(page.locator('#hint-guide')).toBeInViewport({ratio:.99});
+  expect(await guide.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect.poll(()=>page.evaluate(()=>{
+   const obstacles=[];
+   for(let x=0;x<15;x++)for(let y=0;y<15;y++){
+    const p=window.chromatron.projectCell(x,y);
+    if(document.elementFromPoint(p.x,p.y)?.closest('#hint-guide'))obstacles.push([x,y]);
+   }
+   return obstacles;
+  })).toEqual([]);
+ }
+ await page.keyboard.press('KeyJ');
+ await expect(page.locator('#scene canvas')).toBeFocused();
+ await expect(page.locator('#hint-pick')).toBeHidden();
+ await expect(page.locator('#board-cell-status')).toContainText(/4, ?10/);
+ expect(await board()).toEqual(after);
+ await page.keyboard.press('Enter');
+ for(let n=0;n<3;n++){
+  await expect(page.locator('#hint-guide-title')).toHaveText('TWÓJ WARIANT');
+  await expect(guide).toContainText((3-n)+' × w prawo');
+  expect(await tools()).toMatchObject({checkingLayout:false,alternative:true});
+  await page.keyboard.press('KeyE');
+ }
+ await expect(guide).toContainText('(8, 11)');
+ await expect(reason).toBeHidden();
+ const beforeLocate=await board();
+ await page.locator('#hint-aim').click();
+ await expect(page.locator('#board-cell-status')).toContainText(/8, ?11/);
+ expect(await board()).toEqual(beforeLocate);
+ expect(await tools()).toMatchObject({alternative:true,credits:0});
+ await page.locator('#hint-dismiss-guide').click();
+ await expect(page.locator('#hint-aim')).toBeHidden();
+ await page.keyboard.press('KeyJ');
+ await expect(page.locator('#scene canvas')).not.toBeFocused();
 });

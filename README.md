@@ -305,7 +305,17 @@ candidate on the whole board before offering a hint. The first clue for a
 verified two-turn detour distinguishes shifting a beam sideways from sending
 it back in the opposite direction. Pinned hints follow
 the chosen variant through successive corrections, including intermediate
-45° turns along a larger rotation.
+45° turns along a larger rotation. You can put an instrument down first
+and then turn it through the indicated steps.
+
+On a laptop or desktop, pin the third clue to see the action, its cell and
+the forecast when receiver matches will change. **Why?** expands the
+explanation. **Select** picks the instrument for mouse control. **Locate**
+(**J**) selects it and points the keyboard cursor at the suggested tile.
+Use **Enter** to place or move, or **Q** and **E** to adjust the angle.
+Locating a tile does not place or turn anything, use a credit or add an
+undo step. While the worker checks a new layout, the card pauses guidance.
+
 **Your route** identifies an alternative validated
 by the game engine. A search stops at 4,500 candidate checks or 380,000 traced
 edges. If it finds no finish, the guide can still show the reference route.

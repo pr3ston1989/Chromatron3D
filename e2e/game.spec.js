@@ -149,6 +149,29 @@ test('an unlocked verified guide follows the next unfinished move without chargi
 });
 
 
+test('Locate prepares a verified relocation, Enter confirms and undo restores the layout',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-reborn-level','1');
+  localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5}));
+ });
+ await page.goto('/?play=1');
+ await page.locator('#hint').click();
+ for(let stage=0;stage<3;stage++)await page.locator('#reveal-hint').click();
+ await page.locator('#hint-show-move').click();
+ const layout=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const beforeLocate=await layout();
+ await page.keyboard.press('KeyJ');
+ await expect(page.locator('#board-cell-status')).toContainText(/5, ?9/);
+ await expect(page.locator('#relocate')).toHaveAttribute('aria-pressed','true');
+ expect(await layout()).toEqual(beforeLocate);
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#hint-guide-copy')).toContainText(/Obróć.*45°/);
+ await page.keyboard.press('Control+z');
+ expect(await layout()).toEqual(beforeLocate);
+});
+
 test('verified tray guide highlights the part and counts down rotations without playing for you',async({page},testInfo)=>{
  await page.setViewportSize({width:1093,height:614});
  await page.addInitScript(()=>localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5})));
