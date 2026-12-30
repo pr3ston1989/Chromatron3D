@@ -22,6 +22,18 @@ export function pathJump(legs,index,preferred=1){
 }
 
 
+// Bands are ordered from the source along a single compass heading.
+// A change after N edges happens on the Nth tile, even on a diagonal.
+export function spectrumSteps(leg){
+ const points=[];
+ if(!leg)return points;
+ const {source,target,bands}=leg;
+ const dx=Math.sign(target.x-source.x),dy=Math.sign(target.y-source.y);
+ for(let i=1;i<bands.length;i++)if(bands[i]!==bands[i-1])
+  points.push({x:source.x+i*dx,y:source.y+i*dy,at:i/bands.length,from:bands[i-1],to:bands[i]});
+ return points;
+}
+
 // Fixed-size, non-interactive overlays. The dark edge preserves contrast on
 // both snow and lava. Point along the incoming ray even in a rotated view.
 export function createPathMarkers(THREE,parent,vec,raised=false){
@@ -85,15 +97,19 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
  }
  const origin=reticle(true),focus=reticle(false),remote=reticle(false);
  const pointer=new THREE.ShaderMaterial({
+  uniforms:{spectrum:{value:COLORS.map(c=>new THREE.Color(c))}},
   transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
   vertexShader:`
-   varying vec2 local;
+   attribute vec2 change;
+   varying vec2 local,shift;
    void main(){
+    shift=change;
     local=uv*2.-1.;
     gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
    }`,
   fragmentShader:`
-   varying vec2 local;
+   varying vec2 local,shift;
+   uniform vec3 spectrum[8];
    void main(){
     // Signed distance to a rounded angle. Outline and antialiasing share
     // the same derivative, so the tips do not break on a diagonal beam.
@@ -103,17 +119,31 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
     float aa=clamp(.64*fwidth(d),.025,.28);
     float fill=1.-smoothstep(.119-aa,.119+aa,d);
     float cover=1.-smoothstep(.263-aa,.263+aa,d);
-    gl_FragColor=vec4(mix(vec3(.004,.012,.034),vec3(1.,.90,.57),fill),cover*.97);
+    vec3 ink=vec3(.004,.012,.034);
+    gl_FragColor=vec4(mix(ink,vec3(1.,.90,.57),fill),cover*.97);
+    if(shift.x>0.){
+     // A split jewel borrows the actual colours on either side of the
+     // change. It shares the arrows' mesh and only appears on inspection.
+     float r=abs(local.x)+abs(local.y);
+     float edge=clamp(.65*fwidth(r),.018,.23);
+     float face=1.-smoothstep(.66-edge,.66+edge,r);
+     float seam=smoothstep(.04,.04+edge,abs(local.x));
+     vec3 band=spectrum[int(local.x<0.?shift.x:shift.y)];
+     gl_FragColor=vec4(mix(ink,band,seam*face),1.-smoothstep(.9-edge,.9+edge,r));
+    }
     #include <colorspace_fragment>
    }`
  });
- const arrows=new THREE.InstancedMesh(new THREE.PlaneGeometry(.51,.68),pointer,7);
+ // Fourteen edges across the board give at most thirteen changes.
+ const arrows=new THREE.InstancedMesh(new THREE.PlaneGeometry(.51,.68),pointer,7+13);
+ const change=new THREE.InstancedBufferAttribute(new Float32Array(arrows.count*2),2);
+ arrows.geometry.setAttribute('change',change);
  arrows.renderOrder=22;
  arrows.frustumCulled=false;
  line.add(arrows);
  const stamp=new THREE.Object3D();
  stamp.rotation.x=-Math.PI/2;
- return function mark(target,source,matched,atSource=false,jump=null){
+ return function mark(target,source,matched,atSource=false,jump=null,changes=[]){
   root.visible=!!target;
   if(!target)return;
   focus.position.copy(vec(target.x,target.y,raised?.82:.085));
@@ -137,14 +167,21 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   line.position.copy(start);
   line.rotation.y=-Math.atan2(end.z-start.z,end.x-start.x);
   const count=Math.max(1,Math.min(7,Math.round(length/2.5)));
-  arrows.count=count;
+  arrows.count=0;
+  function place(distance,from=0,to=0){
+   stamp.position.x=distance;
+   stamp.updateMatrix();
+   change.setXY(arrows.count,from,to);
+   arrows.setMatrixAt(arrows.count++,stamp.matrix);
+  }
   stamp.scale.setScalar(raised&&length>1.8?1.29:1);
   for(let i=0;i<count;i++){
-   stamp.position.x=.5+(length-1)*(i+.5)/count;
-   stamp.updateMatrix();
-   arrows.setMatrixAt(i,stamp.matrix);
+   const distance=.5+(length-1)*(i+.5)/count;
+   if(!changes.some(c=>Math.abs(c.at*length-distance)<.82))place(distance);
   }
-  arrows.instanceMatrix.needsUpdate=true;
+  stamp.scale.set(2.04,1.53,1);
+  for(const c of changes)place(c.at*length,c.from,c.to);
+  arrows.instanceMatrix.needsUpdate=change.needsUpdate=true;
  };
 }
 
@@ -180,7 +217,9 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  jumpButton.hidden=true;
  const inlet=document.createElement('span'),outlet=document.createElement('span');
  jumpButton.append(inlet,' → ',outlet);
- navigation.before(row,jumpButton,steps);
+ const shiftInfo=document.createElement('div');
+ shiftInfo.id='receiver-shift';
+ navigation.before(row,shiftInfo,jumpButton,steps);
 
  let target=null,rays=[],index=0,lang,atSource=false;
  let legs=[],leg=0,jump=null,preferred=1;
@@ -196,7 +235,15 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
    changes:channelsAlong.length>1?channelsAlong:null}:input;
   const matched=target&&(lastResult?.received.get(target.id)??0)===target.color;
   jump=desktop.matches?pathJump(legs,leg,preferred):null;
-  mark(leg?segment.target:target,ray?.source,matched,atSource,jump);
+  const changes=spectrumSteps(segment);
+  mark(leg?segment.target:target,ray?.source,matched,atSource,jump,changes);
+  shiftInfo.hidden=!changes.length||!desktop.matches;
+  if(!shiftInfo.hidden){
+   const label=lang==='en'?'Colour change at ':'Zmiana koloru na ';
+   const cells=changes.map(c=>'('+cellAddress(c)+')');
+   shiftInfo.textContent=label+cells[0]+(cells.length>1?' +'+(cells.length-1):'');
+   shiftInfo.title=(lang==='en'?'Doppler on linked beam':'Doppler na drugim torze')+' · '+cells.join(', ');
+  }
   jumpButton.hidden=!jump;
   if(jump){
    const en=lang==='en';
@@ -241,7 +288,8 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   detail.setAttribute('aria-pressed',String(atSource));
   detail.title=atSource?(en?'Back to receiver':'Wróć do rezonatora'):
    (en?'Locate the instrument · Hold Z to frame this leg':'Wskaż przyrząd · Przytrzymaj Z, żeby zobaczyć cały odcinek');
-  detail.setAttribute('aria-label',detail.title+' · '+source.textContent+' · '+mask.getAttribute('aria-label'));
+  detail.setAttribute('aria-label',detail.title+' · '+source.textContent+' · '+mask.getAttribute('aria-label')+
+   (shiftInfo.hidden?'':' · '+shiftInfo.textContent+' · '+shiftInfo.title));
   // On a junction input the same control chooses the parent of this
   // leg. Moving back to the receiver restores its own input selection.
   const inputs=leg?segment.options:rays,selected=leg?segment.index:index;

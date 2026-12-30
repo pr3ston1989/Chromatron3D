@@ -536,3 +536,8 @@
  text-decoration:underline;text-underline-offset:3px
 }
 #app #receiver-card #receiver-jump:is(:hover,:focus-visible) {border-color:#7beaff}
+
+#app #receiver-shift:not([hidden]) {
+ margin:4px 0 0;padding:4px 0;font:650 11px/1.35 var(--pilot-font);
+ color:#f1ddff;text-align:center;background:#291c39;border-radius:4px
+}

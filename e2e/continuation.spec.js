@@ -191,6 +191,9 @@ test('portal jump control follows both mouths with Z and restores the untouched 
   await expect(jump).toHaveText('Wlot (2, 7) → Wylot (11, 7)');
   await expect(jump).toHaveAttribute('data-at','out');
   expect(await jump.evaluate(b=>b.scrollWidth<=b.clientWidth+1)).toBe(true);
+  // A new viewport is reported before the renderer and HUD finish
+  // reframing it. Compare the restored view with that settled projection.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
   const base=await positions();
   await page.keyboard.down('z');
   for(const delta of [1,-1]){
@@ -214,5 +217,31 @@ test('portal jump control follows both mouths with Z and restores the untouched 
   await expect(jump).toBeHidden();
  }
  expect(await board()).toEqual(before);
+ expect(errors).toEqual([]);
+});
+
+test('a remote Doppler labels only the colour change on the selected leg',async({page})=>{
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ page.on('console',m=>{if(/WebGLProgram|WebGLShader/.test(m.text()))errors.push(m.text())});
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Twins',
+  pieces:[['laser',7,4,4,4],['target',10,7,0,1],['target',4,7,0,1],
+   ['tangler',7,7,2,0],['doppler',6,7,4,0]]
+ }]));
+ const shift=page.locator('#receiver-shift');
+ for(const [w,h] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width:w,height:h});
+  await page.keyboard.press('Shift+i');
+  await expect(shift).toContainText('Zmiana koloru na (8, 7)');
+  await expect(page.locator('#receiver-locate')).toContainText('B → G');
+  const box=await page.locator('#receiver-card').boundingBox();
+  expect(box.y+box.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+  await page.keyboard.press('PageUp');
+  await expect(shift).toBeHidden();
+  await page.keyboard.press('PageDown');
+  await expect(shift).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(shift).toBeHidden();
+ }
  expect(errors).toEqual([]);
 });

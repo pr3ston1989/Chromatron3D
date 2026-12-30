@@ -1,4 +1,4 @@
-import {colorName} from './analysis.js';
+import {colorName,receiverInputs} from './analysis.js';
 import {trace,DX,DY} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {routeLesson} from './classic-lessons.js';
@@ -165,11 +165,53 @@ function foldedPath(link,ray,solved,pieces,moves,actual){
  return null;
 }
 
+// Restrict colour advice to a single live arrival in the *next* position.
+// Along one uninterrupted leg, a band can change between empty cells when
+// the entangled twin crosses a Doppler. A crossing at a different heading
+// does not contribute to this leg. Reject mixed and multi-shift cases.
+function dopplerLesson(board,result,part,ray,goal,lang){
+ if(![1,2,4].includes(goal.color))return;
+ const [leg,other]=receiverInputs(board,result,goal);
+ if(!leg||other||leg.color!==goal.color)return;
+ const paired=leg.changes?.length===2&&result.entangledPairs&&leg.source.id===part.id&&bendTypes.has(part.type)&&
+  (goal.x-leg.source.x)*(ray.ny-ray.y)!==(goal.y-leg.source.y)*(ray.nx-ray.x);
+ let from;
+ if(paired){
+  from=leg.changes[0];
+ }else if(leg.source.type==='doppler'&&!leg.changes){
+  const [input,second]=receiverInputs(board,result,leg.source);
+  if(!input||second||input.changes||(input.source.id!==part.id&&leg.source.id!==part.id))return;
+  from=input.color;
+ }else return;
+ if(![1,2,4].includes(from)||from!==ray.color||from===goal.color)return;
+ const before=colorName(from,lang).toLowerCase(),after=colorName(goal.color,lang).toLowerCase();
+ const area=region(goal,lang);
+ if(lang==='en')return paired?{
+  observe:'Look at the '+after+' crystal '+area+'. Follow both arms of the linked pair. Which arm can reach the Doppler?',
+  check:'The beam starts out '+before+'. Its twin crosses a Doppler and this beam turns '+after+' before the crystal.',
+  reason:'The beam is '+before+' after the bend. The Doppler on the other arm makes it '+after+' at the crystal.'
+ }:{
+  observe:'Work back from the '+after+' crystal '+area+' to the Doppler. Which side needs the '+before+' beam?',
+  check:'Look for '+before+' light entering the Doppler and '+after+' light leaving it.',
+  reason:'The Doppler shifts '+before+' to '+after+' on the way to the crystal '+area+'.'
+ };
+ return paired?{
+  observe:'Spójrz na cel „'+colorName(goal.color,lang)+'” '+area+'. Prześledź obie powiązane wiązki. Która z nich może trafić na Doppler?',
+  check:'Za zakrętem zobaczysz kolor '+before+'. Kiedy druga wiązka przejdzie przez Doppler, ta zmieni kolor na '+after+'.',
+  reason:'Za zakrętem kolor jest jeszcze '+before+'. Doppler na drugim torze zmienia go na '+after+' przed dotarciem do celu.'
+ }:{
+  observe:'Prześledź tor od celu „'+colorName(goal.color,lang)+'” '+area+' do Dopplera. Z której strony powinien do niego trafić kolor '+before+'?',
+  check:'Na wejściu Dopplera powinien być kolor '+before+', a na wyjściu '+after+'.',
+  reason:'Przed Dopplerem widać kolor '+before+', a za nim '+after+'. Sprawdź kryształ '+area+'.'
+ };
+}
+
 export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,remaining,moves,showPath}){
  const en=lang==='en',say=(pl,eng)=>en?eng:pl;
  const {x,y,part,kind,rot}=action;
  const remove=kind==='remove';
- const projected=trace(pieces.map(p=>p===part?{...p,x,y,rot:rot??p.rot,inTray:remove}:p));
+ const board=pieces.map(p=>p===part?{...p,x,y,rot:rot??p.rot,inTray:remove}:p);
+ const projected=trace(board);
  const safe=!projected.truncated&&!projected.unsupported.length;
  const here=r=>r.x===x&&r.y===y;
  const incoming=r=>r.nx===x&&r.ny===y;
@@ -334,6 +376,10 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
     'This is the first of two turns. The next one uses the '+label(link.part).toLowerCase()+'. ')+check;
    return {beam,crystal:{x:goal.x,y:goal.y},forecast,observe,experiment:tactic,check,reason};
   }
+ }
+ if(gained&&!lost&&ray&&!remove&&!exit&&board.some(p=>!p.inTray&&p.type==='doppler')){
+  const conversion=dopplerLesson(board,projected,part,ray,gained,lang);
+  if(conversion)({observe,check,reason}=conversion);
  }
  const gate=gateClue(action,solved,safe?projected:null,lang);
  if(gate){
