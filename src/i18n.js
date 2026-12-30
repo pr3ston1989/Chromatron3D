@@ -2,6 +2,7 @@ export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
     motionTitle:'Ogranicz animacje 3D',motionHint:'Oszczędzaj energię, gdy obmyślasz ruch.',motionSystem:'Włączone w ustawieniach systemu.',
+    couplingPack:'SPRZĘŻENIE',campaignCoupling:'SPRZĘŻENIE · 50',linkedMirror:'Lustro sprzężone',oppositeTurn:'przeciwny obrót',linkedPeer:'Drugi koniec obraca się przeciwnie na polu',
     paradoxPack:'PARADOKS',campaignParadox:'PARADOKS · 50',typeSpectralSwitch:'ZWROTNICA WIDMOWA',traySpectralSwitch:'ZWROTNICA',
     masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 50',
     archivePack:'ARCHIWUM',campaignArchive:'Archiwum I · 12',
@@ -89,6 +90,7 @@ const strings = {
   },
   en:{
     motionTitle:'Reduce 3D motion',motionHint:'Save power while planning your next move.',motionSystem:'Enabled in system preferences.',
+    couplingPack:'COUPLING',campaignCoupling:'COUPLING · 50',linkedMirror:'Coupled mirror',oppositeTurn:'opposite turn',linkedPeer:'The other mirror turns in reverse at',
     paradoxPack:'PARADOX',campaignParadox:'PARADOX · 50',typeSpectralSwitch:'SPECTRAL SWITCH',traySpectralSwitch:'SWITCH',
     masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 50',
     archivePack:'ARCHIVE',campaignArchive:'Archive I · 12',

@@ -1,3 +1,4 @@
+import {attachment,validPairs} from './mirror-links.js';
 import {trace,movable} from './optics.js';
 import {validateLevels} from './levels.js';
 
@@ -5,7 +6,7 @@ import {validateLevels} from './levels.js';
  * for gameplay; a guessed layout is never presented as a verified answer. */
 export function createPuzzlePieces(level){
  return level.pieces.map(([type,x,y,rot,color],index)=>({
-  id:index+1,type,x,y,rot,color,sourceGame:level.sourceGame,inTray:movable.has(type)
+  id:index+1,type,x,y,rot,color,sourceGame:level.sourceGame,inTray:movable.has(type),...attachment(level,index)
  }));
 }
 export function verifyPuzzleSolution(level,solution){
@@ -21,6 +22,7 @@ export function verifyPuzzleSolution(level,solution){
   seen.add(step.index);
   Object.assign(parts[step.index],{x:step.x,y:step.y,rot:step.rot,inTray:false});
  }
+ if(!validPairs(level,parts))return {valid:false,reason:'coupling'};
  // Pieces omitted from the solution stay in the tray, which is legal for
  // classic toolbox puzzles. Existing initial board positions are not assumed
  // to be solved until explicitly verified.
@@ -50,6 +52,7 @@ export function verifyPuzzleSolution(level,solution){
  */
 export function solvePuzzle(level,{maxChecks=80000,maxMovables=4}={}){
  const [parsed]=validateLevels([level]);
+ if(level.couplings)parsed.couplings=level.couplings;
  const parts=createPuzzlePieces(parsed);
  const moveIndexes=parts.flatMap((p,i)=>movable.has(p.type)?[i]:[]);
  const known=Array.isArray(level.solution)?level.solution:null;
@@ -57,6 +60,7 @@ export function solvePuzzle(level,{maxChecks=80000,maxMovables=4}={}){
   const check=verifyPuzzleSolution(parsed,known);
   if(check.valid)return {status:'solved',solution:known,checks:1,method:'verified-authored'};
  }
+ if(parsed.couplings)return {status:'complex',solution:null,checks:1};
  const fixed=trace(parts);
  if(fixed.won)return {status:'solved',solution:[],checks:1,method:'trivial'};
  if(fixed.unsupported.length)return {status:'unsupported',solution:null,checks:1};

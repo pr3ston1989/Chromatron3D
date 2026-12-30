@@ -15,6 +15,9 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
+import {COUPLED_LEVELS} from './coupling.js';
+import {attachment,otherAngle} from './mirror-links.js';
+import {createPairMarkers} from './pair-markers.js';
 import {PARADOX_LEVELS,draftPackId} from './paradox.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
 import {localizeClassic} from './classic-pl.js';
@@ -168,7 +171,11 @@ composer.addPass(cinematic.pass);
 // The composer input has only level zero. FXAA stops searching each edge
 // independently, so implicit texture derivatives in its loop are undefined.
 const fxaaPass=new ShaderPass({...FXAAShader,fragmentShader:FXAAShader.fragmentShader
- .replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')});
+ .replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')
+ // A single exit keeps the result defined on ANGLE's D3D11 backend, even
+ // when the early-out and the edge search diverge across neighbouring pixels.
+ .replace(/if \( ShouldSkipPixel\( luminance \) \) \{\s*return Sample\( tex2D, uv \);\s*\}([\s\S]*?)return Sample\( tex2D, uv \);/,
+  'if (!ShouldSkipPixel(luminance)) { $1 } return Sample(tex2D, uv);')});
 const smaaPass=new SMAAPass();
 fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
 smaaPass.enabled=graphicsProfile.antialias==='smaa';
@@ -376,7 +383,7 @@ if(portable){
  }
  // Free selection is scoped to this copy. Never write artificial progress,
  // skips, hint purchases or completion rewards to the player's profile.
- if(portable.freeSelect)for(const pack of [...classicLibrary.values(),archiveLevels,MASTER_LEVELS,PARADOX_LEVELS])
+ if(portable.freeSelect)for(const pack of [...classicLibrary.values(),archiveLevels,MASTER_LEVELS,PARADOX_LEVELS,COUPLED_LEVELS])
   portableAccess.set(campaignProgressId(pack),pack.length-1);
 }
 const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
@@ -400,7 +407,7 @@ try{
  const previous=preference||gameStorage().getItem('chromatron-reborn-campaign');
  hasPlayed=gameStorage().getItem('chromatron-play-entered')==='yes'||Boolean(previous&&gameStorage().getItem('chromatron-reborn-level'));
  if(previous==='demo'&&preference)campaignPreference='demo';
- else if(['master','paradox'].includes(previous)&&!orbitalPilot)campaignPreference=previous;
+ else if(['master','paradox','coupling'].includes(previous)&&!orbitalPilot)campaignPreference=previous;
  else if(previous==='archive'&&archiveLevels)campaignPreference='archive';
  else if(/^classic[1-4]$/.test(previous)&&classicLibrary.has(Number(previous.slice(7))))campaignPreference=previous;
  coachDismissed=gameStorage().getItem('chromatron-coach-dismissed')==='yes';
@@ -562,6 +569,7 @@ function requestContinuation(){
  if(known&&known===branchPlan)return;
  stopBranch();
  if(!draft.length||(known&&fitsRoute(level,draft,known)))return;
+ if(level.couplings&&known&&fitsRoute(level,draft.filter(m=>!pieces[m.index].coupling),known))return;
  branchKey=key;
  const id=currentLevelKey();
  try{
@@ -831,9 +839,9 @@ function renderLevelAtlas(){
  grid.replaceChildren();
  const sectors=/^classic[1-4]$/.test(campaign);
  grid.classList.toggle('sector-grid',sectors);
- const illustrated=campaign==='demo'||campaign==='master'||campaign==='paradox'||campaign==='archive';
+ const illustrated=campaign==='demo'||campaign==='master'||campaign==='paradox'||campaign==='coupling'||campaign==='archive';
  grid.classList.toggle('demo-grid',illustrated);
- grid.classList.toggle('master-grid',campaign==='master'||campaign==='paradox');
+ grid.classList.toggle('master-grid',campaign==='master'||campaign==='paradox'||campaign==='coupling');
  showAtlasStage(stage(current),loc(pack[current].title,language));
  const fragment=document.createDocumentFragment();
  let sectorTiles=fragment;
@@ -865,7 +873,7 @@ function renderLevelAtlas(){
    try{hasDraft=Boolean(gameStorage().getItem(draftKey(packId,entry.index)))}catch{}
   }
   if(hasDraft)button.dataset.draft='true';
-  const showTitle=entry.unlocked||campaign==='master'||campaign==='paradox'||campaign==='archive';
+  const showTitle=entry.unlocked||campaign==='master'||campaign==='paradox'||campaign==='coupling'||campaign==='archive';
   button.setAttribute('aria-label',label+': '+(showTitle?name+' · '+status+
    (hasDraft?' · '+t(language,'atlasInProgress'):''):status));
   button.title=entry.unlocked?name:t(language,'atlasLockedHint');
@@ -976,12 +984,14 @@ function persistDraft(){
  if(!$('level-menu').classList.contains('hidden'))renderLevelAtlas();
 }
 function packLabelKey(){
+ if(levels===COUPLED_LEVELS)return 'couplingPack';
  if(levels===PARADOX_LEVELS)return 'paradoxPack';
  if(levels===MASTER_LEVELS)return 'masterPack';
  if(levels===archiveLevels)return 'archivePack';
  return levels[levelIndex]?.sourceGame?'originalPack':currentPackId===demoPackId?'prototype':'classicPack';
 }
 function currentCampaign(){
+ if(levels===COUPLED_LEVELS)return 'coupling';
  if(levels===PARADOX_LEVELS)return 'paradox';
  if(levels===MASTER_LEVELS)return 'master';
  if(levels===archiveLevels)return 'archive';
@@ -990,6 +1000,7 @@ function currentCampaign(){
 }
 let atlasCampaign=null;
 function campaignPack(key){
+ if(key==='coupling')return COUPLED_LEVELS;
  if(key==='paradox')return PARADOX_LEVELS;
  if(key==='master')return MASTER_LEVELS;
  if(key==='archive')return archiveLevels;
@@ -1003,7 +1014,7 @@ function syncCampaignTabs(){
  $('atlas-import').title=importTip;
  $('import-classic').title=importTip;
  document.querySelector('.level-atlas-note').textContent=t(language,
-  portable?.freeSelect&&['classic1','classic2','classic3','classic4','archive','master','paradox'].includes(campaign)
+  portable?.freeSelect&&['classic1','classic2','classic3','classic4','archive','master','paradox','coupling'].includes(campaign)
    ?'atlasFreeSelect':campaign==='classic1'&&!archiveLevels?'archiveReimport':'atlasHelp');
  for(const tab of document.querySelectorAll('.campaign-tab')){
   const key=tab.dataset.campaign;
@@ -1095,7 +1106,7 @@ function switchLevelPack(nextLevels,requestedIndex){
 function initialBoard(level,previous=[]){
  return level.pieces.map(([type,x,y,rot,color],index)=>{
   const inTray=movable.has(type)&&Boolean(level.startMovablesInTray||level.trayIndices?.includes(index));
-  return {id:previous[index]?.id??++nextId,type,x,y,color,rot:level.sourceGame&&inTray?0:rot,sourceGame:level.sourceGame,inTray};
+  return {id:previous[index]?.id??++nextId,type,x,y,color,rot:level.sourceGame&&inTray?0:rot,sourceGame:level.sourceGame,inTray,...attachment(level,index)};
  });
 }
 function load(i,{silentIntro=false,allowLocked=false}={}){
@@ -1316,8 +1327,13 @@ function renderInventory(){
   note.setAttribute('aria-label',t(language,'phoneOpticInfo',{name:note.textContent}));
   details.textContent=heading+' — '+opticDescription(selected.type,language)+
    (opticExample(selected.type,language)?' '+opticExample(selected.type,language):'');
+  if(selected.coupling){
+   const {letter,peer}=selected.coupling;
+   note.textContent=t(language,'linkedMirror')+' '+letter;
+   details.textContent=note.textContent+' — '+t(language,'linkedPeer')+' ('+cellAddress(pieces[peer])+').';
+  }
  }
- $('return-tray').disabled=!(selected&&!selected.inTray&&movable.has(selected.type));
+ $('return-tray').disabled=!(selected&&!selected.coupling&&!selected.inTray&&movable.has(selected.type));
 }
 let inspectedReceiver=null;
 function closeReceiver(restoreFocus=false){
@@ -1459,6 +1475,7 @@ function updatePlacementCaption(cell,forecast){
  const caption=$('transform-caption');
  const text=reading?cellAddress(cell)+' · '+(cell.occupied?t(language,'tipOccupied'):
   previewLabel(forecast,language)||t(language,'boardEmpty')):
+  selected?.coupling?t(language,'linkedMirror')+' '+selected.coupling.letter+' · '+t(language,'oppositeTurn'):
   t(language,relocation?'relocateCaption':placementMode?'placementCaption':'selectedCaption');
  if(caption.textContent!==text)caption.textContent=text;
  const status=reading?(cell.occupied?'blocked':'free'):'';
@@ -1478,7 +1495,7 @@ function syncTransformTools(){
  const tools=$('transform-tools');
  tools.classList.toggle('hidden',!selected);
  tools.classList.toggle('portal-tools',isPortal(selected));
- $('relocate').hidden=!selected||selected.inTray;
+ $('relocate').hidden=!selected||selected.inTray||!!selected.coupling;
  $('relocate').setAttribute('aria-pressed',String(relocation));
  if(selected){
   updatePlacementCaption(null);
@@ -1573,6 +1590,11 @@ function rotate(dir){
  const previousRotation=selected.rot;
  saveHistory();
  selected.rot=(selected.rot+dir+8)%8;
+ if(selected.coupling){
+  const peer=pieces[selected.coupling.peer],previous=peer.rot;
+  peer.rot=otherAngle(selected,selected.rot);
+  animateRotationTo(peer,previous,-dir);
+ }
  if(selected.inTray){
   // Preview the new angle immediately without rebuilding board meshes.
   refreshTurnPreview();
@@ -1595,7 +1617,7 @@ function rotate(dir){
  playCue('turn',selected.type,dir);
 }
 function move(x,y,reposition=false,rotation=selected?.rot){
- if(!selected)return false;
+ if(!selected||selected.coupling)return false;
  wheelRotation.reset();
  // An existing optic moves through a drag or the explicit move action.
  if(!selected.inTray&&!reposition)return false;
@@ -1607,7 +1629,7 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  return true;
 }
 function returnToTray(){
- if(!selected||selected.inTray||!movable.has(selected.type))return;
+ if(!selected||selected.coupling||selected.inTray||!movable.has(selected.type))return;
  wheelRotation.reset();
  const {type,x,y}=selected;
  saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow',type,1,{x,y});
@@ -1629,6 +1651,7 @@ function projectSymbol(x,y,height=0){
  symbolPoint.set((x-HALF)*T,height,(y-HALF)*T).project(camera);
  return {x:(symbolPoint.x+1)*innerWidth/2,y:(1-symbolPoint.y)*innerHeight/2};
 }
+const pairMarkers=createPairMarkers($('pair-markers'),projectSymbol);
 const boardSymbols=createBoardSymbols($('board-symbols'),projectSymbol);
 const receiverLabels=createReceiverLabels({
  button:$('toggle-labels'),layer:$('receiver-labels'),desktop:desktopOptics,
@@ -1654,6 +1677,7 @@ function syncBoardOverlay(){
  if(!boardOverlayDirty)return;
  boardOverlayDirty=false;
  const marked=inspectedReceiver!==null?pieces.find(piece=>piece.id===inspectedReceiver):selected;
+ pairMarkers(pieces,marked);
  boardSymbols.update(showBoardSymbols&&overheadBlend===1,pieces,marked);
  receiverLabels.update(pieces,currentResult,projectSymbol);
  if(phoneBoard.matches&&cameraTop&&overheadFrame&&overheadZoom.current<defaultZoom-.1){
@@ -2279,7 +2303,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(trayCell){move(trayCell.x,trayCell.y);return}
  }
  const origin=commitOnRelease?null:hit(e.clientX,e.clientY);
- const draggingCandidate=e.button===0&&origin?.piece&&movable.has(origin.piece.type);
+ const draggingCandidate=e.button===0&&origin?.piece&&!origin.piece.coupling&&movable.has(origin.piece.type);
  const offset=draggingCandidate?boardPoint(e.clientX,e.clientY)?.sub(vec(origin.piece.x,origin.piece.y,0)):null;
  down={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,button:e.button,moved:false,offset,
        mode:commitOnRelease?'place-cell':draggingCandidate?'piece':'orbit',origin,
@@ -2915,7 +2939,7 @@ function resetLevel(allowLocked=false){
 $('reset').onclick=()=>resetLevel();
 $('undo').onclick=undo;$('redo').onclick=redo;
 function toggleRelocation(){
- if(!selected||selected.inTray)return;
+ if(!selected||selected.coupling||selected.inTray)return;
  relocation=!relocation;
  placementPreview.visible=false;
  syncTransformTools();
@@ -2935,7 +2959,7 @@ function clearControlPreview(){
  $('control-preview').textContent='';
 }
 function previewControl(dir){
- if(!selected||selected.inTray||!movable.has(selected.type)||activeScreen()||down||trayGesture)return;
+ if(!selected||!dir&&selected.coupling||selected.inTray||!movable.has(selected.type)||activeScreen()||down||trayGesture)return;
  const rot=(selected.rot+dir+8)%8;
  const result=dir?previewMove(pieces,currentResult,selected,selected.x,selected.y,rot):
   moveForecast(pieces,currentResult,trace(pieces.map(p=>p===selected?{...p,inTray:true}:p)));

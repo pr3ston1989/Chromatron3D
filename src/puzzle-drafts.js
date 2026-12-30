@@ -6,6 +6,7 @@
  * localStorage. All restored layouts are checked atomically to prevent
  * overlapping components or restoring a draft from a different puzzle.
  */
+import {validPairs} from './mirror-links.js';
 export function draftKey(packId,index){
  if(typeof packId!=='string'||!packId||packId.length>80||
     !Number.isInteger(index)||index<0||index>249)
@@ -19,6 +20,7 @@ const cell=(x,y)=>x+','+y;
 export function encodePuzzleDraft(level,pieces,movableTypes){
  if(!Array.isArray(level?.pieces)||!Array.isArray(pieces)||
     level.pieces.length!==pieces.length)return null;
+ if(!validPairs(level,pieces))return null;
  const items=[];
  let changed=false;
  const occupied=new Set();
@@ -40,7 +42,7 @@ export function encodePuzzleDraft(level,pieces,movableTypes){
   items.push({index:i,x:p.x,y:p.y,rot:p.rot,inTray:p.inTray});
   const initiallyInTray=Boolean(level.startMovablesInTray||level.trayIndices?.includes(i));
   const initialRot=level.sourceGame&&initiallyInTray?0:rot;
-  if(p.x!==x||p.y!==y||p.rot!==initialRot||p.inTray!==initiallyInTray)
+  if(p.x!==x||p.y!==y||p.rot!==initialRot||p.inTray!==(initiallyInTray&&!p.coupling))
    changed=true;
  }
  return changed?JSON.stringify({version:1,items}):null;
@@ -75,5 +77,5 @@ export function restorePuzzleDraft(level,pieces,raw,movableTypes){
    x:item.x,y:item.y,rot:item.rot,inTray:item.inTray
   });
  }
- return restored;
+ return validPairs(level,restored)?restored:null;
 }

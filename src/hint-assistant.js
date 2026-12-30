@@ -10,6 +10,7 @@ import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
 import {lessonForMove,preserveWork} from './route-coach.js';
 import {cellAddress,turnSteps,turnLabel} from './hint-controls.js';
+import {lockPairs} from './mirror-links.js';
 import {archiveStory,archiveAdvice} from './archive.js';
 
 const cell=(x,y)=>x+','+y;
@@ -218,12 +219,57 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
+  if(level.couplings){
+   const cold=pieces.every((p,i)=>p.coupling?p.rot===level.pieces[i][3]:p.inTray||!movable.has(p.type));
+   if(cold&&step<=2&&!alternative)return reply(loc(level.hints[step-1],lang),true);
+   const goals=new Map(solution.map(m=>[m.index,m]));
+   const pending=pieces.filter((p,i)=>p.coupling&&goals.has(i)&&goals.get(i).rot!==p.rot);
+   if(pending.length){
+    // Lead with an illuminated end, preferably one already receiving
+    // the same ray as in the verified layout. Turning it also fixes its peer.
+    const rank=p=>{
+     const incoming=actual.segments.filter(s=>s.nx===p.x&&s.ny===p.y);
+     if(!incoming.length)return 0;
+     return check.result.segments.some(s=>s.nx===p.x&&s.ny===p.y&&
+      incoming.some(r=>r.x===s.x&&r.y===s.y&&r.color===s.color))?2:1;
+    };
+    const part=pending.sort((a,b)=>rank(b)-rank(a))[0];
+    const {letter,peer}=part.coupling,twin=pieces[peer];
+    const {x,y,rot}=goals.get(pieces.indexOf(part)),focus={x,y};
+    const path=p=>{
+     const rays=check.result.segments.filter(s=>s.x===p.x&&s.y===p.y);
+     const colors=rays.reduce((mask,r)=>mask|r.color,0);
+     return rays.length?'('+cellAddress(p)+') '+colorName(colors,lang)+' '+heading(rays[0],lang):
+      '('+cellAddress(p)+') '+(en?'no outgoing beam':'bez wyjścia');
+    };
+    const reason=(en?'Final paths for ':'Docelowe tory pary ')+letter+' · '+path(part)+' / '+path(twin)+'.';
+    if(step===1){
+     const incoming=check.result.segments.find(r=>r.nx===x&&r.ny===y);
+     const received=rank(part)===2;
+     const clue=incoming?(en?'Look for '+colorName(incoming.color,lang).toLowerCase()+' light travelling '+heading(incoming,lang)+'. ':
+      'Śledź promień o barwie „'+colorName(incoming.color,lang)+'”, biegnący '+heading(incoming,lang)+'. '):'';
+     const question=received?(en?'It already reaches '+letter+'. Which way must its twin reflect after the reverse turn?':
+      'Dociera już do lustra '+letter+'. W którą stronę powinno odbijać drugie lustro po przeciwnym obrocie?'):
+      (en?'Plan both ends of '+letter+' before feeding the pair. Turning one also steers the other.':
+       'Zaplanuj oba odbicia pary '+letter+' przed doprowadzeniem światła. Obrót jednego zmieni też drugie.');
+     return reply(clue+question,true,focus);
+    }
+    if(step===2)return reply(reason,true,focus);
+    const instruction=(en?'Turn ':'Obróć ')+letter+' ('+cellAddress(part)+') '+(en?'to ':'do ')+rot*45+
+     '° ('+turnLabel(turnSteps(part.rot,rot),lang)+').';
+    return {...reply(instruction+' '+reason,true,focus),instruction,reason,
+     preview:{type:'mirror',color:0,x,y,rot},action:{kind:'turn',pieceId:part.id}};
+   }
+   const mounted=pieces.map(p=>p.coupling?{...p,type:'mountedMirror'}:p);
+   return contextualHint(lockPairs(level,solution),mounted,step,lang,
+    solution.filter(m=>!pieces[m.index].coupling),actual,alternative);
+  }
   const paradox=PARADOX_LEVELS.includes(level);
-  const master=paradox||MASTER_LEVELS.includes(level);
+  const master=level.linkedStudy||paradox||MASTER_LEVELS.includes(level);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
   const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
   alternative=alternative||plan.moves!==solution;
-  const clue=!alternative&&master&&(paradox
+  const clue=!alternative&&master&&!level.linkedStudy&&(paradox
    ?step<=2&&level.solution.every(m=>pieces[m.index].inTray)&&level.hints[step-1]
    :masterClue(level,pieces,actual,step));
   if(clue)return reply(loc(clue,lang),true);

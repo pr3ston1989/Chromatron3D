@@ -54,6 +54,7 @@ export function moveForecast(pieces,before,after,placed){
 
 // Pointer events are often more frequent than frames. trace() returns a
 // new result after every committed board edit, including undo and redo.
+import {otherAngle} from './mirror-links.js';
 export function createMovePreview(){
  let last;
  return function preview(pieces,actual,piece,x,y,rot=piece.rot){
@@ -61,7 +62,10 @@ export function createMovePreview(){
    return last.result;
   if(!actual||!pieces.includes(piece)||!isFreeCell(pieces,piece,x,y))return null;
   const placed={...piece,x,y,rot,inTray:false};
-  const result=moveForecast(pieces,actual,trace(pieces.map(p=>p===piece?placed:p)),placed);
+  if(piece.coupling&&(x!==piece.x||y!==piece.y))return null;
+  const layout=pieces.map((p,i)=>p===piece?placed:
+   i===piece.coupling?.peer?{...p,rot:otherAngle(piece,rot)}:p);
+  const result=moveForecast(pieces,actual,trace(layout),placed);
   last={actual,piece,x,y,rot,result};
   return result;
  };

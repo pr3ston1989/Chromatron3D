@@ -1,3 +1,4 @@
+import {lockPairs} from './mirror-links.js';
 import {switchSignals} from './analysis.js';
 import {movable} from './optics.js';
 import {bendRoutes,distinctTurns,litTurns} from './bend-routes.js';
@@ -254,6 +255,44 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
  const start=probe(draft);
  if(!start.result||start.result.unsupported.length)return end('unsupported');
  if(start.valid)return end('solved',draft);
+ if(level.couplings){
+  const indices=new Set(level.couplings.flatMap(p=>[p.a,p.b]));
+  const loose=draft.filter(m=>!indices.has(m.index));
+  const live=draft.filter(m=>indices.has(m.index));
+  const reference=level.solution.filter(m=>indices.has(m.index));
+  if(live.length!==indices.size)return end('unsupported');
+  // A solution might require only a change in gearing. Check all dials
+  // together while preserving every freely placed optic (at most 8³).
+  if(loose.length+2>=level.solution.length-reference.length){
+   const route=[...loose,...live.map(m=>({...m}))];
+   const mounts=new Map(route.map(m=>[m.index,m]));
+   for(let n=0;n<8**level.couplings.length;n++){
+    if(stop())return end('budget');
+    level.couplings.forEach(({a,b,phase},j)=>{
+     mounts.get(a).rot=(n>>(3*j))&7;
+     mounts.get(b).rot=(phase+8-mounts.get(a).rot)%8;
+    });
+    if(probe(route).valid)return end('solved',route);
+   }
+  }
+  // Prefer keeping the player's dials, then try the published setting.
+  // Reserve one final check in the unprojected game for either branch.
+  const options=fitsRoute(level,live,reference)?[live]:[live,reference];
+  for(const [i,mounts] of options.entries()){
+   const share=options.length-i;
+   const limit=Math.floor((maxChecks-checks-1)/share);
+   const edgeLimit=Math.floor((maxEdges-edges)/share);
+   if(limit<=0||edgeLimit<=0)return end('budget');
+   const branch=findContinuation(lockPairs(level,mounts),loose,{maxChecks:limit,maxEdges:edgeLimit});
+   checks+=branch.checks;
+   edges+=edgeLimit;
+   if(branch.solution){
+    const moves=[...mounts,...branch.solution];
+    if(probe(moves).valid)return end('solved',moves);
+   }
+   if(i===options.length-1)return end(branch.status==='budget'?'budget':'incomplete');
+  }
+ }
  const pieces=createPuzzlePieces(level);
  if(level.solution){
   for(const route of translatedPairs(level,draft,level.solution)){

@@ -131,6 +131,7 @@ export function trace(allPieces,links=null){
      received.set(p.id,(received.get(p.id)||0)|b.color);
      emit(b.dir);
      break;
+    case 'mountedMirror': // paired mirrors pinned during continuation search
     case 'mirror':
      if(rel>=1&&rel<=3)emit(p.rot-rel);
      break;
