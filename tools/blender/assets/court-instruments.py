@@ -282,8 +282,25 @@ def badge():
         turn([(.168,.065,dark),(.218,.068,trim),(.242,.041,pale)],8,'X')
 
 
+def dial():
+    # A recessed scale around the foot of the mirror. Keep the centre
+    # completely clear at beam height, including when its bearing is turned.
+    turn([(.224,.348,dark),(.253,.362,dark),(.272,.348,shade),(.279,.307,dark)],24)
+    hoop([(.276,.292,dark),(.291,.304,lip),(.299,.298,lip),(.299,.276,main),(.285,.271,dark)])
+    for i in range(16):
+        with radial(i*pi/8):
+            axis_plate(.231,0,.276,.041 if not i%4 else .022,.011,.013,pale if i%4 else lip)
+    turn([(.278,.158,dark),(.301,.166,main),(.327,.142,main),(.339,.108,trim)],12)
+    # The long polished point tracks the bright face of the glass.
+    s.loft([[(-.171,-.047,z),(-.281,0,z),(-.171,.047,z)] for z in (.288,.305)],lip)
+    for k in (-1,1):
+        turn([(.333,.033,dark),(.348,.03,shade)],8,center=(.057,k*.047,0))
+    turn([(.335,.064,shade),(.358,.052,lip)],10)
+
+
 def mirror():
     pedestal()
+    dial()
     for k in (-1,1):
         with radial(k*pi/2):
             arch(.418,.125,.724)

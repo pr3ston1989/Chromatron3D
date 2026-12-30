@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.68
+### Challenge environments in 0.2.69
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -179,14 +179,14 @@ animated materials use the same reduced-motion clock as the board.
 
 | Region | Landmarks | Surrounding triangles | Full optics kit |
 | --- | --- | ---: | ---: |
-| japan | Lanterns, pagoda, torii and cherries | 91,140 | 22,644 |
-| greece | Olives, rotundas and beacons | 83,760 | 27,548 |
-| rome | Aqueducts, flowing fountains and colonnades | 89,902 | 24,410 |
-| nordic | Longhouses and a rigged, embroidered sail | 61,758 | 21,940 |
-| cyber | Neon substations and an elevated train | 43,392 | 18,340 |
-| steam | Turning flywheels, pipes and steam | 50,456 | 32,466 |
-| springs | Windmills, spring flowers and garden islands | 94,316 | 24,912 |
-| ink | Marquees and a cel-shaded skyline with printed dots | 50,248 | 26,336 |
+| japan | Lanterns, pagoda, torii and cherries | 91,140 | 24,224 |
+| greece | Olives, rotundas and beacons | 83,760 | 29,128 |
+| rome | Aqueducts, flowing fountains and colonnades | 89,902 | 25,990 |
+| nordic | Longhouses and a rigged, embroidered sail | 61,758 | 23,520 |
+| cyber | Neon substations and an elevated train | 43,392 | 19,920 |
+| steam | Turning flywheels, pipes and steam | 50,456 | 34,046 |
+| springs | Windmills, spring flowers and garden islands | 94,316 | 26,492 |
+| ink | Marquees and a cel-shaded skyline with printed dots | 50,248 | 27,916 |
 
 `src/challenge-route.js` alternates historical and fantasy locations in groups
 of four. The light changes on the next visit. Each location appears six or
@@ -203,12 +203,23 @@ transparent WebPs rendered with Three.js from the same GLBs. Set
 `CHROMATRON_CHROME_PATH` when using a local Chrome instead of Playwright's
 bundled Chromium.
 
+The separate `assets/models/scenery/court-life.glb` contains 13 movable
+parts (14,176 triangles across the whole library). Only the local actors
+are attached to the scene. The wave uniforms follow the two Greek hulls.
+Wind deforms the Japanese carp and the flags at the Roman market. Two
+eagles glide over the Nordic shore. The four fantasy settings have air
+taxis, a propeller-driven airship, balloons and helicopters. The moving
+parts are authored in `court-life.blend`. The time and path mapping is in
+`src/court-life.js`. Reduced motion resets all poses to time zero. If the
+actor file is unavailable the court remains playable.
+
 Rebuild from the repository root with Blender 5.3 and Node.js.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/heritage-courts.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/fantasy-courts.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-instruments.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-life.py
 node tools/render-court-portraits.mjs
 node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk
 node tools/bake-scenic-probes.mjs cyber steam springs ink cyber-dusk steam-dusk springs-dusk ink-dusk

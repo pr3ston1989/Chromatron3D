@@ -1,3 +1,4 @@
+import {mountCourtLife} from './court-life.js';
 import {createVentPlumes} from './landmark-surfaces.js';
 import {loadSurfaceSample} from './panel-surface.js';
 import {createScenicProbe,reflectedSurvey} from './scenic-probe.js';
@@ -23,6 +24,24 @@ const water=`
  float glint=smoothstep(.77,1.,wash)*smoothstep(.18,.37,chop.r+wave.g);
  diffuseColor.rgb+=vec3(.27,.52,.62)*glint;
  diffuseColor.rgb+=vec3(.09,.15,.18)*smoothstep(.24,.45,wave.g+chop.r*.58);`;
+
+// The wake samples the actual hull poses, including the sign of the yaw.
+// Distances follow a tapered hull instead of an expanding circle.
+const wakes=`
+ for(int boat=0;boat<2;boat++){
+  vec4 hull=moorings[boat];
+  vec2 axis=vec2(cos(hull.z),-sin(hull.z));
+  vec2 relative=(shore.xz-hull.xy)/hull.w;
+  vec2 local=vec2(dot(relative,axis),dot(relative,vec2(-axis.y,axis.x)));
+  float abeam=abs(local.y);
+  float taper=1.-smoothstep(.15,3.8,abs(local.x));
+  float d=abeam-.62*taper;
+  float width=.23+wave.g*.23;
+  float crest=sin(d*18.-tide*3.7+chop.r*2.7);
+  float froth=(1.-smoothstep(.0,width,abs(d-.18)*.40))*(.6+.4*crest);
+  diffuseColor.rgb*=1.-.49*taper*(1.-smoothstep(0.,1.16,abeam));
+  diffuseColor.rgb+=vec3(.39,.61,.62)*froth*(1.-smoothstep(1.7,3.64,abs(local.x)));
+ }`;
 
 const reflection=`
  #ifdef USE_SHADOWMAP
@@ -121,8 +140,9 @@ const printed=`
  outgoingLight*=mix(1.,clamp(stop/luma,.61,1.42),.81)* (1.-.56*dots*shade);
  outgoingLight=mix(vec3(.005,.002,.021),outgoingLight,smoothstep(.004,.036,luma));`;
 
-function dress(material,kind,time,relief,probe,ink){
- material.customProgramCacheKey=()=>'courtyard:'+kind+(ink?':print':'');
+function dress(material,kind,time,relief,probe,ink,wind=''){
+ const boats=kind==='water'&&probe.moorings;
+ material.customProgramCacheKey=()=>'courtyard:'+kind+(ink?':print':'')+(boats?':boats':'');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
@@ -130,6 +150,7 @@ function dress(material,kind,time,relief,probe,ink){
   const header='uniform float tide; varying vec3 shore;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
+   ${wind}
    shore=(modelMatrix*vec4(transformed,1.)).xyz;
    ${kind==='sail'?`
     float belly=1.-abs(clamp((shore.y+1.34)*.38,-1.,1.));
@@ -148,9 +169,10 @@ function dress(material,kind,time,relief,probe,ink){
     return textureGrad(coastSample,uv,dFdx(st),dFdy(st));
    }
    ${kind==='water'?reflectedSurvey:''}
+   ${boats?'uniform vec4 moorings[2];':''}
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   ${kind==='water'?water:clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'?'':weathering)}
+   ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||kind==='cloth'?'':weathering)}
   `).replace('#include <opaque_fragment>',`
    ${kind==='water'?reflection:''}
    ${ink?printed:''}
@@ -166,12 +188,16 @@ function dress(material,kind,time,relief,probe,ink){
  };
 }
 
-export function mountCourt(THREE,record,source){
+export function mountCourt(THREE,record,source,actors){
  const {root,definition,scenicTime}=record;
  const group=source.clone(true);
  group.name=definition.en+' · court';
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
+ if(definition.region==='greece'){
+  record.wakes=[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)];
+  probe.moorings={value:record.wakes};
+ }
  const relief={value:null};
  loadSurfaceSample(THREE,'slate').then(sheet=>{relief.value=sheet});
  group.traverse(part=>{
@@ -206,4 +232,6 @@ export function mountCourt(THREE,record,source){
  }
  record.exhibit=mechanics(THREE,group,definition.region);
  root.add(group);
+ if(actors)mountCourtLife(THREE,record,actors,(mat,wind)=>
+  dress(mat,wind?'cloth':'detail',scenicTime,relief,probe,definition.region==='ink',wind));
 }
