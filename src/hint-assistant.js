@@ -88,7 +88,7 @@ function nextAction(pieces,solution,actual,solved){
   if(!move)return here&&movable.has(here.type)?{kind:'remove',part:here,x:here.x,y:here.y}:null;
   const part=pieces[move.index];
   if(here&&!samePart(here,part))return {kind:'remove',part:here,x:move.x,y:move.y};
-  if(here?.rot===move.rot)return null;
+  if(here&&(here.rot===move.rot||part.type==='mobileTeleporter'))return null;
   if(here)return {kind:'turn',part:here,...move};
   const available=pieces.find(p=>p.inTray&&samePart(p,part));
   const misplaced=available||pieces.find(p=>{
@@ -235,6 +235,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
      move:'Przenieś '+name+' z pola '+from+' na '+pos,
      place:'Weź '+name+' z zasobnika i ustaw na polu '+pos
     };
+    if(part.type==='mobileTeleporter')return exact(verbs[kind]+(en?'. Orientation does not matter.':'. Obrót nie ma znaczenia.'));
     const instruction=verbs[kind]+(en?' and set it to ':' pod kątem ')+angle+'.';
     return exact(instruction);
    }

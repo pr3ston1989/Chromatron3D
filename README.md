@@ -57,8 +57,13 @@ On desktop, click the instrument name in the beam readout to locate the last
 device feeding that receiver. Click again to return to the crystal. Hold **Z**
 for a closer look. With focus in the card, **↑ / ↓** switch incoming beams
 and **← / →** switch receivers. The selected beam stands out through up to
-eight consecutive sections, preserving the colour of each edge. Inspection
-stops at a portal, a logic gate or an ambiguous input.
+24 consecutive sections, preserving the colour of each edge. A portal
+resumes at its matching entrance without drawing a beam across the gap.
+A small ×2 or ×3 on the upstream arrow announces a junction. Step into
+it and use the colour selector or **↑ / ↓** to inspect its individual
+inputs. **Page Down** returns to the combined output. The live tracer
+reports only inputs connected to the chosen output, including both
+diagonals at an active gate. It stops before repeating an output.
 When a path has multiple sections, **Page Up** steps towards the emitter
 and **Page Down** returns towards the receiver. The small arrows beside the
 section count do the same. The readout shows the source and colour of the
@@ -262,7 +267,10 @@ steps of placements, turns and removals or a single relocation. It prioritizes
 correct receivers and channels, keeping up to sixteen candidates per step.
 On longer paths, the guide can also complete up to three linked pairs of
 bends while keeping other repositioned or rotated instruments. It checks
-the entire candidate layout before suggesting a move. Pinned hints follow
+the entire candidate layout before suggesting a move. For a missing portal
+it can also look for unlit exits beyond a wall, try an entrance and exit
+together, or turn the light into a portal first. Every candidate still
+counts against the same search budget. Pinned hints follow
 the chosen variant through successive corrections, including intermediate
 45° turns along a larger rotation.
 **Your route** identifies an alternative validated

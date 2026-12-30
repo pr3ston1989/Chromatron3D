@@ -1,4 +1,5 @@
-import {createIncidentStrip,incidentChain} from './incident-light.js';
+import {createIncidentStrip,incidentChain,tracePath} from './incident-light.js';
+import {lightField} from './analysis.js';
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
 import {edgeId,spanCoverage} from './beam-forecast.js';
@@ -90,7 +91,8 @@ export function getLaserFlareTexture(THREE){
  * separate the beam from its environment. Glows at interactions
  * and carefully budgeted dynamic point lights connect the beam to the world.
  */
-export function renderLaserFX(THREE, parent, segments, pieces, received, palette, point, lightingProfile={}, boundaryHits=[]) {
+export function renderLaserFX(THREE, parent, segments, pieces, received, palette, point, lightingProfile={}, boundaryHits=[], links=null) {
+ let read;
  const drawnSegments=boundaryHits.length?segments.concat(boundaryHits):segments;
  const materials=new Map(), flicker=[];
  const beamBatcher=createBeamBatcher(THREE,parent);
@@ -425,10 +427,12 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  syncExposure();
  return {
   geometryStats:laserGeometryStats,
+  get highlightedRoute(){return strip?.mesh.visible?legs:null},
   get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
   get incidentLegs(){return strip?.mesh.visible?legs.length:0},
-  inspect(source,target,leg=0){
-   legs=incidentChain(segments,activePieces,source,target);
+  inspect(source,target,leg=0,choices=[]){
+   if(source&&links)read??=lightField(activePieces,segments);
+   legs=links?tracePath(read,links,source,target,choices):incidentChain(segments,activePieces,source,target);
    if(legs.length){
     strip??=createIncidentStrip(THREE,parent,point,palette);
     strip.set(legs,leg);

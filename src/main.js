@@ -299,7 +299,7 @@ function applyLevelEnvironment(){
 }
 $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
-const deckReflection=createDeckReflection(THREE,componentGroup);
+const deckReflection=createDeckReflection(THREE,componentGroup,opticIllumination.map);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 let componentRebuilds=0;
 const opticTweens=[];
@@ -429,7 +429,7 @@ try{
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
 const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell,
- (source,target,leg)=>laserVisuals?.inspect(source,target,leg));
+ (source,target,leg,choices)=>laserVisuals?.inspect(source,target,leg,choices));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -624,7 +624,8 @@ function rebuildBeams(){
  const prior=currentResult;
  if(laserVisuals)laserVisuals.dispose();
  disposeGroupChildren(beamGroup);
- currentResult=trace(pieces);
+ const links=new Map();
+ currentResult=trace(pieces,links);
  if(readoutAnchor){
   const {part}=readoutAnchor;
   if(desktopOptics.matches&&!part.inTray&&pieces.includes(part))showOpticTooltip({}, {piece:part});
@@ -635,7 +636,7 @@ function rebuildBeams(){
  soundscape.updateBoard(pieces,prior,currentResult,vec);
  lightContacts(currentResult);
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
- laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits);
+ laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits,links);
  $('counter').textContent=currentResult.active+' / '+currentResult.total;
  const channels=$('archive-channels');
  channels.hidden=!longArchive();
@@ -3386,7 +3387,8 @@ function renderFrame(time){
   }
  }
  if(debugEnabled)renderer.info.reset();
- deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0);
+ deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0,
+  pieces,laserVisuals?.highlightedRoute);
  relief.prepare(composer);
  composer.render();
  drawnStill=still;

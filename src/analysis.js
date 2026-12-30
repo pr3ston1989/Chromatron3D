@@ -60,41 +60,48 @@ export function stoppedCells(result){
  return [...cells.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
 }
 
-// Inspect only the last optical leg. Targets and reserved cells pass light
-// unchanged. A portal exit, splitter or colour changer starts a new leg.
-export function receiverInputs(pieces,result,target){
- if(!result||result.truncated)return [];
- const stops=new Map();
+// A field is built on demand for inspection. Targets and reserved cells
+// transmit light and can appear in the middle of any physical ray.
+export function lightField(pieces,segments){
+ const stops=new Map(),edges=new Uint8Array(225*8);
  for(const p of pieces){
-  if(p.inTray||p.type==='occupiedSquare'||(p.type==='target'&&p.id!==target.id))continue;
+  if(p.inTray||p.type==='occupiedSquare'||p.type==='target')continue;
   stops.set(cell(p.x,p.y),p);
  }
- // Aggregate only co-directed edges. A linked ray can change colour in
- // empty space when its partner passes through a Doppler. In that case
- // the device is still upstream, but only the final edge feeds the target.
- const edges=new Map(),incoming=[];
- const edge=(x,y,dx,dy)=>cell(x,y)+':'+dx+','+dy;
- for(const {x,y,nx,ny,color} of result.segments){
-  const key=edge(nx,ny,nx-x,ny-y);
-  edges.set(key,(edges.get(key)??0)|color);
+ for(const {x,y,nx,ny,color} of segments){
+  const dir=beamDirection(nx-x,ny-y);
+  if(dir>=0)edges[(ny*15+nx)*8+dir]|=color;
  }
- for(let dir=0;dir<8;dir++){
-  const dx=DX[dir],dy=DY[dir];
+ // Aggregate only co-directed edges. The partner of an entangled ray
+ // can change the spectrum in empty space, so retain every edge mask.
+ return (target,dir)=>{
+  const dx=DX[dir],dy=DY[dir],bands=[];
   let {x,y}=target;
-  const colors=[];
-  while(true){
-   const mask=edges.get(edge(x,y,dx,dy));
+  while(x>=0&&y>=0&&x<15&&y<15){
+   const mask=edges[(y*15+x)*8+dir];
    if(!mask)break;
-   if(mask!==colors[0])colors.unshift(mask);
+   bands.unshift(mask);
    x-=dx;y-=dy;
    const source=stops.get(cell(x,y));
-   if(!source)continue;
-   const color=colors.at(-1);
-   const ray={source,color,extra:color&~target.color};
-   if(colors.length>1)ray.changes=colors;
-   incoming.push(ray);
-   break;
+   if(source)return {source,target,bands};
   }
+ };
+}
+export function beamDirection(dx,dy){
+ return DX.findIndex((x,d)=>x===Math.sign(dx)&&DY[d]===Math.sign(dy));
+}
+
+export function receiverInputs(pieces,result,target){
+ if(!result||result.truncated)return [];
+ const read=lightField(pieces,result.segments),incoming=[];
+ for(let dir=0;dir<8;dir++){
+  const leg=read(target,dir);
+  if(!leg)continue;
+  const {source,bands}=leg,color=bands.at(-1);
+  const ray={source,color,extra:color&~target.color};
+  const changes=bands.filter((c,i)=>c!==bands[i-1]);
+  if(changes.length>1)ray.changes=changes;
+  incoming.push(ray);
  }
  // Keep the order stable when propagation order changes after a rotation.
  return incoming.sort((a,b)=>Number(!!b.extra)-Number(!!a.extra)||

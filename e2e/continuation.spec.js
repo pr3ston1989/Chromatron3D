@@ -110,3 +110,39 @@ test('verified alternate plan stays pinned across two turns and follows the enti
  }
  await expect.poll(()=>page.evaluate(()=>window.chromatron.getState().result.won)).toBe(true);
 });
+
+test('step into both parents of a gate without touching the board or the tray',async({page})=>{
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Junction',
+  pieces:[['laser',3,3,3,3],['laser',3,11,1,5],['laser',0,7,2,7],['logicGate',7,7,2,0],
+   ['target',13,7,0,4],['target',1,12,0,1],['mirror',10,1,0,0]]
+ }]));
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await board(),nav=page.locator('#receiver-legs'),part=page.locator('#receiver-locate span');
+ const next=page.locator('#receiver-path-next');
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.keyboard.press('i');
+  await expect(nav).toContainText('Odcinek 1 / 2');
+  await expect(page.locator('#leg-upstream')).toHaveAttribute('data-via','×2');
+  await expect(next).toBeHidden();
+  await page.keyboard.press('PageUp');
+  await expect(part).toContainText('3, 3');
+  await expect(next).toHaveText('1/2 ›');
+  await expect(next.locator('i.current')).toHaveCount(1);
+  await next.click();
+  await expect(part).toContainText('3, 11');
+  await expect(page.locator('#receiver-locate strong')).toHaveText('Wiązka R + B');
+  await next.press('ArrowUp');
+  await expect(part).toContainText('3, 3');
+  await next.press('ArrowDown');
+  await page.keyboard.press('PageDown');
+  await expect(next).toBeHidden();
+  await page.keyboard.press('PageUp');
+  await expect(part).toContainText('3, 11');
+  const box=await page.locator('#receiver-card').boundingBox();
+  expect(box.y+box.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+  await page.keyboard.press('i');
+ }
+ expect(await board()).toEqual(before);
+ await expect(page.locator('#undo')).toBeDisabled();
+});

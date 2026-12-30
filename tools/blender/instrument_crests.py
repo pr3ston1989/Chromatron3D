@@ -109,6 +109,21 @@ def fit(s, kind, fine, pipe, finishes):
                 runner([(d*x,k*y,z,w) for x,y,z,w in [
                     (.049,.408,1.026,.026),(.136,.35,1.117,.05),
                     (.227,.312,1.207,.046),(.293,.26,1.235,.015)]],ceramic,steel,.092)
+            # Raised cap at each corner of the diamond. Two tapering
+            # enameled fins straddle each outgoing sight, leaving the
+            # central film and the horizontal beam plane uncovered.
+            for d in sides:
+                runner([(d*x,k*y,z,w) for x,y,z,w in [
+                    (.135,.368,1.121,.027),(.279,.307,1.219,.056),
+                    (.422,.192,1.297,.055),(.469,.082,1.329,.018)]],
+                       body,copper,.142)
+                runner([(d*x,k*y,z,w) for x,y,z,w in [
+                    (.218,.349,1.195,.012),(.288,.299,1.236,.026),
+                    (.393,.214,1.288,.018)]],glass,silver,.045)
+            runner([(x,k*y,z,w) for x,y,z,w in [
+                (-.168,.363,1.111,.029),(-.079,.423,1.141,.053),
+                (0,.468,1.161,.04),(.079,.423,1.141,.053),(.168,.363,1.111,.029)]],
+                   copper,steel,.108)
     elif kind == 'filter':
         # Insulated cartridge catches leave the replaceable coloured glass open.
         for k in sides:
@@ -191,6 +206,15 @@ def fit(s, kind, fine, pipe, finishes):
                    violet,copper,.064)
             runner([(.24,k*.156,1.148,.015),(.305,k*.221,1.126,.031),
                     (.376,k*.334,1.026,.018)],ceramic,steel,.039)
+        # A directional spine widens along the wavelength scale. The
+        # pale vane, dark channel and fork point at the wide collar.
+        runner([(x,0,h,w) for x,h,w in [
+            (-.321,1.03,.024),(-.188,1.094,.055),(.146,1.234,.053),
+            (.23,1.244,.018)]],steel,silver,.084)
+        for k in sides:
+            runner([(-.144,.021*k,1.124,.016),(.081,.022*k,1.223,.022),
+                    (.119,.104*k,1.209,.033),(.225,.053*k,1.262,.027),
+                    (.26,.009*k,1.271,.011)],copper,body,.073)
     elif kind == 'tangler':
         # A single inlet feeds two divergent ceramic arms. Their apertures
         # point north and south even though the joint is offset to the right.
@@ -242,6 +266,27 @@ def fit(s, kind, fine, pipe, finishes):
                        .019+.035*sin(pi*j/steps)) for j in range(steps+1)],violet,copper,.132)
                 scroll(a+.39,1.16,[(j/steps,.411,1.041+.045*sin(pi*j/steps),.016)
                        for j in range(steps+1)],glass,steel,.031)
+            # The fixed gate has a low, continuous iris of overlapping
+            # blades. For the traveller leave three large open cutouts
+            # between the lifting claws, with a triangular grip on each.
+            if mobile:
+                for k in sides:
+                    scroll(a+.27,k*.36,[(0,.33,1.299,.022),(.42,.407,1.317,.043),
+                           (.75,.463,1.208,.037),(1,.482,1.09,.019)],ceramic,steel,.119)
+                scroll(a-.08,.68,[(0,.464,1.092,.018),(.25,.462,1.139,.043),
+                       (.55,.46,1.164,.041),(1,.47,1.097,.017)],copper,body,.074)
+                scroll(a+.17,.20,[(0,.387,1.314,.012),(.52,.411,1.337,.039),
+                       (1,.388,1.312,.012)],violet,copper,.054)
+            else:
+                steps=20 if fine else 9
+                scroll(a-.17,2.074,[(j/steps,.317-.044*sin(pi*j/steps),
+                       1.029+.077*sin(pi*j/steps),.021+.042*sin(pi*j/steps))
+                       for j in range(steps+1)],body,silver,.142)
+                scroll(a+.064,1.37,[(j/steps,.293-.017*sin(pi*j/steps),
+                       1.068+.052*sin(pi*j/steps),.012+.019*sin(pi*j/steps))
+                       for j in range(steps+1)],violet,copper,.064)
+                scroll(a-.13,.26,[(0,.357,1.035,.037),(.51,.398,1.097,.065),
+                       (1,.364,1.027,.024)],ceramic,steel,.117)
     elif kind == 'multiFilter':
         # Fine inter-sector septa prevent the four channel pairs from
         # reading as a solid disc. Leave all eight colour wedges visible.
@@ -250,6 +295,10 @@ def fit(s, kind, fine, pipe, finishes):
             scroll(a,0,[(0,.156,1.19,.011),(.43,.285,1.16,.021),
                          (1,.448,1.069,.016)],body,silver,.121)
         boss(0,0,1.209,.151,dark)
+        # Flush eight-sided cap with a recessed centre like a camera iris.
+        s.lathe([(0,0,z,r,r) for z,r in [(1.181,.097),(1.228,.107),
+                 (1.263,.084),(1.259,.052),(1.229,.045)]],glass,
+                16 if fine else 8,bands=[body,copper,silver,steel],phase=pi/8)
     elif kind in ('logicGate','primaryLogicGate'):
         # The comb takes three insulated keys. The ordinary gate instead
         # has a single round balance dial with a split guard.
@@ -304,6 +353,14 @@ def fit(s, kind, fine, pipe, finishes):
                        (.65,.371,1.279,.055),(1,.472,1.204,.016)],body,copper,.097)
                 scroll(angle+.05,-.59,[(0,.226,1.19,.015),(.55,.356,1.289,.046),
                        (1,.438,1.245,.02)],ceramic,silver,.046)
+                # Bent elbows terminate in broad dark cut-outs, so the
+                # rotor is identifiable even on an ice-coloured deck.
+                scroll(angle-.32,-.54,[(0,.313,1.249,.026),(.38,.39,1.301,.056),
+                       (.69,.467,1.281,.052),(1,.487,1.149,.021)],body,copper,.138)
+                scroll(angle-.41,-.35,[(0,.339,1.279,.011),(.48,.412,1.316,.026),
+                       (1,.466,1.283,.017)],glass,silver,.046)
+                scroll(angle+.05,-.36,[(0,.092,1.155,.023),(.51,.189,1.212,.049),
+                       (1,.267,1.239,.028)],ceramic,steel,.09)
         boss(0,0,1.19 if count==4 else 1.131,.115,body,count*2)
     elif kind == 'starburst':
         for i in range(8):
@@ -315,6 +372,12 @@ def fit(s, kind, fine, pipe, finishes):
                 for k in sides:
                     scroll(i*pi/4,.17*k,[(0,.143,1.125,.023),(.69,.276,1.19,.047),
                            (.87,.392,1.11,.026),(1,.463,.993,.012)],ceramic,copper,.103)
+                # Alternate four long fluted points with four short
+                # copper shoulders. Each point keys into the lens bezel.
+                scroll(i*pi/4,0,[(0,.121,1.204,.047),(.39,.227,1.251,.071),
+                       (.71,.377,1.197,.038),(1,.512,1.021,.009)],body,silver,.106)
+                scroll(i*pi/4,0,[(0,.16,1.236,.013),(.35,.235,1.265,.032),
+                       (.68,.363,1.218,.016),(1,.426,1.154,.008)],glass,copper,.043)
         boss(0,0,1.205,.133,glass)
         s.lathe([(0,0,z,r,r) for z,r in [(1.168,.069),(1.222,.087),(1.27,.042)]],
                 glass,8,bands=[silver,glass])

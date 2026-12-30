@@ -1,10 +1,42 @@
-import {receiverInputs} from './analysis.js';
+import {receiverInputs,beamDirection} from './analysis.js';
+import {port} from './optics.js';
 
 const through=new Set(['mirror','dualReflector','doppler','bender','splitter','tangler',
  'prism','filter','multiFilter','conduit','twister','quadBender','starburst']);
-const maxLegs=8;
+const maxLegs=24;
 
-// Trace back from the chosen input, never across a portal, a logic gate,
+// Trace one selected path through real input/output connections. Only
+// allocate alternatives at the next junction, never a tree of all paths.
+// No segment connects the two ends of a teleporter. Re-entering a device
+// through another port is legal, but revisiting the same output ends a loop.
+export function tracePath(read,links,source,target,choices=[]){
+ if(!source||!target)return [];
+ const dir=beamDirection(target.x-source.x,target.y-source.y);
+ const first=read(target,dir);
+ if(first?.source!==source)return [];
+ const chain=[first],visited=new Set();
+ let out=port(source,dir);
+ while(chain.length<maxLegs){
+  visited.add(out);
+  const inputs=links.get(out);
+  if(!inputs)break;
+  const options=[];
+  for(const entry of inputs.values()){
+   const leg=read(entry.piece,entry.dir);
+   if(leg&&!visited.has(port(leg.source,entry.dir)))options.push({...leg,dir:entry.dir});
+  }
+  if(!options.length)break;
+  options.sort((a,b)=>a.source.y-b.source.y||a.source.x-b.source.x);
+  const index=options[choices[chain.length]]?choices[chain.length]:0;
+  const leg=options[index];
+  chain.push({...leg,index,options});
+  out=port(leg.source,leg.dir);
+ }
+ return chain;
+}
+
+
+// Without a live link index, never cross a portal, a logic gate,
 // a fork with multiple parents or a repeated cell. Honour spectral changes
 // along the path rather than tinting every segment with the final colour.
 export function incidentChain(segments,pieces,source,target){

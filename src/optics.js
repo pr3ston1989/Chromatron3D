@@ -19,7 +19,7 @@ export const COLORS=Object.freeze(['#000000','#ff252f','#29fa23','#ffda17','#306
 export const movable=new Set(['mirror','bender','filter','prism','doppler','splitter','tangler',
  'multiFilter','complementor','logicGate','mobileTeleporter','dualReflector','quadBender','primaryLogicGate']);
 const wrap=n=>(n+16)%8, inBounds=(x,y)=>x>=0&&y>=0&&x<15&&y<15, id=(x,y)=>x+','+y;
-const port=(p,d)=>(p.y*15+p.x)*8+wrap(d);
+export const port=(p,d)=>(p.y*15+p.x)*8+wrap(d);
 const shiftForward=mask=>((mask&1)?2:0)|((mask&2)?4:0)|((mask&4)?1:0); // R -> G -> B -> R
 const shiftBackward=mask=>((mask&1)?4:0)|((mask&2)?1:0)|((mask&4)?2:0); // R -> B -> G -> R
 const MAX_BEAM_STEPS=16384;
@@ -33,7 +33,17 @@ const MAX_BEAM_LAYERS=1024;
  * original's alternating beam queues. A per-wavefront visited cache prevents
  * impossible infinite reflection loops without dropping new colors.
  */
-export function trace(allPieces){
+export function trace(allPieces,links=null){
+ // Optional live-board provenance. The search worker and previews do not
+ // build it. Record actual outputs here so inspection shares all the
+ // rules for reflections, filters, paired photons and portal exits.
+ function connect(from,input,to,output){
+  const key=port(to,output);
+  let sources=links.get(key);
+  if(!sources)links.set(key,sources=new Map());
+  sources.set(port(from,input),{piece:from,dir:wrap(input)});
+ }
+ links?.clear();
  const pieces=allPieces.filter(p=>!p.inTray&&inBounds(p.x,p.y));
  const map=new Map(pieces.map(p=>[id(p.x,p.y),p]));
  const segments=[],boundaryHits=[],received=new Map(),unsupported=new Set(),visited=new Set();
@@ -74,7 +84,10 @@ export function trace(allPieces){
    if(inputs)inputs[port(p,b.dir)]|=b.color;
    const rel=wrap(b.dir-p.rot);
    const emit=(dir,color=b.color,eid=b.eid,x=nx,y=ny)=>{
-    if(color)next.push({x,y,dir:wrap(dir),color:color&7,eid});
+    if(!color)return;
+    if(links&&p.type!=='target'&&p.type!=='occupiedSquare')
+     connect(p,b.dir,x===nx&&y===ny?p:map.get(id(x,y)),dir);
+    next.push({x,y,dir:wrap(dir),color:color&7,eid});
    };
    switch(p.type){
     // The output of these devices is resolved later, across multiple
@@ -187,6 +200,10 @@ export function trace(allPieces){
    if(g.type==='primaryLogicGate'&&![1,2,4].includes(shared))continue;
    const fresh=shared&~(gateOutputs.get(g)||0);
    if(!fresh)continue;
+   if(links){
+    connect(g,g.rot-1,g,g.rot);
+    connect(g,g.rot+1,g,g.rot);
+   }
    gateOutputs.set(g,shared);
    propagate(g,g.rot,fresh);
    changed=true;
@@ -209,7 +226,10 @@ export function trace(allPieces){
     if(disabled.has(p))continue;
     for(let d=p.rot%2;d<8;d+=2){
      const mask=inputs[port(p,d)];
-     if(mask&&mask!==7)propagate(p,d,7^mask);
+     if(mask&&mask!==7){
+      if(links)connect(p,d,p,d);
+      propagate(p,d,7^mask);
+     }
     }
    }
    changed=emitGates()||changed||complements.some(p=>!disabled.has(p)&&
@@ -223,9 +243,11 @@ export function trace(allPieces){
   }
   if(retry&&!truncated){
    received.clear();visited.clear();gateOutputs.clear();inputs.fill(0);
+   links?.clear();
    segments.length=boundaryHits.length=0;
   }
  }while(retry&&!truncated);
+ if(truncated)links?.clear();
  const targets=pieces.filter(p=>p.type==='target');
  const active=targets.filter(p=>(received.get(p.id)||0)===p.color);
  return {segments,boundaryHits,received,total:targets.length,active:active.length,

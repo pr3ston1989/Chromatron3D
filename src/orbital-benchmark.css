@@ -232,7 +232,13 @@
  background:var(--beam);border-radius:4px;box-shadow:0 0 5px var(--beam);
 }
 #receiver-path span {margin-top:2px;color:#e3efff;font-size:11px;letter-spacing:.025em}
-#receiver-card #receiver-path-next {flex:none;min-width:44px;min-height:36px;font-weight:650;white-space:nowrap}
+#receiver-card #receiver-path-next {flex:none;min-width:44px;min-height:36px;font-weight:650;white-space:nowrap;padding:4px 6px}
+#receiver-path-next>i {display:flex;align-items:center;gap:3px;height:7px;margin:3px 1px 0}
+#receiver-path-next>i>i {flex:1;min-width:3px;height:3px;border-radius:1px;background:var(--swatch);opacity:.65}
+#receiver-path-next>i>i.current {height:5px;opacity:1;box-shadow:0 0 0 1px #effaff,0 0 5px var(--swatch)}
+#leg-upstream[data-via]:not([data-via=""])::before {
+ content:attr(data-via);display:inline-block;font:650 10px/1 var(--pilot-font);vertical-align:3px;margin-right:2px;color:#ffdd96
+}
 #receiver-card button {color:#d1e3f3;background:#182e43;border:1px solid #3d5971;border-radius:7px;padding:5px 9px}
 #receiver-card button:hover {border-color:#82eaff;background:#224962;color:white}
 #app #receiver-card #receiver-locate {

@@ -106,6 +106,34 @@ function incidentRun(pieces,actual,ray){
  return {x,y,nx,ny,color:ray.color};
 }
 
+// Explain the two signals that actually open a gate in the verified
+// layout. A third ray hitting its casing has no bearing on the output.
+function gateClue(action,solved,projected,lang){
+ const {part,x,y,rot,kind}=action;
+ if(kind==='remove'||!['logicGate','primaryLogicGate'].includes(part.type))return;
+ const port=d=>solved.segments.filter(s=>s.nx===x&&s.ny===y&&s.x===x-DX[d]&&s.y===y-DY[d])
+  .reduce((mask,s)=>mask|s.color,0);
+ const a=port((rot+7)%8),b=port((rot+1)%8),shared=a&b;
+ const output=r=>r.segments.filter(s=>s.x===x&&s.y===y&&s.nx===x+DX[rot]&&s.ny===y+DY[rot])
+  .reduce((mask,s)=>mask|s.color,0);
+ if(!shared||output(solved)!==shared)return;
+ const [left,right,result]=[a,b,shared].map(c=>colorName(c,lang).toLowerCase());
+ const now=projected&&output(projected)===shared;
+ const direction=d=>directions[lang][d];
+ if(lang==='en')return {
+  observe:'Look for two diagonal inputs. Which colour channels do '+left+' and '+right+' share?',
+  experiment:'Point the outlet '+direction(rot)+'. The inputs must arrive diagonally, one from each side.',
+  reason:(now?'The gate passes ':'Once both inputs are in place, the gate will pass ')+result+
+   ', the part shared by '+left+' and '+right+'.'
+ };
+ return {
+  observe:'Odszukaj dwa skośne tory. Które składowe są wspólne dla barw „'+left+'” i „'+right+'”?',
+  experiment:'Skieruj wyjście '+direction(rot)+'. Obie wiązki powinny wchodzić po skosie, po jednej z każdej strony.',
+  reason:(now?'Bramka przepuszcza':'Po połączeniu obu wejść bramka przepuści')+' wspólne światło obu wiązek ('+
+   left+' i '+right+'). Na wyjściu '+direction(rot)+' zobaczysz kolor „'+result+'”.'
+ };
+}
+
 export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,remaining,moves,showPath}){
  const en=lang==='en',say=(pl,eng)=>en?eng:pl;
  const {x,y,part,kind,rot}=action;
@@ -237,5 +265,27 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
  else if(part.type==='filter'&&kind==='place')objective=say(
   'Która odnoga ma zachować tylko jedną składową ('+color(part.color)+')?',
   'Which branch needs just one component ('+color(part.color)+')?');
- return {beam,crystal,forecast,observe:[objective,task].filter(Boolean).join(' '),experiment:remove?'':tactic,check,reason};
+ let observe=[objective,task].filter(Boolean).join(' ');
+ if(exit&&part.type==='mobileTeleporter'&&ray){
+  const dir=heading(ray,lang);
+  const blocker=pieces.find(p=>p.type==='wall'&&(p.x-ray.nx)*(ray.ny-ray.y)===(p.y-ray.ny)*(ray.nx-ray.x)&&
+   (p.x-ray.nx)*(p.x-x)+(p.y-ray.ny)*(p.y-y)<0);
+  observe=say('Śledź światło wpadające do portalu '+region({x:ray.nx,y:ray.ny},lang)+'. '+
+    'Po drugiej stronie wiązka nadal pobiegnie '+dir+'.',
+    'Look at the portal '+region({x:ray.nx,y:ray.ny},lang)+'. The beam will continue '+dir+' after the jump.');
+  tactic=blocker?say('Wybierz pole za ścianą na przedłużeniu tego samego toru.',
+    'Use a tile beyond the wall on the same line.'):
+   say('Przedłuż tor w myślach. Wyjście może stanąć na nieoświetlonym polu.',
+    'Extend the path in your mind. The exit can sit on an unlit tile.');
+  const jump=outputs.find(out=>out.nx-x===ray.nx-ray.x&&out.ny-y===ray.ny-ray.y);
+  if(!lost&&jump)reason=say('Po skoku światło ('+color(jump.color)+') pobiegnie '+dir+'.',
+   'The '+color(jump.color)+' beam will leave the exit heading '+dir+'.');
+ }
+ const gate=gateClue(action,solved,safe?projected:null,lang);
+ if(gate){
+  observe=gate.observe;
+  tactic=gate.experiment;
+  if(!lost)reason=gate.reason;
+ }
+ return {beam,crystal,forecast,observe,experiment:remove?'':tactic,check,reason};
 }

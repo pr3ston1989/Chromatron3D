@@ -207,7 +207,11 @@ for(const game of [1,2,3,4]){
     }
     const {x,y}=exact.focus;
     const move=level.solution.find(m=>m.x===x&&m.y===y);
-    assert.ok(move&&exact.instruction?.includes(move.rot*45+'°'),'Invalid guide angle '+slot);
+    assert.ok(move);
+    if(level.pieces[move.index][0]==='mobileTeleporter'){
+     assert.match(exact.instruction,/Obrót nie ma znaczenia/);
+     assert.doesNotMatch(exact.instruction,/°/);
+    }else assert.ok(exact.instruction?.includes(move.rot*45+'°'),'Invalid guide angle '+slot);
     assert.ok(exact.instruction.includes('('+x+', '+y+')'),'Missing marked cell '+slot);
     if(count===0)assert.ok(exact.body.endsWith(editorial.confirmation),'Missing editorial check '+slot);
     else assert.ok(!exact.body.endsWith(editorial.confirmation),'Opening persists after the first move '+slot);

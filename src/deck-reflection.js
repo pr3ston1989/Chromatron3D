@@ -1,16 +1,59 @@
+import {DX,DY} from './optics.js';
+
+// The deck and its reflection share one texel per occupied socket. The
+// opposing ports on each axis share a byte, one RGB mask per nibble.
+// The optical tracer already supplies the half-rays to optic-illumination.
+export function stampSignals(packed,rays,pieces,route){
+ packed.fill(0);
+ if(!rays)return;
+ if(route?.length){
+  // During inspection the two ends of a jump stay separate. No coloured
+  // light is invented on a tile crossed by an unrelated laser.
+  for(const {source,target,bands} of route){
+   const dx=Math.sign(target.x-source.x),dy=Math.sign(target.y-source.y);
+   const dir=DX.findIndex((v,i)=>v===dx&&DY[i]===dy);
+   if(dir<0)continue;
+   const a=4*(source.y*15+source.x)+(dir&3);
+   const b=4*(target.y*15+target.x)+(dir&3);
+   packed[a]|=bands[0]<<(dir&4);
+   packed[b]|=bands.at(-1)<<((dir+4)&4);
+  }
+  return;
+ }
+ for(const p of pieces){
+  if(p.inTray||p.type==='occupiedSquare'||p.type==='wall')continue;
+  const base=(p.y*15+p.x)*4;
+  for(let i=0;i<4;i++)packed[base+i]=rays[2*base+i]|(rays[2*base+i+4]<<4);
+ }
+}
+
+// Project the lens highlights only onto the mounting footprint. The
+// surface roughness of each biome sets the breadth of the reflection.
+export const signalLight=`
+ uniform sampler2D socketSignal;
+ vec3 portLight(vec2 cell,vec2 v,float width){
+  vec4 bits=floor(texture2D(socketSignal,(cell+7.5)/15.)*255.+.5);
+  vec4 along=vec4(-v.y,(v.x-v.y)*.707107,v.x,(v.x+v.y)*.707107);
+  vec4 mask=mix(floor(bits/16.),mod(bits,16.),step(vec4(0.),along));
+  vec4 d=along.zwxy;
+  vec4 weight=exp(-d*d*width)*smoothstep(vec4(.03),vec4(.34),abs(along));
+  return vec3(dot(weight,mod(mask,2.)),dot(weight,mod(floor(mask*.5),2.)),
+              dot(weight,mod(floor(mask*.25),2.)));
+ }`;
+
 // The deck lies in y=0. Intersect each vertex's line to the reflected
 // eye with that plane, in world metres. The texture covers [-10,10]²,
 // independent of the screen resolution, camera crop or optical zoom.
 const shared=new WeakMap();
 export function deckUniforms(THREE){
  if(!shared.has(THREE))shared.set(THREE,{
-  reflectedInstruments:{value:null},
+  reflectedInstruments:{value:null},socketSignal:{value:null},
   reflectionScale:{value:0}
  });
  return shared.get(THREE);
 }
 
-const vertexShader=`
+const vertexShader=signalLight+`
  uniform vec3 eye;
  varying vec4 reflected;
  void main(){
@@ -21,19 +64,27 @@ const vertexShader=`
   vec3 n=normalize(mat3(instanceMatrix)*normal);
   float daylight=.54+.5*max(dot(n,vec3(-.6,.48,.64)),0.);
   float weight=1.-smoothstep(.65,2.1,p.y);
-  reflected=vec4(instanceColor*daylight,1.)*weight;
+  vec2 cell=floor(p.xz/1.30+.5);
+  vec2 local=p.xz-cell*1.30;
+  vec3 light=portLight(cell,local,36.);
+  float glass=exp(-19.*(p.y-.78)*(p.y-.78));
+  vec3 surface=instanceColor*(daylight+.15*max(n.y,0.));
+  #ifdef USE_COLOR
+   surface*=color.rgb;
+  #endif
+  reflected=vec4(surface+light*(.15+.81*glass),1.)*weight;
  }`;
 
-export function createDeckReflection(THREE,group){
+export function createDeckReflection(THREE,group,rayMap){
  const uniforms=deckUniforms(THREE);
  const proxy=new THREE.Scene(),lens=new THREE.Camera();
  const eye=new THREE.Vector3();
  const paint=new THREE.ShaderMaterial({
-  uniforms:{eye:{value:eye}},vertexShader,
+  uniforms:{eye:{value:eye},socketSignal:uniforms.socketSignal},vertexColors:true,vertexShader,
   fragmentShader:'varying vec4 reflected; void main(){gl_FragColor=reflected;}'
  });
  const batches=new Map();
- let sheet,revision,signal,settling=false,captures=0;
+ let sheet,revision,signal,selection,settling=false,captures=0;
  function release(){
   for(const item of batches.values())item.batch.dispose();
   batches.clear();
@@ -41,6 +92,9 @@ export function createDeckReflection(THREE,group){
   revision=signal=undefined;
   uniforms.reflectionScale.value=0;
   uniforms.reflectedInstruments.value=null;
+  uniforms.socketSignal.value?.dispose();
+  uniforms.socketSignal.value=null;
+  selection=null;
   sheet?.dispose();
   sheet=null;
  }
@@ -49,6 +103,9 @@ export function createDeckReflection(THREE,group){
   if((sheet?.width??0)===size)return;
   release();
   if(!size)return;
+  const map=new THREE.DataTexture(new Uint8Array(15*15*4),15,15);
+  map.name='Aperture light on deck';
+  uniforms.socketSignal.value=map;
   sheet=new THREE.WebGLRenderTarget(size,size,{
    generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
   });
@@ -97,10 +154,16 @@ export function createDeckReflection(THREE,group){
   batch.count=i;
   batch.instanceMatrix.needsUpdate=batch.instanceColor.needsUpdate=true;
  }
- function prepare(renderer,camera,models,result,moving){
+ function prepare(renderer,camera,models,result,moving,pieces=[],route=null){
   if(!sheet)return;
   // Include one last sample when the rotation or lift tween settles.
-  if(revision===models&&result===signal&&!moving&&!settling&&eye.equals(camera.position))return;
+  const relight=revision!==models||result!==signal||route!==selection;
+  if(!relight&&!moving&&!settling&&eye.equals(camera.position))return;
+  if(relight){
+   const map=uniforms.socketSignal.value;
+   stampSignals(map.image.data,rayMap?.image.data,pieces,route);
+   map.needsUpdate=true;
+  }
   group.updateWorldMatrix(true,true);
   if(revision!==models)collect();
   eye.copy(camera.position);
@@ -115,7 +178,7 @@ export function createDeckReflection(THREE,group){
    renderer.render(proxy,lens);
    uniforms.reflectedInstruments.value=sheet.texture;
    uniforms.reflectionScale.value=sheet.width/20;
-   signal=result;revision=models;settling=moving;
+   signal=result;revision=models;settling=moving;selection=route;
    captures++;
   }finally{
    renderer.shadowMap.needsUpdate=shadows;

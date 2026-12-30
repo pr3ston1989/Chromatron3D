@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {createDeckReflection,deckUniforms} from '../src/deck-reflection.js';
+import {createDeckReflection,deckUniforms,stampSignals} from '../src/deck-reflection.js';
 import {polishByWorld} from '../src/panel-surface.js';
 
 function setup(){
@@ -97,4 +97,44 @@ test('ice reflects more sharply than honed stone and every deck has a finish',()
   assert.ok(gain>0&&gain<.5&&radius>0);
  }
  assert.ok(polishByWorld.frost[1]<polishByWorld.heliostat[1]);
+});
+
+test('the socket texture packs eight independent contacts and follows an isolated jump',()=>{
+ const bytes=new Uint8Array(225*4),light=new Uint8Array(225*8);
+ const filter={x:7,y:2,type:'filter'},exit={x:12,y:2,type:'teleporter'};
+ const i=filter.y*15+filter.x,j=exit.y*15+exit.x;
+ light.set([1,2,3,4,5,6,7,0],8*i);
+ light.fill(4,8*j,8*j+8);
+ stampSignals(bytes,light,[filter,exit]);
+ assert.deepEqual([...bytes.slice(i*4,i*4+4)],[81,98,115,4]);
+ assert.equal(bytes[j*4],68);
+ const route=[{source:exit,target:{x:14,y:2},bands:[1,1]},
+  {source:filter,target:{x:9,y:2},bands:[2,4]}];
+ stampSignals(bytes,light,[filter,exit],route);
+ assert.equal(bytes[i*4+2],2);
+ assert.equal(bytes[(i+2)*4+2],4<<4);
+ assert.equal(bytes[(i+3)*4+2],0);
+ assert.equal(bytes[j*4+2],1);
+ assert.equal(bytes.filter(Boolean).length,4);
+ stampSignals(bytes,light,[{...exit,inTray:true}]);
+ assert.ok(bytes.every(n=>n===0));
+});
+
+test('one contact map is reused for inspection, released on lower quality and never redrawn at idle',()=>{
+ const {renderer,camera,reflection}=setup();
+ const shared=deckUniforms(THREE);
+ reflection.setQuality('ultra');
+ const contact=shared.socketSignal.value;
+ const route=[{source:{x:4,y:3},target:{x:7,y:3},bands:[1,2,4]}];
+ const show=legs=>reflection.prepare(renderer,camera,1,1,false,[],legs);
+ show(null);show(route);show(route);show(null);
+ assert.equal(reflection.captures,3);
+ assert.equal(shared.socketSignal.value,contact);
+ assert.equal(contact.version,3);
+ let disposed=0;
+ contact.addEventListener('dispose',()=>disposed++);
+ reflection.setQuality('balanced');
+ assert.equal(disposed,1);
+ assert.equal(shared.socketSignal.value,null);
+ reflection.dispose();
 });

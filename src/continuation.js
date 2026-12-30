@@ -216,7 +216,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
  if(start.result.truncated)return end('incomplete');
  const targets=pieces.filter(p=>p.type==='target');
  const fixed=new Set(pieces.filter(p=>!p.inTray).map(p=>p.y*15+p.x));
- function* additions(layout,result,onlyIndex=null){
+ function* additions(layout,result,onlyIndex=null,exitsOnly=false){
   const used=new Set(layout.map(p=>p.index)),seen=new Set(),tray=[];
   for(const [index,p] of pieces.entries()){
    if(!p.inTray||used.has(index)||(onlyIndex!==null&&index!==onlyIndex))continue;
@@ -227,6 +227,33 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   const occupied=new Set(fixed),cells=[];
   for(const p of layout)occupied.add(p.y*15+p.x);
   const dark=targets.filter(t=>result.received.get(t.id)!==t.color);
+  // A portal is the exception to "place on a lit tile". Its partner
+  // can be behind a wall, in an unlit corridor. Scan along each actual
+  // arrival, stopping only at the first other portal. A closer exit is
+  // also legal. Rotation has no effect on a portal's optical function.
+  const exit=tray.find(i=>pieces[i].type==='mobileTeleporter');
+  if(exit!==undefined){
+   const portals=new Set(pieces.filter(p=>!p.inTray&&p.type==='teleporter').map(p=>p.y*15+p.x));
+   for(const p of layout)if(pieces[p.index].type==='mobileTeleporter')portals.add(p.y*15+p.x);
+   const explored=new Set(),places=new Map();
+   for(const {x,y,nx,ny} of result.segments){
+    if(!portals.has(ny*15+nx))continue;
+    const dx=nx-x,dy=ny-y;
+    for(let a=nx+dx,b=ny+dy;a>=0&&b>=0&&a<15&&b<15;a+=dx,b+=dy){
+     const key=b*15+a;
+     if(portals.has(key))break;
+     if(occupied.has(key))continue;
+     const id=(key*3+dx)*3+dy;
+     if(explored.has(id))break;
+     explored.add(id);
+     const aligned=dark.some(t=>(t.x-a)*dy===(t.y-b)*dx&&((t.x-a)*dx+(t.y-b)*dy)>0);
+     places.set(key,Number(aligned)||places.get(key)||0);
+    }
+   }
+   for(const [key] of [...places].sort((a,b)=>b[1]-a[1]))
+    yield {index:exit,x:key%15,y:Math.floor(key/15),rot:0};
+  }
+  if(exitsOnly)return;
   // Try intersections of the current ray and a receiver axis first.
   // This is a ranking only. Diagonals and mixed spectra stay eligible.
   for(const {nx:x,ny:y} of result.segments){
@@ -238,7 +265,10 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
    cells.push({x,y,score});
   }
   cells.sort((a,b)=>b.score-a.score);
-  for(const {x,y} of cells)for(const index of tray)for(let rot=0;rot<8;rot++)yield {index,x,y,rot};
+  for(const {x,y} of cells)for(const index of tray){
+   const rotations=pieces[index].type==='mobileTeleporter'?1:8;
+   for(let rot=0;rot<rotations;rot++)yield {index,x,y,rot};
+  }
  }
  // Explore independent light paths together. Round-robin siblings keep a
  // single long beam or a full tray from consuming the entire next depth.
@@ -256,7 +286,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   const hits=new Set(result.segments.map(s=>s.ny*15+s.nx));
   for(const p of layout){
    if(depth>1&&!hits.has(p.y*15+p.x))continue;
-   for(const delta of [1,-1,2,-2,3,-3,4,0]){
+   for(const delta of pieces[p.index].type==='mobileTeleporter'?[0]:[1,-1,2,-2,3,-3,4,0]){
     const turn={...p,rot:(p.rot+8+delta)%8};
     yield [delta?layout.map(m=>m===p?turn:m):layout.filter(m=>m!==p),p];
    }
@@ -267,16 +297,80 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   const p=pieces[index];
   return (p.type==='filter'?'filter'+p.color:p.type)+':'+((15*y+x)*8+rot);
  }).sort().join('/');
+ // A portal entrance can initially do nothing except block a working
+ // beam. Do not lose that half of a jump to the score cutoff. With two
+ // slots left, try completing the pair before displacing any live optic.
+ const tray=pieces.flatMap((p,index)=>p.inTray&&!draft.some(d=>d.index===index)?[index]:[]);
+ if(tray.length===2&&tray.some(i=>pieces[i].type==='mobileTeleporter')){
+  const portal=tray.find(i=>pieces[i].type==='mobileTeleporter');
+  const other=tray.find(i=>i!==portal);
+  const twoPortals=pieces[other].type==='mobileTeleporter';
+  const openings=[],attempts=new Set();
+  // On boards with multiple live gates, an exit may complete one jump
+  // and enable a different one. Prefer these over fresh standalone pairs.
+  const independent=twoPortals&&!additions(draft,start.result,portal,true).next().done;
+  const reserve=()=>checks<maxChecks*.56&&edges<maxEdges*.56;
+  // A missing upstream turn may be the only way to illuminate the
+  // entrance. Try both orders. Keep at most sixteen live traces.
+  for(const first of twoPortals?[portal]:[portal,other]){
+   const second=first===portal?other:portal;
+   for(const a of additions(draft,start.result,first)){
+    if(!reserve())break;
+    const pair=[...draft,a],check=probe(pair);
+    if(check.valid)return end('solved',pair);
+    const r=check.result;
+    if(!r||r.truncated)continue;
+    if(!twoPortals&&!r.segments.some(s=>s.x===a.x&&s.y===a.y))continue;
+    // For paired portals the first placement can darken an entire
+    // branch. Test its real exits immediately, before ranking by score.
+    if(!independent&&(twoPortals||second===portal)){
+     const lit=twoPortals?{received:r.received,segments:r.segments.filter(s=>s.nx===a.x&&s.ny===a.y)}:r;
+     for(const b of additions(pair,lit,second,true)){
+      if(!reserve())break;
+      const key=signature([a,b]);
+      if(attempts.has(key))continue;
+      attempts.add(key);
+      const full=[...pair,b];
+      if(probe(full).valid)return end('solved',full);
+     }
+     if(!twoPortals)continue;
+    }
+    const rank=score(r);
+    if(openings.length===16&&rank<=openings.at(-1).rank)continue;
+    openings.push({a,rank,options:additions(pair,r,second)});
+    openings.sort((a,b)=>b.rank-a.rank);
+    if(openings.length>16)openings.pop();
+   }
+  }
+  while(openings.length&&reserve()){
+   for(let i=0;i<openings.length&&reserve();){
+    const {a,options}=openings[i];
+    let done=false;
+    for(let n=0;n<(i<4?12:3)&&reserve();n++){
+     const item=options.next();
+     if(item.done){done=true;break}
+     const b=item.value,key=signature([a,b]);
+     if(attempts.has(key))continue;
+     attempts.add(key);
+     const full=[...draft,a,b];
+     if(probe(full).valid)return end('solved',full);
+    }
+    if(done)openings.splice(i,1);
+    else i++;
+   }
+  }
+ }
  seen.add(signature(draft));
  let frontier=[{layout:draft,result:start.result}];
  const maxDepth=Math.min(4,pieces.filter(p=>p.inTray).length);
+ const priorChecks=checks,priorEdges=edges;
  for(let depth=1;depth<=maxDepth&&frontier.length;depth++){
   const streams=frontier.map(node=>actions(node,depth)),best=new Map();
   // Reserve work for a relocation after the first pass, and time for
   // deeper branches even on boards with thousands of possible first moves.
   const share=depth===1?.26:depth/maxDepth;
-  const limit=Math.min(maxChecks,Math.max(32,Math.ceil(maxChecks*share)));
-  const within=()=>checks<limit&&edges<maxEdges*share;
+  const limit=Math.min(maxChecks,Math.max(32,priorChecks+Math.ceil((maxChecks-priorChecks)*share)));
+  const within=()=>checks<limit&&edges<priorEdges+(maxEdges-priorEdges)*share;
   while(streams.length&&within()){
    for(let i=0;i<streams.length&&within();){
     const {value,done}=streams[i].next();
@@ -308,7 +402,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   }
   if(depth===1){
    // Moving one wrong optic exposes a different beam. Trace without it.
-   const movesLimit=maxDepth===1?maxChecks:Math.floor(maxChecks*.39);
+   const movesLimit=maxDepth===1?maxChecks:priorChecks+Math.floor((maxChecks-priorChecks)*.39);
    for(const p of draft){
     if(stop()||checks>=movesLimit)break;
     const rest=draft.filter(m=>m!==p),{result}=probe(rest);

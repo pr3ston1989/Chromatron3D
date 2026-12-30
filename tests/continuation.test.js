@@ -222,3 +222,65 @@ test('one new bend, an independent turn, and a pending angle correction can coex
  assert.ok(!followsPlan(l,[...shifted,{...rotated,rot:6}],answer.solution,draft));
  assert.equal(findContinuation(l,draft,{maxChecks:2}).status,'budget');
 });
+
+test('find an unlit exit beyond a wall after a missing turn without a stored plan',()=>{
+ const l={sourceGame:4,pieces:[
+  ['laser',0,2,2,1],['teleporter',7,5,0,0],['wall',7,7,0,0],['target',7,13,0,1],
+  ['mirror',-1,-1,0,0],['mobileTeleporter',-1,-1,0,0]
+ ]};
+ const answer=findContinuation(l,[]);
+ assert.equal(answer.status,'solved');
+ assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+ assert.equal(findContinuation(l,[],{maxChecks:1}).status,'budget');
+ const pieces=createPuzzlePieces(l);
+ const bend=answer.solution.find(m=>m.index===4);
+ Object.assign(pieces[4],bend,{inTray:false});
+ const actual=trace(pieces);
+ assert.ok(!actual.won);
+ const exit=findContinuation(l,boardDraft(pieces));
+ assert.equal(exit.status,'solved');
+ for(const lang of ['pl','en']){
+  const ask=step=>contextualHint(l,pieces,step,lang,exit.solution,actual,true);
+  const a=ask(1),b=ask(2),c=ask(3);
+  assert.match(a.body,lang==='pl'?/po drugiej stronie/i:/after the jump/i);
+  assert.match(b.body,lang==='pl'?/za ścianą/i:/beyond the wall/i);
+  assert.equal(c.preview.x,7);
+  assert.ok(c.preview.y>7&&c.preview.y<13);
+  assert.doesNotMatch(c.instruction,/°/);
+  assert.match(c.instruction,lang==='pl'?/obrót nie ma znaczenia/i:/orientation does not matter/i);
+  assert.ok(!actual.segments.some(s=>s.nx===c.preview.x&&s.ny===c.preview.y));
+ }
+});
+
+test('both ends of a jump can be missing and every free angle on the entrance stays legal',()=>{
+ const l={pieces:[['laser',0,6,2,5],['target',12,6,0,5],['wall',6,6,0,0],
+  ['mobileTeleporter',-1,-1,0,0],['mobileTeleporter',-1,-1,0,0]]};
+ const result=findContinuation(l,[],{maxChecks:120});
+ assert.equal(result.status,'solved');
+ assert.ok(verifyPuzzleSolution(l,result.solution).valid);
+ const entry=result.solution.find(p=>p.x<6);
+ for(let rot=0;rot<8;rot++){
+  const draft=[{...entry,rot}];
+  const answer=findContinuation(l,draft,{maxChecks:40});
+  assert.ok(fitsRoute(l,draft,answer.solution));
+  assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+  assert.ok(answer.solution.some(p=>p.y===6&&p.x>6&&p.x<12));
+ }
+});
+
+test('guide compares the two verified diagonal gate spectra, excluding a third ray',()=>{
+ const l={sourceGame:4,pieces:[['laser',3,3,3,3],['laser',3,11,1,5],['laser',0,7,2,7],
+  ['logicGate',-1,-1,0,0],['target',13,7,0,1]]};
+ const plan=[{index:3,x:7,y:7,rot:2}];
+ const ps=createPuzzlePieces(l);
+ for(const lang of ['pl','en']){
+  const ask=step=>contextualHint(l,ps,step,lang,plan,trace(ps),true);
+  const intro=ask(1);
+  assert.equal(intro.focus,null);
+  assert.match(intro.body,lang==='pl'?/żółty/i:/yellow/i);
+  assert.match(intro.body,/magenta/i);
+  assert.doesNotMatch(intro.body,/white|biały/i);
+  assert.match(ask(2).body,lang==='pl'?/po skosie/i:/diagonally/i);
+  assert.match(ask(3).reason,lang==='pl'?/czerwony/i:/red/i);
+ }
+});

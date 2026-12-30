@@ -1,6 +1,6 @@
 import {washFor} from './sky-wash.js';
 import {galleryProfile} from './gallery-light.js';
-import {deckUniforms} from './deck-reflection.js';
+import {deckUniforms,signalLight} from './deck-reflection.js';
 
 // Blender's linear sample packs tone, roughness and the two surface slopes.
 // A piece cut from the sheet covers one logical cell. Projecting it in metres
@@ -129,7 +129,7 @@ function attach(material,THREE){
    panelVertex=instanceMatrix*panelVertex;
    #endif
    panelXZ=(modelMatrix*panelVertex).xz;`);
-  shader.fragmentShader=washFor(state.world)+`
+  shader.fragmentShader=washFor(state.world)+signalLight+`
    varying vec2 panelXZ;
    uniform sampler2D panelSample;
    uniform sampler2D reflectedInstruments;
@@ -194,6 +194,15 @@ function attach(material,THREE){
      // before mip generation, including the transparent border.
      float gloss=panelPolish.x*(.47+grazing)*(1.-.77*lip)*(1.-insetMetal);
      outgoingLight+=gloss*(image.rgb-outgoingLight*image.a);
+     // A short soft fan on the metal below each lit lens. Neither the
+     // straight laser core nor an unlit crossing stains the adjacent tile.
+     vec2 offset=local*1.30;
+     float polishWidth=clamp((panelPolish.y-.05)*13.,0.,1.);
+     vec3 signal=portLight(cell,offset+.024*relief,mix(33.,14.,polishWidth));
+     float seat=length(offset);
+     float fan=exp(-18.*(seat-.49)*(seat-.49));
+     float edgeFade=1.-smoothstep(.505,.65,max(abs(offset.x),abs(offset.y)));
+     outgoingLight+=signal*fan*edgeFade*(.21+.26*panelPolish.x)*(1.-insetMetal);
     }
     #include <opaque_fragment>`);
  };

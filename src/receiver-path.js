@@ -138,10 +138,11 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
 
  let target=null,rays=[],index=0,lang,atSource=false;
  let legs=[],leg=0;
+ const choices=[];
  const focus=()=>atSource?(legs[leg]?.source??rays[index]?.source):target;
  function render(){
   const input=rays[index];
-  legs=inspect(input?.source,target,leg)??[];
+  legs=inspect(input?.source,target,leg,choices)??[];
   if(!legs[leg])leg=0;
   const segment=legs[leg];
   const channelsAlong=segment?.bands.filter((v,i,a)=>v!==a[i-1]);
@@ -154,10 +155,15 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   if(!ray)return;
   const en=lang==='en',part=ray.source;
   if(!steps.hidden){
+   const fork=legs[leg+1]?.options?.length??0;
+   const jump=legs[leg+1]&&legs[leg+1].target!==segment.source;
+   const hint=jump?(en?'Portal entrance':'Wejście portalu'):
+    fork>1?(en?'Inputs':'Wejścia')+' ×'+fork:'';
+   upstream.dataset.via=jump?'◎':fork>1?'×'+fork:'';
    count.textContent=(en?'Leg ':'Odcinek ')+(leg+1)+' / '+legs.length;
    for(const [button,enabled,label] of [
     [back,leg>0,(en?'Towards the receiver':'W stronę rezonatora')+' · PgDn'],
-    [upstream,leg<legs.length-1,(en?'Upstream towards the laser':'W stronę lasera')+' · PgUp']
+    [upstream,leg<legs.length-1,(hint||(en?'Upstream towards the laser':'W stronę lasera'))+' · PgUp']
    ]){
     button.title=label;
     button.setAttribute('aria-label',label);
@@ -179,11 +185,27 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   detail.title=atSource?(en?'Back to receiver':'Wróć do rezonatora'):
    (en?'Locate the instrument · Hold Z to magnify':'Wskaż przyrząd · Przytrzymaj Z, żeby powiększyć');
   detail.setAttribute('aria-label',detail.title+' · '+source.textContent+' · '+mask.getAttribute('aria-label'));
-  next.hidden=rays.length<2;
-  next.textContent=(index+1)+'/'+rays.length+' ›';
-  const label=en?'Next incoming beam':'Następna wiązka';
-  next.title=label;
-  next.setAttribute('aria-label',label+' · '+(index+1)+' / '+rays.length);
+  // On a junction input the same control chooses the parent of this
+  // leg. Moving back to the receiver restores its own input selection.
+  const inputs=leg?segment.options:rays,selected=leg?segment.index:index;
+  next.hidden=inputs.length<2;
+  if(!next.hidden){
+   next.textContent=(selected+1)+'/'+inputs.length+' ›';
+   const label=leg?(en?'Next input':'Następne wejście'):(en?'Next incoming beam':'Następna wiązka');
+   const colors=inputs.map(r=>r.bands?.at(-1)??r.color);
+   const name=label+' · '+(selected+1)+' / '+inputs.length+' · '+colors.map(c=>colorName(c,lang)).join(', ');
+   next.title=name+' · ↑ ↓';
+   next.setAttribute('aria-label',name);
+   const swatches=document.createElement('i');
+   swatches.setAttribute('aria-hidden','true');
+   for(const [n,c] of colors.entries()){
+    const bar=document.createElement('i');
+    bar.style.setProperty('--swatch',COLORS[c]);
+    if(n===selected)bar.className='current';
+    swatches.append(bar);
+   }
+   next.append(swatches);
+  }
  }
  function follow(delta){
   if(steps.hidden||!desktop.matches)return false;
@@ -196,7 +218,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  }
  back.onclick=()=>follow(-1);
  upstream.onclick=()=>follow(1);
- desktop.addEventListener('change',()=>{leg=0;atSource=false;render()});
+ desktop.addEventListener('change',()=>{choices.length=0;leg=0;atSource=false;render()});
  detail.onclick=()=>{
   if(!rays[index]||!desktop.matches)return;
   atSource=!atSource;
@@ -205,9 +227,16 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   reveal(focus());
  };
  function step(delta){
-  if(rays.length<2)return false;
-  index=(index+delta+rays.length)%rays.length;
-  leg=0;
+  if(leg){
+   const {options,index:current}=legs[leg];
+   if(options.length<2)return false;
+   choices.length=leg+1;
+   choices[leg]=(current+delta+options.length)%options.length;
+  }else{
+   if(rays.length<2)return false;
+   choices.length=0;
+   index=(index+delta+rays.length)%rays.length;
+  }
   render();
   if(atSource)reveal(focus());
   return true;
@@ -218,6 +247,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   if(target!==part||lastResult!==result){
    atSource=false;
    leg=0;
+   choices.length=0;
    target=part;
    lastResult=result;
    rays=part?receiverInputs(pieces,result,part):[];
