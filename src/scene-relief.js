@@ -68,13 +68,13 @@ export const resolveRelief=`
  uniform sampler2D relief;
  uniform vec4 frustum;
  uniform mat4 cameraWorld;
- uniform vec3 uAir,uBounce;
+ uniform vec3 uAir,uBounce,uSun,uHaze;
  // Keep the entire work surface sharp even when the depth sample belongs
  // to the scenery behind a transparent beam, force field or placement ghost.
- vec3 landscapeLayers(vec2 uv,float z){
+ vec3 landscapeLayers(vec2 uv,float z,out vec3 p){
   vec3 ray=mat3(cameraWorld)*vec3(uv*frustum.xy+frustum.zw,-1.);
   vec3 origin=cameraWorld[3].xyz;
-  vec3 p=origin+ray*z;
+  p=origin+ray*z;
   float ring=max(abs(p.x),abs(p.z));
   float along=(origin.y-.78)/max(.001,-ray.y);
   vec2 onTable=abs(origin.xz+ray.xz*along);
@@ -88,7 +88,8 @@ export const resolveRelief=`
                    smoothstep(1.7,13.,-p.y));
  }
  vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z){
-  vec3 layers=landscapeLayers(uv,z);
+  vec3 p;
+  vec3 layers=landscapeLayers(uv,z,p);
   if(layers.y<.002)return light;
   float farField=layers.x;
   vec2 size=vec2(textureSize(source,0));
@@ -115,9 +116,24 @@ export const resolveRelief=`
   float nearWeight=layers.y*(1.-.56*farField);
   vec3 fill=mix(vec3(.94),uBounce,shade);
   light*=mix(vec3(1.),fill,nearWeight*(1.-sparkle));
-  vec3 lower=light*uBounce+uAir*(.055+.065*shade);
-  light=mix(light,lower,layers.z*(.85-.76*sparkle));
-  return mix(light,uAir,farField*(.115-.092*sparkle)*(1.-.45*layers.z));
+  // Project each fragment back to a common layer of air perpendicular
+  // to the sun. Irregular pools of light stay fixed in world space even
+  // while orbiting. The terrain itself determines the depth of the veil.
+  vec2 opening=p.xz-uSun.xz*(p.y/uSun.y);
+  float veil=sin(dot(opening,vec2(.34,-.16))+.74*sin(opening.y*.73));
+  float shafts=smoothstep(-.44,1.,veil+.42*sin(dot(opening,vec2(.71,.34))));
+  float sunward=smoothstep(-13.,17.,dot(p,uSun));
+  float haze=uHaze.x*(.36+.64*sunward)*(.24+.76*shafts);
+  float fall=layers.y*(.23+.40*farField)+layers.z*.63;
+  vec3 lower=light*uBounce+uAir*(.038+.054*shade);
+  light=mix(light,lower,layers.z*(.83-.61*sparkle));
+  light*=1.-uHaze.y*min(1.,fall)*(1.-.33*sunward);
+  // Roll off bright lamps without clipping an individual colour channel.
+  float peak=max(light.r,max(light.g,light.b));
+  float excess=max(0.,peak-.24);
+  light/=1.+layers.y*uHaze.z*excess/(1.+.32*excess);
+  float air=farField*(.099+.13*shade)+haze*(.41*layers.y+.59*farField);
+  return mix(light,uAir,air*(1.-.74*sparkle)*(1.-.32*layers.z));
  }
  vec3 shadeRecesses(vec3 light,vec2 uv,float z){
   float peak=max(light.r,max(light.g,light.b));

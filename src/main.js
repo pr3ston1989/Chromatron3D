@@ -3472,7 +3472,7 @@ function renderFrame(time){
  }
  if(debugEnabled)renderer.info.reset();
  deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0,
-  pieces,laserVisuals?.highlightedRoute);
+  pieces,laserVisuals?.highlightedRoute,laserVisuals?.contrast);
  relief.prepare(composer);
  composer.render();
  drawnStill=still;

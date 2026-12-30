@@ -1,17 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {lightDirection} from '../src/bench-light.js';
 import {createCinematicPass} from '../src/cinematic-pass.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {Vector3} from 'three';
 
 test('every campaign environment has its own grade without film grain on optics',()=>{
  const cine=createCinematicPass({Vector3},class{constructor(shader){this.uniforms=shader.uniforms}});
- const tones=new Set(),air=new Set(),fill=new Set();
+ const tones=new Set(),air=new Set(),fill=new Set(),haze=new Set();
  for(const {id} of CAMPAIGN_WORLDS){
   cine.setBiome(id);
   const {uTint,uGrainAmount}=cine.pass.uniforms;
   assert.equal(uGrainAmount.value,0);
   tones.add(uTint.value.toArray().join(','));
+  const {uSun,uHaze}=cine.pass.uniforms;
+  assert.ok(uSun.value.equals(new Vector3(...lightDirection(id)).normalize()));
+  assert.ok(uSun.value.y>.1);
+  assert.ok(uHaze.value.toArray().every(v=>v>0&&v<1));
+  haze.add(uHaze.value.toArray().join(','));
   const scatter=cine.pass.uniforms.uAir.value.toArray();
   assert.ok(scatter.every(c=>c>0&&c<.5));
   air.add(scatter.join(','));
@@ -23,6 +29,7 @@ test('every campaign environment has its own grade without film grain on optics'
  assert.equal(tones.size,8);
  assert.equal(air.size,8);
  assert.equal(fill.size,8);
+ assert.equal(haze.size,8);
 });
 import {QUALITY_MODES,normalizeQuality,profileFor,reflectionCandidates,nextAutoProfile,rasterScale} from '../src/visual-quality.js';
 import windowZoom from '../desktop/scale.cjs';

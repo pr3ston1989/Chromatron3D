@@ -1,6 +1,7 @@
 import {createIncidentStrip,incidentChain,tracePath,linkedLegs} from './incident-light.js';
 import {lightField} from './analysis.js';
 import {createBeamBatcher} from './beam-batching.js';
+import {boardContrast} from './board-contrast.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
 import {edgeId,spanCoverage} from './beam-forecast.js';
 import {DX,DY} from './optics.js';
@@ -104,9 +105,8 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  // Ease off just the surplus radiance from three to eight full white rows.
  // Count illuminated *physical* intervals, not repeated paths of a loop.
  // Densely packed crystals also reflect light, even on a short laser run.
- const field=spans.reduce((sum,s)=>sum+Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y)),0);
- const density=Math.min(1,Math.max(0,(field+1.6*received.size-60)/150));
- const crowding=density*density*(3-2*density);
+ const contrast=boardContrast(spans,activePieces,received.size);
+ const {crowding}=contrast;
  const whiteLength=spans.reduce((sum,s)=>s.color===7?
   sum+Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y)):sum,0);
  const load=Math.max(0,Math.min(1,(whiteLength-45)/75));
@@ -426,7 +426,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  syncExposure();
  return {
-  geometryStats:laserGeometryStats,
+  geometryStats:laserGeometryStats,contrast,
   get highlightedRoute(){return strip?.mesh.visible?litRoute:null},
   get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
   get incidentLegs(){return strip?.mesh.visible?legs.length:0},

@@ -12,6 +12,11 @@ const rigs={
  sanctuary:  {sun:[13,12.5,6],power:1.89,sky:0xf1dbfc,ground:0x794652,ambient:.38,rim:0x8ccfff,fill:[-10,6,-8,17],fog:.008}
 };
 
+// The shafts in the background lean along the same axis as the shadows.
+export function lightDirection(id){
+ return (rigs[id]??rigs.observatory).sun;
+}
+
 export function lightBench(art,key,fill,hemisphere,ambient){
  const orbital=art.scene==='kepler';
  const rig=rigs[orbital?'observatory':art.id];

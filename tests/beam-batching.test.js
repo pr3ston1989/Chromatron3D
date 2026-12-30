@@ -151,6 +151,11 @@ test('wall flashes and sparks share the actual struck face and merge coincident 
   const outward=new THREE.Vector3(dx,0,dy).normalize();
   const ray=new THREE.Raycaster(new THREE.Vector3(0,.78,0).add(outward),outward.clone().negate());
   const face=ray.intersectObject(scene,true)[0];
+  const lip=outward.clone().multiplyScalar(.346);
+  lip.y=2;
+  const top=new THREE.Raycaster(lip,new THREE.Vector3(0,-1,0)).intersectObject(scene,true)[0];
+  assert.equal(top.object.material.name,'Absorber cells','the lit lip is visible from overhead');
+  assert.ok(top.point.y>.866&&top.point.y<.91);
   assert.equal(face.object.material.name,'Absorber cells','each ray must reach the glass before hitting metal');
   const expected=impacts[i].position;
   const offset=expected.clone().sub(point(4,4,0)).sub(face.point);

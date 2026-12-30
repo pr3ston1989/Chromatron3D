@@ -98,7 +98,7 @@ export function createOpticIllumination(THREE,cells,pitch){
      float dx=bearing-centre;
      float throat=exp(-19.*dx*dx);
      float lip=length(local)-.346;
-     float crown=smoothstep(.094,.177,height);
+     float crown=smoothstep(.028,.086,height);
      float heat=mix(.22+throat*(.38+1.65*exp(-245.*height*height)),
                     .48+.72*throat+.69*exp(-1350.*lip*lip),crown);
      return signal*heat;`:''}

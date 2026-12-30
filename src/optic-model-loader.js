@@ -28,12 +28,15 @@ function lacquer(shader){
     vec3 eye=normalize(vViewPosition);
     vec3 reflected=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
     float ridge=reflected.y-.24*reflected.x+.13*reflected.z;
+    // At full board scale a whole machined corner can cover less than
+    // a pixel. Widen the return and conserve its energy as the eye moves.
+    float spread=smoothstep(.055,.54,fwidth(ridge));
     float sky=smoothstep(.15,.83,ridge);
     float rail=1.-smoothstep(.015,.14+min(.19,fwidth(ridge)),abs(ridge+.29));
     float rim=1.-clamp(dot(eye,normal),0.,1.);
     float foot=smoothstep(.005,.36,standHeight);
     outgoingLight*=mix(.53,1.,foot)*(.85+.21*sky);
-    outgoingLight+=skyTint*(.42+.58*foot)*(.072*sky+.14*rail+.34*rim*rim*rim);
+    outgoingLight+=skyTint*(.42+.58*foot)*(.084*sky+mix(.15,.044,spread)*rail+.28*rim*rim*rim);
     // A soft return from the coloured bench below the neutral key light.
     float sill=1.-smoothstep(.04,.31+min(.21,fwidth(ridge)),abs(ridge+.66));
     outgoingLight+=sillTint*foot*(.11*sill+.035*(1.-sky));
@@ -41,7 +44,9 @@ function lacquer(shader){
     float fold=abs(ridge-.52+.11*reflected.z);
     float lobe=1.-smoothstep(.012,.10+min(.19,fwidth(fold)),fold);
     float facing=smoothstep(-.81,.49,reflected.x-.28*reflected.z);
-    outgoingLight+=skyTint*lobe*foot*(.043+.185*facing)*(.55+rim);
+    outgoingLight+=skyTint*lobe*foot*(.043+.185*facing)*(.55+rim)*(1.-.62*spread);
+    float white=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+    outgoingLight/=1.+.38*max(white-.68,0.);
     outgoingLight*=.92+.08*smoothstep(-.17,.23,ridge);
    }
    #include <opaque_fragment>`);
@@ -444,9 +449,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
    case 'Absorber cells':
     // Smoked ceramic under glass. Keep the untreated sectors dark enough
     // to read a blue hit even under the glacial sky.
-    mat.roughness=.235;
-    mat.envMapIntensity=.32;
-    mat.metalness=.14;
+    mat.roughness=.42;
+    mat.envMapIntensity=.20;
+    mat.metalness=.08;
     illumination?.apply(mat,{absorber:true});
     break;
    case 'Phase well':

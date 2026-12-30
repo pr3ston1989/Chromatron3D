@@ -452,54 +452,64 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     def tile(s,wall):
         plate(s,[(.43,.43,.13,0),(.52,.52,.135,.055),(.50,.50,.14,.105)],ink,[body,steel])
         if wall:
-            # Keep the optical windows on the measured r=.392 impact circle.
-            # Broad cast shoulders and a recessed, split cap give packed
-            # banks of absorbers a quiet silhouette from high angles.
-            def barrel(rows, cap, bands):
-                s.lathe([(0,0,z,r,r) for z,r in rows],cap,8,bands=bands,phase=pi/8)
-
-            barrel([(.101,.455),(.138,.508),(.219,.508),(.247,.457),
-                    (.495,.448),(.561,.501),(.604,.501),(.664,.386),
-                    (.852,.372),(.926,.382),(.936,.346)],ink,
-                   [steel,body,ink,body,body,steel,ink,ink,body,ink])
-            # A single broad flared thermal break underneath the lenses.
-            barrel([(.277,.422),(.344,.477),(.381,.485),(.408,.472),(.435,.424)],
-                   ink,[ink,body,steel,ink])
-            for i in range(8):
-                a=i*pi/4
-                sector(s,a,.645,[(.351,.633),(.419,.676),(.392,.775),(.438,.898),
-                       (.404,.948),(.333,.979),(.257,.969),(.263,.93),(.34,.85)],
-                       trap,ink,4)
-                # Opaque separators protect each directional readout. Keep
-                # the steel clamps low, leaving the rim free of glints.
-                sector(s,a+pi/8,.214,[(.398,.554),(.508,.601),(.504,.657),
-                       (.468,.873),(.439,.936),(.362,.981),(.296,.967),
-                       (.315,.911),(.391,.837)],body,ink,3)
-                sector(s,a+pi/8,.121,[(.479,.6),(.512,.605),(.513,.642),
-                       (.493,.699),(.469,.687)],steel,steel,2)
-                sector(s,a,.46,[(.432,.139),(.478,.143),(.478,.194),
-                       (.467,.205),(.44,.195)],ink,body,3)
-            # Punched stop mark. The four sloped jaws share a dark floor,
-            # leaving two genuinely recessed diagonal slots between them.
-            barrel([(.922,.264),(.952,.305),(.979,.301),(.993,.269),
-                    (.977,.239),(.97,.226)],ink,[body,steel,body,steel,ink])
+            # Low ceramic light trap. The sides of neighbouring tiles
+            # read as one run of armour, with a reveal between cartridges.
+            # The glass stays on the measured r=.392, z=.78 beam circle.
+            plate(s,[(.45,.45,.16,.098),(.531,.531,.146,.142),
+                     (.541,.541,.134,.198),(.52,.52,.148,.234),
+                     (.515,.515,.156,.453),(.535,.535,.14,.504),
+                     (.535,.535,.14,.535),(.497,.497,.151,.588)],
+                  ink,[body,steel,ink,body,body,steel,body])
+            plate(s,[(.48,.48,.15,.565),(.482,.482,.15,.586),
+                     (.443,.443,.169,.619)],ink,[ink,steel])
             for i in range(4):
                 a=i*pi/2
                 c,d=cos(a),sin(a)
-                jaws=[]
-                for z,outer,start,gap in [(.961,.201,.043,.035),(.987,.196,.045,.037),
-                                          (1.004,.177,.061,.052)]:
-                    points=[(start,-.012),(.15,gap-.15),(outer,gap-.15),
-                            (outer,.15-gap),(.15,.15-gap),(start,.012)]
-                    jaws.append([(x*c-y*d,x*d+y*c,z) for x,y in points])
-                s.loft(jaws,ink,[steel,body])
-            # Four paired latches at the foot catch a narrow bevel light.
+                # Recessed, louvred heat vents, interrupted at the corners
+                # by wrap-around cleats. No bright seams on adjacent faces.
+                def panel(path,profile,coat,bands):
+                    s.loft([[(c*(r+v)-d*w*t,d*(r+v)+c*w*t,z+h)
+                             for v,t,h in profile] for r,w,z in path],coat,bands)
+                channel=[(-.025,-1,0),(.01,-.92,0),(.023,-.81,0),
+                         (.023,.81,0),(.01,.92,0),(-.025,1,0)]
+                panel([(.516,.343,.212),(.526,.351,.257),
+                       (.526,.351,.431),(.512,.324,.485)],channel,body,[steel,ink,body])
+                for h in (.287,.366):
+                    panel([(.538,.291,h),(.552,.305,h+.024),(.549,.286,h+.043)],
+                          channel,body,[body,steel])
+                corner=a+pi/4
+                sector(s,corner,.244,[(.513,.121),(.594,.156),(.651,.241),
+                       (.655,.46),(.643,.54),(.567,.612),(.504,.618),(.479,.557)],
+                       body,ink,3)
+                sector(s,corner,.154,[(.635,.495),(.665,.51),(.658,.541),
+                       (.58,.617),(.545,.615)],alloy,body,3)
+            # Quiet graphite crown. Separate the eight receiving facets
+            # with opaque blades. The lit facet folds onto the upper lip
+            # so impacts stay legible in the orthogonal camera.
+            s.lathe([(0,0,z,r,r) for z,r in [(.586,.399),(.625,.448),
+                     (.677,.419),(.748,.378),(.824,.372),(.867,.325)]],
+                    ink,8,bands=[body,ink,ink,ink,ink],phase=pi/8)
+            for i in range(8):
+                a=i*pi/4
+                sector(s,a,.694,[(.338,.63),(.457,.664),(.447,.715),
+                       (.392,.78),(.42,.823),(.367,.879),(.257,.879),
+                       (.241,.833),(.34,.785)],trap,ink,4)
+                sector(s,a+pi/8,.153,[(.38,.599),(.471,.641),
+                       (.446,.837),(.371,.892),(.24,.892),(.233,.851),
+                       (.365,.791)],body,ink,3)
+            # A broad recessed X made from four opposing milled keys.
+            # Unlike a crystal or a portal there is no luminous centre.
+            s.lathe([(0,0,z,r,r) for z,r in [(.833,.321),(.876,.292),
+                     (.886,.275),(.89,.253)]],ink,8,bands=[body,steel,ink],phase=pi/8)
             for i in range(4):
-                a=pi*.25+i*pi/2
-                sector(s,a,.29,[(.427,.105),(.495,.105),(.515,.15),
-                       (.515,.196),(.501,.214),(.444,.212)],steel,body,3)
-                sector(s,a,.168,[(.506,.129),(.519,.148),(.519,.17),(.49,.17)],
-                       alloy,steel,3)
+                c,d=cos(i*pi/2),sin(i*pi/2)
+                key=[]
+                for z,tip,edge,gap in [(.887,.043,.221,.038),
+                                      (.915,.05,.22,.043),(.939,.079,.197,.058)]:
+                    points=[(tip,-.009),(.145,gap-.145),(edge,gap-.145),
+                            (edge,.145-gap),(.145,.145-gap),(tip,.009)]
+                    key.append([(c*x-d*y,d*x+c*y,z) for x,y in points])
+                s.loft(key,steel,[ink,body])
         else:
             for x in (-.235,.235):
                 for y in (-.235,.235):

@@ -98,6 +98,21 @@ def fit(s, kind, fine, pipe, finishes):
             runner([(.089,k*.206,1.302,.039),(.12,k*.291,1.248,.053),
                     (.142,k*.349,1.143,.053),(.12,k*.397,.983,.024)],
                    steel,silver,.092)
+        # Twin ceramic outriggers flank the central chevron. Undercut
+        # heels leave a dark notch at both ends of the straight blade.
+        for k in sides:
+            runner([(.154,k*y,z,w) for y,z,w in [
+                (.137,1.212,.032),(.194,1.277,.066),(.312,1.311,.068),
+                (.435,1.268,.079),(.469,1.137,.061),(.431,.995,.038)]],
+                body,silver,.138)
+            runner([(.154,k*y,z,w) for y,z,w in [
+                (.17,1.27,.018),(.222,1.314,.042),(.304,1.338,.047),
+                (.418,1.298,.04),(.454,1.23,.019)]],ceramic,copper,.053)
+            if fine:
+                boss(.157,k*.321,1.349,.037,dark,6)
+                runner([(.191,k*y,z,w) for y,z,w in [
+                    (.159,1.242,.011),(.313,1.301,.014),
+                    (.422,1.268,.015),(.473,1.122,.013)]],silver,body,.036)
     elif kind == 'bender':
         # Mantle follows the parabola with two high, widely spaced horns.
         for k in sides:
@@ -116,6 +131,22 @@ def fit(s, kind, fine, pipe, finishes):
             (-.315,1.16,.031),(-.176,1.088,.053),(0,1.046,.061),
             (.176,1.088,.053),(.315,1.16,.031)]],steel,body,.086)
         boss(.119,0,1.104,.076,glass)
+        # The two ends of the parabolic spring roll forward across the
+        # width of the blade. Keep the notch in the centre deep and open.
+        for k in sides:
+            runner([(x,k*y,z,w) for x,y,z,w in [
+                (.151,.241,1.069,.036),(.157,.33,1.204,.069),
+                (.102,.419,1.316,.065),(.004,.541,1.365,.046),
+                (-.146,.532,1.341,.049),(-.261,.489,1.253,.019)]],copper,body,.135)
+            runner([(x,k*y,z,w) for x,y,z,w in [
+                (.145,.307,1.217,.019),(.086,.435,1.351,.044),
+                (.002,.541,1.393,.033),(-.14,.53,1.375,.031),
+                (-.206,.509,1.321,.014)]],ceramic,silver,.048)
+            if fine:
+                runner([(x,k*y,z,w) for x,y,z,w in [
+                    (.166,.251,1.058,.01),(.208,.326,1.198,.016),
+                    (.157,.435,1.296,.014),(.056,.514,1.334,.011)]],dark,copper,.051)
+                boss(.127,k*.366,1.299,.041,steel,6)
     elif kind == 'dualReflector':
         # Two long, parallel skates with a dark slot between them.
         for k in sides:

@@ -100,10 +100,10 @@ const filament=`
   opacity=max(opacity,glint);
   // A fine ink edge maintains separation from bright deck reflections.
   // Reserve the hot centre and both colour shoulders at laptop resolutions.
-  float shoulder=smoothstep(.43,.88,abs(r));
+  float shoulder=smoothstep(.43,.88-.11*uCrowding,abs(r));
   float border=shoulder*uCrowding;
   radiance=mix(radiance,vec3(.006,.013,.028),.91*border);
-  opacity+=.31*border*(1.-smoothstep(.76,1.,abs(r)));
+  opacity=min(1.,opacity+.56*border*(1.-smoothstep(.76,1.,abs(r))));
   gl_FragColor=vec4(radiance,opacity*liveIntensity());
  }`;
 const scatter=`

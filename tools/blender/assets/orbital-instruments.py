@@ -193,16 +193,36 @@ def emitter(s):
             (.74,0),(1,-.022),(1,-.078)]] for y,w,h in
             [(-.369,.098,1.076),(-.279,.146,1.123),(.046,.146,1.123),
              (.25,.102,1.084),(.331,.064,1.048)]],body,[alloy,body,steel,alloy])
+    # Recessed sight with a single, broad wavelength pointer. The two
+    # chamfered wings taper toward +Y, so a packed bank of emitters is
+    # legible from the back and from the overhead camera.
+    def spine(rows,material,bands):
+        section=[(-1,-.068),(-1,-.018),(-.78,0),(.78,0),(1,-.018),(1,-.068)]
+        s.loft([[(x*w,y,h+dz) for x,dz in section] for y,w,h in rows],material,bands)
+    spine([(-.332,.083,1.103),(-.235,.133,1.137),(-.061,.144,1.145),
+           (.022,.179,1.143),(.288,.041,1.099)],ink,[steel,ink,ink,bronze])
+    spine([(-.267,.034,1.138),(-.209,.067,1.166),(-.063,.068,1.171),
+           (-.046,.151,1.172),(.024,.146,1.166),(.19,.047,1.143),
+           (.241,.018,1.124)],ink,[alloy,signal,signal,signal,signal,signal])
     for k in (-1,1):
-        s.loft([[(k*x+v,y,h+dz) for v,dz in
-                 [(-.033,-.021),(-.026,.009),(.025,.009),(.033,-.021)]]
-                for x,y,h in [(.092,-.155,1.123),(.088,-.078,1.123),
-                              (.04,.046,1.123),(.007,.113,1.11)]],signal)
-        # Two swept heat shields frame the sight without blocking the bore.
-        s.loft([[(k*(x+dx),y,h+dh) for dx,dh in
-                 [(-.029,-.094),(-.034,0),(.002,.027),(.035,.007),(.029,-.11)]]
-                for x,y,h in [(.166,-.358,1.01),(.208,-.259,1.074),
-                              (.201,.039,1.061),(.156,.18,1.002)]],bronze,[alloy,porcelain,bronze])
+        wing=[]
+        for x,y,z,w in [(.166,-.384,1.025,.036),(.216,-.299,1.093,.082),
+                        (.244,-.137,1.116,.085),(.231,.039,1.102,.067),
+                        (.174,.235,1.033,.048),(.126,.344,1.003,.022)]:
+            wing.append([(k*(x+w*u),y,z+h) for u,h in
+                         [(-1,-.108),(-1,-.022),(-.61,.013),(.62,0),
+                          (1,-.038),(1,-.126),(.34,-.168)]])
+        s.loft(wing,body,[bronze,body,body,porcelain,alloy])
+        if ultra:
+            # Raised ribs along the cooling slots on the rear shroud.
+            for j in range(3):
+                y=-.242+j*.069
+                x=.229+.01*j
+                h=1.109+j*.005
+                s.loft([[(k*(x+w),y+t+.14*u,h+dz) for t,dz in
+                        [(-.02,-.041),(-.02,-.006),(-.011,.012),
+                         (.011,.012),(.021,.002),(.021,-.043)]]
+                        for u,w in [(-.048,-.057),(.032,.042)]],ink,[steel])
 
 def receiver(s):
     if ultra:

@@ -540,3 +540,5 @@ Na laptopie i PC kliknij nazwę przyrządu w informacji o wiązce. Na planszy zo
 W polskiej wersji gry pełne kampanie klasyczne mają spolszczone tytuły i instrukcje. Dotyczy to również kampanii zapisanych wcześniej na urządzeniu. Nie trzeba importować ich ponownie. Zmiana języka na angielski przywraca oryginalne teksty.
 
 W wersji Windows w ustawieniach **Obraz i efekty** sprawdzisz, z którego układu korzysta WebGL 2, jeśli sterownik udostępnia tę informację. Na komputerze z kilkoma kartami gra prosi o wydajniejszą. O wyborze decydują system i sterownik. Automatyczne dopasowanie sięga jakości filmowej. Tryb **Ultra** włącz ręcznie.
+
+Na gęstych planszach gra ogranicza poświatę i podkreśla krawędzie wiązek. W jakości filmowej i Ultra dodatkowo zmniejsza połysk pól w pobliżu skrzyżowań. Kolory i przebieg wiązek pozostają takie same. W widoku z góry kierunek emitera wskazuje strzałka na obudowie.

@@ -138,3 +138,32 @@ test('one contact map is reused for inspection, released on lower quality and ne
  assert.equal(shared.socketSignal.value,null);
  reflection.dispose();
 });
+
+test('local contrast uploads once per trace and is released on a cheaper preset',()=>{
+ const {renderer,camera,reflection}=setup();
+ reflection.setQuality('ultra');
+ const shared=deckUniforms(THREE),map=shared.beamDensity.value;
+ const density=new Uint8Array(225);
+ density[112]=255;
+ const contrast={crowding:.7,density};
+ const show=(trace,route)=>reflection.prepare(renderer,camera,1,trace,false,[],route,contrast);
+ show(1,null);
+ assert.equal(shared.crowding.value,.7);
+ assert.equal(map.image.data[112],255);
+ assert.equal(map.minFilter,THREE.LinearFilter);
+ const version=map.version;
+ show(1,[{source:{x:1,y:2},target:{x:7,y:2},bands:[1]}]);
+ assert.equal(map.version,version);
+ density.fill(0);
+ show(2,null);
+ assert.equal(shared.beamDensity.value,map);
+ assert.ok(map.image.data.every(c=>c===0));
+ assert.equal(map.version,version+1);
+ let disposed=0;
+ map.addEventListener('dispose',()=>disposed++);
+ reflection.setQuality('balanced');
+ assert.equal(disposed,1);
+ assert.equal(shared.crowding.value,0);
+ assert.equal(shared.beamDensity.value,null);
+ reflection.dispose();
+});

@@ -48,13 +48,20 @@ const surfaceSample=`
  vec4 sheet=textureGrad(panelSample,sheetUV,mix(dx,dx.yx,turn),mix(dy,dy.yx,turn));
  float field=1.-step(9.75,max(abs(panelXZ.x),abs(panelXZ.y)));
  float strength=field*panelReady;
+ // Let the glaze turn satin in busy areas. Do not touch the actual
+ // colour filaments, tile boundaries, selection or placement rings.
+ float traffic=0.;
+ if(crowding>.001 && field>0.){
+  float localLoad=texture2D(beamDensity,(grid+7.5)/15.).r;
+  traffic=crowding*(.28+.72*localLoad);
+ }
  vec2 fromJoint=(.5-abs(local))*1.30;
  vec2 footprint=max(fwidth(panelXZ),vec2(.0001));
  vec2 bevel=1.-smoothstep(vec2(panelInset+.012)-footprint*.5,
                            vec2(panelInset+.068)+footprint*.5,fromJoint);
  vec2 slope=mix(sheet.ba,sheet.ab,turn)*2.-1.;
  float detail=1.-.55*smoothstep(.052,.135,max(footprint.x,footprint.y));
- vec2 relief=strength*(slope*detail*panelRelief+sign(local)*bevel*.37);
+ vec2 relief=strength*(slope*detail*panelRelief*(1.-.7*traffic)+sign(local)*bevel*.37);
  float lip=max(bevel.x,bevel.y);
  // Mipmaps already average the stone pigment. Attenuate its subpixel relief
  // separately so the broad mineral pattern survives in the full-board view.
@@ -135,12 +142,14 @@ function attach(material,THREE){
    uniform sampler2D reflectedInstruments;
    uniform vec2 panelPolish;
    uniform vec3 galleryCentres,galleryTint;
-   uniform float reflectionScale;
+   uniform float reflectionScale,crowding;
+   uniform sampler2D beamDensity;
    uniform float panelReady, panelContrast, panelInset, panelRelief;
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceSample)
    .replace('#include <roughnessmap_fragment>',
     `#include <roughnessmap_fragment>
      float plateRoughness=max(sheet.g,(1.-panelRelief)*.87);
+     plateRoughness=mix(plateRoughness,max(plateRoughness,.85),traffic);
      float polish=max(lip*detail*.72,insetMetal);
      roughnessFactor=mix(roughnessFactor,mix(plateRoughness,.27,polish),strength);`)
    .replace('#include <normal_fragment_maps>',
@@ -193,7 +202,7 @@ function attach(material,THREE){
      // Keep the cut edges and inlays legible. Colour is premultiplied
      // before mip generation, including the transparent border.
      float gloss=panelPolish.x*(.47+grazing)*(1.-.77*lip)*(1.-insetMetal);
-     outgoingLight+=gloss*(image.rgb-outgoingLight*image.a);
+     outgoingLight+=gloss*(1.-.79*traffic)*(image.rgb-outgoingLight*image.a);
      // A short soft fan on the metal below each lit lens. Neither the
      // straight laser core nor an unlit crossing stains the adjacent tile.
      vec2 offset=local*1.30;
@@ -204,6 +213,7 @@ function attach(material,THREE){
      float edgeFade=1.-smoothstep(.505,.65,max(abs(offset.x),abs(offset.y)));
      outgoingLight+=signal*fan*edgeFade*(.21+.26*panelPolish.x)*(1.-insetMetal);
     }
+    outgoingLight*=1.-traffic*(.48-.12*lip);
     #include <opaque_fragment>`);
  };
  material.needsUpdate=true;

@@ -425,3 +425,22 @@ test('both portal collars leave the bore open and expose eight separate live bea
   }
  }
 });
+
+// The glass arrow must remain visible through both tiers of the cooling shroud.
+for(const tier of ['optical-bench','precision'])
+test(`${tier}: the emitter sight has an unobstructed shaft and a taper towards the beam`,async()=>{
+ const glb=await readFile(new URL(`../assets/models/${tier}/laser.glb`,import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');
+ scene.updateMatrixWorld(true);
+ // Looking down on the unrotated barrel, the front points along -Z.
+ function lit(x,z){
+  const ray=new THREE.Raycaster(new THREE.Vector3(x,2,z),new THREE.Vector3(0,-1,0));
+  return ray.intersectObject(scene,true)[0]?.object.material.name==='glow';
+ }
+ for(const z of [-.20,-.13,0,.1,.16])assert.ok(lit(0,z));
+ for(const side of [-1,1]){
+  assert.ok(lit(.1*side,0));
+  assert.ok(!lit(.09*side,-.18));
+  assert.ok(!lit(.09*side,.16));
+ }
+});

@@ -13,6 +13,7 @@
  */
 
 import {volumeSwitch} from './scenic-light.js';
+import {lightDirection} from './bench-light.js';
 import {resolveRelief} from './scene-relief.js';
 
 const BIOME_TINTS = {
@@ -56,6 +57,19 @@ const BOUNCE = {
   sanctuary:   [.75, .68, .89],
 };
 
+// Light caught by airborne particles, falloff into the lower galleries,
+// and compression of hot highlights outside the playing field.
+const HAZE = {
+  observatory: [.10, .29, .75],  // dark maintenance level below the sunlit ring
+  heliostat:   [.36, .18, .46],  // late sunlight through leaves
+  grotto:      [.23, .29, .54],  // openings high in the vault
+  shipyard:    [.15, .26, .71],  // steel gantries
+  frost:       [.29, .18, .60],  // suspended ice
+  forge:       [.26, .22, .52],  // warm dust
+  abyss:       [.46, .42, .78],  // steep falloff in water
+  sanctuary:   [.31, .23, .55],  // diffuse skylight
+};
+
 const BIOME_VIGNETTE = {
   heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
@@ -81,6 +95,8 @@ export function createCinematicPass(THREE, ShaderPass) {
     uniforms: {
       tDiffuse:     {value: null},
       uTime:        {value: 0},
+      uSun:         {value: new THREE.Vector3(...lightDirection('observatory')).normalize()},
+      uHaze:        {value: new THREE.Vector3(...HAZE.observatory)},
       uAir:         {value: new THREE.Vector3(...AIR.observatory)},
       uBounce:      {value: new THREE.Vector3(...BOUNCE.observatory)},
       uTint:        {value: new THREE.Vector3(0.92, 0.95, 1.08)},
@@ -166,6 +182,8 @@ export function createCinematicPass(THREE, ShaderPass) {
     const id = biomeId || 'orbital';
     currentBiome = id;
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
+    pass.uniforms.uSun.value.set(...lightDirection(id)).normalize();
+    pass.uniforms.uHaze.value.set(...(HAZE[id] || HAZE.observatory));
     pass.uniforms.uAir.value.set(...(AIR[id] || AIR.observatory));
     pass.uniforms.uBounce.value.set(...(BOUNCE[id] || BOUNCE.observatory));
     pass.uniforms.uTint.value.set(tint.r, tint.g, tint.b);

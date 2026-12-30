@@ -48,7 +48,7 @@ const shared=new WeakMap();
 export function deckUniforms(THREE){
  if(!shared.has(THREE))shared.set(THREE,{
   reflectedInstruments:{value:null},socketSignal:{value:null},
-  reflectionScale:{value:0}
+  reflectionScale:{value:0},beamDensity:{value:null},crowding:{value:0}
  });
  return shared.get(THREE);
 }
@@ -94,6 +94,9 @@ export function createDeckReflection(THREE,group,rayMap){
   uniforms.reflectedInstruments.value=null;
   uniforms.socketSignal.value?.dispose();
   uniforms.socketSignal.value=null;
+  uniforms.beamDensity.value?.dispose();
+  uniforms.beamDensity.value=null;
+  uniforms.crowding.value=0;
   selection=null;
   sheet?.dispose();
   sheet=null;
@@ -106,6 +109,10 @@ export function createDeckReflection(THREE,group,rayMap){
   const map=new THREE.DataTexture(new Uint8Array(15*15*4),15,15);
   map.name='Aperture light on deck';
   uniforms.socketSignal.value=map;
+  const density=new THREE.DataTexture(new Uint8Array(225),15,15,THREE.RedFormat);
+  density.name='Local beam contrast';
+  density.minFilter=density.magFilter=THREE.LinearFilter;
+  uniforms.beamDensity.value=density;
   sheet=new THREE.WebGLRenderTarget(size,size,{
    generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
   });
@@ -154,12 +161,21 @@ export function createDeckReflection(THREE,group,rayMap){
   batch.count=i;
   batch.instanceMatrix.needsUpdate=batch.instanceColor.needsUpdate=true;
  }
- function prepare(renderer,camera,models,result,moving,pieces=[],route=null){
+ function prepare(renderer,camera,models,result,moving,pieces=[],route=null,contrast=null){
   if(!sheet)return;
   // Include one last sample when the rotation or lift tween settles.
   const relight=revision!==models||result!==signal||route!==selection;
   if(!relight&&!moving&&!settling&&eye.equals(camera.position))return;
   if(relight){
+   // The density field follows the whole puzzle. Selecting a single
+   // incident route must not make the entire surface change brightness.
+   if(result!==signal||revision===undefined){
+    uniforms.crowding.value=contrast?.crowding??0;
+    const density=uniforms.beamDensity.value;
+    if(contrast)density.image.data.set(contrast.density);
+    else density.image.data.fill(0);
+    density.needsUpdate=true;
+   }
    const map=uniforms.socketSignal.value;
    stampSignals(map.image.data,rayMap?.image.data,pieces,route);
    map.needsUpdate=true;
