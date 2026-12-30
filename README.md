@@ -297,6 +297,23 @@ edges. If it finds no finish, the guide can still show the reference route.
 This does not rule out other solutions. Changing the board or the level
 invalidates a pending result. The hint price is unchanged.
 
+### Repeatable hint checks
+
+Run `node scripts/audit-continuations.mjs` to test Expert with the reference
+moves hidden from the worker. Add `--local` to include the four local games
+and Archive I from the owner's `original/` directory. The audit checks the
+reference once before removing two or three moves in a reproducible order.
+It skips positions that still win. For each finish, it verifies the complete
+layout, checks the first two clues for text, and plays the third-stage hints
+to completion while comparing the Polish and English actions.
+
+Use `--json` to save a baseline via stdout. Run again with
+`--compare path/to/baseline.json` to flag missing cases, lost solutions
+and routes that can no longer preserve the entire draft. Reports include
+only case numbers, outcomes and counts. Keep local reports out of Git.
+This sample measures recovery from partial positions. Full solutions and
+arbitrary player variants need separate checks.
+
 ## Classic 200-level compatibility and hint credits
 
 The localhost development and preview servers read the original files at
