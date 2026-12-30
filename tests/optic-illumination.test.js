@@ -12,13 +12,13 @@ import ports from '../src/optic-ports.json' with {type:'json'};
 for(const tier of ['optical-bench','precision'])
 test(tier+': crest housings keep all signal windows visible from above',async()=>{
  for(const [type,windows] of Object.entries({
-  conduit:{0:.297,4:.297},doppler:{6:.300,2:.306},tangler:{0:.345,6:.269,4:.345}
+  spectralSwitch:{0:.305,2:.305,4:.305,6:.305},conduit:{0:.297,4:.297},doppler:{6:.300,2:.306},tangler:{0:.345,6:.269,4:.345}
  })){
   const glb=await readFile(new URL(`../assets/models/${tier}/${type}.glb`,import.meta.url));
   const {scene}=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');
   scene.updateMatrixWorld(true);
   for(const [port,centre] of Object.entries(windows)){
-   for(const radius of type==='conduit'?[centre]:[.178,.224,centre,.35]){
+   for(const radius of type==='spectralSwitch'?[.257,.288]:type==='conduit'?[centre]:[.178,.224,centre,.35]){
     const origin=new THREE.Vector3(DX[port]*radius,2,DY[port]*radius);
     const [first]=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(scene,true);
     assert.equal(first?.object.material.name,'Signal lens',type+' '+port+' at '+radius);

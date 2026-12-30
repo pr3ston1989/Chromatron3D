@@ -34,7 +34,7 @@ test('a single instanced contact layer anchors all optical pieces',()=>{
 });
 
 test('all Blender footprints have a dark core, a transparent gutter and a stable row through rotation',()=>{
- const types=CLASSIC_TYPE_NAMES.slice(1);
+ const types=[...CLASSIC_TYPE_NAMES.slice(1),'spectralSwitch'];
  const rows=Object.keys(atlas.tiles);
  assert.deepEqual(rows.toSorted(),types.toSorted());
  const shadows=createOpticContactShadows(THREE,new THREE.Group());

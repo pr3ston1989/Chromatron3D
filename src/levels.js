@@ -103,7 +103,7 @@ export const DEMO_SOLUTIONS=Object.freeze([
 for(let i=0;i<PROTOTYPE_LEVELS.length;i++)PROTOTYPE_LEVELS[i].solution=DEMO_SOLUTIONS[i];
 
 import {CLASSIC_TYPE_NAMES} from './classic-pieces.js';
-const types=new Set(CLASSIC_TYPE_NAMES.slice(1));
+const types=new Set([...CLASSIC_TYPE_NAMES.slice(1),'spectralSwitch']);
 const validText=value=>typeof value==='string'||(value && typeof value==='object' && ['pl','en'].some(k=>typeof value[k]==='string'));
 export function validateLevels(levels){
  if(!Array.isArray(levels)||levels.length===0)throw Error('Expected a non-empty levels array');

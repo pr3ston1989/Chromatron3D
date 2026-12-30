@@ -9,7 +9,7 @@ import {DX,DY} from '../src/optics.js';
 
 export async function measurePorts(){
  const entries={},loader=new GLTFLoader();
- for(const type of CLASSIC_TYPE_NAMES){
+ for(const type of [...CLASSIC_TYPE_NAMES,'spectralSwitch']){
   // Sources, receivers and wall impacts have dedicated light effects.
   if(['empty','occupiedSquare','laser','target','wall'].includes(type))continue;
   const bytes=await readFile(new URL('../assets/models/optical-bench/'+type+'.glb',import.meta.url));

@@ -1,4 +1,4 @@
-import {colorName,receiverInputs,lightField,beamDirection} from './analysis.js';
+import {colorName,receiverInputs,lightField,beamDirection,switchSignals} from './analysis.js';
 import {linkedLegs} from './incident-light.js';
 import {trace,DX,DY} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
@@ -82,6 +82,7 @@ const tactics={
  quadBender:['Porównaj skosy z prostymi po drugiej stronie zakrętu.','Match diagonals to straight paths on the other side.'],
  complementor:['Wyjście zawiera składowe brakujące do bieli na danym wejściu.','Each output supplies the colours missing from white on its input.'],
  mobileTeleporter:['Sprawdź najbliższy portal na przedłużeniu wiązki. Po skoku kierunek się nie zmieni.','Check the next portal on the same line. The jump preserves direction.'],
+ spectralSwitch:['Podaj klucz na złoty port. Tylko wspólne składowe skręcą w lewo.','Feed the key into the gold port. Only shared components turn left.'],
  logicGate:['Sprawdź, co jest wspólne dla obu ukośnych wejść.','Check what the two angled inputs share.'],
  primaryLogicGate:['Oba wejścia muszą mieć dokładnie jedną wspólną składową.','The two inputs must share exactly one primary colour.']
 };
@@ -105,6 +106,28 @@ function incidentRun(pieces,actual,ray){
   nx+=dx;ny+=dy;
  }
  return {x,y,nx,ny,color:ray.color};
+}
+
+function switchClue(action,solved,lang){
+ const {part,rot,kind}=action;
+ if(kind==='remove'||part.type!=='spectralSwitch'||solved.truncated)return;
+ const signals=switchSignals(action,solved);
+ if(!signals.turn)return;
+ const [main,key,straight,turn]=[signals.main,signals.key,signals.straight,signals.turn]
+  .map(c=>colorName(c,lang).toLowerCase());
+ const straightDir=directions[lang][rot],sideDir=directions[lang][signals.side];
+ if(lang==='en')return {
+  observe:'The straight path sends '+straight+' and the side path sends '+turn+'. Which colour do you need before they split?',
+  experiment:'Point the large inlet into the '+main+' beam. Bring '+key+' into the gold lens from the right of that beam.',
+  reason:'With '+key+' as the key, '+turn+' turns '+sideDir+'. '+
+   (signals.straight?'The '+straight+' remainder goes '+straightDir+'.':'The straight exit stays dark.')
+ };
+ return {
+  observe:'Na wprost ma wyjść kolor „'+straight+'”, a z boku „'+turn+'”. Jaki kolor trzeba doprowadzić przed podziałem?',
+  experiment:'Duża soczewka ma przyjąć kolor „'+main+'”. Z prawej strony tej wiązki doprowadź do złotego portu kolor „'+key+'”.',
+  reason:'Klucz „'+key+'” skieruje kolor „'+turn+'” '+sideDir+'. '+
+   (signals.straight?'Pozostały kolor „'+straight+'” pobiegnie '+straightDir+'.':'Proste wyjście zostanie ciemne.')
+ };
 }
 
 // Explain the two signals that actually open a gate in the verified
@@ -391,7 +414,7 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
   const conversion=dopplerLesson(board,projected,part,ray,gained,lang);
   if(conversion)({observe,check,reason}=conversion);
  }
- const gate=gateClue(action,solved,safe?projected:null,lang);
+ const gate=switchClue(action,solved,lang)??gateClue(action,solved,safe?projected:null,lang);
  if(gate){
   observe=gate.observe;
   tactic=gate.experiment;

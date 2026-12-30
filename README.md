@@ -10,7 +10,7 @@ The remake’s own source code is available under the [MIT License](LICENSE). Ga
 
 Sean Barrett of Silver Spaceship Software created the four *Chromatron* games for Windows and Mac OS X. Each has 50 laser puzzles. All four games are available free from the author. [Official Chromatron site and downloads](https://silverspaceship.com/chromatron/).
 
-This independent remake includes eight tutorials and [fifty hand-designed expert trials](docs/EXPERT_CAMPAIGN.md). Choose **Campaigns → Expert · 50** to play them offline with separate progress, saved layouts and bilingual hints. Solve a trial or use the free skip in the hint panel to unlock the next one.
+This independent remake includes eight tutorials, [50 Expert trials](docs/EXPERT_CAMPAIGN.md) and [50 Paradox puzzles](docs/PARADOX.md). Choose **Campaigns → Paradox · 50** to play with the spectral switch. Its gold port absorbs a control beam. Shared colours in the main beam turn left, and the rest continue straight. Both campaigns work offline with separate progress, saved layouts and bilingual hints. Solve a puzzle or use the free skip in the hint panel to unlock the next one.
 
 To play the 200 classic puzzles in 3D, supply your own copies of the original Windows games. The remake reads their level data locally. [How to load the original campaigns](docs/CLASSIC_COMPATIBILITY.md).
 
@@ -20,7 +20,7 @@ To play the 200 classic puzzles in 3D, supply your own copies of the original Wi
 
 Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Desktop progress and local imports are separate from browser saves.
 
-**Personal offline copy.** After building the Windows app, place your four original Windows games in the local `original/` directory and run `node scripts/create-private-copy.mjs`. Copy the entire resulting `original/Chromatron-Reborn-<version>/` folder to your other PC. Start `Chromatron Reborn.exe` there. The app reads `Library/chromatron-private.json` beside the executable and validates all 212 puzzles locally. This private library enables free selection for those campaigns and the 50 expert trials without adding wins. Sound defaults to on for a new private profile. Settings, drafts and progress remain per PC. Keep the data private. Neither the shared ZIP nor the installer contains it.
+**Personal offline copy.** After building the Windows app, place your four original Windows games in the local `original/` directory and run `node scripts/create-private-copy.mjs`. Copy the entire resulting `original/Chromatron-Reborn-<version>/` folder to your other PC. Start `Chromatron Reborn.exe` there. The app reads `Library/chromatron-private.json` beside the executable and validates all 212 puzzles locally. This private library enables free selection for those campaigns, Expert and Paradox without adding wins. Sound defaults to on for a new private profile. Settings, drafts and progress remain per PC. Keep the data private. Neither the shared ZIP nor the installer contains it.
 
 The Windows app starts in full screen on first launch. **Alt+Enter**, **F11** and the Settings button switch the same window. The app remembers your display mode, size and position on exit and fits the window to the available monitor on startup. The title menu shows your current 3D board. Use **↑ / ↓** to navigate, **Enter** to choose, **← / →** to adjust settings and **Esc** to go back. Quit Game asks for confirmation. You can adjust the five mixer levels even with sound switched off.
 
@@ -271,7 +271,7 @@ view** button switches back to the orbital camera.
 
 Run **Uruchom-gre-Windows.bat** with your four Windows EXEs in `original/`.
 Chromatron I opens on first launch. The level map contains all four original
-50-stage campaigns, Archive I, the expert campaign and eight optional tutorials. Selecting a campaign saves
+50-stage campaigns, Archive I, Expert, Paradox and eight optional tutorials. Selecting a campaign saves
 your choice for the next visit. Retail data stays on the local computer.
 
 The engine accepts validated JSON via `window.chromatron.loadLevels(levels)` for development. See [roadmap](docs/ROADMAP.md).
@@ -443,7 +443,7 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
   The verified third hint uses the same calculation. The active counter still
   describes the committed layout until the move is played.
   The preview never places a piece, spends credits or changes the undo history.
-- **Campaigns:** eight tutorials, fifty expert trials and four optional local imports of 50 puzzles each.
+- **Campaigns:** eight tutorials, 50 Expert trials, 50 Paradox puzzles and four optional local imports of 50 puzzles each, plus 12 Archive puzzles from the first import.
 
 ## Board focus and smoother camera
 

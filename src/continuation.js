@@ -1,3 +1,4 @@
+import {switchSignals} from './analysis.js';
 import {movable} from './optics.js';
 import {bendRoutes,distinctTurns} from './bend-routes.js';
 import {finishFromLight,makeFallback} from './lit-routes.js';
@@ -285,6 +286,18 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   }
   return value;
  }
+ // A working split can temporarily darken a target until its downstream
+ // key is ready. Allow such a branch to compete with short-term gains.
+ function junctionBonus(route,from,result){
+  let bonus=0;
+  for(let i=from;i<route.length;i++){
+   const m=route[i];
+   if(pieces[m.index].type!=='spectralSwitch')continue;
+   const {straight,turn}=switchSignals(m,result);
+   if(straight&&turn)bonus+=60;
+  }
+  return bonus;
+ }
  function* actions({layout,result},depth){
   const hits=new Set(result.segments.map(s=>s.ny*15+s.nx));
   for(const p of layout){
@@ -388,7 +401,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
      if(check.valid)return end('solved',route);
      const result=check.result;
      if(!result||result.truncated||depth===3||route.length===draft.length+tray.length)continue;
-     const rank=score(result);
+     const rank=score(result)+junctionBonus(route,node.layout.length,result);
      if(rank<=prior)continue;
      progress=Math.min(progress,route.length);
      next.push({layout:route,result,rank});
@@ -422,7 +435,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
      if(attempt.valid)return route;
      const next=attempt.result;
      if(!next||next.truncated||left===turns)continue;
-     const rank=score(next);
+     const rank=score(next)+junctionBonus(route,layout.length,next);
      if(rank<=initial)continue;
      // Distinct placements of a straight filter in the same lane often
      // produce identical gains. Keep room for the other receivers.

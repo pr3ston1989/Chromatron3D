@@ -1,8 +1,16 @@
-import {colorName} from './analysis.js';
+import {colorName,switchSignals} from './analysis.js';
 
 // Keep opposite paths distinct even if they traverse the same optic.
 // A single path may carry several additive colours (including linked rays).
 export function instrumentReading(part,result,language){
+ if(part.type==='spectralSwitch'&&result&&!part.inTray){
+  const pl=language==='pl';
+  if(result.truncated)return pl?'Niestabilny układ. Sprawdź powrót sygnału.':'Unstable circuit. Check the return path.';
+  const {main,key,straight,turn,side}=switchSignals(part,result);
+  const c=n=>colorName(n,language),arrow='↑↗→↘↓↙←↖';
+  return (pl?'Wejście ':'In ')+c(main)+' · '+(pl?'Klucz ':'Key ')+c(key)+'\n'+
+   arrow[part.rot]+' '+c(straight)+'   '+arrow[side]+' '+c(turn);
+ }
  if(!result||result.truncated||part.inTray||
     ['target','occupiedSquare'].includes(part.type))return '';
  const entry=new Map(),exit=new Map();

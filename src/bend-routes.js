@@ -12,7 +12,13 @@ const laws=new Map();
 const periods={dualReflector:4,quadBender:4,splitter:4,multiFilter:4,filter:4,complementor:2,mobileTeleporter:1};
 export const distinctTurns=type=>periods[type]??8;
 const kind=p=>p.type==='filter'?'filter'+p.color:p.type;
+// The key does not supply energy. Both exits can only carry bands
+// present on the main input. A left turn also requires the same band
+// on the perpendicular key. Recheck the coupled inputs in trace().
+const spectrum=Uint8Array.from([0,1,2,3,4,5,6,7]);
+const switchPaths=[{back:2,turn:2,channels:spectrum},{back:0,turn:0,channels:spectrum}];
 function incoming(p,game){
+ if(p.type==='spectralSwitch')return switchPaths;
  if(!simple.has(p.type)&&!dispersive.has(p.type))return [];
  const key=kind(p)+':'+game;
  if(!laws.has(key)){
@@ -86,7 +92,9 @@ export function* litTurns(pieces,result,placements){
   if(!a.rot)blocked=false;
   let open;
   if(p.type==='mobileTeleporter')open=true;
-  else if(p.type==='logicGate'||p.type==='primaryLogicGate'){
+  else if(p.type==='spectralSwitch'){
+   open=light[cell+a.rot]&light[cell+(a.rot+6)%8];
+  }else if(p.type==='logicGate'||p.type==='primaryLogicGate'){
    const shared=light[cell+(a.rot+7)%8]&light[cell+(a.rot+1)%8];
    open=shared&&(p.type==='logicGate'||!(shared&(shared-1)));
   }else{
@@ -115,7 +123,7 @@ export function* bendRoutes(pieces,layout,result,limit=3){
     const missing=p.color&~(result.received.get(p.id)??0);
     if(missing)for(let d=0;d<8;d++)needs.push({x:p.x,y:p.y,d,missing,tail:[]});
    }
-  }else if((simple.has(p.type)||dispersive.has(p.type))&&!layout.some(m=>m.index===index)){
+  }else if((simple.has(p.type)||dispersive.has(p.type)||p.type==='spectralSwitch')&&!layout.some(m=>m.index===index)){
    if(!stock.has(kind(p)))stock.set(kind(p),[]);
    stock.get(kind(p)).push(index);
   }
@@ -123,6 +131,16 @@ export function* bendRoutes(pieces,layout,result,limit=3){
  if(!stock.size)return;
  for(const p of layout)cells[p.x+15*p.y]={...pieces[p.index],...p};
  const live=incidentLight(result);
+ // A working switch can simultaneously remove an excess colour from
+ // one target and feed a dark side branch. Prefer live intersections.
+ const index=stock.get('spectralSwitch')?.[0];
+ if(index!==undefined)for(let cell=0;cell<225;cell++){
+  if(cells[cell])continue;
+  for(let rot=0;rot<8;rot++){
+   const main=live[cell*8+rot],key=live[cell*8+(rot+6)%8];
+   if((main&key)&&(main&~key))yield [...layout,{index,x:cell%15,y:Math.floor(cell/15),rot}];
+  }
+ }
  yield*isolateSpectrum(pieces,layout,stock,cells,live,game,result);
  // Bound the reverse flood independently of the verification budget.
  // At a given depth a port needs to be expanded only once for a given
@@ -155,6 +173,9 @@ export function* bendRoutes(pieces,layout,result,limit=3){
        break;
       }
      }
+    }
+    if(p.type==='spectralSwitch'&&(p.rot+6)%8===d){
+     front.push({x:u,y:v,d,missing,tail});
     }
     if((p.type==='logicGate'||p.type==='primaryLogicGate')&&p.rot===d){
      for(const delta of [1,7])front.push({x:u,y:v,d:(d+delta)%8,missing,tail});

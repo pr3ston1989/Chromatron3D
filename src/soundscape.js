@@ -21,7 +21,7 @@ export const instrumentSounds={
  splitter:['ping',.69],prism:['ping',1.03],
  filter:['catch',1.09],multiFilter:['lever',1.12],
  doppler:['shift',1.08],tangler:['tube',.82],mobileTeleporter:['charge',.96],
- complementor:['valve',1.14],logicGate:['relay',.91],primaryLogicGate:['relay',1.24]
+ complementor:['valve',1.14],spectralSwitch:['relay',1.08],logicGate:['relay',.91],primaryLogicGate:['relay',1.24]
 };
 const levels={music:.78,air:.65,effects:1,instruments:1,lasers:1};
 export const defaultMix={music:42,air:30,effects:64,instruments:64,lasers:36};

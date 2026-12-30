@@ -2,6 +2,7 @@ export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
     motionTitle:'Ogranicz animacje 3D',motionHint:'Oszczędzaj energię, gdy obmyślasz ruch.',motionSystem:'Włączone w ustawieniach systemu.',
+    paradoxPack:'PARADOKS',campaignParadox:'PARADOKS · 50',typeSpectralSwitch:'ZWROTNICA WIDMOWA',traySpectralSwitch:'ZWROTNICA',
     masterPack:'KAMPANIA EKSPERCKA',campaignMaster:'EKSPERCKA · 50',
     archivePack:'ARCHIWUM',campaignArchive:'Archiwum I · 12',
     archiveSave:'Zapisz punkt',archiveRestore:'Wróć do punktu',
@@ -88,6 +89,7 @@ const strings = {
   },
   en:{
     motionTitle:'Reduce 3D motion',motionHint:'Save power while planning your next move.',motionSystem:'Enabled in system preferences.',
+    paradoxPack:'PARADOX',campaignParadox:'PARADOX · 50',typeSpectralSwitch:'SPECTRAL SWITCH',traySpectralSwitch:'SWITCH',
     masterPack:'EXPERT CAMPAIGN',campaignMaster:'EXPERT · 50',
     archivePack:'ARCHIVE',campaignArchive:'Archive I · 12',
     archiveSave:'Save checkpoint',archiveRestore:'Restore checkpoint',

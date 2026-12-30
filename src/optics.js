@@ -17,7 +17,7 @@ export const DX=Object.freeze([0,1,1,1,0,-1,-1,-1]);
 export const DY=Object.freeze([-1,-1,0,1,1,1,0,-1]);
 export const COLORS=Object.freeze(['#000000','#ff252f','#29fa23','#ffda17','#306aff','#ff27e9','#0cf1ff','#ffffff']);
 export const movable=new Set(['mirror','bender','filter','prism','doppler','splitter','tangler',
- 'multiFilter','complementor','logicGate','mobileTeleporter','dualReflector','quadBender','primaryLogicGate']);
+ 'multiFilter','complementor','logicGate','mobileTeleporter','dualReflector','quadBender','primaryLogicGate','spectralSwitch']);
 const wrap=n=>(n+16)%8, inBounds=(x,y)=>x>=0&&y>=0&&x<15&&y<15, id=(x,y)=>x+','+y;
 export const port=(p,d)=>(p.y*15+p.x)*8+wrap(d);
 const shiftForward=mask=>((mask&1)?2:0)|((mask&2)?4:0)|((mask&4)?1:0); // R -> G -> B -> R
@@ -58,7 +58,12 @@ export function trace(allPieces,links=null){
  const byCell=(a,b)=>a.y-b.y||a.x-b.x;
  const gates=pieces.filter(p=>p.type==='logicGate'||p.type==='primaryLogicGate').sort(byCell);
  const complements=pieces.filter(p=>p.type==='complementor').sort(byCell);
- const inputs=gates.length||complements.length?new Uint8Array(225*8):null;
+ // A switch faces its straight exit. Its right lens accepts a control
+ // beam, which diverts matching components through the left lens.
+ const switches=pieces.filter(p=>p.type==='spectralSwitch');
+ const keys=switches.length?new Map():null;
+ const states=new Set();
+ const inputs=gates.length||complements.length||keys?new Uint8Array(225*8):null;
  const gateOutputs=new Map(),disabled=new Set();
  let steps=0,entangleCounter=0,truncated=false;
  function propagate(p,dir,color){
@@ -100,6 +105,19 @@ export function trace(allPieces,links=null){
     // The output of these devices is resolved later, across multiple
     // inputs. A deferred input isn't an absorbed ray.
     case 'complementor':case 'logicGate':case 'primaryLogicGate':continue;
+    case 'spectralSwitch':{
+     if(rel!==0)break;
+     const key=keys.get(p)||0;
+     // A measurement ends entanglement. Keep the two physical inputs
+     // distinct for the path inspector, including a partial diversion.
+     const side=wrap(p.rot-2);
+     if(b.color&~key)emit(p.rot,b.color&~key,0);
+     if(b.color&key){
+      emit(side,b.color&key,0);
+      if(links)connect(p,side,p,side);
+     }
+     break;
+    }
     case 'wall':case 'laser':break;
     case 'occupiedSquare':emit(b.dir);break;
     case 'twister':emit(b.dir-2);break;
@@ -258,6 +276,23 @@ export function trace(allPieces,links=null){
    if(disabled.has(p))continue;
    for(let d=0;d<8;d++)if(before[port(p,d)]&&before[port(p,d)]!==inputs[port(p,d)]){
     disabled.add(p);retry=true;break;
+   }
+  }
+  // Evaluate all controls simultaneously. Rebuild the trace instead of
+  // leaving the old straight ray active when a remote key turns on.
+  if(keys&&!retry&&!truncated){
+   const state=switches.map(p=>inputs[port(p,p.rot-2)]).join('');
+   for(const p of switches){
+    const mask=inputs[port(p,p.rot-2)];
+    if(((keys.get(p)||0)^mask)&inputs[port(p,p.rot)])retry=true;
+    keys.set(p,mask);
+   }
+   if(retry){
+    // Oscillation is not a solution, even if a transient frame matched.
+    if(states.has(state)||states.size>=32)truncated=true;
+    states.add(state);
+    disabled.clear();
+    entangleCounter=0;
    }
   }
   if(retry&&!truncated){

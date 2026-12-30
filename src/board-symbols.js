@@ -29,6 +29,7 @@ const glyphs={
  multiFilter:'M3 5h3v7H3zM8 3h5v7H8z',
  twister:'M12 7a4 4 0 1 0-1 5m-2-6 3 1 1-3',
  complementor:'M3 8h10M8 3v10M5 11l6-6',
+ spectralSwitch:'M8 15V1L5 4M8 1l3 3M8 8H1l3-3M1 8l3 3M15 8h-4l2-2m-2 2 2 2',
  logicGate:'M5 4h3a4 4 0 0 1 0 8H5zM2 6h3m-3 4h3m7-2h2',
  starburst:'M8 2v12M2 8h12M4 4l8 8m0-8-8 8',
  mobileTeleporter:'M3 13V8a5 5 0 0 1 10 0v5M6 13h4',

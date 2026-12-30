@@ -525,7 +525,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   return sprite;
  }
  function load(type){
-  if(!CLASSIC_TYPE_NAMES.includes(type))return;
+  if(type!=='spectralSwitch'&&!CLASSIC_TYPE_NAMES.includes(type))return;
   const high=detailUrls[type];
   if(detailed&&high)loadInto(precision,type,high);
   if(!detailed||!high)loadInto(catalog,type,modelUrls[type]??baseUrl+type+'.glb');

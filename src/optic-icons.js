@@ -8,6 +8,7 @@ const ico={
  multiFilter:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M9 28l9-16 9 16zm17-6 8-13 8 13z" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
  twister:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M10 32c18 14 33-7 19-18l-3 9m3-9 10 2" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
  complementor:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M10 24h28m-14-14v28m8-20-16 12" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
+ spectralSwitch:'<path d="M24 43V5m-6 7 6-7 6 7M24 24H4l7-7m0 14-7-7" fill="none" stroke="#adf6ff" stroke-width="4"/><path d="M45 24H31m6-6-6 6 6 6" stroke="#ffba57" fill="none" stroke-width="4"/>',
  logicGate:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M10 36l14-12 14 12M24 24V8" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
  starburst:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M7 24h34M24 7v34M12 12l24 24m0-24L12 36" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
  mobileTeleporter:'<circle cx="24" cy="24" r="21" fill="#163447" stroke="#9b8265"/><path d="M11 34V21a13 13 0 0 1 26 0v13M7 38h34" stroke="#b8ebf0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',

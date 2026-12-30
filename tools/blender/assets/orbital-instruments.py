@@ -735,7 +735,61 @@ def filter_portraits(model,view):
         for socket,color in zip(sockets,original):
             socket.default_value=color
 
-builders={"laser":emitter,"target":receiver,
+def spectral_switch(s):
+    """Four-port sorter. Gold key on +X and white fins on both exits."""
+    mount(s,True)
+    gold=make_material("Control amber","amber",.39,.24,.68,shade=1)
+    profile=[(.215,.273),(.266,.335),(.315,.331),(.348,.282),
+             (.472,.214),(.517,.263),(.56,.292),(.624,.302),(.79,.277)]
+    s.lathe([(0,0,z,r,r) for z,r in profile],ink,12,
+            bands=[body,bronze,steel,ink,alloy,body,steel,body])
+    for d in (0,2,4,6):
+        key=d==2
+        out=d in (0,6)
+        axis="Y" if d%4==0 else "X"
+        sign=1 if d<4 else -1
+        finish=gold if key else porcelain if out else steel
+        radius=.124 if key else .157 if out else .178
+        depths=[(.12,.81),(.25,1.08),(.30,1.08),(.32,.94),(.364,.94),(.378,1.10),
+                (.431,1.10),(.455,.94),(.455,.79),(.428,.73),(.392,.73),(.15,.55)]
+        wall=[(sign*t,r*radius) for t,r in depths]
+        mats=[body,steel,alloy,ink,finish,finish,finish,alloy,ink,steel,body,ink]
+        sleeve(s,axis,(0,0,.78),wall,mats,10)
+        sleeve(s,axis,(0,0,.78),[(.394*sign,.0),(.403*sign,.072),
+               (.395*sign,radius*.76),(.372*sign,radius*.69)],[port_lens,port_lens,glass,ink],10)
+        light_pipe(s,d,.305,.974 if d==4 else .95,.132,.068,.09)
+        if key or out:
+            # Raised inlaid arrow points towards the key or away from the core.
+            a=d*pi/4
+            def vane(k,z):
+                pivot=.442 if key else .366
+                pts=[(-.103,-.042),(0,.047),(.103,-.042),(.095,.024),(0,.11),(-.095,.024)]
+                return [((pivot+k*v)*sin(a)+u*k*cos(a),(pivot+k*v)*cos(a)-u*k*sin(a),z)
+                        for u,v in [(x,-y if key else y) for x,y in pts]]
+            s.loft([vane(1.31,.951),vane(1.31,.994),vane(1.18,1.016)],finish,[ink,finish])
+        if ultra:
+            for t in (.248,.336):
+                sleeve(s,axis,(0,0,.78),[(t*sign,radius*.89),(t*sign,radius*1.115),
+                       ((t+.014)*sign,radius*1.115),((t+.019)*sign,radius*.89)],
+                       [body,finish,alloy,ink],12)
+    # A suspended kite-cut crystal sits inside the divided iris.
+    sleeve(s,"Z",(0,0,0),[(.852,.193),(.924,.213),(.975,.203),(.994,.18),
+           (.994,.147),(.961,.138),(.92,.138)],[body,steel,alloy,bronze,ink,steel,body],12)
+    s.lathe([(0,0,z,r,r) for z,r in [(.897,.065),(1.003,.166),(1.036,.15),(1.113,.063)]],
+            glass,4,bands=[violet,glass,glass])
+    for a in [pi/4+i*pi/2 for i in range(4)]:
+        def shoe(z,t,w,b):
+            return [((t+u)*cos(a)-v*sin(a),(t+u)*sin(a)+v*cos(a),z)
+                    for u,v in [(-w,-b),(w,-b*.7),(w,b*.7),(-w,b)]]
+        s.loft([shoe(*p) for p in [(.275,.27,.078,.082),(.364,.282,.076,.084),
+                (.489,.271,.05,.058),(.607,.262,.064,.071),(.666,.235,.073,.065),
+                (.815,.20,.052,.054),(.906,.173,.042,.032)]],steel,
+                [body,alloy,steel,bronze,steel,alloy])
+        if ultra:
+            sleeve(s,"Z",(.234*cos(a),.234*sin(a),0),[(.816,.034),(.84,.034),(.85,.022),
+                   (.85,.012),(.839,.012)],[ink,alloy,steel,ink,ink],6)
+
+builders={"spectralSwitch":spectral_switch,"laser":emitter,"target":receiver,
           "filter":filter_wheel,"mirror":reflector,"bender":lambda s:reflector(s,True),
           "splitter":splitter,"prism":prism}
 from tools.blender.optical_specialties import add_specialties
@@ -746,6 +800,7 @@ models=[]
 
 def portrait(name,model):
     view=(-1.18,-1.45,1.23)
+    if name=="spectralSwitch":view=(.72,-1.34,2.95)
     if name=="laser":view=(-1.3,1.48,1.0)
     if name=="logicGate":view=(-.43,-1.69,1.74)
     if name=="splitter":view=(-.28,-1.85,1.10)

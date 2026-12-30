@@ -15,6 +15,7 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
+import {PARADOX_LEVELS} from './paradox.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
 import {localizeClassic} from './classic-pl.js';
 import {readAdapter} from './video-adapter.js';
@@ -375,7 +376,7 @@ if(portable){
  }
  // Free selection is scoped to this copy. Never write artificial progress,
  // skips, hint purchases or completion rewards to the player's profile.
- if(portable.freeSelect)for(const pack of [...classicLibrary.values(),archiveLevels,MASTER_LEVELS])
+ if(portable.freeSelect)for(const pack of [...classicLibrary.values(),archiveLevels,MASTER_LEVELS,PARADOX_LEVELS])
   portableAccess.set(campaignProgressId(pack),pack.length-1);
 }
 const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
@@ -399,7 +400,7 @@ try{
  const previous=preference||gameStorage().getItem('chromatron-reborn-campaign');
  hasPlayed=gameStorage().getItem('chromatron-play-entered')==='yes'||Boolean(previous&&gameStorage().getItem('chromatron-reborn-level'));
  if(previous==='demo'&&preference)campaignPreference='demo';
- else if(previous==='master'&&!orbitalPilot)campaignPreference='master';
+ else if(['master','paradox'].includes(previous)&&!orbitalPilot)campaignPreference=previous;
  else if(previous==='archive'&&archiveLevels)campaignPreference='archive';
  else if(/^classic[1-4]$/.test(previous)&&classicLibrary.has(Number(previous.slice(7))))campaignPreference=previous;
  coachDismissed=gameStorage().getItem('chromatron-coach-dismissed')==='yes';
@@ -829,9 +830,9 @@ function renderLevelAtlas(){
  grid.replaceChildren();
  const sectors=/^classic[1-4]$/.test(campaign);
  grid.classList.toggle('sector-grid',sectors);
- const illustrated=campaign==='demo'||campaign==='master'||campaign==='archive';
+ const illustrated=campaign==='demo'||campaign==='master'||campaign==='paradox'||campaign==='archive';
  grid.classList.toggle('demo-grid',illustrated);
- grid.classList.toggle('master-grid',campaign==='master');
+ grid.classList.toggle('master-grid',campaign==='master'||campaign==='paradox');
  showAtlasStage(stage(current),loc(pack[current].title,language));
  const fragment=document.createDocumentFragment();
  let sectorTiles=fragment;
@@ -863,7 +864,7 @@ function renderLevelAtlas(){
    try{hasDraft=Boolean(gameStorage().getItem(draftKey(packId,entry.index)))}catch{}
   }
   if(hasDraft)button.dataset.draft='true';
-  const showTitle=entry.unlocked||campaign==='master'||campaign==='archive';
+  const showTitle=entry.unlocked||campaign==='master'||campaign==='paradox'||campaign==='archive';
   button.setAttribute('aria-label',label+': '+(showTitle?name+' · '+status+
    (hasDraft?' · '+t(language,'atlasInProgress'):''):status));
   button.title=entry.unlocked?name:t(language,'atlasLockedHint');
@@ -974,11 +975,13 @@ function persistDraft(){
  if(!$('level-menu').classList.contains('hidden'))renderLevelAtlas();
 }
 function packLabelKey(){
+ if(levels===PARADOX_LEVELS)return 'paradoxPack';
  if(levels===MASTER_LEVELS)return 'masterPack';
  if(levels===archiveLevels)return 'archivePack';
  return levels[levelIndex]?.sourceGame?'originalPack':currentPackId===demoPackId?'prototype':'classicPack';
 }
 function currentCampaign(){
+ if(levels===PARADOX_LEVELS)return 'paradox';
  if(levels===MASTER_LEVELS)return 'master';
  if(levels===archiveLevels)return 'archive';
  for(const [game,pack] of classicLibrary)if(pack===levels)return 'classic'+game;
@@ -986,6 +989,7 @@ function currentCampaign(){
 }
 let atlasCampaign=null;
 function campaignPack(key){
+ if(key==='paradox')return PARADOX_LEVELS;
  if(key==='master')return MASTER_LEVELS;
  if(key==='archive')return archiveLevels;
  if(key==='imported')return currentCampaign()==='imported'?levels:null;
@@ -998,7 +1002,7 @@ function syncCampaignTabs(){
  $('atlas-import').title=importTip;
  $('import-classic').title=importTip;
  document.querySelector('.level-atlas-note').textContent=t(language,
-  portable?.freeSelect&&['classic1','classic2','classic3','classic4','archive','master'].includes(campaign)
+  portable?.freeSelect&&['classic1','classic2','classic3','classic4','archive','master','paradox'].includes(campaign)
    ?'atlasFreeSelect':campaign==='classic1'&&!archiveLevels?'archiveReimport':'atlasHelp');
  for(const tab of document.querySelectorAll('.campaign-tab')){
   const key=tab.dataset.campaign;
@@ -1226,7 +1230,7 @@ $('equipment-next').onclick=()=>scrollEquipment(1);
 new ResizeObserver(syncEquipmentScroll).observe($('inventory'));
 const desktopOptics=matchMedia('(min-width:961px) and (orientation:landscape)');
 const compactTrayLabels={multiFilter:'trayMultiFilter',dualReflector:'trayDualReflector',
- quadBender:'trayQuadBender',primaryLogicGate:'trayPrimaryLogicGate'};
+ quadBender:'trayQuadBender',spectralSwitch:'traySpectralSwitch',primaryLogicGate:'trayPrimaryLogicGate'};
 function renderInventory(){
  const el=$('inventory'),scroll=el.scrollTop;
  const scrollAcross=el.querySelector('.equipment-slots')?.scrollLeft??0;

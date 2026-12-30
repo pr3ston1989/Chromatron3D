@@ -31,8 +31,10 @@ test('later splitters return a head-on ray to the source side',()=>{
   assert.equal(trace(parts).segments.some(s=>s.x===5&&s.nx===4),game>1);
  }
 });
-test('all 22 instrument models are distinct Blender exports and the tray supports 14 movable kinds',()=>{
- assert.equal(movable.size,14);
+test('the 22 legacy Blender models stay intact and the tray adds one non-classic optic',()=>{
+ assert.equal(movable.size,15);
+ assert.equal([...movable].filter(type=>CLASSIC_TYPE_NAMES.includes(type)).length,14);
+ assert.ok(movable.has('spectralSwitch')&&!CLASSIC_TYPE_NAMES.includes('spectralSwitch'));
  for(const kind of CLASSIC_TYPE_NAMES.slice(1)){
   const data=readFileSync(new URL('../public/models/optics/'+kind+'.glb',import.meta.url));
   assert.equal(data.readUInt32LE(8),data.length);

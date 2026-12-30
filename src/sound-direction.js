@@ -30,7 +30,7 @@ const voices={
  mirror:'reflect',dualReflector:'reflect',bender:'bend',quadBender:'bend',twister:'bend',
  prism:'prism',splitter:'split',starburst:'split',tangler:'split',
  filter:'filter',multiFilter:'filter',doppler:'filter',complementor:'filter',
- logicGate:'filter',primaryLogicGate:'filter',mobileTeleporter:'jump',teleporter:'jump'
+ spectralSwitch:'filter',logicGate:'filter',primaryLogicGate:'filter',mobileTeleporter:'jump',teleporter:'jump'
 };
 export function lightEvents(pieces,before,after){
  if(!before||!after||before.truncated||after.truncated||before===after)return [];

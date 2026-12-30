@@ -11,6 +11,19 @@ const NAMES = {
 };
 export const colorName = (mask, lang='pl') => NAMES[lang==='en'?'en':'pl'][mask & 7];
 export const channels = mask => ['R','G','B'].filter((_,i)=>(mask & (1<<i))!==0);
+// The arrow on the large inlet points along rot. The gold lens faces
+// clockwise from the outlet, so light enters it along rot-2.
+export function switchSignals({x,y,rot},result){
+ const side=(rot+6)%8;
+ let main=0,key=0;
+ for(const s of result.segments){
+  if(s.nx!==x||s.ny!==y)continue;
+  if(s.x===x-DX[rot]&&s.y===y-DY[rot])main|=s.color;
+  if(s.x===x-DX[side]&&s.y===y-DY[side])key|=s.color;
+ }
+ return {main,key,straight:main&~key,turn:main&key,side};
+}
+
 export function compareSpectrum(required,received){
  required&=7;
  received&=7;

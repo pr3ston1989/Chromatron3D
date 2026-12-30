@@ -3,6 +3,7 @@ import {colorName,inspectLight} from './analysis.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 import {loc,t} from './i18n.js';
 import {PROTOTYPE_LEVELS} from './levels.js';
+import {PARADOX_LEVELS} from './paradox.js';
 import {MASTER_LEVELS,masterClue} from './master-trials.js';
 import {opticDescription} from './optic-help.js';
 import {classicStrategy} from './classic-strategies.js';
@@ -217,11 +218,14 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
-  const master=MASTER_LEVELS.includes(level);
+  const paradox=PARADOX_LEVELS.includes(level);
+  const master=paradox||MASTER_LEVELS.includes(level);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
   const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
   alternative=alternative||plan.moves!==solution;
-  const clue=!alternative&&master&&masterClue(level,pieces,actual,step);
+  const clue=!alternative&&master&&(paradox
+   ?step<=2&&level.solution.every(m=>pieces[m.index].inTray)&&level.hints[step-1]
+   :masterClue(level,pieces,actual,step));
   if(clue)return reply(loc(clue,lang),true);
   const authored=alternative||master?null:openingClue(level,pieces,step,lang);
   let solved=plan.result;

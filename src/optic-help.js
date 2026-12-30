@@ -3,6 +3,7 @@
  * deliberately avoid solution spoilers. No player credits are spent.
  */
 export const OPTIC_GUIDE=Object.freeze({
+ spectralSwitch:{pl:'Duża soczewka przyjmuje światło. Złoty port po prawej pochłania klucz. Wspólne składowe skręcają w lewo, pozostałe biegną prosto.',en:'Feed light into the large lens. The gold port on the right absorbs the key. Shared colours turn left. The rest go straight.'},
  multiFilter:{pl:'Kąt wejścia wybiera kanał niebieski, zielony, czerwony lub całe widmo.',en:'Entry angle selects blue, green, red or the full spectrum.'},
  twister:{pl:'Obraca każdy wpadający promień o 90° w lewo.',en:'Turns every incoming ray a quarter-turn counterclockwise.'},
  complementor:{pl:'Emituje brakujące składowe RGB wzdłuż zgodnych osi. Sprzężenie zwrotne może wyłączyć emisję.',en:'Sends missing RGB channels along matching axes. Conflicting feedback can shut it down.'},
@@ -68,6 +69,7 @@ export function opticDescription(type,language='pl'){
 }
 export function opticExample(type,language='pl'){
  const examples={
+  spectralSwitch:['Biel z czerwonym kluczem daje czerwień w lewo i cyjan prosto.','White with a red key sends red left and cyan straight.'],
   doppler:['Przykład: czerwony laser + odpowiednio ustawiony Doppler = zielona wiązka.',
    'Example: red laser + correctly oriented Doppler = green beam.'],
   filter:['Przykład: biały laser + niebieski filtr = niebieskie światło.',

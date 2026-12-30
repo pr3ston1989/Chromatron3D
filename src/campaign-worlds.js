@@ -1,3 +1,4 @@
+import {PARADOX_WORLDS} from './paradox.js';
 import {MASTER_WORLDS} from './master-trials.js';
 import {archiveStories} from './archive-stories.js';
 
@@ -281,6 +282,7 @@ const worldOrder=['observatory','heliostat','grotto','frost','forge','abyss','sa
 export function campaignWorld(campaign,index){
  if(!Number.isInteger(index)||index<0)return null;
  if(campaign==='demo')return byId.get(worldOrder[index])??null;
+ if(campaign==='paradox')return byId.get(PARADOX_WORLDS[index])??null;
  if(campaign==='master')return byId.get(MASTER_WORLDS[index])??null;
  if(campaign==='archive')return byId.get(archiveStories[index]?.world)??null;
  // Standalone imports have no campaign chapter. Keep their atlas and
