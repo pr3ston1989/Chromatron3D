@@ -16,6 +16,16 @@ To play the 200 classic puzzles in 3D, supply your own copies of the original Wi
 
 **Archive I** adds 12 bonus puzzles from the first Windows game. In the desktop app or browser open **Campaign → Import originals** and select your copy of `chromatron.exe`. If you already imported part I before 0.2.23, select that file once more. Your existing 50-level progress stays separate. Each bonus has its own English and Polish clues. In Archive 07 and 08 open Hints (**H**) to save or restore a checkpoint independently of autosave.
 
+### Challenge landscapes
+
+Expert, Paradox and Coupling visit four places in daylight and at dusk.
+Look for the vermilion gates in **Shogun’s Garden**, the temples of the
+**Aegean Acropolis**, the water channels at the **Aqueduct Forum** or
+the longship at **Jarl’s Landing**. Each region hosts 12 or 13 of
+the 50 puzzles in each campaign. The level atlas shows the starting board
+of each puzzle. Tutorials, Archive and the four local classic campaigns
+keep their original environments.
+
 ## Windows 10 / 11 x64 desktop
 
 Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Desktop progress and local imports are separate from browser saves.

@@ -294,7 +294,8 @@ function applyLevelEnvironment(){
  const art=artForLevel(levelIndex);
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
- collectorField.setBiome(art.scene==='kepler'?'observatory':art.id);
+ const finish=art.finish??art.id;
+ collectorField.setBiome(art.scene==='kepler'?'observatory':finish);
  scene.background.setHex(art.sky??art.fog);
  renderer.toneMapping=isKepler()?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=isKepler()?1.06:1.23;
@@ -303,8 +304,8 @@ function applyLevelEnvironment(){
  shipyard.setLevel(art?.id==='shipyard',currentCampaign(),levelIndex);
  campaignArt.setLevel(isKepler()||art?.id==='shipyard'?null:art,currentPackId,levelIndex);
  syncBoardPresentation();
- soundscape.setBiome(isKepler()?'observatory':activeEnvironment.id);
- cinematic.setBiome(isKepler()?orbitalArt.id:activeEnvironment.id);
+ soundscape.setBiome(isKepler()?'observatory':finish);
+ cinematic.setBiome(isKepler()?orbitalArt.id:finish,art.rig?.sun);
 }
 $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
@@ -785,7 +786,7 @@ function syncLevelControls(){
 }
 function atlasStage(index,campaign=currentCampaign(),packId=currentPackId){
  const stage=stagePresentation(artForLevel(index,campaign),language);
- const cover=campaign==='master'?`master-${index+1}.webp`:`${stage.biome}.jpg`;
+ const cover=['master','paradox','coupling'].includes(campaign)?`${campaign}-${index+1}.webp`:`${stage.biome}.jpg`;
  stage.image=getCampaignWorld(stage.biome)?`url('${import.meta.env.BASE_URL}art/sectors/${cover}')`:'none';
  return stage;
 }

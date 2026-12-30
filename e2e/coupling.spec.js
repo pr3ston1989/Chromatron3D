@@ -20,6 +20,8 @@ test('Coupling atlas, mirrored turns, mounts and saved dials',async({page})=>{
  await page.locator('#campaign-coupling').click();
  const cards=page.locator('#level-grid button');
  await expect(cards).toHaveCount(50);
+ const backgrounds=await cards.evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundImage));
+ backgrounds.forEach((art,i)=>expect(art).toContain('coupling-'+(i+1)+'.webp'));
  await expect(cards.nth(1)).toBeDisabled();
  for(const lang of ['en','pl']){
   await page.evaluate(lang=>window.chromatron.setLanguage(lang),lang);
@@ -38,6 +40,8 @@ test('Coupling atlas, mirrored turns, mounts and saved dials',async({page})=>{
  }
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(COUPLED_LEVELS[0].title.pl);
+ await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+ expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome)).toBe('nordic');
  await page.locator('#hint').click();
  await page.locator('#reveal-hint').click();
  await expect(page.locator('#hint-steps .hint-step p').first()).toHaveText(COUPLED_LEVELS[0].hints[0].pl);

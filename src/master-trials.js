@@ -25,7 +25,7 @@ function trial(title,description,world,difficulty,board,route,hints){
 const trials=[
  trial(text('Wspólny zawias','Shared hinge'),
   text('Trzy lasery, jeden biały kryształ. Zachowaj czystą czerwień na dolnym torze.',
-       'Three lasers, one white crystal. Keep the lower route pure red.'),'shipyard',4,[
+       'Three lasers, one white crystal. Keep the lower route pure red.'),'japan',4,[
    laser(0,1,2,4),laser(0,3,2,1),laser(14,9,6,2),
    goal(2,1,7),goal(4,2,6),goal(7,3,6),goal(9,6,6),goal(12,9,6),
    goal(4,7,1),goal(6,9,1),goal(9,11,1),goal(5,12,1),goal(2,6,1)
@@ -42,7 +42,7 @@ const trials=[
   ]),
  trial(text('Trzy sumy','Three sums'),
   text('Z jednego źródła uzyskaj każdą parę kolorów i odtwórz biel.',
-       'Make every pair of colours from one source and reconstruct white.'),'grotto',4,[
+       'Make every pair of colours from one source and reconstruct white.'),'greece',4,[
    laser(6,1,6,7),fixed('wall',6,2),fixed('wall',4,2),fixed('wall',7,5),
    goal(7,4,4),goal(5,7,1),goal(7,6,2),goal(5,10,3),
    goal(10,9,6),goal(10,12,5),goal(13,12,7),goal(2,13,2)
@@ -59,7 +59,7 @@ const trials=[
   ]),
  trial(text('Potrójne weto','Triple veto'),
   text('Trzy źródła świecą parami barw. Wydobądź z nich trzy czyste składowe.',
-       'Each source emits a pair of colours. Extract three pure channels.'),'forge',5,[
+       'Each source emits a pair of colours. Extract three pure channels.'),'rome',5,[
    laser(0,11,2,5),laser(14,10,6,3),laser(6,14,1,6),
    fixed('starburst',7,13),fixed('wall',7,12),
    goal(5,5,1),goal(5,9,4),goal(10,8,2),goal(7,7,5),goal(8,6,6),
@@ -78,7 +78,7 @@ const trials=[
   ]),
  trial(text('Zegar pływów','Tidal clock'),
   text('Zgraj dwie zmiany barwy. Na końcu obie wiązki mają wspólnie zasilić turkusowy kryształ.',
-       'Synchronise two colour shifts. Both beams must meet at the cyan crystal.'),'abyss',5,[
+       'Synchronise two colour shifts. Both beams must meet at the cyan crystal.'),'nordic',5,[
    laser(0,8,2,1),fixed('teleporter',7,5),fixed('teleporter',7,2),fixed('twister',7,1),
    goal(7,6,1),goal(7,10,1),goal(5,1,2),goal(4,1,2),goal(9,12,4),goal(10,12,4),
    goal(2,3,4),goal(7,4,4),goal(12,8,2),goal(12,4,6)
@@ -95,7 +95,7 @@ const trials=[
   ]),
  trial(text('Wieczne południe','Perpetual noon'),
   text('Jeden czerwony laser ma zasilić cztery białe kryształy i całą paletę po prawej.',
-       'One red laser must power four white crystals and the palette on the right.'),'sanctuary',5,[
+       'One red laser must power four white crystals and the palette on the right.'),'japan-dusk',5,[
    laser(3,0,4,1),goal(1,3,7),goal(3,6,7),goal(6,10,7),goal(9,7,7),
    goal(12,10,4),goal(12,11,2),goal(11,12,1),goal(13,12,6),goal(13,14,5),
    fixed('wall',6,6),fixed('wall',6,7),fixed('wall',7,6)
@@ -112,7 +112,7 @@ const trials=[
   ]),
  trial(text('Jedna przesłona','One aperture'),
   text('Wyprowadź z bieli trzy czyste barwy. Na obrzeżach mają się spotkać parami.',
-       'Draw three pure colours from white. Bring them together in pairs along the edges.'),'frost',5,[
+       'Draw three pure colours from white. Bring them together in pairs along the edges.'),'greece-dusk',5,[
    laser(14,2,6,7),goal(10,2,7),goal(12,5,7),
    goal(5,7,4),goal(7,9,1),goal(9,9,2),goal(2,10,4),
    goal(7,12,5),goal(11,12,6),goal(11,13,3),goal(13,13,1)
@@ -129,7 +129,7 @@ const trials=[
   ]),
  trial(text('Port tranzytowy','Transit hub'),
   text('Przekrocz przegrodę trzema kolorami i odeślij czerwień na zachód.',
-       'Get three colours past the partition and send red back west.'),'observatory',5,[
+       'Get three colours past the partition and send red back west.'),'rome-dusk',5,[
    laser(0,7,2,1),laser(13,0,6,2),laser(0,0,2,4),
    fixed('teleporter',3,7),fixed('teleporter',8,2),fixed('teleporter',4,3),fixed('teleporter',8,13),
    ...[4,5,6,7,8].map(y=>fixed('wall',6,y)),...[7,8,9].map(x=>fixed('wall',x,5)),
@@ -150,7 +150,7 @@ const trials=[
   ]),
  trial(text('Negatyw','Negative'),
   text('Na jednej osi uzyskaj magentę i biel. Niebieskie światło przyda się po obu stronach planszy.',
-       'Make magenta and white on one axis. Blue light belongs on both sides of the board.'),'heliostat',5,[
+       'Make magenta and white on one axis. Blue light belongs on both sides of the board.'),'nordic-dusk',5,[
    laser(0,4,2,1),laser(4,0,4,2),laser(9,0,4,4),
    goal(6,4,3),goal(4,6,3),goal(11,4,4),goal(9,2,5),goal(9,6,7),
    fixed('twister',9,11),goal(6,11,6),goal(13,6,4),goal(4,8,7),goal(1,4,5),goal(1,2,4),goal(12,1,4)
@@ -167,7 +167,7 @@ const trials=[
   ]),
  trial(text('Róża wiatrów','Compass rose'),
   text('Osiem ramion jednego rozbłysku. Złóż z nich biel i dwie magenty.',
-       'One burst, eight spokes. Weave them into white and two magentas.'),'grotto',5,[
+       'One burst, eight spokes. Weave them into white and two magentas.'),'rome',5,[
    fixed('starburst',7,7),laser(1,14,0,1),laser(0,1,2,4),
    goal(9,3,4),goal(13,5,4),goal(11,5,1),goal(13,9,1),goal(9,9,5),
    goal(11,13,1),goal(3,11,5),goal(5,11,4),goal(3,7,7),goal(4,8,2),goal(4,13,4)
@@ -185,7 +185,7 @@ const trials=[
   ]),
  trial(text('Podwójny splot','Double helix'),
   text('Żółty laser zasila dwa układy. Zdobądź brakujący błękit i przywróć biel po obu stronach.',
-       'One yellow laser powers two circuits. Recover the missing blue and restore white on both sides.'),'abyss',5,[
+       'One yellow laser powers two circuits. Recover the missing blue and restore white on both sides.'),'nordic',5,[
    laser(7,0,4,3),goal(4,3,5),goal(10,3,6),goal(3,5,7),goal(11,5,7),
    goal(7,5,7),goal(4,2,6),goal(10,2,5),goal(7,10,4),
    goal(4,12,2),goal(10,12,1),goal(3,3,7),goal(11,3,7)
@@ -203,7 +203,7 @@ const trials=[
   ]),
  trial(text('Biały most','White bridge'),
   text('Trzy lasery muszą wspólnie przejść przez wąskie gardło. Odzyskaj każdą barwę po drugiej stronie.',
-       'Carry three lasers through the same bottleneck. Recover each colour on the other side.'),'sanctuary',5,[
+       'Carry three lasers through the same bottleneck. Recover each colour on the other side.'),'japan-dusk',5,[
    laser(0,13,2,1),laser(13,14,0,2),laser(14,1,4,4),
    fixed('wall',7,6),fixed('wall',7,7),fixed('wall',7,9),fixed('wall',7,10),
    goal(9,11,1),goal(12,8,4),goal(11,10,6),goal(7,8,7),
@@ -223,7 +223,7 @@ const trials=[
   ]),
  trial(text('Dwa echa','Twin echoes'),
   text('Z jednego czerwonego lasera uzyskaj biel i wyprowadź z niej cztery różne barwy.',
-       'Create white from one red beam and draw four different colours from it.'),'forge',5,[
+       'Create white from one red beam and draw four different colours from it.'),'greece-dusk',5,[
    laser(0,7,2,1),fixed('starburst',4,7),fixed('starburst',10,7),
    goal(5,7,7),goal(9,6,7),goal(2,5,7),goal(11,7,7),goal(5,8,7),goal(7,10,7),
    goal(10,3,4),goal(6,1,4),goal(2,1,3),goal(1,4,7),goal(1,11,3),
@@ -243,7 +243,7 @@ const trials=[
   ]),
  trial(text('Powrót czerwieni','Red returns'),
   text('Rozdziel czerwień na dwa inne kolory. Odzyskaj ją za przegrodą i wróć do obu torów.',
-       'Turn red into two different colours. Recover it beyond the barrier and return to both paths.'),'frost',5,[
+       'Turn red into two different colours. Recover it beyond the barrier and return to both paths.'),'rome-dusk',5,[
    laser(0,7,2,1),fixed('wall',7,7),fixed('wall',7,6),fixed('wall',7,8),
    goal(4,6,1),goal(4,8,1),goal(4,2,4),goal(4,12,2),
    goal(4,3,5),goal(6,3,5),goal(8,5,3),goal(8,9,5),
@@ -263,7 +263,7 @@ const trials=[
   ]),
  trial(text('Cztery przeloty','Four passes'),
   text('Jedna wiązka i cztery różne wyjścia z tego samego pola. Każdy powrót zmienia dalszą drogę.',
-       'One beam takes four different exits from the same tile. Each return changes the route ahead.'),'heliostat',5,[
+       'One beam takes four different exits from the same tile. Each return changes the route ahead.'),'nordic-dusk',5,[
    laser(0,7,2,1),goal(3,7,1),goal(5,5,1),goal(2,2,1),goal(3,1,1),
    goal(6,1,2),goal(7,4,2),goal(6,8,2),goal(4,10,2),goal(4,11,2),
    goal(6,11,4),goal(7,9,4),goal(9,5,4),goal(11,3,4),goal(12,3,4),
@@ -282,7 +282,7 @@ const trials=[
   ]),
  trial(text('Rozeta widmowa','Spectral rosette'),
   text('Dwa białe lasery świecą sobie w oczy. Uzyskaj turkus, biel i magentę na wspólnej osi.',
-       'Two white beams face each other. Make cyan, white and magenta along their shared axis.'),'grotto',5,[
+       'Two white beams face each other. Make cyan, white and magenta along their shared axis.'),'japan',5,[
    laser(0,7,2,7),laser(14,7,6,7),
    goal(5,7,6),goal(8,7,7),goal(9,7,5),goal(7,10,2),goal(4,12,3),
    goal(4,9,3),goal(8,2,3),goal(10,3,3),goal(6,4,1),goal(1,9,1),
@@ -303,7 +303,7 @@ const trials=[
   ]),
  trial(text('Skok w ciszy','Silent crossing'),
   text('Ciemny kryształ musi pozostać wygaszony. Zsynchronizuj kolory na obu brzegach szczeliny.',
-       'Keep the dark crystal unlit. Synchronise the colours on opposite sides of the rift.'),'abyss',5,[
+       'Keep the dark crystal unlit. Synchronise the colours on opposite sides of the rift.'),'greece',5,[
    laser(0,7,2,1),fixed('teleporter',3,1),fixed('twister',14,6),
    goal(3,6,1),goal(3,3,0),goal(4,0,1),goal(5,0,4),goal(3,10,1),
    goal(3,12,2),goal(5,13,2),goal(7,13,4),goal(10,0,2),goal(11,3,2),
@@ -324,7 +324,7 @@ const trials=[
   ]),
  trial(text('Drugi wytop','Second smelt'),
   text('Dwie bramki, trzy źródła i dwa białe przecięcia. Wykorzystaj ponownie światło z drugiej bramki.',
-       'Two gates, three sources and two white crossings. Reuse the light from the second gate.'),'forge',5,[
+       'Two gates, three sources and two white crossings. Reuse the light from the second gate.'),'japan-dusk',5,[
    laser(0,1,3,7),laser(0,9,1,4),laser(6,14,1,6),
    goal(2,3,7),goal(1,8,4),goal(3,6,3),goal(5,5,7),goal(6,5,3),
    goal(9,7,3),goal(10,10,6),goal(12,9,2),goal(14,9,2),goal(13,4,2),
@@ -345,7 +345,7 @@ const trials=[
   ]),
  trial(text('Bliźniacze orbity','Twin orbits'),
   text('Dwie magenty przy środku, cztery białe przecięcia na obrzeżach. Połącz obie orbity.',
-       'Two magentas near the centre, four white crossings farther out. Link the two orbits.'),'observatory',5,[
+       'Two magentas near the centre, four white crossings farther out. Link the two orbits.'),'greece-dusk',5,[
    laser(0,7,2,1),laser(7,14,0,4),
    goal(1,7,1),goal(7,9,4),goal(7,6,5),goal(9,7,5),goal(7,3,3),
    goal(5,2,3),goal(2,6,3),goal(11,7,6),goal(12,9,6),goal(9,13,6),
@@ -366,7 +366,7 @@ const trials=[
   ]),
  trial(text('Cień gnomonu','Gnomon’s shadow'),
   text('Wydobądź z czterech przekątnych dwa żółte przecięcia i długi pas magenty.',
-       'Turn four diagonals into two yellow crossings and a long band of magenta.'),'heliostat',5,[
+       'Turn four diagonals into two yellow crossings and a long band of magenta.'),'rome-dusk',5,[
    laser(7,14,0,7),fixed('starburst',7,7),
    goal(4,4,4),goal(10,4,1),goal(10,10,2),goal(5,9,2),goal(12,2,4),
    goal(6,2,4),goal(3,6,5),goal(3,9,5),goal(6,1,5),goal(13,1,5),
@@ -387,7 +387,7 @@ const trials=[
   ]),
  trial(text('Pod lodem','Under the ice'),
   text('Dwa ciemne kryształy, dwa wejścia i tylko jedno ruchome wyjście. Zachowaj kolory po obu stronach lodu.',
-       'Two dark crystals, two entrances and just one movable exit. Preserve the colours on both sides of the ice.'),'frost',5,[
+       'Two dark crystals, two entrances and just one movable exit. Preserve the colours on both sides of the ice.'),'nordic-dusk',5,[
    laser(0,3,2,7),fixed('teleporter',5,3),fixed('teleporter',9,8),
    goal(4,3,4),goal(3,5,1),goal(6,6,2),goal(6,3,0),goal(9,6,0),
    goal(8,3,2),goal(8,1,3),goal(2,1,1),goal(9,2,1),goal(6,11,1),
@@ -408,7 +408,7 @@ const trials=[
   ]),
  trial(text('Lustrzany kanon','Mirror canon'),
   text('Dwie splecione wiązki zmieniają barwy trzy razy. Odtwórz rytm zmian na przeciwnych brzegach.',
-       'Two linked rays change colour three times. Match the rhythm on opposite edges.'),'sanctuary',5,[
+       'Two linked rays change colour three times. Match the rhythm on opposite edges.'),'japan',5,[
    laser(0,7,2,1),
    goal(7,4,2),goal(9,2,2),goal(12,2,4),goal(7,10,4),goal(4,11,4),
    goal(4,9,2),goal(7,6,3),goal(6,7,3),goal(7,8,5),goal(9,6,4),
@@ -429,7 +429,7 @@ const trials=[
   ]),
  trial(text('Suchy dok','Dry dock'),
   text('Z dwóch widm zbuduj zieloną przekątną i odzyskaj błękit po drugiej stronie doku.',
-       'Build a green diagonal from two spectra and recover blue across the dock.'),'shipyard',5,[
+       'Build a green diagonal from two spectra and recover blue across the dock.'),'greece',5,[
    laser(0,2,2,7),
    goal(6,2,7),goal(3,4,7),goal(12,2,4),goal(9,3,1),goal(12,5,2),
    goal(2,7,2),goal(0,6,1),goal(3,8,4),goal(9,7,6),goal(7,9,3),
@@ -450,7 +450,7 @@ const trials=[
   ]),
  trial(text('Trzy pieczęcie','Three seals'),
   text('Trzy lasery, trzy pary barw. Z każdej pary odzyskaj inny czysty kolor i zapal trzy białe kryształy.',
-       'Three lasers, three pairs of colours. Recover a different primary from each pair and light three white crystals.'),'grotto',5,[
+       'Three lasers, three pairs of colours. Recover a different primary from each pair and light three white crystals.'),'rome',5,[
    laser(0,4,2,3),laser(10,0,4,6),laser(14,10,6,5),
    goal(2,2,1),goal(2,8,1),goal(3,11,1),goal(4,6,3),goal(4,9,3),
    goal(6,4,3),goal(7,4,7),goal(8,4,7),goal(12,2,6),goal(14,5,6),
@@ -471,7 +471,7 @@ const trials=[
   ]),
  trial(text('Przeciwprąd','Countercurrent'),
   text('Dwa czerwone źródła i jeden Doppler. Przeprowadź przez szczelinę dwa różne sygnały, zostawiając dwa kryształy w ciemności.',
-       'Two red sources and one Doppler. Carry two different signals across the rift, leaving two crystals dark.'),'abyss',5,[
+       'Two red sources and one Doppler. Carry two different signals across the rift, leaving two crystals dark.'),'nordic',5,[
    laser(2,0,4,1),laser(12,14,0,1),
    goal(2,2,5),goal(2,6,5),goal(0,7,4),goal(3,7,5),goal(6,7,0),
    goal(7,7,0),goal(8,7,6),goal(10,7,3),goal(14,7,2),goal(12,10,7),
@@ -492,7 +492,7 @@ const trials=[
   ]),
  trial(text('Drugi obieg','Second circuit'),
   text('Wróć do tego samego pryzmatu pod dwoma kątami. Zbuduj biel na linii magenty i żółć na dwóch odnogach.',
-       'Revisit the same prism at two angles. Make white on the magenta line and yellow on two branches.'),'forge',5,[
+       'Revisit the same prism at two angles. Make white on the magenta line and yellow on two branches.'),'rome-dusk',5,[
    laser(0,7,2,5),
    goal(2,7,7),goal(6,7,7),goal(4,4,2),goal(2,2,2),goal(1,11,2),
    goal(4,8,5),goal(4,11,2),goal(9,13,2),goal(7,8,5),goal(7,11,3),
@@ -513,7 +513,7 @@ const trials=[
   ]),
  trial(text('Zerwana więź','Broken bond'),
   text('Z jednego żółtego źródła uzyskaj białą pętlę. Wybierz moment, w którym splecione wiązki przestaną działać na siebie.',
-       'Build a white loop from one yellow source. Choose when the linked rays should stop affecting each other.'),'heliostat',5,[
+       'Build a white loop from one yellow source. Choose when the linked rays should stop affecting each other.'),'nordic-dusk',5,[
    laser(0,7,2,3),
    goal(6,6,7),goal(6,4,7),goal(6,2,6),goal(4,1,6),goal(2,3,7),
    goal(2,6,4),goal(2,7,7),goal(4,9,4),goal(6,8,3),goal(6,10,7),
@@ -534,7 +534,7 @@ const trials=[
   ]),
  trial(text('Katedra światła','Cathedral of light'),
   text('Dwa boczne chóry mają dać jedną zieloną wiązkę. Przeprowadź ją przez białe promienie i dopełnij turkus.',
-       'Two side choirs must yield a single green beam. Carry it across white rays to complete cyan.'),'sanctuary',5,[
+       'Two side choirs must yield a single green beam. Carry it across white rays to complete cyan.'),'japan',5,[
    laser(0,12,2,7),fixed('twister',7,12),fixed('starburst',7,7),
    fixed('twister',5,5),fixed('twister',9,9),fixed('twister',12,7),
    fixed('twister',7,6),
@@ -557,7 +557,7 @@ const trials=[
   ]),
  trial(text('Czwarta oś','Fourth axis'),
   text('Z jednego źródła uzyskaj trzy czyste barwy. Znajdź dla turkusu powrotną drogę przez środek.',
-       'Draw three primaries from a single source. Find a return path for cyan through the centre.'),'observatory',5,[
+       'Draw three primaries from a single source. Find a return path for cyan through the centre.'),'greece',5,[
    laser(0,7,2,7),
    goal(1,4,4),goal(1,10,4),goal(3,12,4),goal(6,12,4),goal(7,10,4),
    goal(7,4,7),goal(7,2,7),goal(5,1,7),goal(9,7,1),goal(12,9,1),
@@ -579,7 +579,7 @@ const trials=[
   ]),
  trial(text('Linia opóźnienia','Delay line'),
   text('Dwie nagłe zmiany barwy po prawej, jeden ciemny kryształ na górze. Uzgodnij czas przejścia obu wiązek.',
-       'Two sudden colour changes on the right, one dark crystal at the top. Match the travel times of two beams.'),'frost',5,[
+       'Two sudden colour changes on the right, one dark crystal at the top. Match the travel times of two beams.'),'rome',5,[
    laser(0,7,2,1),
    goal(6,1,0),goal(10,1,1),goal(12,1,2),goal(13,3,2),goal(13,6,2),
    goal(13,7,4),goal(12,8,4),goal(11,7,6),goal(11,12,4),goal(11,10,2),
@@ -601,7 +601,7 @@ const trials=[
   ]),
  trial(text('Martwe pola','Blind spots'),
   text('Osłoń dwa ciemne kryształy. Na dole poprowadź dwa kolory po tym samym torze w przeciwnych kierunkach.',
-       'Shield two dark crystals. Send two colours in opposite directions along the same lower track.'),'shipyard',5,[
+       'Shield two dark crystals. Send two colours in opposite directions along the same lower track.'),'nordic',5,[
    laser(0,4,2,1),laser(14,4,6,4),laser(7,14,0,1),
    fixed('starburst',7,7),
    goal(3,3,0),goal(11,3,0),goal(4,1,6),goal(9,1,3),goal(4,3,1),
@@ -625,7 +625,7 @@ const trials=[
   ]),
  trial(text('Przypływ','Flood tide'),
   text('Rozświetl dolną czerwień, a potem wróć do działającej bramki z brakującym kolorem.',
-       'Light the red crystal at the bottom, then bring the missing colour back to a live gate.'),'abyss',5,[
+       'Light the red crystal at the bottom, then bring the missing colour back to a live gate.'),'japan-dusk',5,[
    laser(14,1,6,7),laser(0,13,2,3),
    goal(1,6,4),goal(3,4,4),goal(2,8,4),goal(6,4,4),goal(10,4,4),
    goal(12,4,2),goal(13,7,6),goal(13,9,2),goal(14,7,4),goal(11,8,2),
@@ -646,7 +646,7 @@ const trials=[
   ]),
  trial(text('Ósmy promień','Eighth ray'),
   text('Jeden czerwony laser, osiem kierunków rozbłysku. Zbuduj obieg zasilający także własne wejście.',
-       'One red laser, eight directions of light. Build a circuit that lights its own input.'),'grotto',5,[
+       'One red laser, eight directions of light. Build a circuit that lights its own input.'),'greece-dusk',5,[
    laser(2,14,0,1),fixed('starburst',7,7),
    goal(2,9,7),goal(4,7,7),goal(7,2,7),goal(5,2,3),goal(11,2,3),
    goal(3,3,3),goal(5,5,3),goal(9,5,5),goal(11,3,3),goal(7,0,6),
@@ -669,7 +669,7 @@ const trials=[
   ]),
  trial(text('Trzy pryzmaty','Three prisms'),
   text('Poprowadź trzy barwy osobnymi drogami. Za zakrętem znów potrzebujesz bieli.',
-       'Take three colours along separate paths. Around the bend you need white again.'),'heliostat',5,[
+       'Take three colours along separate paths. Around the bend you need white again.'),'japan',5,[
    laser(0,7,2,7),
    goal(4,2,6),goal(4,3,6),goal(5,4,6),goal(6,3,5),goal(6,4,5),
    goal(2,5,4),goal(5,5,4),goal(8,5,7),goal(12,5,7),goal(13,6,7),
@@ -692,7 +692,7 @@ const trials=[
   ]),
  trial(text('Cztery śluzy','Four locks'),
   text('Sześć ciemnych kryształów przecina drogę czterem laserom. Zachowaj ciemność w środku.',
-       'Six dark crystals block four lasers. Keep the centre dark.'),'shipyard',5,[
+       'Six dark crystals block four lasers. Keep the centre dark.'),'greece',5,[
    laser(0,3,2,1),laser(11,0,4,4),laser(14,11,6,2),
    laser(3,14,0,1),
    goal(1,6,5),goal(1,8,6),goal(2,2,5),goal(2,3,5),goal(2,11,6),
@@ -716,7 +716,7 @@ const trials=[
   ]),
  trial(text('Splątane pary','Tangled pairs'),
   text('Z jednego źródła utwórz trzy pary wiązek. Każda para ma własny rytm zmian.',
-       'Build three pairs of beams from a single source. Each pair has its own rhythm of colour changes.'),'sanctuary',5,[
+       'Build three pairs of beams from a single source. Each pair has its own rhythm of colour changes.'),'rome',5,[
    laser(0,7,2,1),
    goal(7,4,2),goal(7,6,5),goal(7,8,7),goal(7,9,1),goal(7,10,4),
    goal(4,3,4),goal(6,3,2),goal(9,3,2),goal(10,3,5),goal(12,7,1),
@@ -739,7 +739,7 @@ const trials=[
   ]),
  trial(text('Wspólny ton','Common tone'),
   text('Na dole zostaw tylko wspólną barwę obu wiązek. U góry oba lasery mają świecić na żółto.',
-       'Keep only the shared colour below. Both laser paths must turn yellow above.'),'forge',5,[
+       'Keep only the shared colour below. Both laser paths must turn yellow above.'),'nordic',5,[
    laser(0,1,2,1),laser(14,1,6,2),
    goal(1,1,3),goal(4,2,3),goal(6,4,7),goal(8,4,7),goal(10,2,3),
    goal(13,1,3),goal(3,4,6),goal(11,4,5),goal(6,6,3),goal(8,6,3),
@@ -762,7 +762,7 @@ const trials=[
   ]),
  trial(text('Dwa serca','Two hearts'),
   text('Połącz dwa rozbłyski bez zapalania środka. Każdy z nich ma zasilić drugi.',
-       'Link two starbursts without lighting the centre. Each must power the other.'),'grotto',5,[
+       'Link two starbursts without lighting the centre. Each must power the other.'),'japan-dusk',5,[
    laser(3,14,0,1),fixed('starburst',3,7),fixed('starburst',11,7),
    goal(7,7,0),goal(3,1,1),goal(0,7,1),goal(1,5,3),goal(2,8,3),
    goal(4,6,3),goal(4,8,3),goal(3,4,3),goal(6,4,6),goal(8,4,6),
@@ -784,7 +784,7 @@ const trials=[
   ]),
  trial(text('Trzy klucze','Three keys'),
   text('Z trzech barw złożonych wydobądź biel. Trzy czarne kryształy muszą pozostać ciemne.',
-       'Recover white from three mixed colours. Keep all three black crystals dark.'),'frost',5,[
+       'Recover white from three mixed colours. Keep all three black crystals dark.'),'greece-dusk',5,[
    laser(0,2,2,6),laser(14,2,6,5),laser(0,13,2,3),
    goal(2,2,6),goal(5,3,6),goal(6,4,6),goal(8,4,5),goal(12,2,5),
    goal(1,5,6),goal(2,7,6),goal(13,4,5),goal(12,7,5),goal(7,7,4),
@@ -807,7 +807,7 @@ const trials=[
   ]),
  trial(text('Echo fali','Wave echo'),
   text('Dwie splątane wiązki mają pokonać tę samą przekątną w przeciwnych kierunkach. Liczy się długość drogi.',
-       'Two entangled beams must travel the same diagonal in opposite directions. Path length matters.'),'abyss',5,[
+       'Two entangled beams must travel the same diagonal in opposite directions. Path length matters.'),'rome-dusk',5,[
    laser(0,7,2,1),
    goal(7,3,4),goal(7,11,2),goal(4,2,4),goal(6,2,4),goal(2,4,0),
    goal(2,5,0),goal(2,7,5),goal(2,8,6),goal(2,9,2),goal(3,10,2),
@@ -830,7 +830,7 @@ const trials=[
   ]),
  trial(text('Powrót widma','Spectrum return'),
   text('Jeden biały laser i dwa pryzmaty. Znajdź drogę powrotną przez już użyte szkło.',
-       'One white laser and two prisms. Find a return path through glass you have already used.'),'observatory',5,[
+       'One white laser and two prisms. Find a return path through glass you have already used.'),'nordic-dusk',5,[
    laser(0,7,2,7),
    goal(7,3,1),goal(8,4,5),goal(12,0,5),goal(4,2,1),goal(3,5,1),
    goal(3,9,3),goal(3,11,5),goal(2,12,6),goal(2,13,4),goal(5,13,7),
@@ -853,7 +853,7 @@ const trials=[
   ]),
  trial(text('Ciemny port','Dark port'),
   text('Zatrzymaj biel przed ciemnym kryształem. W tym samym miejscu światło ma płynąć pionowo.',
-       'Stop white short of the dark crystal. Vertical traffic must still pass through the same cell.'),'shipyard',5,[
+       'Stop white short of the dark crystal. Vertical traffic must still pass through the same cell.'),'rome',5,[
    laser(0,5,2,1),laser(3,0,4,2),laser(8,0,4,4),
    laser(11,0,4,6),
    goal(3,1,6),goal(9,2,6),goal(13,2,6),goal(8,4,4),goal(1,4,6),
@@ -877,7 +877,7 @@ const trials=[
   ]),
  trial(text('Kontrapunkt','Counterpoint'),
   text('Cztery skręty, dwie bramki i jeden czerwony laser. Zbuduj wspólny tor dla powracających barw.',
-       'Four turns, two gates and one red source. Build a shared path for the returning colours.'),'sanctuary',5,[
+       'Four turns, two gates and one red source. Build a shared path for the returning colours.'),'nordic',5,[
    laser(0,7,2,1),fixed('twister',3,3),fixed('twister',3,11),
    fixed('twister',11,3),fixed('twister',11,11),fixed('starburst',7,7),
    goal(4,4,1),goal(5,5,1),goal(6,4,6),goal(7,4,6),goal(8,1,1),
@@ -901,7 +901,7 @@ const trials=[
   ]),
  trial(text('Cztery sita','Four sieves'),
   text('Z czterech pojedynczych barw zbuduj dwie dwubarwne przekątne.',
-       'Build two dual-colour diagonals from four single-colour outputs.'),'heliostat',5,[
+       'Build two dual-colour diagonals from four single-colour outputs.'),'japan-dusk',5,[
    laser(0,4,2,5),laser(10,0,4,3),laser(14,10,6,5),laser(4,14,0,6),
    goal(10,1,3),goal(6,2,3),goal(9,2,3),goal(4,3,3),goal(3,4,5),
    goal(11,4,5),goal(2,5,5),goal(12,5,5),goal(2,9,3),goal(12,8,5),
@@ -924,7 +924,7 @@ const trials=[
   ]),
  trial(text('Drugi brzeg','Far shore'),
   text('Przenieś jedną z dwóch splątanych wiązek za ścianę. Ich kolory wciąż są ze sobą powiązane.',
-       'Send one entangled beam past the wall. Their colours are still linked.'),'abyss',5,[
+       'Send one entangled beam past the wall. Their colours are still linked.'),'greece-dusk',5,[
    laser(0,7,2,1),fixed('teleporter',3,5),fixed('wall',3,3),
    goal(3,6,5),goal(3,2,0),goal(4,0,5),goal(6,0,4),goal(9,0,1),
    goal(11,2,1),goal(14,5,1),goal(14,7,7),goal(14,8,6),goal(13,7,1),
@@ -947,7 +947,7 @@ const trials=[
   ]),
  trial(text('Wiatrak','Pinwheel'),
   text('Cztery promienie wpadają do środka. Każdy narożnik ma obsłużyć dwa kierunki.',
-       'Four rays converge. Each corner has to serve two directions.'),'observatory',5,[
+       'Four rays converge. Each corner has to serve two directions.'),'rome-dusk',5,[
    laser(0,7,2,1),laser(7,0,4,2),laser(14,7,6,4),laser(7,14,0,3),
    goal(7,2,6),goal(9,2,6),goal(10,2,4),goal(3,3,3),goal(2,5,7),
    goal(5,5,7),goal(7,5,7),goal(9,5,6),goal(11,5,2),goal(6,6,3),
@@ -970,7 +970,7 @@ const trials=[
   ]),
  trial(text('Kontrafala','Counterwave'),
   text('Dwie białe wiązki spotykają się na jednej linii. Zachowaj między nimi czysty błękit.',
-       'Two white beams meet on one line. Keep the span between them pure blue.'),'grotto',5,[
+       'Two white beams meet on one line. Keep the span between them pure blue.'),'nordic-dusk',5,[
    laser(0,7,2,7),laser(14,7,6,7),
    goal(7,1,5),goal(3,2,2),goal(5,2,5),goal(6,2,5),goal(9,2,1),
    goal(1,3,2),goal(5,3,2),goal(7,4,6),goal(10,4,1),goal(8,5,2),
@@ -993,7 +993,7 @@ const trials=[
   ]),
  trial(text('Wspólny wylot','Shared outlet'),
   text('Znajdź jedno wyjście dla trzech białych wiązek. Dwa dodatkowe lasery pracują pod prąd.',
-       'Find one exit for three white beams. Two more lasers run against the flow.'),'shipyard',5,[
+       'Find one exit for three white beams. Two more lasers run against the flow.'),'japan',5,[
    laser(0,5,2,7),laser(5,0,4,7),laser(0,0,3,7),fixed('teleporter',2,5),
    fixed('teleporter',5,2),fixed('teleporter',2,2),fixed('wall',3,5),fixed('wall',5,3),
    fixed('wall',3,3),laser(12,14,0,4),laser(14,12,6,1),
@@ -1018,7 +1018,7 @@ const trials=[
   ]),
  trial(text('Piece widma','Spectral kilns'),
   text('Zrób biel w dwóch zamkniętych obiegach. Pomiędzy nimi musi pozostać ciemno.',
-       'Build white in two closed loops. Keep the space between them dark.'),'forge',5,[
+       'Build white in two closed loops. Keep the space between them dark.'),'greece',5,[
    laser(0,5,2,1),laser(14,9,6,2),laser(0,7,2,5),laser(14,7,6,6),
    goal(4,1,7),goal(9,1,7),goal(12,1,7),goal(3,2,7),goal(1,3,6),
    goal(5,3,6),goal(13,3,7),goal(8,4,6),goal(4,5,7),goal(12,5,7),
@@ -1041,7 +1041,7 @@ const trials=[
   ]),
  trial(text('Podwójne halo','Twin halos'),
   text('Dwa rozbłyski mają wspólną zieleń. Wydobądź ją nad i pod ciemnym środkiem.',
-       'Two starbursts share green. Extract it above and below the dark centre.'),'frost',5,[
+       'Two starbursts share green. Extract it above and below the dark centre.'),'rome',5,[
    laser(3,0,4,3),laser(11,14,0,6),fixed('starburst',3,7),fixed('starburst',11,7),
    goal(7,2,2),goal(7,12,2),goal(6,4,3),goal(8,4,6),goal(6,10,3),
    goal(8,10,6),goal(3,1,7),goal(5,1,2),goal(9,13,2),goal(11,13,7),
@@ -1064,7 +1064,7 @@ const trials=[
   ]),
  trial(text('Echo gwiazdy','Stellar echo'),
   text('Uruchom rozbłysk z dwóch różnych kierunków, mając tylko jedno źródło światła.',
-       'Trigger the starburst from two different directions with just one light source.'),'sanctuary',5,[
+       'Trigger the starburst from two different directions with just one light source.'),'nordic',5,[
    laser(0,7,2,7),fixed('starburst',7,7),fixed('teleporter',4,4),fixed('teleporter',10,10),
    fixed('teleporter',4,10),fixed('teleporter',10,4),
    goal(3,0,4),goal(7,0,4),goal(11,0,1),goal(2,1,7),goal(9,1,7),

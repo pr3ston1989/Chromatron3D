@@ -4,7 +4,10 @@ import {PNG} from 'pngjs';
 import {writeFileSync} from 'node:fs';
 import {sceneDepth,size,height,scale} from './scenery-depth.mjs';
 
+import {COURTS} from '../src/heritage-courts.js';
+
 const keys={
+ ...Object.fromEntries(COURTS.map(c=>[c.id,c.rig.sun])),
  heliostat:[9,12,-8],frost:[-8,16,12],grotto:[-15,11,-9],
  forge:[-8,16,12],sanctuary:[1.04,1,.48],abyss:[-.48,1,-.28]
 };

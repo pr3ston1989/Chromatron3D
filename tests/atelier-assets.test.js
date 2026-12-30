@@ -1933,15 +1933,15 @@ test('landmark lights use the scenic clock and stay outside the playable surface
   load(url,ready){const map=new THREE.Texture();ready?.(map);return map}
  }};
  const clock={value:0};
- for(const [level,id,name,light,pattern] of [
-  [14,'grotto-survey','Spectrometer objective',createGrottoLighting,/float gleam=/],
-  [15,'abyss-observatory','Bathyal sonar dome',createSeawater,/2\.6\*sweep/],
-  [16,'forge-casting-line','Foundry induction winding',createForgeLighting,/1\.4\*heat/],
-  [18,'heliostat-optical-collector','Solar furnace aperture',createGardenLighting,/sunPulse/],
-  [19,'frost-optical-lab','Polar radar shell',createFrostLighting,/3\.1\*scan/],
-  [20,'sanctuary-collimator','Collimator dichroic halo',createSanctuaryLighting,/1\.85\*alignment/]
+ for(const [biome,id,name,light,pattern] of [
+  ['grotto','grotto-survey','Spectrometer objective',createGrottoLighting,/float gleam=/],
+  ['abyss','abyss-observatory','Bathyal sonar dome',createSeawater,/2\.6\*sweep/],
+  ['forge','forge-casting-line','Foundry induction winding',createForgeLighting,/1\.4\*heat/],
+  ['heliostat','heliostat-optical-collector','Solar furnace aperture',createGardenLighting,/sunPulse/],
+  ['frost','frost-optical-lab','Polar radar shell',createFrostLighting,/3\.1\*scan/],
+  ['sanctuary','sanctuary-collimator','Collimator dichroic halo',createSanctuaryLighting,/1\.85\*alignment/]
  ]){
-  const asset=campaignWorld('master',level).models.find(([key])=>key===id);
+  const asset=CAMPAIGN_WORLDS.find(w=>w.id===biome).models.find(([key])=>key===id);
   const root=await loadScenery(asset);
   // The polar lab shares its elevation with the last fixed stair tread.
   const ceiling=id==='frost-optical-lab'?0:-.6;

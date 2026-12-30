@@ -168,7 +168,37 @@ or uniqueness.
 
 </details>
 
-### Landmark sources
+### Historical landscapes in 0.2.67
+
+The Expert, Paradox and Coupling routes use four Blender dioramas. Each
+has a daylight and a dusk view. The camera, key light, mist, workbench
+finish and drifting particles are defined in `src/heritage-courts.js`.
+The material pass in `src/court-materials.js` uses each scene’s baked
+height and colour field to soften reflections near the shoreline. The
+animated materials use the same reduced-motion clock as the board.
+
+| Region | Landmarks | Triangles in the surroundings |
+| --- | --- | ---: |
+| japan | Pagoda, torii, cherry trees and bridges | 90,148 |
+| greece | Pediments, rotundas and beacons | 70,864 |
+| rome | Aqueducts, standards and paved colonnades | 80,310 |
+| nordic | Longhouses, a striped sail and pack ice | 62,740 |
+
+Rebuild from the repository root with Blender 5.3 and Node.js.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/heritage-courts.py
+node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk
+```
+
+Files in `assets/models/scenery/court-*.{blend,glb}` share the same 12 m
+vertical offset. A rebuild of one region takes an optional argument such
+as `-- japan` and needs both lighting probes. Keep the 15×15 field clear.
+The previews in `public/art/sectors/{master,paradox,coupling}-N.webp` show
+initial puzzle states, numbered from one. All 150 were captured from the
+game’s Ultra canvas with reduced motion and scaled to 768×432.
+
+### Landmark sources for the original eight environments
 
 Run `blender -b -P tools/blender/assets/corner-corbels.py` for the eight corner models
 in `assets/models/scenery/*-corbel.{blend,glb}`. The saddle, fittings and lighting
@@ -192,7 +222,7 @@ models cost 3,930, 3,188, 5,460, 5,086 and 2,712 triangles respectively.
 The dome sweep, crystal reflections and induction coils use the existing
 scene clock, which stays at zero when motion is reduced.
 
-For trials 18–22 the same scenery is shared with the rest of each biome.
+These assets remain in the tutorial and classic environments.
 Run these commands from the repository root with Blender 5.3.
 
 ```sh

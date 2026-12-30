@@ -178,11 +178,11 @@ export function createCinematicPass(THREE, ShaderPass) {
       !['orbital','verdant','polar','nebula'].includes(currentBiome) ? 0 : 0.035;
   };
 
-  function setBiome(biomeId) {
+  function setBiome(biomeId,sun) {
     const id = biomeId || 'orbital';
     currentBiome = id;
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
-    pass.uniforms.uSun.value.set(...lightDirection(id)).normalize();
+    pass.uniforms.uSun.value.set(...(sun??lightDirection(id))).normalize();
     pass.uniforms.uHaze.value.set(...(HAZE[id] || HAZE.observatory));
     pass.uniforms.uAir.value.set(...(AIR[id] || AIR.observatory));
     pass.uniforms.uBounce.value.set(...(BOUNCE[id] || BOUNCE.observatory));

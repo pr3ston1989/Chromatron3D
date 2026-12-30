@@ -20,6 +20,8 @@ test('Paradox atlas, bilingual control, placement and saved switch rotation',asy
  await page.locator('#campaign-paradox').click();
  const cards=page.locator('#level-grid button');
  await expect(cards).toHaveCount(50);
+ const backgrounds=await cards.evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundImage));
+ backgrounds.forEach((art,i)=>expect(art).toContain('paradox-'+(i+1)+'.webp'));
  await expect(cards.nth(1)).toBeDisabled();
  for(const lang of ['en','pl']){
   await page.evaluate(lang=>window.chromatron.setLanguage(lang),lang);
@@ -38,6 +40,8 @@ test('Paradox atlas, bilingual control, placement and saved switch rotation',asy
  }
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(PARADOX_LEVELS[0].title.pl);
+ await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+ expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome)).toBe('greece');
  await page.locator('#hint').click();
  await page.locator('#reveal-hint').click();
  await expect(page.locator('#hint-steps .hint-step p').first()).toHaveText(PARADOX_LEVELS[0].hints[0].pl);

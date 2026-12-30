@@ -1,6 +1,7 @@
 import {COUPLED_WORLDS} from './coupling.js';
 import {PARADOX_WORLDS} from './paradox.js';
 import {MASTER_WORLDS} from './master-trials.js';
+import {COURTS} from './heritage-courts.js';
 import {archiveStories} from './archive-stories.js';
 
 const world=(id,pl,en,legacyId,sky,haze,fog,key,edge,deck,art)=>Object.freeze({
@@ -277,7 +278,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   })
 ]);
 
-const byId=new Map(CAMPAIGN_WORLDS.map(world=>[world.id,world]));
+const byId=new Map([...CAMPAIGN_WORLDS,...COURTS].map(world=>[world.id,world]));
 const worldOrder=['observatory','heliostat','grotto','frost','forge','abyss','sanctuary','shipyard'];
 
 export function campaignWorld(campaign,index){

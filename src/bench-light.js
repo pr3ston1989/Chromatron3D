@@ -19,7 +19,7 @@ export function lightDirection(id){
 
 export function lightBench(art,key,fill,hemisphere,ambient){
  const orbital=art.scene==='kepler';
- const rig=rigs[orbital?'observatory':art.id];
+ const rig=art.rig??rigs[orbital?'observatory':art.id];
  key.position.set(...rig.sun);
  key.color.setHex(orbital?0xffead2:art.key);
  key.intensity=rig.power;

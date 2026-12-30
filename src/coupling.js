@@ -10,7 +10,7 @@ const hex=digit=>parseInt(digit,16);
 const text=(pl,en)=>({pl,en});
 const rule=text('Lustra z tą samą literą obracają się w przeciwnych kierunkach. Możesz obracać dowolne z nich, ale nie możesz ich przenieść.',
  'Mirrors with the same letter turn in opposite directions. Turn either one. Their bases stay fixed.');
-const worlds=['observatory','heliostat','grotto','frost','forge','abyss','shipyard','sanctuary'];
+const worlds=['nordic','japan-dusk','greece-dusk','rome-dusk','nordic-dusk','japan','greece','rome'];
 export const COUPLED_WORLDS=circuits.map((_,i)=>worlds[(i+2*Math.floor(i/8))%8]);
 
 function circuit([layout,targets,start],number){

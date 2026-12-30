@@ -40,6 +40,8 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  }
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[0].title.pl);
+ await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+ expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome)).toBe('japan');
  await expect(page.locator('#level-pack-label')).toHaveText('KAMPANIA EKSPERCKA');
  await page.locator('#hint').click();
  await page.locator('#reveal-hint').click();

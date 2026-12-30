@@ -1,4 +1,5 @@
 import {CAMPAIGN_FOOTING_Y,scenerySeed} from './campaign-worlds.js';
+import {mountCourt} from './court-materials.js';
 import {mountOreRopeway} from './forge-ropeway.js';
 import {mountFinishingPress} from './forge-press.js';
 import {applyPanelSurface} from './panel-surface.js';
@@ -173,26 +174,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   glow.value.setHex(definition.haze);
   kind.value=atmosphereKinds[definition.air]??0;
  }
- function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit,ridges,atelier){
-  const {definition,root}=record;
-  const plantings=definition.scatter?.[3];
-  const probe=createScenicProbe(THREE,definition.id);
-  record.scenicTime={value:0};
-  root.add(mountWatershed(THREE,ridges,definition.id,record.scenicTime));
-  const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
-  const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
-  const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
-  const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
-  const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
-  if(rayShadow)record.rayRight={value:new THREE.Vector2(1,0)};
-  const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow,record.rayRight):null;
-  const sanctuary=definition.id==='sanctuary'?createSanctuaryLighting(THREE,record.scenicTime):null;
-  for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
-  if(trafficModel){
-   record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
-   root.add(record.traffic.root);
-  }
-  const groundContact=createGroundContact(THREE,definition.id,record.traffic?.shadow);
+ function mountPlatform(record,base,kit,{garden,cavern,sanctuary,forge,ocean}={}){
+  const {root,definition}=record;
   record.platform=base.clone(true);
   record.platform.position.y=-3.768;
   mountVerge(THREE,root,kit);
@@ -218,7 +201,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     }
     if(material.name==='Inlay seam')paint.color.multiplyScalar(definition.groove);
     if(material.name==='Uniform playing surface'){
-     applyPanelSurface(THREE,paint,definition.id,sanctuary?.031:undefined);
+     applyPanelSurface(THREE,paint,definition.finish??definition.id,sanctuary?.031:undefined);
      finishTable(paint,definition.deck,record.scenicTime);
     }
     garden?.(paint,'deck');
@@ -233,6 +216,37 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    node.material=materials.get(material);
   });
   root.add(record.platform);
+ }
+ function mountDust(record){
+  const {root,definition}=record;
+  const positions=new Float32Array(33*3);
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  record.dust=new THREE.Points(geometry,new THREE.PointsMaterial({
+   color:definition.dust,size:definition.id==='frost'?.16:.115,
+   depthWrite:false,transparent:true,opacity:.52
+  }));
+  root.add(record.dust);
+ }
+ function setup(record,base,scatter,fixtures,foundation,trafficModel,kit,gallery,exhibit,ridges,atelier){
+  const {definition,root}=record;
+  const plantings=definition.scatter?.[3];
+  const probe=createScenicProbe(THREE,definition.id);
+  root.add(mountWatershed(THREE,ridges,definition.id,record.scenicTime));
+  const garden=definition.id==='heliostat'?createGardenLighting(THREE,record.scenicTime):null;
+  const cavern=definition.id==='grotto'?createGrottoLighting(THREE,record.scenicTime):null;
+  const glacier=definition.id==='frost'?createFrostLighting(THREE,record.scenicTime):null;
+  const forge=definition.id==='forge'?createForgeLighting(THREE,record.scenicTime):null;
+  const rayShadow=definition.id==='abyss'?{value:new THREE.Vector3()}:null;
+  if(rayShadow)record.rayRight={value:new THREE.Vector2(1,0)};
+  const ocean=rayShadow?createSeawater(THREE,record.scenicTime,rayShadow,record.rayRight):null;
+  const sanctuary=definition.id==='sanctuary'?createSanctuaryLighting(THREE,record.scenicTime):null;
+  if(trafficModel){
+   record.traffic=createCampaignTraffic(THREE,trafficModel,definition.traffic);
+   root.add(record.traffic.root);
+  }
+  const groundContact=createGroundContact(THREE,definition.id,record.traffic?.shadow);
+  mountPlatform(record,base,kit,{garden,cavern,sanctuary,forge,ocean});
   if(foundation){
    const supports=foundation.clone(true),colors=definition.footing;
    supports.position.y=CAMPAIGN_FOOTING_Y;
@@ -399,14 +413,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    record.instances.push({mesh,base:node.matrixWorld.clone()});
    root.add(mesh);
   });
-  const positions=new Float32Array(33*3);
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-  record.dust=new THREE.Points(geometry,new THREE.PointsMaterial({
-   color:definition.dust,size:definition.id==='frost'?.16:.115,
-   depthWrite:false,transparent:true,opacity:.52
-  }));
-  root.add(record.dust);
+  mountDust(record);
  }
  function layout(record,seed){
   if(record.lastSeed===seed)return;
@@ -455,6 +462,34 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    mesh.computeBoundingSphere();
   }
  }
+ async function loadStage(record){
+  const {root,definition}=record;
+  record.scenicTime={value:0};
+  for(const current of definition.currents??[])root.add(createScenicDrift(THREE,record.scenicTime,current));
+  const deck=load(urlFor(platforms,'overhaul-platform-'+(definition.platform??definition.deck)));
+  const kit=loadWorkshop(definition.deck,loader);
+  const props=definition.models.map(([id])=>load(urlFor(scenery,'scenery/'+id)));
+  if(definition.region){
+   // The entire coast, foundation and skyline travel together in one GLB.
+   const [base,fittings,coast]=await Promise.all([deck,kit,props[0]]);
+   mountPlatform(record,base,fittings);
+   mountCourt(THREE,record,coast);
+   mountDust(record);
+   record.props=[];
+   record.acoustics={seconds:0};
+   return;
+  }
+  const scatter=definition.scatter?load(urlFor(scenery,'scenery/'+definition.scatter[0])):null;
+  const foundation=load(urlFor(scenery,'scenery/biome-deck-'+(definition.masonry?'arcade':'truss')));
+  const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
+  const gallery=loadPierGallery(loader,definition.id);
+  const exhibit=load(urlFor(scenery,'scenery/'+exhibits[definition.id].model));
+  const watershed=load(urlFor(scenery,'scenery/'+definition.id+'-watershed'));
+  const atelier=loadAtelier(loader,definition.id);
+  const [base,detail,supports,trafficModel,fittings,bays,actor,ridges,workshop,...models]=
+   await Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,watershed,atelier,...props]);
+  setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor,ridges,workshop);
+ }
  function setLevel(definition,campaign,index){
   requested=null;
   if(definition){
@@ -462,18 +497,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
     const root=new THREE.Group();root.name=definition.en;root.visible=false;world.add(root);
     const record={root,definition,status:'loading'};
     cache.set(definition.id,record);
-    const deck=load(urlFor(platforms,'overhaul-platform-'+(definition.platform??definition.deck)));
-    const kit=loadWorkshop(definition.deck,loader);
-    const scatter=definition.scatter?load(urlFor(scenery,'scenery/'+definition.scatter[0])):null;
-    const props=definition.models.map(([id])=>load(urlFor(scenery,'scenery/'+id)));
-    const foundation=load(urlFor(scenery,'scenery/biome-deck-'+(definition.masonry?'arcade':'truss')));
-    const traffic=definition.traffic?load(urlFor(scenery,'scenery/'+definition.traffic.model)).catch(()=>null):null;
-    const gallery=loadPierGallery(loader,definition.id);
-    const exhibit=load(urlFor(scenery,'scenery/'+exhibits[definition.id].model));
-    const watershed=load(urlFor(scenery,'scenery/'+definition.id+'-watershed'));
-    const atelier=loadAtelier(loader,definition.id);
-    Promise.all([deck,scatter,foundation,traffic,kit,gallery,exhibit,watershed,atelier,...props]).then(([base,detail,supports,trafficModel,fittings,bays,actor,ridges,workshop,...models])=>{
-     setup(record,base,detail,models,supports,trafficModel,fittings,bays,actor,ridges,workshop);
+    loadStage(record).then(()=>{
      record.status='ready';
      if(requested===record)layout(record,record.seed);
     }).catch(()=>{record.status='error'}).then(()=>{
@@ -492,8 +516,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   active.acoustics.seconds=t;
   active.scenicTime.value=t;
   active.pierAtmosphere?.();
-  active.exhibit(t);
-  active.atelier(t);
+  active.exhibit?.(t);
+  active.atelier?.(t);
   active.horizon?.(t);
   active.traffic?.update(seconds,still);
   sky.material.uniforms.time.value=t;

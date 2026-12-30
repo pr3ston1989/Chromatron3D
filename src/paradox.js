@@ -121,7 +121,7 @@ function puzzle(world,title,board,receivers,tools,observe,experiment){
 
 const puzzles=[
  // 1
- puzzle('shipyard',text("Opłata za przejazd","Toll of light"),
+ puzzle('greece',text("Opłata za przejazd","Toll of light"),
   [["laser",0,6,2,7]],
   [[12,12,0],[5,3,5],[13,3,2],[9,10,7],[4,12,7],[2,7,7],[5,6,7],[12,7,5],[9,4,2],[5,9,5],[9,7,2],[2,10,7],[7,12,2]],
   [['splitter',2,6,7],['mirror',2,12,3],['filter',6,12,0,2],['mirror',9,12,1],
@@ -132,7 +132,7 @@ const puzzles=[
   text("Odbij kopię bieli w dół. Tylko ta kopia potrzebuje zielonego filtra.",
        "Send a copy of white down. Only that copy needs the green filter.")),
  // 2
- puzzle('observatory',text("Niewidzialny klucz","Invisible key"),
+ puzzle('rome',text("Niewidzialny klucz","Invisible key"),
   [["laser",0,8,2,3],["laser",0,5,2,5],["laser",0,13,2,1]],
   [[14,5,0],[5,2,4],[1,3,2],[13,13,1],[10,8,7],[5,9,6],[5,5,7],[10,3,4],[13,8,1],[1,8,3],[1,13,1],[9,13,6]],
   [['complementor',2,13,0],['splitter',5,13,1],['mirror',10,13,1],['spectralSwitch',5,8,2],
@@ -142,7 +142,7 @@ const puzzles=[
   text("Odwróć czerwień u dołu. Rozdziel wynik przed pierwszym pionowym podejściem.",
        "Invert red at the bottom. Split the result before the first vertical climb.")),
  // 3
- puzzle('grotto',text("Cięcie po skosie","Bias cut"),
+ puzzle('nordic',text("Cięcie po skosie","Bias cut"),
   [["laser",0,12,1,7],["laser",14,14,7,1]],
   [[0,6,0],[5,9,5],[0,4,2],[9,9,7],[8,4,5],[13,13,1],[1,11,7],[4,4,2],[4,8,7],[11,5,5],[11,11,1]],
   [['doppler',10,10,5],['spectralSwitch',6,6,1],['mirror',3,3,6],['mirror',1,5,2],
@@ -152,7 +152,7 @@ const puzzles=[
   text("Zmień czerwień z prawego dolnego rogu w zieleń. Skieruj ją do złotego portu po prawej stronie białej wiązki.",
        "Turn the red beam from the bottom right green. Feed it into the gold port on the right of the white beam.")),
  // 4
- puzzle('frost',text("Ślepy wylot","Blind exit"),
+ puzzle('japan-dusk',text("Ślepy wylot","Blind exit"),
   [["laser",14,6,6,7],["laser",2,0,4,3]],
   [[11,3,0],[2,10,0],[1,4,5],[2,1,7],[6,4,7],[8,11,3],[11,6,7],[8,1,4],[6,8,3],[11,10,3],[5,1,4],[13,1,4],[3,6,4],[8,6,7]],
   [['mirror',2,3,3],['mirror',6,3,7],['spectralSwitch',6,6,6],['mirror',6,11,3],
@@ -163,7 +163,7 @@ const puzzles=[
   text("Przesuń żółty tor w prawo dwoma odbiciami. Dopplera użyj dopiero na drodze powrotnej, żeby z żółci uzyskać magentę.",
        "Move the yellow path right with two reflections. Save the Doppler for the return leg to turn yellow into magenta.")),
  // 5
- puzzle('sanctuary',text("Cena ciemności","The price of darkness"),
+ puzzle('greece-dusk',text("Cena ciemności","The price of darkness"),
   [["laser",7,0,4,7],["laser",0,11,2,4]],
   [[7,13,0],[0,2,0],[9,11,0],[7,12,4],[12,13,3],[1,11,4],[3,5,7],[8,6,4],[7,1,7],[4,2,7],[4,10,7],[1,8,4],[4,13,4],[11,10,3],[8,9,4],[6,5,4]],
   [['mirror',7,2,1],['mirror',3,2,5],['mirror',3,10,3],['spectralSwitch',8,10,2],
@@ -174,7 +174,7 @@ const puzzles=[
   text("Po lewej zawróć biel w dół, potem w prawo. Podaj niebieski klucz od dołu, żeby na wprost została żółć.",
        "Turn white down at the left, then right. Supply blue from below to leave yellow straight ahead.")),
  // 6
- puzzle('heliostat',text("Różnica zbiorów","Set difference"),
+ puzzle('rome-dusk',text("Różnica zbiorów","Set difference"),
   [["laser",0,9,2,3],["laser",4,0,4,1]],
   [[13,12,0],[5,8,4],[12,3,2],[8,10,6],[4,2,1],[1,9,3],[9,5,2],[5,12,6],[4,9,7],[12,9,6],[4,5,6],[5,9,7],[8,7,2],[10,10,6],[6,10,4],[10,9,1]],
   [['complementor',4,3,0],['mirror',4,12,3],['mirror',8,12,1],['spectralSwitch',8,9,2],
@@ -185,7 +185,7 @@ const puzzles=[
   text("Dopełnij czerwień do cyjanu przed zwrotnicą. Na prostym wyjściu odtwórz cyjan drugim dopełniaczem i dopiero na powrocie odfiltruj błękit.",
        "Make a cyan key by inverting red. Recreate cyan on the straight exit with the second inverter and isolate blue on its way back.")),
  // 7
- puzzle('forge',text("Obrót widma","Spectral rotation"),
+ puzzle('nordic-dusk',text("Obrót widma","Spectral rotation"),
   [["laser",0,7,2,7],["laser",1,14,1,1]],
   [[4,11,0],[6,2,3],[13,2,4],[6,7,7],[10,11,3],[1,7,7],[12,7,3],[6,10,7],[9,5,4],[13,10,3],[10,2,4],[9,8,4],[2,13,1]],
   [['bender',3,12,1],['doppler',3,11,2],['mirror',3,10,5],['mirror',9,10,1],
@@ -196,7 +196,7 @@ const puzzles=[
   text("Niebieski klucz powstaje na krótkiej pionowej drodze pomiędzy załamaniem a lustrem.",
        "Form the blue key on the short vertical stretch between the bent optic and the mirror.")),
  // 8
- puzzle('abyss',text("Trzecia droga","Third way"),
+ puzzle('japan',text("Trzecia droga","Third way"),
   [["laser",0,10,2,7],["laser",0,3,2,7]],
   [[4,2,0],[11,13,6],[12,5,5],[3,10,7],[9,9,3],[6,6,2],[6,13,1],[9,3,4],[12,12,6],[10,10,6],[1,3,7],[3,7,1]],
   [['prism',3,3,0],['mirror',3,13,3],['mirror',9,13,1],['spectralSwitch',9,10,2],
@@ -206,7 +206,7 @@ const puzzles=[
   text("Czerwona odnoga pryzmatu potrzebuje dwóch luster u dołu. Nie zabieraj zieleni ze skosu.",
        "Reserve two bottom mirrors for the red branch of the prism. Leave green on the diagonal.")),
  // 9
- puzzle('observatory',text("Podwójna negacja","Double negative"),
+ puzzle('nordic',text("Podwójna negacja","Double negative"),
   [["laser",0,1,2,6],["laser",14,11,6,7]],
   [[12,1,0],[2,5,1],[4,10,1],[12,11,7],[9,5,1],[9,10,1],[1,10,1],[6,1,1],[1,1,6],[13,5,1],[6,5,1],[9,2,1],[10,13,1]],
   [['complementor',4,1,0],['mirror',9,1,7],['spectralSwitch',9,11,6],['mirror',9,13,3],
@@ -217,7 +217,7 @@ const puzzles=[
   text("Z cyjanu uzyskaj czerwony klucz. Dopełnij pozostałość po podziale bieli.",
        "Make a red key out of cyan. Invert what remains after splitting white.")),
  // 10
- puzzle('shipyard',text("Sygnał zwrotny","Return signal"),
+ puzzle('japan-dusk',text("Sygnał zwrotny","Return signal"),
   [["laser",7,0,4,7]],
   [[3,3,1],[0,3,0],[12,10,5],[7,2,7],[7,12,6],[3,10,1],[4,10,7],[4,2,4],[6,13,6],[11,1,4],[9,10,1],[4,8,6],[1,9,1],[10,3,4],[10,11,4],[4,0,0]],
   [['splitter',7,3,1],['multiFilter',4,3,0],['mirror',1,3,5],['mirror',1,10,3],
@@ -228,7 +228,7 @@ const puzzles=[
   text("Przeprowadź przez filtr kopię bieli w lewo, by uzyskać czerwony klucz. Zawróć cyjan od dołu przez ten sam filtr po błękit.",
        "Send a copy of white left through the filter to get a red key. Bring cyan back up through the same filter to extract blue.")),
  // 11
- puzzle('grotto',text("Widełki","Tuning fork"),
+ puzzle('greece-dusk',text("Widełki","Tuning fork"),
   [["laser",0,3,2,3],["laser",14,11,6,5],["laser",0,7,2,1]],
   [[4,13,0],[2,8,4],[12,2,2],[9,11,5],[5,1,1],[9,7,1],[1,3,3],[13,11,5],[13,7,1],[4,5,1],[8,3,2],[6,7,1],[6,11,4],[9,1,1],[10,9,1]],
   [['splitter',4,7,1],['splitter',10,7,7],['spectralSwitch',4,3,2],['spectralSwitch',10,11,6],
@@ -239,7 +239,7 @@ const puzzles=[
   text("Rozprowadź klucz środkiem. Jedna kopia ma skręcić w górę, druga w dół.",
        "Send the key through the middle. Turn one copy up and the other down.")),
  // 12
- puzzle('frost',text("Lustrzani bracia","Mirror twins"),
+ puzzle('rome-dusk',text("Lustrzani bracia","Mirror twins"),
   [["laser",0,7,2,4],["laser",0,2,2,7],["laser",14,12,6,6]],
   [[14,5,0],[1,1,6],[8,6,4],[12,2,3],[1,10,2],[8,12,6],[8,1,4],[1,7,6],[13,12,6],[5,9,4],[4,13,4],[4,2,7],[1,4,2],[8,2,7],[8,9,4]],
   [['tangler',7,7,0],['mirror',7,5,5],['mirror',11,5,1],['mirror',7,9,1],
@@ -250,7 +250,7 @@ const puzzles=[
   text("Rozsuń końce splątanej pary na przeciwne boki przed wejściem w złote porty.",
        "Move the twins to opposite sides before entering the gold ports.")),
  // 13
- puzzle('heliostat',text("Selekcja naturalna","Natural selection"),
+ puzzle('nordic-dusk',text("Selekcja naturalna","Natural selection"),
   [["laser",1,14,1,3],["laser",13,14,7,6],["laser",0,3,2,7],["laser",12,14,0,7]],
   [[3,4,0],[1,9,0],[7,10,5],[11,1,2],[12,6,2],[8,3,5],[12,13,7],[12,10,7],[12,3,7],[2,13,3],[5,10,7],[9,10,7],[8,9,7],[6,9,7],[7,6,2],[12,4,7]],
   [['logicGate',7,8,0],['splitter',7,4,5],['complementor',11,4,0],['mirror',13,4,7],
@@ -261,7 +261,7 @@ const puzzles=[
   text("Podziel wynik bramki. Zachowaj zielony klucz, a jego kopię zamień w magentę. Gdzie się przetną, żeby dać biel?",
        "Split the gate output. Keep one key green and turn its copy magenta. Where should they cross to make white?")),
  // 14
- puzzle('shipyard',text("Zdalna para","Distant pair"),
+ puzzle('japan',text("Zdalna para","Distant pair"),
   [["laser",0,2,2,3],["laser",14,13,6,5],["laser",0,7,2,7],["wall",3,10,0,0],["wall",9,4,0,0]],
   [[1,5,0],[1,10,4],[11,1,1],[11,14,1],[14,2,2],[12,7,1],[7,7,1],[6,13,5],[7,2,3],[2,7,1],[2,13,4],[1,2,3],[9,6,1],[13,13,5],[9,13,5],[5,2,3]],
   [['filter',1,7,0,1],['splitter',3,7,7],['splitter',9,7,1],['spectralSwitch',3,13,6],
@@ -272,7 +272,7 @@ const puzzles=[
   text("Wybierz czerwień przed pierwszym rozdzielaczem. Przenieś lewą kopię w dół przez jedną ścianę, a prawą w górę przez drugą.",
        "Isolate red before the first splitter. Jump the left copy down through one wall and the right copy up through the other.")),
  // 15
- puzzle('sanctuary',text("Trzy piętra","Three storeys"),
+ puzzle('greece',text("Trzy piętra","Three storeys"),
   [["laser",0,2,2,7],["laser",14,11,6,5],["laser",12,0,4,3],["laser",0,8,2,4]],
   [[4,0,0],[1,11,1],[3,1,4],[11,2,3],[8,1,4],[12,11,5],[1,6,1],[10,13,1],[8,8,1],[1,2,7],[3,8,4],[12,6,3],[1,8,5],[12,12,1],[13,8,2],[5,8,4],[10,10,1],[2,11,0]],
   [['splitter',4,8,1],['splitter',10,8,7],['spectralSwitch',4,2,2],['spectralSwitch',10,11,6],
@@ -283,7 +283,7 @@ const puzzles=[
   text("Odłącz błękit w górę. Dopplerem zmień resztę na czerwień i wyślij jej kopię w dół. Z ostatniej czerwieni zrób cyjan dla żółtej wiązki.",
        "Branch blue upwards. Shift the rest to red and send a copy down. Invert the remaining red to control the yellow beam with cyan.")),
  // 16
- puzzle('forge',text("Dziedziczenie","Inheritance"),
+ puzzle('rome',text("Dziedziczenie","Inheritance"),
   [["laser",0,6,3,5],["laser",4,14,0,3],["laser",14,8,6,3]],
   [[12,5,0],[13,9,1],[1,6,2],[12,13,4],[9,9,5],[4,8,3],[4,13,3],[1,1,2],[7,5,1],[13,1,1],[12,11,5],[2,8,7],[13,8,3],[6,9,4],[4,6,1]],
   [['bender',3,9,3],['spectralSwitch',4,9,2],['mirror',4,5,5],['mirror',9,5,7],
@@ -294,7 +294,7 @@ const puzzles=[
   text("Na pierwszą zwrotnicę podaj magentę i żółć. Wspólną czerwień poprowadź górą do drugiego złotego portu. Błękit zostaw na dolnej trasie.",
        "Meet magenta and yellow at the first switch. Route their shared red across the top into the second gold port. Keep blue on the lower line.")),
  // 17
- puzzle('abyss',text("Reszta z dzielenia","Remainder"),
+ puzzle('greece-dusk',text("Reszta z dzielenia","Remainder"),
   [["laser",0,8,2,7],["laser",8,14,7,4],["laser",11,0,4,6]],
   [[4,1,0],[5,7,4],[10,10,4],[12,2,4],[7,13,4],[13,8,6],[5,10,4],[9,5,4],[1,8,7],[11,3,6],[6,8,7],[5,2,4]],
   [['bender',4,10,4],['spectralSwitch',4,8,2],['spectralSwitch',11,8,4],['mirror',11,13,1],
@@ -304,7 +304,7 @@ const puzzles=[
   text("Pozwól czerwieni i zieleni dolecieć razem do pionowej osi.",
        "Let red and green reach the vertical axis together.")),
  // 18
- puzzle('observatory',text("Zamiana ról","Role reversal"),
+ puzzle('rome-dusk',text("Zamiana ról","Role reversal"),
   [["laser",0,8,2,7],["laser",10,14,0,3]],
   [[12,8,4],[10,7,3],[11,3,1],[10,2,2],[7,3,1],[3,8,7],[10,12,3],[13,5,4],[5,12,1],[6,2,2],[6,8,7],[3,10,3],[1,6,2],[14,12,1],[11,1,0],[3,14,0]],
   [['spectralSwitch',10,8,2],['mirror',13,8,1],['mirror',13,3,7],['doppler',12,3,4],
@@ -315,7 +315,7 @@ const puzzles=[
   text("Dolna zwrotnica wysyła żółć w górę i błękit w prawo. Zawróć błękit od prawej i przesuń go do czerwieni, żeby ponownie podzielić żółć.",
        "The lower switch sends yellow up and blue right. Return blue from the right and shift it to red so it splits yellow a second time.")),
  // 19
- puzzle('heliostat',text("Dwie połówki","Two halves"),
+ puzzle('nordic-dusk',text("Dwie połówki","Two halves"),
   [["laser",0,7,2,7],["laser",5,14,0,3],["laser",14,6,6,5],["laser",13,0,4,5]],
   [[5,1,0],[10,10,0],[2,2,1],[1,5,4],[14,9,1],[5,13,3],[5,6,7],[13,6,5],[10,7,5],[13,1,5],[2,10,1],[2,7,7],[9,2,3],[12,13,1]],
   [['spectralSwitch',5,7,2],['mirror',5,2,5],['mirror',10,2,7],['spectralSwitch',10,6,6],
@@ -326,7 +326,7 @@ const puzzles=[
   text("Żółty klucz podaj od góry. Błękit nie potrzebuje lustra, żeby trafić w drugi złoty port.",
        "Bring the yellow key from above. Blue needs no mirror to reach the other gold port.")),
  // 20
- puzzle('grotto',text("Domino","Domino"),
+ puzzle('japan',text("Domino","Domino"),
   [["laser",0,7,2,7],["laser",3,14,0,1],["laser",8,0,4,3],["laser",14,11,6,6]],
   [[4,11,0],[5,1,5],[2,5,1],[8,11,5],[5,7,6],[11,1,1],[8,1,3],[13,11,6],[10,7,2],[3,13,1],[2,7,7],[2,1,1]],
   [['spectralSwitch',3,7,2],['spectralSwitch',8,7,4],['mirror',11,7,7],['spectralSwitch',11,11,6],
@@ -336,7 +336,7 @@ const puzzles=[
   text("Zbadaj, która reszta bieli może zabrać zieleń z żółtego toru.",
        "Which remainder of white can take green out of yellow?")),
  // 21
- puzzle('sanctuary',text("Pełne zaćmienie","Total eclipse"),
+ puzzle('greece',text("Pełne zaćmienie","Total eclipse"),
   [["laser",0,5,2,7],["laser",3,14,0,2],["laser",13,0,4,6]],
   [[10,12,0],[0,2,0],[1,13,0],[13,6,2],[4,5,7],[1,5,7],[13,1,6],[4,10,5],[3,12,7],[9,5,5],[4,1,5],[13,10,2],[1,9,5],[13,13,2]],
   [['complementor',3,11,0],['spectralSwitch',3,5,2],['complementor',7,5,0],['spectralSwitch',13,5,4],
@@ -346,7 +346,7 @@ const puzzles=[
   text("Pierwszy dopełniacz dostaje zieleń ze źródła, drugi z prostego wyjścia zwrotnicy.",
        "Invert green from the source first, then green from the straight exit.")),
  // 22
- puzzle('forge',text("Zamknięte okno","Closed window"),
+ puzzle('rome',text("Zamknięte okno","Closed window"),
   [["laser",0,4,2,7],["laser",14,11,6,7],["laser",0,7,2,4]],
   [[14,4,0],[2,2,0],[12,7,0],[4,5,7],[13,13,3],[8,11,4],[11,2,4],[2,7,7],[2,11,7],[13,5,3],[7,2,4],[8,7,3],[13,11,7],[5,13,3],[9,4,3],[7,5,3]],
   [['splitter',4,7,1],['complementor',6,7,0],['mirror',9,7,7],['spectralSwitch',4,4,2],
@@ -357,7 +357,7 @@ const puzzles=[
   text("Rozdziel niebieski sygnał przed zmianą widma. Tylko prawą odnogę zmień w żółty klucz.",
        "Split blue before inverting it. Turn only the right branch into a yellow key.")),
  // 23
- puzzle('abyss',text("Strażnik nocy","Night watch"),
+ puzzle('nordic',text("Strażnik nocy","Night watch"),
   [["laser",0,7,2,7],["laser",5,14,0,3],["laser",14,3,6,5]],
   [[1,3,0],[11,2,0],[11,13,0],[5,1,0],[8,8,4],[13,7,4],[5,13,7],[3,7,7],[8,3,4],[10,7,5],[5,3,4],[8,12,4],[5,10,3],[8,2,7],[8,7,4],[10,10,1]],
   [['spectralSwitch',5,7,2],['complementor',5,4,0],['mirror',5,2,5],['mirror',10,2,7],
@@ -368,7 +368,7 @@ const puzzles=[
   text("W pionie zamień żółć na błękit. Za górnym zakrętem odtwórz żółć drugim dopełniaczem. Tylko czerwień jest wspólna z magentą.",
        "Invert yellow to blue on the vertical. After the top turn, restore yellow with the second inverter. Only red overlaps with magenta.")),
  // 24
- puzzle('frost',text("Martwy punkt","Blind spot"),
+ puzzle('japan-dusk',text("Martwy punkt","Blind spot"),
   [["laser",0,13,1,7],["laser",14,12,6,4]],
   [[6,13,0],[0,7,0],[14,9,0],[6,9,4],[3,8,3],[9,10,7],[10,5,4],[2,5,7],[1,12,7],[12,12,3],[5,8,7],[4,9,7],[7,6,4],[11,8,4]],
   [['spectralSwitch',6,7,1],['bender',11,12,3],['complementor',13,12,0],['mirror',3,4,6],
@@ -378,7 +378,7 @@ const puzzles=[
   text("Dopełnij błękit na odcinku poziomym. Zakrzywiacz nada żółtemu kluczowi właściwy skos.",
        "Invert blue while it is horizontal. The bender puts the yellow key on the correct diagonal.")),
  // 25
- puzzle('observatory',text("Prawo weta","Veto power"),
+ puzzle('nordic-dusk',text("Prawo weta","Veto power"),
   [["laser",0,7,2,7],["laser",4,14,0,2],["laser",9,0,4,6]],
   [[3,6,0],[14,2,0],[2,13,0],[4,1,0],[11,10,2],[9,14,4],[10,7,7],[9,2,7],[4,10,7],[9,10,6],[4,13,2],[13,10,2],[10,13,7],[6,7,2],[10,10,7],[9,13,6]],
   [['complementor',4,12,0],['spectralSwitch',4,7,2],['spectralSwitch',9,7,4],['mirror',4,2,5],
@@ -389,7 +389,7 @@ const puzzles=[
   text("Dopełnij zielony klucz. Magenta skręci, a ocalała zieleń odchyli się ponownie w prawym układzie.",
        "Invert the green key. Magenta turns away and the remaining green turns again at the right switch.")),
  // 26
- puzzle('shipyard',text("Przeciwny zwrot","Countershift"),
+ puzzle('japan',text("Przeciwny zwrot","Countershift"),
   [["laser",0,7,2,1],["laser",0,9,2,7],["laser",14,5,6,5]],
   [[7,0,0],[10,7,0],[3,5,3],[2,2,1],[13,11,4],[5,2,2],[7,9,5],[7,5,1],[3,12,2],[12,3,4],[12,9,5],[3,7,3],[6,13,2],[9,2,4],[1,9,7],[4,9,5]],
   [['tangler',7,7,0],['doppler',7,4,2],['mirror',7,2,5],['mirror',12,2,7],
@@ -400,7 +400,7 @@ const puzzles=[
   text("Przestaw barwę północnej wiązki przed pierwszym lustrem. Sprawdź równocześnie dolną.",
        "Shift the northbound twin before its first mirror. Check the lower beam at the same time.")),
  // 27
- puzzle('heliostat',text("Wspólna minuta","Same minute"),
+ puzzle('greece',text("Wspólna minuta","Same minute"),
   [["laser",0,10,2,3],["laser",0,4,2,7],["laser",14,9,6,7]],
   [[10,9,1],[12,3,7],[13,4,2],[12,11,7],[9,4,7],[3,4,7],[3,10,3],[9,7,7],[7,12,3],[12,9,7],[6,4,7],[6,7,3],[5,9,3],[10,12,5],[12,6,5],[12,1,5]],
   [['tangler',5,10,0],['mirror',5,7,5],['mirror',11,7,7],['doppler',7,7,0],
@@ -411,7 +411,7 @@ const puzzles=[
   text("Doppler na górnym ramieniu tworzy cyjan. Drugie ramię zmieni się równocześnie w magentę.",
        "A Doppler on the upper arm produces cyan. Its twin becomes magenta at the same instant.")),
  // 28
- puzzle('grotto',text("Północ i południe","North and south"),
+ puzzle('rome',text("Północ i południe","North and south"),
   [["laser",2,14,1,1],["laser",0,2,2,7],["laser",14,6,6,5]],
   [[12,11,0],[11,5,0],[8,1,3],[8,2,5],[3,13,3],[2,6,3],[8,6,5],[3,1,2],[13,1,2],[6,10,1],[8,4,3],[2,10,2],[5,6,3],[9,10,1],[12,8,1],[11,2,5],[1,2,7],[13,6,5]],
   [['bender',5,11,6],['tangler',6,11,0],['doppler',6,8,2],['complementor',6,6,0],
@@ -423,7 +423,7 @@ const puzzles=[
   text("Najpierw zmień obie barwy jednym Dopplerem. Potem na górnym ramieniu zamień błękit w żółty klucz.",
        "Use one Doppler to shift both twins. Then invert blue into a yellow key on the upper arm.")),
  // 29
- puzzle('forge',text("Kolejność zdarzeń","Event order"),
+ puzzle('nordic',text("Kolejność zdarzeń","Event order"),
   [["laser",7,14,0,1],["laser",0,3,2,7],["laser",14,11,6,7]],
   [[7,2,0],[9,13,0],[11,1,2],[1,6,3],[13,3,5],[3,11,3],[6,7,3],[1,3,7],[11,8,4],[6,11,3],[13,11,7],[7,11,3],[4,3,7],[3,8,2],[9,7,1],[5,13,2],[4,7,4]],
   [['tangler',7,7,6],['doppler',5,7,0],['doppler',10,7,0],['mirror',3,7,5],
@@ -434,7 +434,7 @@ const puzzles=[
   text("Lewe ramię ma być niebieskie tylko przez chwilę. Sprawdź, co zmieni się na nim po przejściu prawej wiązki przez drugi Doppler.",
        "The left arm should be blue only briefly. Check how it changes when the right beam crosses the second Doppler.")),
  // 30
- puzzle('abyss',text("Rozwiązany węzeł","Untied knot"),
+ puzzle('japan-dusk',text("Rozwiązany węzeł","Untied knot"),
   [["laser",7,0,4,7],["laser",0,6,2,2],["laser",14,9,6,7]],
   [[12,11,0],[2,1,0],[9,9,6],[3,9,4],[13,6,3],[7,4,7],[2,6,6],[9,6,6],[11,6,3],[7,9,5],[11,9,7],[12,3,3],[2,9,6],[7,1,7],[4,4,6]],
   [['spectralSwitch',7,6,4],['tangler',7,11,2],['doppler',9,11,0],['mirror',2,11,3],
@@ -445,7 +445,7 @@ const puzzles=[
   text("Magenta powinna padać z góry na splątywacz. Na prawym odgałęzieniu zmień ją w żółty klucz.",
        "Feed magenta down into the tangler. Shift the right branch into a yellow key.")),
  // 31
- puzzle('shipyard',text("Igła kompasu","Compass needle"),
+ puzzle('greece-dusk',text("Igła kompasu","Compass needle"),
   [["laser",11,0,4,7],["laser",0,7,2,6],["laser",14,12,6,5],["wall",5,7,0,0],["wall",7,11,0,0]],
   [[1,1,0],[12,9,1],[3,12,4],[1,7,7],[6,7,1],[8,12,5],[12,12,5],[12,3,1],[5,2,1],[12,7,7],[1,4,1],[9,7,6],[6,10,1],[1,10,1],[6,4,1],[10,11,1]],
   [['mobileTeleporter',2,7,0],['mobileTeleporter',8,7,0],['spectralSwitch',11,7,4],['mirror',11,11,1],
@@ -456,7 +456,7 @@ const puzzles=[
   text("Przenieś cyjan za pierwszą ścianę. Ocal czerwień na drodze powrotnej.",
        "Take cyan beyond the first wall. Save red on the way back.")),
  // 32
- puzzle('abyss',text("Skok bez skrętu","Jump without turning"),
+ puzzle('rome-dusk',text("Skok bez skrętu","Jump without turning"),
   [["laser",0,14,1,7],["laser",14,12,7,4],["wall",11,9,0,0]],
   [[4,2,0],[12,2,0],[13,7,3],[2,8,4],[7,7,7],[1,13,7],[13,11,4],[3,5,4],[6,4,4],[9,5,3],[13,5,3],[9,7,4],[10,4,3],[12,4,3],[5,11,4],[3,11,4],[5,9,0]],
   [['mobileTeleporter',2,12,0],['mobileTeleporter',6,8,0],['spectralSwitch',8,6,1],['mirror',5,3,6],
@@ -467,7 +467,7 @@ const puzzles=[
   text("Zachowaj oba skosy wejściowe. Zawróć błękit z górnej lewej części planszy i rozdziel go wewnątrz tunelu bieli.",
        "Preserve both diagonal approaches. Bring blue back from the upper left and split it inside the white beam’s tunnel.")),
  // 33
- puzzle('observatory',text("Port przesiadkowy","Interchange"),
+ puzzle('greece',text("Port przesiadkowy","Interchange"),
   [["laser",0,7,2,7],["laser",7,0,4,2],["wall",4,7,0,0],["wall",7,9,0,0]],
   [[13,13,0],[3,10,0],[5,2,5],[14,6,2],[11,10,7],[7,6,2],[12,2,2],[8,13,2],[1,7,7],[7,10,5],[11,5,2],[5,8,5],[7,1,2],[12,7,5],[13,9,5],[5,5,5]],
   [['mobileTeleporter',2,7,0],['mobileTeleporter',7,7,0],['mobileTeleporter',7,12,0],['mirror',7,13,3],
@@ -478,7 +478,7 @@ const puzzles=[
   text("Niech środkowy portal wypuszcza biel w prawo i jednocześnie przyjmuje zieleń z góry. Dopiero za dolnym wyjściem zawróć zieleń do klucza.",
        "Let the middle portal emit white to the right while accepting green from above. Turn green back towards the key only after the lower exit.")),
  // 34
- puzzle('forge',text("Cło tranzytowe","Transit tax"),
+ puzzle('rome',text("Cło tranzytowe","Transit tax"),
   [["laser",14,7,6,5],["laser",1,14,0,4],["laser",14,10,6,7],["wall",6,7,0,0]],
   [[1,3,0],[14,5,0],[13,12,1],[1,10,6],[8,5,5],[8,11,1],[2,5,5],[13,7,5],[12,10,7],[13,1,1],[5,3,1],[12,13,5],[5,10,6],[13,10,7],[8,8,1],[1,13,4]],
   [['mirror',1,5,5],['mirror',12,5,7],['spectralSwitch',12,7,6],['mobileTeleporter',9,7,0],
@@ -489,7 +489,7 @@ const puzzles=[
   text("Odbierz błękit z magenty. Czerwień powinna wyjść z tunelu po lewej i wrócić górą.",
        "Strip blue from magenta. Red must emerge on the left and return across the top.")),
  // 35
- puzzle('grotto',text("Ostatnia stacja","Last station"),
+ puzzle('nordic',text("Ostatnia stacja","Last station"),
   [["laser",0,13,1,3],["laser",12,13,7,6],["laser",0,2,2,7],["laser",11,14,0,3],["wall",6,5,0,0]],
   [[11,2,0],[9,13,0],[13,3,1],[7,1,2],[13,10,4],[9,7,5],[2,2,7],[1,12,3],[11,12,7],[4,9,3],[9,10,6],[9,4,5],[12,8,4],[7,8,6],[11,5,1]],
   [['logicGate',6,7,0],['mobileTeleporter',6,6,0],['mobileTeleporter',6,3,0],['spectralSwitch',6,2,2],
@@ -500,7 +500,7 @@ const puzzles=[
   text("Obie przekątne mają wspólną zieleń. Przenieś ją pionowo pod pierwszą zwrotnicę.",
        "Both diagonals share green. Jump straight up below the first switch.")),
  // 36
- puzzle('sanctuary',text("Zeznania świadków","Witnesses"),
+ puzzle('japan-dusk',text("Zeznania świadków","Witnesses"),
   [["laser",0,10,2,7],["laser",0,13,1,3],["laser",10,11,7,6],["laser",14,6,6,6]],
   [[13,4,0],[4,3,0],[11,13,6],[11,10,6],[6,6,2],[2,10,7],[4,12,5],[3,13,0],[11,5,7],[4,9,7],[13,6,6],[4,6,7],[9,10,6],[11,9,4],[11,12,4],[12,13,2],[6,13,5],[7,4,5],[6,10,2]],
   [['spectralSwitch',4,10,2],['mirror',4,4,5],['mirror',11,4,7],['spectralSwitch',11,6,6],
@@ -511,7 +511,7 @@ const puzzles=[
   text("Poprowadź zieleń z bramki wzdłuż prawej krawędzi i dołem w lewo. Zamień ją na magentę przed pierwszą zwrotnicą. Druga wydzieli z cyjanu błękit.",
        "Route green from the gate down the right side and left across the bottom. Invert it to magenta before the first switch. The second switch will isolate blue from cyan.")),
  // 37
- puzzle('frost',text("Pieczęć główna","Primary seal"),
+ puzzle('greece-dusk',text("Pieczęć główna","Primary seal"),
   [["laser",0,14,1,3],["laser",14,14,7,5],["laser",14,9,6,7]],
   [[2,2,0],[7,3,0],[11,13,6],[4,5,6],[14,11,1],[9,9,7],[5,9,7],[1,13,3],[12,5,1],[13,13,7],[7,12,6],[13,8,1],[2,8,6],[7,6,1]],
   [['primaryLogicGate',7,7,0],['mirror',7,5,5],['mirror',13,5,7],['spectralSwitch',13,9,6],
@@ -522,7 +522,7 @@ const puzzles=[
   text("Czerwień obu przekątnych musi stać się sygnałem z góry. Podziel resztę na dwóch osiach.",
        "Bring the shared red down from above. Separate the rest on two axes.")),
  // 38
- puzzle('heliostat',text("Warunek konieczny","Necessary condition"),
+ puzzle('rome-dusk',text("Warunek konieczny","Necessary condition"),
   [["laser",13,2,5,7],["laser",0,0,2,4],["laser",0,7,3,3],["laser",11,0,4,6]],
   [[2,13,0],[13,8,0],[8,13,2],[11,14,4],[14,11,1],[11,4,7],[6,7,1],[1,8,3],[2,2,1],[11,10,7],[5,10,6],[11,1,6],[5,13,2],[8,9,1]],
   [['mirror',2,0,7],['doppler',2,1,2],['bender',2,3,4],['spectralSwitch',7,8,5],
@@ -533,7 +533,7 @@ const puzzles=[
   text("Przygotuj czerwony klucz na skosie. Pozostały cyjan i żółć mają spotkać się na bramce skierowanej w dół.",
        "Prepare red on the diagonal. Send the remaining cyan and yellow to a downward gate.")),
  // 39
- puzzle('shipyard',text("Sąd dwóch barw","Two-colour court"),
+ puzzle('nordic-dusk',text("Sąd dwóch barw","Two-colour court"),
   [["laser",0,12,1,7],["laser",12,12,7,3],["laser",14,7,6,5],["laser",0,3,2,5]],
   [[4,4,0],[6,0,0],[5,2,4],[11,1,1],[14,11,1],[7,7,7],[1,3,5],[13,6,3],[1,11,7],[10,10,3],[5,7,7],[9,4,3],[2,7,4],[6,2,5]],
   [['logicGate',6,6,0],['splitter',6,4,5],['mirror',13,4,7],['spectralSwitch',13,7,6],
@@ -544,7 +544,7 @@ const puzzles=[
   text("Podziel żółtą odpowiedź bramki. Potrzebujesz jej raz z góry i raz z dołu.",
        "Split the yellow answer. Use it once from above and once from below.")),
  // 40
- puzzle('abyss',text("Kwarantanna","Quarantine"),
+ puzzle('japan',text("Kwarantanna","Quarantine"),
   [["laser",0,14,1,3],["laser",14,14,7,6],["laser",14,7,6,5],["laser",14,10,6,7]],
   [[11,3,0],[10,12,0],[4,1,0],[3,10,3],[9,7,1],[8,11,4],[8,5,4],[4,6,4],[13,7,5],[10,10,7],[1,13,3],[8,8,6],[13,13,6],[8,7,5],[13,10,7],[4,10,7]],
   [['complementor',2,12,1],['primaryLogicGate',7,7,0],['mirror',7,5,5],['mirror',10,5,7],
@@ -555,7 +555,7 @@ const puzzles=[
   text("Zbuduj pojedynczy wspólny kolor z dwóch mieszanin. Zawróć wynik w kierunku klucza.",
        "Build a single shared colour from two mixtures. Return the result to the key.")),
  // 41
- puzzle('frost',text("Zbieżność","Convergence"),
+ puzzle('nordic',text("Zbieżność","Convergence"),
   [["laser",0,7,2,7],["laser",14,7,6,7],["laser",3,14,0,1],["laser",11,0,4,4]],
   [[3,1,0],[11,13,0],[7,1,0],[12,8,6],[2,12,3],[1,5,4],[13,11,1],[7,11,6],[7,5,3],[11,5,5],[2,7,7],[12,1,6],[13,7,7],[3,11,5],[7,8,6],[12,5,7],[2,11,7]],
   [['spectralSwitch',3,7,2],['spectralSwitch',11,7,6],['dualReflector',7,7,7],['mirror',3,5,5],
@@ -566,7 +566,7 @@ const puzzles=[
   text("Żółty i cyjan spotkają się po przeciwnych stronach lustra dwustronnego. Zostaw im miejsce między zwrotnicami.",
        "Yellow and cyan strike opposite faces of the dual reflector. Leave room between the switches.")),
  // 42
- puzzle('forge',text("Przeniesienie","Carry bit"),
+ puzzle('japan-dusk',text("Przeniesienie","Carry bit"),
   [["laser",0,7,2,1],["laser",0,10,2,7],["laser",14,6,6,5],["laser",10,0,4,3],["wall",9,2,0,0]],
   [[4,11,0],[13,7,0],[10,11,5],[10,13,5],[3,6,3],[9,5,6],[6,6,1],[12,5,6],[6,10,5],[12,10,5],[10,1,3],[9,10,5],[10,6,1],[1,10,7],[6,3,4],[10,10,5],[6,5,3],[9,6,5],[7,13,5],[3,7,3],[13,12,5]],
   [['tangler',6,7,0],['doppler',6,4,2],['mirror',6,2,5],['mobileTeleporter',11,2,0],
@@ -578,7 +578,7 @@ const puzzles=[
   text("Dolna kopia steruje bielą. Wyprowadź z niej zieleń i wykorzystaj do sterowania żółtą osią.",
        "The lower twin controls white. Divert green from it and use it to switch yellow.")),
  // 43
- puzzle('observatory',text("Trzy podpisy","Three signatures"),
+ puzzle('greece-dusk',text("Trzy podpisy","Three signatures"),
   [["laser",0,3,2,7],["laser",14,8,6,7],["laser",14,1,5,7]],
   [[8,4,0],[13,12,0],[8,11,5],[2,5,7],[12,2,6],[13,6,6],[5,8,7],[4,11,5],[9,8,7],[13,8,7],[2,3,7],[7,8,7],[11,8,7],[4,7,5],[5,2,6],[0,11,4]],
   [['prism',4,3,0],['spectralSwitch',4,8,6],['spectralSwitch',8,7,5],['mirror',13,3,7],
@@ -589,7 +589,7 @@ const puzzles=[
   text("Czerwień steruje poziomem. Zielenie spotykają się na ukośnej osi, a błękit obiega prawy skraj.",
        "Red controls the horizontal. Green meets a diagonal while blue circles the right rim.")),
  // 44
- puzzle('shipyard',text("Prąd wsteczny","Backflow"),
+ puzzle('rome-dusk',text("Prąd wsteczny","Backflow"),
   [["laser",0,10,2,7],["laser",5,14,0,4],["laser",13,0,4,7],["wall",9,2,0,0],["wall",10,10,0,0]],
   [[2,13,0],[13,9,0],[9,5,4],[8,13,5],[5,5,6],[13,5,5],[3,10,7],[5,13,4],[8,9,5],[12,13,4],[13,1,7],[6,2,2],[5,8,4],[3,6,4],[6,10,3],[11,6,5],[1,10,7],[13,3,5],[13,11,4],[10,13,4],[8,11,1]],
   [['spectralSwitch',5,10,2],['doppler',5,6,2],['mirror',5,2,5],['mobileTeleporter',7,2,0],
@@ -601,7 +601,7 @@ const puzzles=[
   text("Przeprowadź przez górny tunel zieleń. Dolne przejście jest potrzebne niebieskiej składowej drugiej zwrotnicy.",
        "Tunnel green across the top. Blue from the last switch needs the lower passage.")),
  // 45
- puzzle('grotto',text("Bezpieczna pętla","Stable orbit"),
+ puzzle('nordic-dusk',text("Bezpieczna pętla","Stable orbit"),
   [["laser",0,7,2,7],["laser",4,14,0,1]],
   [[8,9,0],[8,1,0],[1,4,0],[6,5,5],[11,5,5],[10,13,4],[4,12,1],[1,7,7],[10,11,4],[4,5,5],[5,2,5],[12,8,1],[4,9,5],[10,5,5],[1,10,5],[6,11,4],[8,4,5],[5,7,2],[9,7,1],[8,7,1],[12,4,0]],
   [['spectralSwitch',4,7,2],['splitter',4,11,3],['mirror',4,2,5],['mirror',10,2,7],
@@ -613,7 +613,7 @@ const puzzles=[
   text("Dolny rozdzielacz łączy czerwień źródła z powracającym błękitem w klucz magenta. Po prawej zmień odbitą czerwień na błękit i zawróć go dołem.",
        "The lower splitter combines source red and returning blue into a magenta key. On the right, shift the reflected red to blue and send it back along the bottom.")),
  // 46
- puzzle('sanctuary',text("Równanie zaćmienia","Eclipse equation"),
+ puzzle('japan',text("Równanie zaćmienia","Eclipse equation"),
   [["laser",0,14,1,3],["laser",14,14,7,5],["laser",14,9,6,7],["laser",0,12,2,7],["wall",7,9,0,0]],
   [[5,5,0],[11,13,0],[2,11,0],[2,1,0],[12,1,1],[9,3,6],[13,12,6],[9,9,7],[5,9,7],[13,6,1],[10,5,1],[9,12,7],[11,11,5],[7,3,7],[2,7,6],[10,10,5],[5,12,7],[10,9,7],[2,4,6],[10,11,1],[10,3,7]],
   [['primaryLogicGate',7,7,0],['splitter',7,5,5],['mirror',13,5,7],['spectralSwitch',13,9,6],
@@ -625,7 +625,7 @@ const puzzles=[
   text("Rozdziel wynik bramki na górze. Przepraw cyjan przez ciemny pas, zanim wróci do drugiej osi.",
        "Split the gate output at the top. Tunnel cyan through the dark strip before returning to the other axis.")),
  // 47
- puzzle('abyss',text("Dwa horyzonty","Twin horizons"),
+ puzzle('greece',text("Dwa horyzonty","Twin horizons"),
   [["laser",0,7,2,5],["laser",3,14,0,1],["laser",9,0,4,7],["wall",6,7,0,0],["laser",14,5,6,7],["laser",0,10,2,7]],
   [[10,8,0],[3,1,0],[9,10,6],[6,5,5],[8,13,1],[9,11,3],[4,7,4],[13,3,3],[13,10,6],[3,10,7],[9,5,7],[12,5,5],[3,5,5],[9,1,7],[13,13,2],[8,10,7],[8,11,1],[12,10,6],[3,13,1],[12,3,3],[1,7,5]],
   [['spectralSwitch',3,7,2],['mirror',3,3,5],['spectralSwitch',9,3,4],['spectralSwitch',9,7,4],
@@ -637,7 +637,7 @@ const puzzles=[
   text("Z magenty zabierz czerwień. Błękit przepraw przez tunel, a po splątaniu zmień go równocześnie w dwa klucze.",
        "Divert red from magenta. Tunnel blue, entangle it and shift both halves into separate keys.")),
  // 48
- puzzle('heliostat',text("Złamany szyfr","Broken cipher"),
+ puzzle('rome',text("Złamany szyfr","Broken cipher"),
   [["laser",0,12,1,7],["laser",14,10,7,3],["laser",10,14,7,1],["laser",14,7,6,6],["wall",6,6,0,0],["laser",14,13,6,7]],
   [[13,1,0],[6,8,0],[1,5,5],[5,5,2],[12,5,2],[9,7,4],[9,13,7],[1,11,7],[12,8,3],[7,11,3],[10,1,2],[13,13,7],[1,1,5],[4,13,5],[2,6,3],[2,10,7],[11,7,7],[11,11,2]],
   [['spectralSwitch',4,8,1],['logicGate',8,4,0],['splitter',8,1,5],['mirror',12,1,7],
@@ -649,7 +649,7 @@ const puzzles=[
   text("Ocal zieleń na bramce. Niech przejdzie przez prawą zwrotnicę i podzieli się ponownie na drodze powrotnej.",
        "Keep green at the gate. Send it through the right switch and split it again on its way back.")),
  // 49
- puzzle('observatory',text("Kolektor gwiazd","Star collector"),
+ puzzle('greece-dusk',text("Kolektor gwiazd","Star collector"),
   [["laser",0,7,2,7],["starburst",4,7,0,0],["laser",11,8,7,5],["laser",5,14,1,3]],
   [[6,3,5],[8,3,2],[14,7,3],[8,13,4],[4,8,1],[2,3,7],[10,7,5],[4,12,1],[1,7,7],[7,6,7],[4,1,5],[8,9,7],[3,6,7],[4,10,1],[4,3,7],[9,10,2],[12,11,4],[7,12,3],[12,13,4],[14,13,0]],
   [['spectralSwitch',7,4,1],['spectralSwitch',7,10,3],['mirror',9,2,6],['mirror',9,12,0],
@@ -661,7 +661,7 @@ const puzzles=[
   text("Odfiltruj czerwień na dole po lewej. Uzyskany po prawej cyjan podziel żółtym kluczem. Zamień oddzieloną zieleń na błękit dopiero za zakrętem.",
        "Isolate red on the lower left. Split the cyan on the right with a yellow key. Shift the diverted green to blue only after the turn.")),
  // 50
- puzzle('sanctuary',text("Ostatni paradoks","The last paradox"),
+ puzzle('rome-dusk',text("Ostatni paradoks","The last paradox"),
   [["laser",0,7,2,7],["laser",4,14,0,1],["laser",14,3,6,6],["wall",6,7,0,0]],
   [[6,9,0],[13,2,0],[13,11,0],[8,8,2],[2,1,4],[11,3,5],[9,11,5],[1,7,7],[4,3,5],[4,13,1],[12,7,2],[9,3,7],[9,9,6],[4,6,1],[11,2,3],[7,13,5],[11,10,3],[12,13,2],[9,6,6],[4,10,1],[7,3,4],[4,8,1],[12,5,2]],
   [['spectralSwitch',4,7,2],['tangler',9,7,0],['doppler',9,4,2],['mirror',9,2,5],

@@ -2,21 +2,23 @@
 import {readFileSync} from 'node:fs';
 import {Group,Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {CAMPAIGN_WORLDS,CAMPAIGN_FOOTING_Y} from '../src/campaign-worlds.js';
+import {getCampaignWorld,CAMPAIGN_FOOTING_Y} from '../src/campaign-worlds.js';
 import {galleryBase} from '../src/station-gallery.js';
 import {mounts} from '../src/atelier.js';
 
 export const size=1024,scale=size/96;
 export const height=h=>Math.round(Math.min(255,Math.max(0,(h+27)*8)));
 export async function sceneDepth(worldId,[x,y,z],emit,capture){
- const world=CAMPAIGN_WORLDS.find(world=>world.id===worldId);
+ const world=getCampaignWorld(worldId);
  const field=()=>new Float32Array(size*size).fill(-40);
  const solar=field(),top=field(),soil=field();
  const loader=new GLTFLoader();
  const meshes=[
   ['overhaul-platform-'+(world.platform??world.deck),[0,-3.768,0]],
-  ['scenery/biome-deck-'+(world.masonry?'arcade':'truss'),[0,CAMPAIGN_FOOTING_Y,0]],
-  ...[0,1,2,3].map(i=>['scenery/'+worldId+'-gallery',[0,galleryBase(worldId),0],1,i*Math.PI/2]),
+  ...(world.region?[]:[
+   ['scenery/biome-deck-'+(world.masonry?'arcade':'truss'),[0,CAMPAIGN_FOOTING_Y,0]],
+   ...[0,1,2,3].map(i=>['scenery/'+worldId+'-gallery',[0,galleryBase(worldId),0],1,i*Math.PI/2])
+  ]),
   ...world.models.map(([id,...placement])=>['scenery/'+id,...placement])
  ];
 
