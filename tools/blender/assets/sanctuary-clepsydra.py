@@ -174,32 +174,53 @@ def plum():
 
     def spray(x,y,h,r,green=False):
         # Cupped irregular lobes of blossom with a deeper shaded underside.
-        n=9
-        edge=[rng.uniform(.72,1.18) for _ in range(n)]
+        n=7 if green else 9
+        edge=[rng.uniform(.63,1.24) for _ in range(n)]
         drift=rng.uniform(0,tau)
         rings=[]
         for w,z,turn in [(.21,-.51,0),(.89,-.22,.19),(1,.07,0),(.76,.37,.31),(.28,.53,.2)]:
             row=[]
             for j in range(n):
                 a=tau*j/n+drift+turn
-                v=r*w*edge[j]
+                v=r*w*edge[j]*(1+.17*sin(a*2+drift+z*.83))
                 row.append((x+v*cos(a),y+v*.83*sin(a),h+r*z+.12*v*cos(a*3+drift)))
             rings.append(row)
         m.loft(rings,dark,[dark,dark,moss,moss] if green else [dark,shade,rose,light])
-        if not green:
-            # Rosettes wrap the uneven rim rather than sitting flat on top.
-            for j in range(9):
-                u,v,w=rings[2+j%2][j]
-                size=rng.uniform(.13,.25)
+        # Grow out from the actual shoulder vertices. The outskirts
+        # of each branch form an uneven fringe against the sky.
+        for j in range(n):
+            u,v,w=rings[2+j%2][j]
+            angle=drift+j*tau/n
+            c,d=cos(angle),sin(angle)
+            if green:
+                if j%2:
+                    continue
                 start=len(m.vertices)
-                m.vertices.append((u,v,w-.012))
-                for k in range(10):
-                    a=tau*k/10+drift
-                    reach=size*(1 if k%2 else .54)
-                    m.vertices.append((u+reach*cos(a),v+reach*sin(a),
-                                       w+.048+.34*reach*sin(a+drift)))
-                for k in range(10):
-                    m.face((start,start+1+k,start+1+(k+1)%10),bloom if j%3 else light)
+                reach=r*(.45+.13*sin(angle*4))
+                m.vertices.extend((u+reach*(c*t-d*l),v+reach*(d*t+c*l),
+                                   w+reach*lift) for t,l,lift in [
+                                   (-.13,0,-.076),(.45,-.29,.041),(.58,0,.24),
+                                   (.46,.18,.18),(1,.19,-.18)])
+                for a,b,f in [(0,1,2),(0,2,3),(1,4,2),(2,4,3)]:
+                    m.face((start+a,start+b,start+f),moss if a else dark)
+                continue
+            # Five curled petals around a recessed burgundy eye. The
+            # lower sprays point out, the upper sprays turn towards light.
+            size=r*rng.uniform(.135,.283)
+            slope=.39 if j%2 else .81
+            tilt=cos(slope)
+            for k in range(5):
+                a=tau*k/5+angle*.65
+                start=len(m.vertices)
+                for t,l,b in [(0,0,0),(.62,-.42,.09),(.60,.42,.19),
+                              (1.,-.24,.51),(.96,.27,.39)]:
+                    o=cos(a)*t-sin(a)*l
+                    across=sin(a)*t+cos(a)*l
+                    out=o*tilt+b*sin(slope)
+                    m.vertices.append((u+size*(out*c-across*d),v+size*(out*d+across*c),
+                                       w+size*(b*tilt-o*sin(slope))))
+                m.face((start,start+1,start+2),shade if j%3==0 else rose)
+                m.face((start+1,start+3,start+4,start+2),bloom if (j+k)%3 else light)
 
     for i,(x,y,z,r) in enumerate([(-2.01,-.18,3.44,1.06),(-1.32,1.26,3.93,1.11),
                                     (-.45,-1.34,3.72,.97),(.85,-1.02,4.16,1.04),
@@ -302,7 +323,9 @@ def beds():
 
 
 if __name__=='__main__':
-    if '--clock-only' in sys.argv:
+    if '--plum-only' in sys.argv:
+        plum()
+    elif '--clock-only' in sys.argv:
         clepsydra()
     else:
         if '--beds-only' not in sys.argv:

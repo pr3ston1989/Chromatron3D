@@ -36,6 +36,30 @@ def heliostat():
     flower=paint('Terrace lavender',(.449,.14,.53),.05,.52)
     wall=paint('Orchard dry stone',(.32,.204,.116),.04,.83)
     rng=Random(27)
+    def citrus(px,py,h,t,spread):
+        # Spring the fruit from inside a fork. Drooping glossy leaves
+        # and a dark calyx break up the spherical silhouette.
+        c,d=cos(t),sin(t)
+        x,y=px+spread*c,py+spread*d
+        size=.136+.035*sin(5*t+h)
+        s.lathe([(x,y,h-size,.047,.05),(x,y,h,size,size*.94),
+                 (x-.026*c,y-.026*d,h+size,.067,.071)],peel,5,phase=t)
+        for k in (-1,1):
+            start=len(s.vertices)
+            for u,v,w in [(-.36,0,.165),(.013,-.113,.267),(.05,0,.325),
+                          (.016,.116,.232),(.36,.03,.13+.14*sin(t))]:
+                bend=v+k*(.14+u*.36)
+                s.vertices.append((x+c*u-d*bend,y+d*u+c*bend,h+w))
+            for a,b,e in [(0,1,2),(0,2,3),(1,4,2),(2,4,3)]:
+                s.face((start+a,start+b,start+e),lime if e==3 else leaf)
+        # One tapered sepal covers the join between leaves and peel.
+        start=len(s.vertices)
+        s.vertices.extend([(x,y,h+.074),(x-.23*c-.092*d,y-.23*d+.092*c,h+.193),
+                           (x-.23*c+.092*d,y-.23*d-.092*c,h+.186),
+                           (x+.055*c,y+.055*d,h+.281)])
+        for tri in [(0,1,2),(0,3,1),(0,2,3),(1,3,2)]:
+            s.face(tuple(start+j for j in tri),deep)
+
     # Espalier crowns above the rear retaining course, two fruit trees shade the mill.
     for i,(x,z,k) in enumerate([(8,34,1.42),(13.1,34,1.72),(18.6,34.4,1.53),(23.81,34.7,1.71),
                                 (28.8,34,1.41),(33.5,33.2,1.24),(28.8,2.4,.74),(13.7,-6.4,.77)]):
@@ -44,16 +68,31 @@ def heliostat():
         s.lathe([(0,0,h-.51,.48,.42),(0,0,h+.26,.25,.28),(-.12,0,h+1.12,.18,.18),
                  (.13,.07,h+2.03,.096,.092)],bark,7)
         for j in range(5):
-            a=2.4*j
-            px,py=.96*cos(a),.85*sin(a)
-            ph=h+1.84+.24*j
+            a=2.4*j+.21*sin(1.34*i+j*3.1)
+            spread=1.13-.077*j+.16*sin(a*3+i)
+            px,py=spread*cos(a),.87*spread*sin(a)
+            ph=h+1.78+.26*j+.13*sin(i+2.17*j)
             s.cable([(-.06,0,h+.79+.16*j,.142),(.62*px,.61*py,ph-.47,.109),(px,py,ph,.079)],bark,5)
-            shoulder(s,px,py,ph,.97,.89,1.04,a,[deep,leaf,leaf,lime],a+i,8)
-            for _ in range(4):
-                t=a+rng.uniform(-1.32,1.32)
-                u,v=px+.89*cos(t),py+.84*sin(t)
-                b=ph+rng.uniform(.06,.57)
-                s.lathe([(u,v,b-.131,.051,.05),(u,v,b,.143,.14),(u,v,b+.124,.074,.07)],peel,5)
+            # The crown is a fan of low hanging outer branches with
+            # tighter and more upright leaders above the trunk.
+            rings=[]
+            for r,b,skew in [(.41,-.49,0),(1.05,-.13,.14),(1.,.31,.04),
+                             (.78,.68,-.11),(.34,1.,.07)]:
+                ring=[]
+                for l in range(8):
+                    t=l*tau/8+skew
+                    w=r*(1.+.21*sin(3*t+a+i)+.1*cos(5*t+a))
+                    u=w*cos(t)*1.12-.13*b
+                    v=w*sin(t)*.84
+                    ring.append((px+u*cos(a)-v*sin(a),py+v*cos(a)+u*sin(a),
+                                 ph+b*(.86+.057*j)+.14*sin(2*t+i)-.19*u))
+                rings.append(ring)
+            s.loft(rings,deep,[deep,leaf,leaf,lime])
+            count=2+(j+i)%3
+            for fruit in range(count):
+                t=a+2.64*((fruit+rng.uniform(.18,.82))/count-.5)
+                b=ph+rng.uniform(-.24,.37)
+                citrus(px,py,b,t,.88+.14*sin(3*(t-a)+a+i))
     s.frame(0,0,0)
     for i in range(21):
         x,z=5.5+1.1*i,-28.3-1.42*sin(i*.16)

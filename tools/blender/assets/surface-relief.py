@@ -23,8 +23,8 @@ FOLDER = MODELS / 'scenery'
 # Each rule limits growth to a particular host surface. Facets are sampled
 # in proportion to surface area, with a bias toward the near bank.
 HOSTS = {
-    'heliostat': ('plantings|orangery|pine-banks|orchard|ravine|garden-spring|belvedere',
-                  'sage leaves|orange foliage|Citrus sunlit|Olive .*canopy|Olive crown|olive tips|needle pads|hedge foliage'),
+    'heliostat': ('plantings|citron|orangery|pine-banks|orchard|ravine|garden-spring|belvedere',
+                  'sage leaves|orange foliage|Citron (foliage|sunlit)|Citrus sunlit|Olive .*canopy|Olive crown|olive tips|needle pads|hedge foliage'),
     'sanctuary': ('plantings|terraced-beds|plum',
                    'Plum blossom|Plum blush|Plum burgundy|myrtle|Azalea flower'),
     'grotto': ('colonnade|buttress|geode-banks|foothills|outcrops|crystal-seam|crystal-fan|fault-shelf',
@@ -113,11 +113,14 @@ def build(world, models):
         }[world]
         shade, rock, rim, seam = [paint(name, color, .06, .36 if ice else .71) for name,color in palette]
 
+    flex = []
+
     def spray(p, n, s, material, tilt):
         # A bent stem with pairs of spreading leaves, or a terminal plum
         # blossom. Root and growing tip share the local crown direction.
         plum = bool(re.search('Plum|Azalea',material))
         pine = 'needle pads' in material
+        olive = 'olive' in material.lower()
         axis = Vector((cos(tilt),sin(tilt),0))
         aim = (n*.79+axis*.56+UP*.30).normalized()
         cross = aim.cross(UP)
@@ -126,16 +129,19 @@ def build(world, models):
         cross.normalize()
         root = p-n*(s*.095)
         elbow = p+(aim*.33+UP*.15)*s
-        bud = elbow+(aim*.39-UP*(.24 if pine else .10))*s
+        # Bow the leader outward on the sheltered side. Drooping pines,
+        # silvery olive shoots and upright citrus catch different light.
+        curve = .16*sin(2.4*tilt+p.y)
+        bud = elbow+(aim*.39+cross*curve-UP*(.26 if pine else .08))*s
         mesh.cable([(*root,s*.057),(*elbow,s*.041),(*bud,s*.015)],shade,3)
 
         def leaf(origin, direction, width, mid, light):
-            spine = origin+direction*.52
+            spine = origin+direction*(.54+.12*sin(tilt*7+origin.z))
             edge = direction.cross(UP)
             if edge.length<.001:
                 edge = cross
             edge.normalize()
-            edge *= width
+            edge = (edge+UP*(.54*sin(3.2*origin.x+tilt*4))).normalized()*width
             k = len(mesh.vertices)
             mesh.vertices.extend([origin,spine-edge,spine+UP*width*.63,spine+edge,
                                   origin+direction-UP*.38*width])
@@ -160,10 +166,13 @@ def build(world, models):
             return
         for j in range(7):
             origin = elbow.lerp(bud,j/6)
-            angle = (1 if j%2 else -1)*(.78-.055*j)
+            angle = (1 if j%2 else -1)*(.84-.057*j+.22*cos(tilt+j))
             reach = rand(.40,.67) if pine else rand(.32,.54)
-            direction = (aim*.83+cross*angle+UP*rand(-.4,.36)).normalized()
-            width = (.136 if pine else .18)*s*(1.-.05*j)
+            rise=rand(-.57,.14) if pine else rand(-.36,.41)
+            direction=(aim*(.56+.07*j)+cross*angle+UP*rise).normalized()
+            width=(.114 if pine else .089 if olive else .17)*s*(1.-.046*j)
+            if olive:
+                reach*=1.23
             leaf(origin,direction*reach*s,width,shade if j<2 else green,green if j<4 else tip)
 
     def leaves(p, n, s, tilt):
@@ -173,11 +182,11 @@ def build(world, models):
             direction = Vector((cos(a),sin(a),0))
             width = Vector((-sin(a),cos(a),0))
             length = s*rand(.62,1.34)
-            aim = (direction*.42+n*.18+UP*1.25).normalized()
+            aim = (direction*(.35+.21*cos(a*3))+n*.18+UP*1.25).normalized()
             root = p-n*.13*length
-            mid = root+aim*.59*length
-            point = root+aim*length+Vector((.21,-.035,-.09))*length
-            span = width*length*.136
+            mid = root+(aim*.55+width*(.16*cos(tilt+j)))*length
+            point = root+(aim+Vector((.3,-.08,-.13))+width*(.28*sin(a)))*length
+            span = (width+direction*(.72*sin(a*1.51))).normalized()*length*.136
             ridge = (UP*.16+direction*.10)*length
             first = len(mesh.vertices)
             mesh.vertices.extend([root,mid-span,mid+ridge,mid+span,point,mid-ridge*.66])
@@ -226,6 +235,7 @@ def build(world, models):
         if any((p-q).length_squared < (.61*s)**2 for q in sites):
             continue
         tilt = rand(0,tau)
+        start = len(mesh.vertices)
         if plants:
             if re.search('needle pads|Olive |orange foliage|Citrus',material,re.I):
                 s *= 1.98
@@ -233,7 +243,8 @@ def build(world, models):
                 s *= 1.34
             # Keep extended tips clear of both the beam plane and edge walls.
             s = min(s,(max(abs(p.x),abs(p.y))-9.85)*.65)
-            spray(p,n,min(s,(-.85-p.z)*.65),material,tilt)
+            s=min(s,(-.85-p.z)*.65)
+            spray(p,n,s,material,tilt)
         elif reef:
             if len(sites)%4==0:
                 fan(p,n,s,tilt)
@@ -241,6 +252,12 @@ def build(world, models):
                 leaves(p,n,s,tilt)
         else:
             fracture(p,n,s,.29+.35*sin(.24*p.x)+rand(-.21,.21))
+        if plants or reef:
+            # One flex value per vertex, shared across material seams.
+            # Distances are measured before world elevation is rebased.
+            for v in mesh.vertices[start:]:
+                distance = (Vector(v)-p).length / s
+                flex.append(min(1.,max(0.,(distance-.16)/.82)))
         sites.append(p)
         if len(sites)==limit:
             break
@@ -252,6 +269,11 @@ def build(world, models):
         for mat in obj.data.materials:
             mat.use_backface_culling=False
     finish_surface(obj,reach=.49)
+    if flex:
+        assert len(flex)==len(obj.data.vertices)
+        uv=obj.data.uv_layers.active.data
+        for loop in obj.data.loops:
+            uv[loop.index].uv.x=flex[loop.vertex_index]
     print(f'ANCHOR {world} {base:.5f} sites {len(sites)}')
     export_model(obj,21000,FOLDER)
     bpy.context.preferences.filepaths.save_version=0

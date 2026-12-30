@@ -96,6 +96,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  let read;
  const drawnSegments=boundaryHits.length?segments.concat(boundaryHits):segments;
  const materials=new Map(), flicker=[];
+ const snowLight=mask=>mask===7&&lightingProfile.biome==='frost';
  const beamBatcher=createBeamBatcher(THREE,parent);
  const activePieces=pieces.filter(p=>!p.inTray);
  const positions=new Map(activePieces.map(p=>[p.x+','+p.y,p]));
@@ -114,7 +115,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  function material(mask,layer){
   const key=mask+':'+layer;
   if(!materials.has(key))materials.set(key,beamMaterial(THREE,palette[mask],layer,
-   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1,crowding));
+   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1,crowding,snowLight(mask)));
   return materials.get(key);
  }
  const flareTexture=getLaserFlareTexture(THREE);
@@ -160,7 +161,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const start=point(s.x,s.y,.78),end=point(s.nx,s.ny,.78);
   const tile=start.distanceTo(end)/Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y));
   const coverage=spanCoverage(s,start.distanceTo(a)/tile,end.distanceTo(b)/tile);
-  beamBatcher.addRibbon(a,b,.246,'camera',material(s.color,'filament'),9,glass,coverage);
+  beamBatcher.addRibbon(a,b,snowLight(s.color)?.36:.246,'camera',material(s.color,'filament'),9,glass,coverage);
   beamBatcher.addRibbon(a,b,.89,'camera',material(s.color,'halo'),8,glass,coverage);
   // This light is on the deck plane. Parallax separates it from the
   // suspended filament as the player lowers the camera.

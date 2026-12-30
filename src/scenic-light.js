@@ -225,8 +225,14 @@ export const scenicLight=`
   float open=smoothstep(.21,.72,.44*cover+.56*branch.r);
   float sky=smoothstep(-.6,.74,n.y+.49*(spray.r-.5));
   float pocket=(1.-smoothstep(.04,.31,spray.g))*visible;
-  rgb*=.68+.34*open+.28*dapple-.23*pocket;
-  rgb*=mix(vec3(.64,.79,.93),vec3(1.11,1.05,.94),.34*branch.b+.66*sky);
+  // Cool shadows at the junctions, warmer new growth on the exposed
+  // shoulders. Low-frequency pigment variation is continuous between
+  // crown facets and the small shoots rooted in them.
+  float flush=smoothstep(.19,.76,.53*branch.g+.27*branch.b+.20*spray.r);
+  float exposed=clamp(.19*branch.b+.29*flush+.52*sky,0.,1.);
+  rgb*=.62+.37*open+.31*dapple-.26*pocket;
+  rgb*=mix(vec3(.56,.74,.90),vec3(1.18,1.08,.88),exposed);
+  rgb+=lightTint*(.21*flush+.20*dapple)*sky*(1.-pocket);
   return rgb+lightTint*(.57*sunfleck*visible+.54*dapple*dapple)*(.17+.83*sky);
  }
 

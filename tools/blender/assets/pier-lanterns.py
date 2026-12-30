@@ -71,11 +71,16 @@ class Lantern(Sculpture):
     def bracket(self):
         # The sloping cheek follows the loading line into the heel.
         self.plate([(0,-.84,.5,.5,0),(.21,-.78,.65,.56,1),
-                    (1.04,-.20,.95,1.18,0),(1.24,.04,1.17,1.42,1),
+                    (.83,-.31,.91,1.07,0),(.93,-.24,1.01,1.18,2),
+                    (.992,-.21,1.01,1.2,1),(1.04,-.20,.95,1.18,0),(1.24,.04,1.17,1.42,1),
                     (1.34,.04,1.22,1.46,2),(1.49,.04,1.13,1.38,1)])
         for k in (-1,1):
             self.cable_run([(k*.38,-.97,.16),(k*.68,.48,.76),(k*.82,1.28,1.24)],.117,2)
             self.saddle(k)
+
+        # A floating seam between the head and the heel. The recessed
+        # centre catches contact shadow from the wider ledge above.
+        self.plate([(1.475,.06,1.06,1.29,0),(1.515,.06,1.02,1.23,1)])
 
     # Each saddle seats the optical head on two cantilevers, tied to the
     # gallery at d=-.9. Stations are (outboard, transverse, height, radius).
@@ -151,10 +156,18 @@ class Lantern(Sculpture):
         for i in range(3):
             a=tau*i/3
             self.cable_run([(cos(a),.82+sin(a),2.43),(0,.82,2.94)],.045,2)
-        self.revolved(0,.82,[(2.8,.12,0),(2.97,.19,2),(3.10,.13,4)],10)
+        # A flared feed horn, a dark throat and a three-lobed secondary
+        # reflector. All of these parts ride on the same tilting gimbal.
+        self.revolved(0,.82,[(2.71,.23,0),(2.79,.235,2),(2.87,.13,0),
+                            (2.976,.15,1),(3.02,.205,2),(3.066,.165,0),
+                            (3.09,.088,4)],10)
+        for i in range(3):
+            a=tau*i/3
+            self.leaf(a,[(.13,2.942,.044,.02),(.26,2.883,.084,.057),
+                         (.49,2.716,.029,.019)],1,2)
         # Azimuth race and three illuminated notches over the feed struts.
-        self.arc(0,.82,1.083,2.597,0,tau,.056,.073,1,36)
-        self.arc(0,.82,.427,2.118,0,tau,.023,.023,2,18)
+        self.arc(0,.82,1.083,2.597,0,tau,.056,.073,1,30)
+        self.arc(0,.82,.427,2.118,0,tau,.023,.023,2,14)
         for i in range(3):
             a=i*tau/3
             self.arc(0,.82,1.087,2.667,a-.31,a+.31,.039,.028,4 if i==0 else 2,5)
@@ -174,7 +187,12 @@ class Lantern(Sculpture):
             for j in range(6):
                 a=j*tau/6
                 self.arc(k*.6,.71,.39,2.84,a-.33,a+.33,.09,.05,3 if j==0 else 1,3)
-            self.revolved(k*.6,.71,[(2.845,.119,1),(2.93,.115,2),(2.95,.069,0)],8)
+            # Driving spindle and a pair of opposed ratchet pawls. Leave
+            # narrow radial recesses between the pawls and the six dogs.
+            self.revolved(k*.6,.71,[(2.815,.214,0),(2.891,.237,1),
+                          (2.934,.21,2),(2.97,.12,0),(3.006,.09,3)],8)
+            for a in (0,pi):
+                self.arc(k*.6,.71,.251,2.927,a-.74,a+.74,.069,.056,3,3)
             self.drive(rotor,k)
             for i in range(2):
                 z=2.11+i*.18
@@ -198,6 +216,17 @@ class Lantern(Sculpture):
             self.revolved(x,d,[(2.3-.22*sin(4*i),.014,3),(2.58,.089,3),(2.72,.11,2)],5)
         # Raised radome, sweep lamp and fixed snow guards.
         self.revolved(0,.8,[(3.01,.36,0),(3.12,.31,1),(3.21,.23,3),(3.25,.126,4)],12)
+        # Alternating flutes in the snow cowl. Each narrows into a
+        # rolled drip edge, with the rim hanging over the ice fingers.
+        for i in range(6):
+            a=(i+.5)*tau/6
+            rings=[]
+            for r,z,w,drop in [(.33,3.126,.31,.05),(.52,3.037,.42,.071),
+                               (.84,2.816,.45,.082),(.89,2.682,.33,.06)]:
+                rings.append([(r*cos(a+b*w),-.8-r*sin(a+b*w),z+dz*drop)
+                              for b,dz in [(-1,-1),(-1,-.28),(-.35,.12),
+                                           (.35,.12),(1,-.28),(1,-1)]])
+            self.loft(rings,self.coats[1],[self.coats[3],self.coats[2],self.coats[1]])
         for i in range(6):
             a=tau*i/6
             self.cable_run([(r*cos(a),.8+r*sin(a),z) for r,z in
@@ -221,6 +250,13 @@ class Lantern(Sculpture):
             self.cable_run([(k*.7,.82,2.14),(k*1.21,.82,2.14),(k*1.53,.39,2.14),
                             (k*1.53,-.42,2.14),(k*1.22,-.91,1.61)],.155,2,8)
             self.cable_run([(k*1.53,.18,2.14),(k*1.53,-.18,2.14)],.17,4,8)
+            # Forged trunnion on the turning axis with a bronze bearing,
+            # a recessed end cap and the grip of the tipping lever.
+            self.cable([(k*x,-.82,2.14,r) for x,r in
+                        [(.8,.19),(.99,.253),(1.14,.258),(1.24,.19),
+                         (1.31,.195),(1.34,.12)]],self.coats[0],7)
+            self.cable_run([(k*1.16,.82,2.18),(k*1.23,.7,2.52),
+                            (k*1.31,.31,2.679)],.082,2,6)
         for i in range(6):
             a=i*tau/6
             self.arc(0,.82,.955,2.737,a-.36,a+.36,.079,.053,1,4)
@@ -234,8 +270,8 @@ class Lantern(Sculpture):
         # Two offset rings of faceted mirrors redirect light into the receiver.
         self.revolved(0,.82,[(1.43,.72,0),(1.63,.88,2),(1.78,.43,3),(2.06,.31,1),
                             (2.19,.41,2),(2.31,.33,4),(2.45,.14,4)],14)
-        for i in range(10):
-            a=tau*i/10
+        for i in range(9):
+            a=tau*i/9
             self.leaf(a,[(.19,1.74,.06,.02),(.67,1.77,.23,.095),
                          (1.04,1.87,.29,.12),(1.44,2.15,.04,.027)],3,1)
             iris=len(self.vertices)
@@ -243,11 +279,16 @@ class Lantern(Sculpture):
                              (.78,2.53,.188,.07),(.97,2.86,.024,.021)],2,1)
             self.leaf(a+.31,[(.46,2.148,.014,.026),(.72,2.525,.067,.028),
                              (.91,2.809,.014,.014)],3,1)
-            self.drive(iris,1,i/10)
+            self.drive(iris,1,i/9)
             self.cable_run([(.38*cos(a),.82+.38*sin(a),1.85),
                             (1.17*cos(a),.82+1.17*sin(a),2.04)],.035,2,5)
-        self.arc(0,.82,.86,1.846,0,tau,.033,.036,2,20)
-        self.revolved(0,.82,[(2.37,.19,4),(2.49,.25,2),(2.68,.17,4),(2.75,.05,4)],10)
+        self.arc(0,.82,.86,1.846,0,tau,.033,.036,2,14)
+        # Fluted gilt calyx framing a small faceted glass crown.
+        self.revolved(0,.82,[(2.37,.19,4),(2.49,.29,2),(2.539,.276,3),
+                            (2.68,.188,4),(2.79,.05,4)],10)
+        for j in range(5):
+            self.leaf(tau*j/5,[(.18,2.2,.044,.039),(.366,2.427,.16,.087),
+                              (.29,2.633,.04,.019)],1,2)
 
     def grotto(self):
         # Tuned crystal reeds in individual brass shoes, highest towards the back.
@@ -266,26 +307,41 @@ class Lantern(Sculpture):
             self.leaf(a,[(.831,1.92,.036,.027),(1.,h-.24,.095,.102),(1.14,h-.102,.018,.01)],3,4)
             self.drive(reed,1,i/9)
             self.arc(0,.82,.974,1.718,a-.226,a+.226,.056,.069,1,4)
-        self.revolved(0,.82,[(1.66,.35,0),(2.18,.46,4),(2.86,.14,4),(2.92,.025,2)],7)
+        # The quartz centre has an offset apex surrounded by separate
+        # socketed points, with the bright faces turned toward the core.
+        self.revolved(0,.82,[(1.66,.35,0),(2.02,.42,3),(2.14,.355,2)],8)
+        for i in range(4):
+            a=tau*i/3
+            r,h=(0,3.21) if i==3 else (.293,2.53+.185*cos(a))
+            self.lathe([(r*cos(a),-.82-r*sin(a),2.02,.183,.183),
+                       (1.2*r*cos(a),-.82-1.2*r*sin(a),h-.207,.146,.155),
+                       (1.4*r*cos(a)+.045,-.82-1.4*r*sin(a),h,.018,.02)],
+                       self.coats[3],5,bands=[self.coats[3],self.coats[4]],phase=a)
 
     def abyss(self):
         # A bioluminescent colony growing out of a pressure collar.
         self.revolved(0,.82,[(1.41,.63,0),(1.69,.87,1),(1.8,.8,2),(1.82,.73,0)],12)
-        for i in range(17):
+        for i in range(15):
             a=2.39996*i
-            r=.22+.84*(i/17)**.63
+            r=.22+.84*(i/15)**.63
             h=3.11-.88*r+.16*sin(a*4)
             polyp=len(self.vertices)
-            self.leaf(a,[(.31*r,1.65,.073,.03),(.79*r,1.95,.162,.083),
-                         (1.24*r,h-.12,.105,.05),(1.28*r,h,.03,.021)],3,2)
-            x,d=1.28*r*cos(a),.82+1.28*r*sin(a)
-            self.revolved(x,d,[(h-.1,.073,4),(h,.094,4),(h+.106,.027,4)],6)
+            # Soft coral twists into its own current. Each flared
+            # trumpet curves out from a thicker stalk and has a hollow rim.
+            curl=.36*sin(3.71*i)
+            self.blade([(u*r*cos(a+t*curl),-.82-u*r*sin(a+t*curl),z,w,v)
+                       for u,t,z,w,v in [(.31,0,1.65,.073,.03),(.79,.18,1.95,.16,.083),
+                         (1.16,.72,h-.132,.125,.05),(1.28,1,h,.053,.021)]],
+                       self.coats[3],self.coats[2])
+            x,d=1.28*r*cos(a+curl),.82+1.28*r*sin(a+curl)
+            self.revolved(x,d,[(h-.1,.059,3),(h,.076,4),(h+.127,.152,2),
+                                (h+.104,.082,4)],5)
             if i>=9:
-                self.leaf(a,[(.63*r,1.81,.056,.018),(1.11*r,1.979,.148,.055),
+                self.leaf(a+curl*.46,[(.63*r,1.81,.056,.018),(1.11*r,1.979,.148,.055),
                              (1.45*r,h-.168,.019,.016)],3,4)
-            self.drive(polyp,1,i/17)
+            self.drive(polyp,1,i/15)
         self.revolved(0,.82,[(1.68,.22,0),(2.34,.28,1),(2.6,.25,4),(2.77,.087,4)],9)
-        self.arc(0,.82,.851,1.674,0,tau,.045,.045,2,16)
+        self.arc(0,.82,.851,1.674,0,tau,.045,.045,2,12)
 
     def sanctuary(self):
         # A miniature of the copper observatory roofs beyond the court.
@@ -297,15 +353,18 @@ class Lantern(Sculpture):
             self.cable_run([(r*cos(a),.82+r*sin(a),h) for r,h in
                             ((.7,1.75),(.57,2.26),(.93,2.51))],.059,1)
             self.cable_run([(r*cos(a),.82+r*sin(a),h) for r,h in
-                            ((.89,2.56),(.61,2.86),(.24,3.05))],.036,2,5)
+                            ((.89,2.56),(.61,2.86),(.24,3.05))],.036,2,4)
+            # Rolled copper roof tiles turn up into eight swept corners.
+            self.leaf(a,[(.62,2.766,.063,.029),(.9,2.573,.098,.064),
+                         (1.142,2.689,.03,.017)],3,2)
             # Pendants suspended from the copper eaves.
             drop=len(self.vertices)
             x,d=.92*cos(a),.82+.92*sin(a)
-            self.revolved(x,d,[(1.96,.028,2),(2.045,.108,4),(2.166,.086,1),
-                               (2.21,.028,2),(2.536,.028,2)],6)
+            self.revolved(x,d,[(1.89,.027,2),(1.95,.106,4),(2.149,.117,1),
+                               (2.21,.028,2),(2.536,.028,2)],5)
             self.drive(drop,1,i/8)
-        self.arc(0,.82,.777,2.625,0,tau,.028,.03,2,24)
-        self.arc(0,.82,.328,2.99,0,tau,.023,.023,2,14)
+        self.arc(0,.82,.777,2.625,0,tau,.028,.03,2,16)
+        self.arc(0,.82,.328,2.99,0,tau,.023,.023,2,10)
 
     def build(self):
         self.bracket()

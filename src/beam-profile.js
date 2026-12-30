@@ -82,6 +82,10 @@ const filament=`
  varying vec2 focus;
  void main(){
   float r=2.*vUv.y-1.;
+  #ifdef ICE_WHITE
+   // Leave room for a feathered penumbra without growing the white line.
+   r*=.36/.246;
+  #endif
   // The length of the gradient gives diagonal and axial beams the same
   // footprint. Preserve the spectrum on both shoulders of the hot core.
   vec2 gradient=vec2(dFdx(r),dFdy(r));
@@ -98,12 +102,25 @@ const filament=`
   float glint=exp(-116.*z*z-2.7*r*r);
   radiance+=vec3(.88)*glint;
   opacity=max(opacity,glint);
+  #ifdef ICE_WHITE
+   // Premix a soft graphite underlay in this same ribbon. Measure both
+   // edges in screen pixels and keep the contact spark above the shade.
+   float aa=clamp(.52*length(gradient),.042,.32);
+   float cover=1.-smoothstep(.41-aa,.54+aa,abs(r));
+   float shadow=1.-smoothstep(.81-aa,1.12+aa,abs(r));
+   vec3 frostInk=vec3(.008,.025,.056);
+   float ink=shadow*(.79+.10*uCrowding);
+   float centre=max(cover,glint);
+   opacity=centre+ink*(1.-centre);
+   radiance=(centre*radiance+ink*(1.-centre)*frostInk)/max(.0001,opacity);
+  #else
   // A fine ink edge maintains separation from bright deck reflections.
   // Reserve the hot centre and both colour shoulders at laptop resolutions.
   float shoulder=smoothstep(.43,.88-.11*uCrowding,abs(r));
   float border=shoulder*uCrowding;
   radiance=mix(radiance,vec3(.006,.013,.028),.91*border);
   opacity=min(1.,opacity+.56*border*(1.-smoothstep(.76,1.,abs(r))));
+  #endif
   gl_FragColor=vec4(radiance,opacity*liveIntensity());
  }`;
 const scatter=`
@@ -132,16 +149,17 @@ const scatter=`
   #endif
  }`;
 
-export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1,crowding=0){
+export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1,crowding=0,snowLight=false){
  const core=layer==='filament',floor=layer==='floor';
  const spectrum=new THREE.Color(color);
  // White carries substantially more luminance than a single primary.
  // Keep its halo from swallowing adjacent optics on a mixed-light bench.
  const luminance=.2126*spectrum.r+.7152*spectrum.g+.0722*spectrum.b;
  const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
+ const spill=snowLight?(floor?.34:.53):1;
  return new THREE.ShaderMaterial({
-  defines:floor?{DECK_LIGHT:1}:{},
-  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*exposure*(1.-.49*crowding)},
+  defines:floor?{DECK_LIGHT:1}:core&&snowLight?{ICE_WHITE:1}:{},
+  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*spill*exposure*(1.-.49*crowding)},
    uHighlight:{value:exposure},uVisibility:{value:1},uCrowding:{value:crowding}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,
   transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,

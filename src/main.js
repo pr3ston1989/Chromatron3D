@@ -647,7 +647,7 @@ function rebuildBeams(){
  boardOverlayDirty=true;
  soundscape.updateBoard(pieces,prior,currentResult,vec);
  lightContacts(currentResult);
- const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26}:graphicsProfile;
+ const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26,biome:activeEnvironment.id}:graphicsProfile;
  laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits,links);
  $('counter').textContent=currentResult.active+' / '+currentResult.total;
  const channels=$('archive-channels');

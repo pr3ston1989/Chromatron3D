@@ -262,12 +262,20 @@ function lightLantern(material,world,clock){
     vec3 eye=normalize(vViewPosition);
     float rim=1.-clamp(dot(normal,eye),0.,1.);
     float highlight=drivePulse.x*drivePulse.y;
-    outgoingLight+=glow*highlight*(.066+.21*rim*rim);
-    outgoingLight+=glow*pool*(.105+.25*energy+.26*rim*rim);
+    // Separate the moving head from the stepped shoe. Keep the
+    // dark recesses below the lip even on the white polar casting.
+    float shoulder=smoothstep(1.35,1.94,fittingP.y);
+    float seat=1.-smoothstep(.02,.17,abs(fittingP.y-1.49));
+    outgoingLight*=mix(.67,1.,shoulder)*(1.-.26*seat);
+    outgoingLight+=glow*highlight*(.042+.24*rim*rim);
+    outgoingLight+=glow*pool*(.058+.14*energy+.26*rim*rim);
     // Let each cut catch the lamp on its inward-facing lip. The outward
     // faces retain the cold environment reflection above the horizon.
     float inward=max(0.,dot(normal,toLamp*inversesqrt(max(dot(toLamp,toLamp),.0001))));
-    outgoingLight+=glow*pool*inward*(.19+.23*energy);
+    float gloss=1.-roughnessFactor;
+    float glint=dot(reflect(-eye,normal),toLamp*inversesqrt(max(dot(toLamp,toLamp),.0001)));
+    float strip=smoothstep(.67,.97,glint)*gloss;
+    outgoingLight+=glow*pool*inward*(.14+.16*energy+strip*.48);
     outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,pool*energy);
     ${luminous?'outgoingLight+=totalEmissiveRadiance*(.72*energy-.32);':''}
     // Both light guides fill towards the head from the sill. The bright

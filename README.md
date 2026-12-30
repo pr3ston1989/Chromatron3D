@@ -542,3 +542,5 @@ W polskiej wersji gry pełne kampanie klasyczne mają spolszczone tytuły i inst
 W wersji Windows w ustawieniach **Obraz i efekty** sprawdzisz, z którego układu korzysta WebGL 2, jeśli sterownik udostępnia tę informację. Na komputerze z kilkoma kartami gra prosi o wydajniejszą. O wyborze decydują system i sterownik. Automatyczne dopasowanie sięga jakości filmowej. Tryb **Ultra** włącz ręcznie.
 
 Na gęstych planszach gra ogranicza poświatę i podkreśla krawędzie wiązek. W jakości filmowej i Ultra dodatkowo zmniejsza połysk pól w pobliżu skrzyżowań. Kolory i przebieg wiązek pozostają takie same. W widoku z góry kierunek emitera wskazuje strzałka na obudowie.
+
+W Laboratorium polarnym biała wiązka ma miękką, ciemniejszą krawędź i słabsze odbicie na lodzie. Dotyczy to również bieli powstałej z połączenia składowych RGB. Efekt działa we wszystkich ustawieniach jakości. Ruch roślin i wodorostów korzysta z tego samego ustawienia ograniczania ruchu co pozostałe animacje otoczenia.
