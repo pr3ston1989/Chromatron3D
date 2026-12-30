@@ -81,3 +81,40 @@ test('cursor over scenery cannot pull the board out of reach, panning is limited
  views.clear();
  assert.deepEqual([views.top.x,views.top.z],[0,0]);
 });
+
+test('fit each new leg from the base projection, then release to the exact original camera',()=>{
+ for(const [w,h] of [[1093,614],[1280,720],[1366,768],[1920,1080],[2560,1440],[3840,2160]]){
+  const view=createInspection(),camera=new PerspectiveCamera(38,w/h,.05,400);
+  const project=()=>view.project(camera,w,h,h*.08);
+  const onScreen=p=>{const v=p.clone().project(camera);return {x:(1+v.x)*w/2,y:(1-v.y)*h/2}};
+  const safe={left:w*.04,right:w*.72,top:h*.2,bottom:h*.82};
+  const long=[new Vector3(-9,-7,-24),new Vector3(12,9,-21)];
+  const short=[new Vector3(-6,2,-23),new Vector3(-3,4,-21)];
+  project();
+  const original=camera.projectionMatrix.clone();
+  assert.ok(!view.frame([onScreen(long[0])],safe,w));
+  view.begin(w*.92,h*.14);project();
+  let reference;
+  for(let i=0;i<18;i++){
+   const pair=i%2?short:long;
+   assert.ok(view.frame(pair.map(onScreen),safe,w));project();
+   for(const p of pair){
+    const {x,y}=onScreen(p);
+    assert.ok(x>=safe.left-1e-6&&x<=safe.right+1e-6&&y>=safe.top-1e-6&&y<=safe.bottom+1e-6);
+   }
+   if(i%2)assert.ok(Math.abs(camera.view.width*1.85-w)<1e-6);
+   else{
+    reference??=camera.projectionMatrix.clone();
+    camera.projectionMatrix.elements.forEach((v,j)=>assert.ok(Math.abs(v-reference.elements[j])<1e-9));
+   }
+  }
+  assert.ok(!view.frame([],safe,w));
+  assert.ok(!view.frame([{x:NaN,y:0}],safe,w));
+  assert.ok(!view.release(true));
+  assert.ok(!view.frame(long.map(onScreen),safe,w),'drag held through release');
+  assert.ok(view.finishGesture());project();
+  assert.ok(original.equals(camera.projectionMatrix));
+  view.begin(1,1);project();
+  assert.ok(Math.abs(camera.view.width*1.85-w)<1e-6);
+ }
+});

@@ -428,7 +428,7 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
-const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell,
+const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealReceiver,
  (source,target,leg,choices)=>laserVisuals?.inspect(source,target,leg,choices));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
@@ -1360,7 +1360,7 @@ function inspectReceiver(part){
  $('receiver-toggle').setAttribute('aria-expanded','true');
  refreshReceiver();
  if(phoneBoard.matches)refreshOverheadLayout(part);
- else revealBoardCell(part);
+ else revealReceiver(part);
 }
 function syncAnalyzer(){
  $('analysis-panel').classList.toggle('hidden',!analysisActive);
@@ -2329,6 +2329,31 @@ function refreshKeyboardCursor(){
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
  revealBoardCell(keyboardCell);
 }
+function frameReceiverLeg(){
+ if(!inspection.active||down||trayGesture||cameraTween)return false;
+ const leg=receiverPath.currentLeg();
+ if(!leg)return false;
+ const card=$('receiver-card').getBoundingClientRect();
+ const pad=Math.max(10,innerHeight*.019);
+ const onLeft=card.width>0&&card.left+card.width/2<innerWidth/2;
+ const rect={left:(onLeft?card.right:0)+pad,right:(card.width&&!onLeft?card.left:innerWidth)-pad,
+  top:Math.max(overheadHeader.getBoundingClientRect().bottom,
+   $('level-title').getBoundingClientRect().bottom)+pad,
+  bottom:overheadDock.getBoundingClientRect().top-pad};
+ // Include the entire 3D silhouette, even at the near edge in perspective.
+ const bounds=[];
+ for(const p of [leg.source,leg.target]){
+  for(const dx of [-.53,.53])for(const dy of [-.53,.53])for(const h of [0,1.58])
+   bounds.push(projectSymbol(p.x+dx,p.y+dy,h));
+ }
+ if(!inspection.frame(bounds,rect,innerWidth))return false;
+ updateCamera();
+ invalidateScene();
+ return true;
+}
+function revealReceiver(point){
+ if(!frameReceiverLeg()&&point)revealBoardCell(point);
+}
 function revealBoardCell({x,y}){
  if(!desktopOptics.matches||cameraTween||down||trayGesture||(!inspection.active&&activeZoom().current>=defaultZoom-.1))return;
  const foot=projectSymbol(x,y);
@@ -2650,7 +2675,10 @@ document.addEventListener('keydown',e=>{
   const anchor=focus?projectSymbol(focus.x,focus.y,.65):inspectionPointer??
    (selected&&!selected.inTray?projectSymbol(selected.x,selected.y,.65):projectSymbol(HALF,HALF));
   e.preventDefault();
-  if(inspection.begin(anchor.x,anchor.y))refreshInspection();
+  if(inspection.begin(anchor.x,anchor.y)){
+   refreshInspection();
+   if(inspectedReceiver!==null)frameReceiverLeg();
+  }
   return;
  }
  const zoomStep=zoomDirection(e);

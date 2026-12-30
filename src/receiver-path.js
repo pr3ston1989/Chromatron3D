@@ -183,7 +183,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   detail.disabled=!desktop.matches;
   detail.setAttribute('aria-pressed',String(atSource));
   detail.title=atSource?(en?'Back to receiver':'Wróć do rezonatora'):
-   (en?'Locate the instrument · Hold Z to magnify':'Wskaż przyrząd · Przytrzymaj Z, żeby powiększyć');
+   (en?'Locate the instrument · Hold Z to frame this leg':'Wskaż przyrząd · Przytrzymaj Z, żeby zobaczyć cały odcinek');
   detail.setAttribute('aria-label',detail.title+' · '+source.textContent+' · '+mask.getAttribute('aria-label'));
   // On a junction input the same control chooses the parent of this
   // leg. Moving back to the receiver restores its own input selection.
@@ -238,7 +238,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
    index=(index+delta+rays.length)%rays.length;
   }
   render();
-  if(atSource)reveal(focus());
+  reveal(atSource?focus():null);
   return true;
  }
  next.onclick=()=>step(1);
@@ -256,5 +256,5 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   lang=language;
   render();
  }
- return {show,step,focus,follow};
+ return {show,step,focus,follow,currentLeg:()=>legs[leg]??null};
 }

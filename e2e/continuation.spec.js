@@ -77,7 +77,33 @@ test('verified alternate plan stays pinned across two turns and follows the enti
   await page.setViewportSize({width,height});
   await expect(nav).toBeInViewport({ratio:1});
   await expect(part).toContainText('8, 9');
+  const project=([x,y])=>page.evaluate(([x,y])=>window.chromatron.projectCell(x,y,.78),[x,y]);
+  const checkFrame=async(...points)=>{
+   const card=await page.locator('#receiver-card').boundingBox();
+   const title=await page.locator('#level-title').boundingBox();
+   const dock=await page.locator('.game-dock').boundingBox();
+   for(const xy of points){
+    const p=await project(xy);
+    const left=card.x+card.width/2<width/2;
+    expect(p.x).toBeGreaterThan(left?card.x+card.width:0);
+    expect(p.x).toBeLessThan(left?width:card.x);
+    expect(p.y).toBeGreaterThan(title.y+title.height);
+    expect(p.y).toBeLessThan(dock.y);
+   }
+  };
+  const initial=await project([0,3]);
+  await page.keyboard.down('z');
+  await checkFrame([8,9],[13,9]);
   await page.keyboard.press('PageUp');
+  await checkFrame([8,3],[8,9]);
+  await page.keyboard.press('PageUp');
+  await checkFrame([0,3],[8,3]);
+  await page.keyboard.press('PageDown');
+  await checkFrame([8,3],[8,9]);
+  await page.keyboard.up('z');
+  const restored=await project([0,3]);
+  expect(restored.x).toBeCloseTo(initial.x,3);
+  expect(restored.y).toBeCloseTo(initial.y,3);
   await expect(part).toContainText('8, 3');
   await page.locator('#leg-upstream').click();
   await expect(nav).toContainText('Odcinek 3 / 3');

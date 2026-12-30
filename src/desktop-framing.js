@@ -51,14 +51,35 @@ export function zoomDirection({key,code,ctrlKey,altKey,metaKey,isComposing}){
 // visible frame. Hold the crop through pointer-up so a drop cannot shift.
 export function createInspection(){
  let active=false,held=false,left=0,top=0;
- const scale=1.85;
+ let scale=1.85;
  return {
   get active(){return active},
   begin(x,y){
    if(active)return false;
+   scale=1.85;
    left=x*(1-1/scale);
    top=y*(1-1/scale);
    active=held=true;
+   return true;
+  },
+  // A tracked ray uses the free part of the view between the HUD and
+  // the card. Recover uncropped coordinates first. Fitting each new leg
+  // directly prevents drift when stepping back and forth while holding Z.
+  frame(points,rect,width){
+   if(!active||!held||!points.length||rect.right<=rect.left||rect.bottom<=rect.top)return false;
+   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+   for(const p of points){
+    const x=left+p.x/scale,y=top+p.y/scale;
+    if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+    x0=Math.min(x0,x);x1=Math.max(x1,x);
+    y0=Math.min(y0,y);y1=Math.max(y1,y);
+   }
+   scale=Math.min(1.85,(rect.right-rect.left)/Math.max(x1-x0,1),
+    (rect.bottom-rect.top)/Math.max(y1-y0,1));
+   const span=(x1-x0)*scale/2;
+   const centreX=Math.max(rect.left+span,Math.min(width/2,rect.right-span));
+   left=(x0+x1)/2-centreX/scale;
+   top=(y0+y1)/2-(rect.bottom+rect.top)/(2*scale);
    return true;
   },
   move(dx,dy){

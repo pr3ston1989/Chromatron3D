@@ -78,7 +78,10 @@ Selecting an instrument leaves the puzzle unchanged. The shortcuts stay out
 of the way while carrying an instrument or choosing a destination.
 
 Hold **Z** on the board for a temporary 1.85× close-up at the pointer or
-keyboard cursor. You can still select, turn and drag instruments. Release Z
+keyboard cursor. With a receiver card open, **Z** frames both endpoints
+of the selected leg, up to 1.85×. Keep holding it while switching legs or
+junction inputs to follow the beam.
+You can still select, turn and drag instruments. Release **Z**
 to restore the previous framing. If you release it during a drag, the close-up
 lasts until you drop the part. **Home** still resets the camera.
 
