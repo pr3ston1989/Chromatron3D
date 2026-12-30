@@ -82,7 +82,7 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   root.visible=!!target;
   if(!target)return;
   focus.position.copy(vec(target.x,target.y,raised?.82:.085));
-  focus.material.uniforms.tint.value.setHex(matched?0x5effc3:0xffc457);
+  focus.material.uniforms.tint.value.setHex(target.type!=='target'?0x93dfff:matched?0x5effc3:0xffc457);
   origin.visible=!!source;
   line.visible=!!source;
   focus.material.uniforms.source.value=atSource;
@@ -124,17 +124,47 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  detail.setAttribute('aria-atomic','true');
  detail.append(mask,source);
  row.append(detail,next);
- navigation.before(row);
+ const steps=document.createElement('div'),count=document.createElement('output');
+ const back=document.createElement('button'),upstream=document.createElement('button');
+ steps.id='receiver-legs';
+ steps.hidden=true;
+ back.id='leg-downstream';
+ upstream.id='leg-upstream';
+ back.type=upstream.type='button';
+ back.textContent='‹';
+ upstream.textContent='›';
+ steps.append(back,count,upstream);
+ navigation.before(row,steps);
 
  let target=null,rays=[],index=0,lang,atSource=false;
- const focus=()=>atSource?rays[index]?.source:target;
+ let legs=[],leg=0;
+ const focus=()=>atSource?(legs[leg]?.source??rays[index]?.source):target;
  function render(){
-  const ray=rays[index];
-  inspect(ray?.source,target);
-  mark(target,ray?.source,target&&(lastResult?.received.get(target.id)??0)===target.color,atSource);
+  const input=rays[index];
+  legs=inspect(input?.source,target,leg)??[];
+  if(!legs[leg])leg=0;
+  const segment=legs[leg];
+  const channelsAlong=segment?.bands.filter((v,i,a)=>v!==a[i-1]);
+  const ray=leg?{source:segment.source,color:channelsAlong.at(-1),
+   changes:channelsAlong.length>1?channelsAlong:null}:input;
+  const matched=target&&(lastResult?.received.get(target.id)??0)===target.color;
+  mark(leg?segment.target:target,ray?.source,matched,atSource);
+  steps.hidden=legs.length<2||!desktop.matches;
   row.hidden=!ray;
   if(!ray)return;
   const en=lang==='en',part=ray.source;
+  if(!steps.hidden){
+   count.textContent=(en?'Leg ':'Odcinek ')+(leg+1)+' / '+legs.length;
+   for(const [button,enabled,label] of [
+    [back,leg>0,(en?'Towards the receiver':'W stronę rezonatora')+' · PgDn'],
+    [upstream,leg<legs.length-1,(en?'Upstream towards the laser':'W stronę lasera')+' · PgUp']
+   ]){
+    button.title=label;
+    button.setAttribute('aria-label',label);
+    // Keep keyboard focus at the end of the chain for the return trip.
+    button.setAttribute('aria-disabled',String(!enabled));
+   }
+  }
   const name=t(lang,'type'+part.type[0].toUpperCase()+part.type.slice(1));
   mask.style.setProperty('--beam',COLORS[ray.color]);
   const sequence=ray.changes?.map(color=>channels(color).join('')).join(' → ');
@@ -155,16 +185,29 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   next.title=label;
   next.setAttribute('aria-label',label+' · '+(index+1)+' / '+rays.length);
  }
- desktop.addEventListener('change',()=>{atSource=false;render()});
+ function follow(delta){
+  if(steps.hidden||!desktop.matches)return false;
+  if(!legs[leg+delta])return true;
+  leg+=delta;
+  atSource=true;
+  render();
+  reveal(focus());
+  return true;
+ }
+ back.onclick=()=>follow(-1);
+ upstream.onclick=()=>follow(1);
+ desktop.addEventListener('change',()=>{leg=0;atSource=false;render()});
  detail.onclick=()=>{
   if(!rays[index]||!desktop.matches)return;
   atSource=!atSource;
+  if(!atSource)leg=0;
   render();
   reveal(focus());
  };
  function step(delta){
   if(rays.length<2)return false;
   index=(index+delta+rays.length)%rays.length;
+  leg=0;
   render();
   if(atSource)reveal(focus());
   return true;
@@ -174,6 +217,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  function show(part,pieces,result,language){
   if(target!==part||lastResult!==result){
    atSource=false;
+   leg=0;
    target=part;
    lastResult=result;
    rays=part?receiverInputs(pieces,result,part):[];
@@ -182,5 +226,5 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   lang=language;
   render();
  }
- return {show,step,focus};
+ return {show,step,focus,follow};
 }

@@ -3,7 +3,7 @@
 
 #app.game-hud {
  --inset:clamp(14px,3.3vw,66px);--dock-raised:78px;
- --receiver-top:clamp(110px,43dvh,calc(100dvh - var(--dock-raised) - 296px));
+ --receiver-top:clamp(110px,43dvh,calc(100dvh - var(--dock-raised) - 344px));
  --pilot-line:#7197bc52;--pilot-panel:#0a1526ef;
  --pilot-font:"Space Grotesk","Segoe UI",sans-serif;
 }
@@ -252,6 +252,13 @@
  border-color:#83e6ff;background:#1a435a;box-shadow:inset 0 0 10px #67ddff21
 }
 #receiver-locate[aria-pressed=true]::after {background:#80eeff;box-shadow:0 0 9px #35cbff}
+#receiver-legs:not([hidden]){
+ display:grid;grid-template-columns:38px 1fr 38px;align-items:center;margin:0 0 6px;
+ border:1px solid #2e536b;border-radius:8px;background:#071929;
+}
+#receiver-legs output{text-align:center;color:#97eaff;font:650 11px/1.1 var(--pilot-font);font-variant-numeric:tabular-nums}
+#receiver-card #receiver-legs button{min-height:29px;padding:0 7px;font:22px/1 system-ui;border:none;color:#b5edff}
+#receiver-card #receiver-legs button[aria-disabled=true]{background:none;opacity:.34;cursor:default}
 #receiver-card #receiver-close {font:20px/1 system-ui;padding:4px 8px}
 #receiver-nav:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:4px}
 #receiver-nav button {min-width:44px;min-height:34px;padding:0 9px;font:24px/1 system-ui}

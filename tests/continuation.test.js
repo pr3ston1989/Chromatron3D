@@ -175,3 +175,50 @@ test('two shifted filters retain their actual colours and leave four slots to fi
  assert.ok(fitsRoute(l,draft,answer.solution));
  assert.equal(findContinuation(l,draft.map(m=>({...m,index:9-m.index})),{maxChecks:4}).solution,null);
 });
+
+test('three independent offsets retain all three mirrors and guide five further placements',()=>{
+ const relay={pieces:[],solution:[]};
+ for(const [x,y,color] of [[5,2,1],[9,6,2],[12,10,4]]){
+  const i=relay.pieces.length;
+  relay.pieces.push(['laser',0,y,2,color],['target',14,y+2,0,color],['mirror',x,y,7,0],['mirror',x,y+2,3,0]);
+  relay.solution.push({index:i+2,x,y,rot:7},{index:i+3,x,y:y+2,rot:3});
+ }
+ relay.pieces.push(['laser',0,0,2,2],['target',7,1,0,2],['mirror',7,0,7,0],
+  ['laser',0,14,2,4],['target',6,13,0,4],['mirror',6,14,1,0]);
+ relay.solution.push({index:14,x:7,y:0,rot:7},{index:17,x:6,y:14,rot:1});
+ const draft=[{index:6,x:6,y:2,rot:7},{index:10,x:8,y:6,rot:7},{index:2,x:11,y:10,rot:7}];
+ const answer=findContinuation(relay,draft,{maxChecks:120});
+ assert.equal(answer.status,'solved');
+ assert.ok(fitsRoute(relay,draft,answer.solution));
+ assert.ok(verifyPuzzleSolution(relay,answer.solution).valid);
+ assert.ok(!fitsRoute(relay,draft,relay.solution));
+ for(const lang of ['pl','en']){
+  const live=createPuzzlePieces(relay);
+  for(const p of live)p.id+=900;
+  for(const {index,...move} of draft)Object.assign(live[index],move,{inTray:false});
+  for(let turn=0;turn<5;turn++){
+   const h=contextualHint(relay,live,3,lang,answer.solution,trace(live),true);
+   assert.ok(h.verified&&h.alternative);
+   assert.equal(h.action.kind,'place');
+   Object.assign(live.find(p=>p.id===h.action.pieceId),h.preview,{inTray:false});
+   assert.ok(followsPlan(relay,boardDraft(live),answer.solution,draft));
+  }
+  assert.ok(trace(live).won);
+ }
+});
+
+test('one new bend, an independent turn, and a pending angle correction can coexist',()=>{
+ const l={...level,pieces:[...level.pieces,['filter',1,12,0,2],['laser',1,1,2,4],
+  ['target',3,2,0,4],['mirror',3,1,7,0]],
+  solution:[...level.solution,{index:7,x:1,y:12,rot:0},{index:10,x:3,y:1,rot:7}]};
+ const shifted=[pair[0],{index:7,x:1,y:12,rot:4}];
+ const rotated={index:5,x:12,y:12,rot:7};
+ const draft=[...shifted,rotated];
+ const answer=findContinuation(l,draft,{maxChecks:100});
+ assert.equal(answer.status,'solved');
+ assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+ assert.ok(fitsRoute(l,shifted,answer.solution));
+ assert.ok(followsPlan(l,[...shifted,{...rotated,rot:0}],answer.solution,draft));
+ assert.ok(!followsPlan(l,[...shifted,{...rotated,rot:6}],answer.solution,draft));
+ assert.equal(findContinuation(l,draft,{maxChecks:2}).status,'budget');
+});

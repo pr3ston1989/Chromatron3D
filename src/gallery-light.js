@@ -1,5 +1,6 @@
 // Coordinates match the elevation in pier-galleries.py. Each bay is
 // instanced on all four sides. Only the time uniform changes at runtime.
+import {washFor} from './sky-wash.js';
 import {galleryBase} from './station-gallery.js';
 
 const profiles={
@@ -309,7 +310,7 @@ function lightSpan(material,world,clock){
    spanP=position;
    spanSurface=vec2(uv1.x,1.713*float(gl_InstanceID));
   `);
-  shader.fragmentShader=header+reflectedRail+'uniform float spanClock,lampCharge;\n'+shader.fragmentShader
+  shader.fragmentShader=washFor(world)+header+reflectedRail+'uniform float spanClock,lampCharge;\n'+shader.fragmentShader
    .replace('#include <metalnessmap_fragment>',`
     #include <metalnessmap_fragment>
     float bevelMetal=1.-step(.4,abs(spanSurface.x-2.));
@@ -329,6 +330,8 @@ function lightSpan(material,world,clock){
     float pulse=pow(.5+.5*cos(1.94*distanceAlong-1.83*t),5.);
     float feed=.33+.35*cycle+.32*pulse;
     float glass=step(3.5,spanSurface.x);
+    vec3 positionOnSpan=cameraPosition-vViewPosition*mat3(viewMatrix);
+    outgoingLight=skyWash(outgoingLight,positionOnSpan,spanClock,.78*(1.-glass));
     float fringe=exp(-7.*abs(q.y-.24))*smoothstep(1.73,2.,spanP.y);
     outgoingLight+=glow*(pool*(.095+.18*cycle)+fringe*feed*(.10+.12*lampCharge));
     outgoingLight+=reflectedRail(normal,eye,metalnessFactor,roughnessFactor,glow,feed);
@@ -352,7 +355,7 @@ export function lightGallery(material,world,clock){
   shader.uniforms.galleryClock=clock;
   shader.vertexShader='varying vec3 galleryPosition; varying float galleryPhase;\n'+shader.vertexShader.replace(
    '#include <begin_vertex>','#include <begin_vertex>\n galleryPosition=position;galleryPhase=1.713*float(gl_InstanceID);');
-  shader.fragmentShader=reflectedRail+'varying vec3 galleryPosition; varying float galleryPhase; uniform float galleryClock;\n'+shader.fragmentShader.replace(
+  shader.fragmentShader=washFor(world)+reflectedRail+'varying vec3 galleryPosition; varying float galleryPhase; uniform float galleryClock;\n'+shader.fragmentShader.replace(
    '#include <opaque_fragment>',`
    {
     float t=galleryClock+galleryPhase;
@@ -363,6 +366,8 @@ export function lightGallery(material,world,clock){
     vec3 tint=vec3(${colour});
     float lip=smoothstep(9.43,10.66,galleryPosition.z);
     float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    vec3 surfacePoint=cameraPosition-vViewPosition*mat3(viewMatrix);
+    outgoingLight=skyWash(outgoingLight,surfacePoint,galleryClock,.94*lip);
     // Recesses keep their baked shadow. Catch the sky on polished edges.
     outgoingLight+=vec3(.07,.133,.21)*edge*edge*lip*(.32+metalnessFactor);
     outgoingLight+=reflectedRail(normal,normalize(vViewPosition),metalnessFactor,roughnessFactor,tint,source)*lip;

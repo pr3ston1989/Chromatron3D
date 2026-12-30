@@ -1,3 +1,4 @@
+import {washFor} from './sky-wash.js';
 import {volumeSwitch} from './scenic-light.js';
 
 // Start x/elevation/z, then the x/z of the far attachment. Blender +X
@@ -69,18 +70,26 @@ export function mountHorizon(THREE,id,root,model,clock){
       transformed.xz+=gain*vec2(.55*sin(wave)+.12*sin(2.3*wave),.32*cos(wave));
      }`:''}
    `);
-   shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader=washFor(id)+header+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      float t=movingVista?vistaTime:0.;
      vec3 p=vistaPosition;
      float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+     vec3 landscape=cameraPosition-vViewPosition*mat3(viewMatrix);
+     vec3 roofNormal=normal*mat3(viewMatrix);
+     float sunlit=smoothstep(-.28,.94,dot(roofNormal,vec3(-.39,.81,.43)));
+     float crest=smoothstep(-13.,-2.,landscape.y);
+     float backlight=pow(rim,2.)*(.22+.78*sunlit);
+     outgoingLight=skyWash(outgoingLight,landscape,t,.32+.44*sunlit);
+     outgoingLight*=.79+.14*crest+.14*sunlit;
      outgoingLight+=metalnessFactor*rim*rim*vec3(.09,.15,.23);
+     outgoingLight+=backlight*mix(vec3(${r},${g},${b}),vec3(.79,.87,1.),.24)*(.11+.26*crest);
      ${lit?ripple[id]+'outgoingLight*=flux;':''}
      ${id==='abyss'?`
       outgoingLight*=vec3(.48,.78,.85)*(.35+.71*smoothstep(1.,8.,p.y));
       outgoingLight+=vec3(.019,.12,.099)*pow(.5+.5*sin(p.y*3.1+t+sin(2.1*p.x+t)),6.);
      `:''}
-     float veil=${density}*smoothstep(12.,56.,length(vViewPosition));
+     float veil=${density}*smoothstep(12.,56.,length(vViewPosition))*(1.34-.50*crest);
      outgoingLight=mix(outgoingLight,vec3(${r},${g},${b}),veil);
     }
     #include <opaque_fragment>

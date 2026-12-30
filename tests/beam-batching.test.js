@@ -277,6 +277,13 @@ test('inspect a bent colour-changing route without guessing parents at a merge o
  const draws=fx.geometryStats.drawCalls;
  fx.inspect(m,t);
  assert.equal(fx.incidentLegs,3);
+ const spectrum=scene.getObjectByName('incident-spectrum').geometry;
+ const heading=spectrum.attributes.heading;
+ assert.ok(heading.getW(0)>heading.getW(30));
+ fx.inspect(m,t,2);
+ assert.equal(heading,spectrum.attributes.heading);
+ assert.ok(heading.getW(0)<heading.getW(30));
+ assert.deepEqual(fx.incidentColors,[1,1,1]);
  assert.equal(fx.geometryStats.drawCalls,draws+1);
  assert.equal(scene.getObjectByName('incident-spectrum').geometry.drawRange.count,42);
  assert.equal(incidentChain(edges,pieces,{...m,type:'teleporter'},t).length,1);

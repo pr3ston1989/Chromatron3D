@@ -71,6 +71,27 @@ test('verified alternate plan stays pinned across two turns and follows the enti
  const target=await page.evaluate(()=>window.chromatron.projectCell(13,9,.86));
  await page.mouse.click(target.x,target.y);
  await expect.poll(legs).toEqual(3);
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await board(),nav=page.locator('#receiver-legs'),part=page.locator('#receiver-locate span');
+ for(const [width,height] of [[1093,614],[1366,768],[1280,720]]){
+  await page.setViewportSize({width,height});
+  await expect(nav).toBeInViewport({ratio:1});
+  await expect(part).toContainText('8, 9');
+  await page.keyboard.press('PageUp');
+  await expect(part).toContainText('8, 3');
+  await page.locator('#leg-upstream').click();
+  await expect(nav).toContainText('Odcinek 3 / 3');
+  await expect(part).toContainText('0, 3');
+  await page.keyboard.press('PageUp');
+  await expect(part).toContainText('0, 3');
+  await page.keyboard.press('PageDown');
+  await expect(part).toContainText('8, 3');
+  await page.locator('#receiver-locate').click();
+  await expect(nav).toContainText('Odcinek 1 / 3');
+  const box=await page.locator('#receiver-card').boundingBox();
+  expect(box.y+box.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+ }
+ expect(await board()).toEqual(before);
  await page.keyboard.press('i');
  await expect.poll(legs).toEqual(0);
  await page.locator('#hint').click();

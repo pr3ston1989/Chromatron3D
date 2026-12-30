@@ -429,7 +429,7 @@ try{
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
 const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell,
- (source,target)=>laserVisuals?.inspect(source,target));
+ (source,target,leg)=>laserVisuals?.inspect(source,target,leg));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -2636,6 +2636,11 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
+ if(inspectedReceiver!==null&&desktopOptics.matches&&(e.key==='PageUp'||e.key==='PageDown')&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!down&&!trayGesture&&!cameraTween&&
+    receiverPath.follow(e.key==='PageUp'?1:-1)){
+  e.preventDefault();invalidateScene();return;
+ }
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
  if(e.code==='KeyZ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&

@@ -1,3 +1,4 @@
+import {washFor} from './sky-wash.js';
 import {galleryProfile} from './gallery-light.js';
 import {deckUniforms} from './deck-reflection.js';
 
@@ -116,7 +117,7 @@ function attach(material,THREE){
  state.centres={value:null};
  state.tint={value:null};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.customProgramCacheKey=()=>key+'|cut-panel';
+ material.customProgramCacheKey=()=>key+'|cut-panel-'+state.world;
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   Object.assign(shader.uniforms,deckUniforms(THREE),{galleryCentres:state.centres,galleryTint:state.tint,panelPolish:state.polish,panelSample:state.tex,panelReady:state.ready,
@@ -128,7 +129,7 @@ function attach(material,THREE){
    panelVertex=instanceMatrix*panelVertex;
    #endif
    panelXZ=(modelMatrix*panelVertex).xz;`);
-  shader.fragmentShader=`
+  shader.fragmentShader=washFor(state.world)+`
    varying vec2 panelXZ;
    uniform sampler2D panelSample;
    uniform sampler2D reflectedInstruments;
@@ -179,6 +180,10 @@ function attach(material,THREE){
      outgoingLight+=strength*apron*apron*(1.-insetMetal)*galleryTint*(.085*pool+.22*shine);
     }
     if(reflectionScale>0. && field>0.){
+     // The return of the environment stays broad, faint and stationary.
+     // Keep the central working area free of moving projections.
+     float outer=smoothstep(4.2,9.7,max(abs(panelXZ.x),abs(panelXZ.y)));
+     outgoingLight=skyWash(outgoingLight,vec3(panelXZ.x,0.,panelXZ.y),0.,outer*.37);
      vec3 sight=normalize(cameraPosition-vec3(panelXZ.x,0.,panelXZ.y));
      float grazing=1.-clamp(sight.y,0.,1.);
      float blur=panelPolish.y*(.72+roughnessFactor)*reflectionScale;
@@ -200,6 +205,10 @@ function attach(material,THREE){
 export function applyPanelSurface(THREE,material,world,inset=.043){
  const kind=families[world]??'ceramic';
  const state=surfaces.get(material)??attach(material,THREE);
+ if(state.world!==world){
+  state.world=world;
+  material.needsUpdate=true;
+ }
  const {centres,tint}=galleryProfile(world);
  state.centres.value=centres;
  state.tint.value=tint;

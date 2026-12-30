@@ -59,6 +59,10 @@ for a closer look. With focus in the card, **↑ / ↓** switch incoming beams
 and **← / →** switch receivers. The selected beam stands out through up to
 eight consecutive sections, preserving the colour of each edge. Inspection
 stops at a portal, a logic gate or an ambiguous input.
+When a path has multiple sections, **Page Up** steps towards the emitter
+and **Page Down** returns towards the receiver. The small arrows beside the
+section count do the same. The readout shows the source and colour of the
+selected section. Click the highlighted source name to return to the crystal.
 Reviewing a path does not play a move.
 
 Use **[** and **]** on a laptop or desktop to select the previous or next movable
@@ -256,7 +260,11 @@ the remaining pieces can finish your layout. It tries groups of substitutions
 at once and can keep a shifted pair of mirrors. It also explores up to four
 steps of placements, turns and removals or a single relocation. It prioritizes
 correct receivers and channels, keeping up to sixteen candidates per step.
-Pinned hints follow the chosen variant through successive corrections.
+On longer paths, the guide can also complete up to three linked pairs of
+bends while keeping other repositioned or rotated instruments. It checks
+the entire candidate layout before suggesting a move. Pinned hints follow
+the chosen variant through successive corrections, including intermediate
+45° turns along a larger rotation.
 **Your route** identifies an alternative validated
 by the game engine. A search stops at 4,500 candidate checks or 380,000 traced
 edges. If it finds no finish, the guide can still show the reference route.

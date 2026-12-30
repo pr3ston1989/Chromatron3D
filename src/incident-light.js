@@ -93,8 +93,9 @@ export function createIncidentStrip(THREE,parent,point,palette){
  mesh.frustumCulled=false;
  mesh.renderOrder=13;
  parent.add(mesh);
- function set(legs){
+ function set(legs,selected=0){
   let n=0,offset=0;
+  const active=legs[selected]?selected:0;
   for(const [leg,{source,target,bands}] of legs.entries()){
    const a=point(source.x,source.y,.78),b=point(target.x,target.y,.78);
    const length=a.distanceTo(b),step=length/bands.length;
@@ -105,7 +106,7 @@ export function createIncidentStrip(THREE,parent,point,palette){
     for(const k of [0,1,2,0,2,3]){
      const along=Math.min(length-.31,Math.max(.38,(i+Number(k>=2))*step));
      position.setXYZ(n,a.x+axis.x*along,a.y+axis.y*along,a.z+axis.z*along);
-     heading.setXYZW(n,axis.x,axis.y,axis.z,leg?.233:.30);
+     heading.setXYZW(n,axis.x,axis.y,axis.z,leg===active?.318:.210);
      coord.setXY(n,offset+along,k===1||k===2?1:-1);
      tint.setXYZ(n++,color.r,color.g,color.b);
     }

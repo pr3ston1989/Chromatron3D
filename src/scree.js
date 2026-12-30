@@ -1,3 +1,4 @@
+import {washIndex} from './sky-wash.js';
 import {galleryLamp} from './gallery-light.js';
 
 // Shared by the offline terrain scan and the material hook. Keep vegetation,
@@ -26,7 +27,7 @@ export function createGroundContact(THREE,world,flight){
  return (material,id,role)=>{
   const ground=role==='ground';
   if(!ground&&!isBedrock(id,material.name)&&!id.endsWith('-scree'))return;
-  material.defines={...material.defines,TERRAIN_CONTACT:1,GALLERY_LAMP:galleryLamp(world)};
+  material.defines={...material.defines,TERRAIN_CONTACT:1,CONTACT_WASH:washIndex(world),GALLERY_LAMP:galleryLamp(world)};
   if(ground)material.defines.SOIL_RECEIVER=1;
   if(flight)material.defines.FLIGHT_SHADOW=1;
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();

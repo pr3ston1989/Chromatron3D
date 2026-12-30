@@ -427,13 +427,14 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   geometryStats:laserGeometryStats,
   get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
   get incidentLegs(){return strip?.mesh.visible?legs.length:0},
-  inspect(source,target){
+  inspect(source,target,leg=0){
    legs=incidentChain(segments,activePieces,source,target);
    if(legs.length){
     strip??=createIncidentStrip(THREE,parent,point,palette);
-    strip.set(legs);
+    strip.set(legs,leg);
    }
    syncExposure();
+   return legs;
   },
   preview(path){
    if(activePath===path)return;

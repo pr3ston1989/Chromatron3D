@@ -86,6 +86,15 @@ def fit(s, kind, fine, pipe, finishes):
                    ceramic,copper,.112)
             runner([(k*.153,y,1.17,w) for y,w in [(-.188,.009),(0,.03),(.188,.009)]],
                    glass,silver,.04)
+        # Recessed central rack with opposing arrows above the two silver
+        # leaves. Leave the working faces below it entirely clear.
+        for k in sides:
+            for d in sides:
+                runner([(d*.015,k*.044,1.15,.016),(d*.067,k*.127,1.208,.028),
+                        (d*.204,k*.148,1.175,.012)],steel,silver,.085)
+            boss(0,k*.251,1.13,.061,body,6)
+        runner([(0,y,1.164,w) for y,w in [(-.236,.015),(-.116,.047),(.116,.047),(.236,.015)]],
+               body,copper,.116)
     elif kind == 'splitter':
         # Forked hinge castings at the two stops. No bridge across the film.
         for k in sides:
@@ -123,6 +132,16 @@ def fit(s, kind, fine, pipe, finishes):
             runner([(-.301,k*.335,1.018,.043),(-.226,k*.357,1.069,.048),
                     (-.126,k*.288,1.112,.032),(.108,k*.167,1.162,.014)],copper,silver,.089)
             boss(-.269,k*.361,1.076,.068,glass,6)
+        # Polished brass nose shoe follows the clipped apex. The inner
+        # hairline leads the eye to the point without covering the table.
+        for k in sides:
+            runner([(.122,k*.173,1.146,.016),(.238,k*.113,1.206,.037),
+                    (.36,k*.064,1.237,.041),(.454,k*.033,1.204,.022)],body,silver,.078)
+            runner([(.17,k*.147,1.18,.009),(.275,k*.099,1.227,.017),
+                    (.41,k*.05,1.24,.014)],copper,ceramic,.05)
+        for k in sides:
+            runner([(-.286,k*.298,1.014,.016),(-.258,k*.185,1.052,.036),
+                    (-.25,k*.07,1.075,.02)],steel,copper,.062)
     elif kind == 'conduit':
         # An open tunnel with two illuminated inspection windows.
         for k in sides:
@@ -131,6 +150,20 @@ def fit(s, kind, fine, pipe, finishes):
                 (.161,.192,1.112,.068),(.224,.343,1.008,.029)]],body,silver,.09)
         for port in (0,4):
             pipe(s,port,.297,1.134,.084,.061,.092)
+        # Three arched cooling ribs bridge the parallel rails. Each rib
+        # turns down into a small saddle at the side of the tunnel.
+        for i in (-1,0,1):
+            runner([(x,i*(.127+.12*abs(x)),1.203-h,w) for x,h,w in [
+                (-.257,.244,.034),(-.235,.133,.043),(-.134,.038,.045),
+                (-.076,0,.033),(.076,0,.033),(.134,.038,.045),
+                (.235,.133,.043),(.257,.244,.034)]],copper if i==0 else ceramic,silver,.082)
+            for k in sides:
+                runner([(k*.257,i*.154,.981,.023),(k*.304,i*.163,.85,.042),
+                        (k*.299,i*.168,.705,.031)],body,steel,.086)
+        for k in sides:
+            runner([(k*.071,y,h,w) for y,h,w in [
+                (-.32,1.069,.016),(-.208,1.128,.027),(.208,1.128,.027),(.32,1.069,.016)]],
+                steel,copper,.062)
     elif kind == 'doppler':
         # Progressive pitch comb on the expanding throat, low and high ends.
         runner([(-.312,0,.962,.087),(-.166,0,1.052,.075),(.158,0,1.16,.093),
@@ -170,6 +203,16 @@ def fit(s, kind, fine, pipe, finishes):
         pipe(s,6,.269,1.167,.084,.058,.115)
         for port in (0,4):
             pipe(s,port,.345,1.069,.073,.053,.092)
+        # Nested split yoke rising above the two connected drums.
+        for k in sides:
+            runner([(-.194,k*.019,1.184,.02),(-.092,k*.068,1.227,.047),
+                    (.047,k*.166,1.236,.055),(.091,k*.264,1.151,.036),
+                    (.037,k*.357,1.044,.021)],violet,silver,.089)
+            runner([(-.136,k*.054,1.222,.009),(-.032,k*.115,1.259,.022),
+                    (.077,k*.203,1.227,.01)],ceramic,copper,.05)
+            scroll(k*.83,k*1.52,[(i/8,.322+.066*sin(i*pi/8),
+                   .956+.064*sin(i*pi/8),.032) for i in range(9)],steel,copper,.097)
+        boss(-.102,0,1.257,.072,glass)
     elif kind in ('teleporter','mobileTeleporter'):
         # The traveller has three lifting hooks. The stationary portal has
         # a continuous visual horizon with notched, overlapping flywheel rims.
@@ -210,7 +253,8 @@ def fit(s, kind, fine, pipe, finishes):
     elif kind in ('logicGate','primaryLogicGate'):
         # The comb takes three insulated keys. The ordinary gate instead
         # has a single round balance dial with a split guard.
-        if kind == 'primaryLogicGate':
+        primary = kind == 'primaryLogicGate'
+        if primary:
             for k in (-1,0,1):
                 runner([(k*.151,-.122,1.052,.034),(k*.151,-.102,1.192,.05),
                         (k*.151,-.061,1.264,.051)],body,silver,.057)
@@ -221,6 +265,22 @@ def fit(s, kind, fine, pipe, finishes):
                 scroll(k*pi/2-1.22,2.44,[(i/8,.177,1.119+.028*sin(i*pi/8),.042)
                       for i in range(9)],copper,silver,.097)
             boss(0,.017,1.156,.098,glass)
+            # A broad horseshoe bezel with a notch towards the single exit.
+            for k in sides:
+                scroll(-pi/2+k*.045,k*2.7,[(i/10,.246-.045*i/10,
+                       1.095+.078*sin(i*pi/10),.038+.011*sin(i*pi/10))
+                       for i in range(11)],ceramic,copper,.127)
+        # Joined escutcheons carry the input ports. Keep the centre of
+        # each round witness glass open from the top.
+        for k in sides:
+            runner([(k*x,y,h,w) for x,y,h,w in [
+                (.322,-.236,.881,.019),(.354,-.164,.978,.057),
+                (.266,-.064,1.105,.056),(.168,.129,1.092,.043),
+                (.067,.235,.981,.023)]],body if primary else copper,silver,.114)
+        if primary:
+            for x,coat in zip((-.153,0,.153),(copper,glass,violet)):
+                runner([(x,y,1.274-abs(y)*.46,.044) for y in (-.106,-.073,0,.073,.106)],
+                       coat,silver,.053)
     elif kind in ('twister','quadBender'):
         # Opposite handedness, three curled impeller blades vs four bent fins.
         count = 3 if kind == 'twister' else 4
@@ -230,6 +290,14 @@ def fit(s, kind, fine, pipe, finishes):
             scroll(angle,sweep,[(0,.115,1.018,.048),(.24,.204,1.138,.056),
                    (.52,.313,1.214,.073),(.84,.403,1.223,.049),
                    (1,.457,1.169,.012)],ceramic if count==3 else copper,silver,.103)
+            if count==3:
+                # The raised spiral has three scalloped tips that wind
+                # in the same direction as the swept ceramic vanes.
+                scroll(angle+.19,.99,[(0,.111,1.11,.025),(.22,.216,1.227,.058),
+                       (.42,.305,1.279,.061),(.77,.424,1.242,.046),
+                       (1,.477,1.122,.01)],body,copper,.137)
+                scroll(angle+.35,.62,[(0,.174,1.216,.018),(.42,.302,1.289,.033),
+                       (.71,.385,1.278,.024),(1,.434,1.237,.009)],glass,silver,.052)
             if count==4:
                 # A hollow elbow on each vane, highlighted at the turn.
                 scroll(angle+.19,-.82,[(0,.163,1.058,.031),(.42,.255,1.198,.061),
@@ -257,6 +325,14 @@ def fit(s, kind, fine, pipe, finishes):
                 1.173,.019+.055*sin(pi*j/9)) for j in range(10)],coat,copper,.058)
             boss(.135*cos(i*pi+.36),.135*sin(i*pi+.36),1.185,.044,
                  ceramic if i==0 else body,6)
+        # Counter-rotating shoulders. One porcelain, one blue enamel.
+        for k,coat in enumerate((ceramic,body)):
+            scroll(pi*k-.5,2.77,[(i/10,.301-.029*cos(i*pi/10),
+                1.117+.103*sin(i*pi/10),.018+.046*sin(i*pi/10))
+                for i in range(11)],coat,silver,.148)
+            scroll(pi*k-.37,2.39,[(i/8,.302-.031*cos(i*pi/8),
+                1.151+.083*sin(i*pi/8),.009+.009*sin(i*pi/8))
+                for i in range(9)],copper,silver,.043)
     elif kind == 'occupiedSquare':
         # Four flush recessed bolts on a disabled socket. Keep the centre
         # below the optical path so beams still visibly pass over the plate.

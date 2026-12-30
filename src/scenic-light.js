@@ -1,3 +1,4 @@
+import {terrainWash} from './sky-wash.js';
 import {galleryBounce} from './gallery-light.js';
 
 // One linear, mipmapped field per Three instance. Sample in world space so
@@ -24,6 +25,9 @@ export function weatherField(THREE){
 // The survey is a 96 m orthographic light-space depth map. A leaf touching
 // the soil should cast a tighter shadow than a high branch or a gallery.
 export const scenicLight=`
+ #if defined(CONTACT_WASH) && CONTACT_WASH > 0
+ ${terrainWash}
+ #endif
  uniform sampler2D weatherMap;
  uniform bool cinematicVolume;
  // Integrate single scattering from the receiver towards the eye, stopping
@@ -67,6 +71,11 @@ export const scenicLight=`
   float radius=length(p.xz);
   float nearBank=smoothstep(8.,14.,radius)*(1.-smoothstep(24.,46.,radius));
   float peak=smoothstep(-14.,-3.,p.y)*smoothstep(18.,36.,radius);
+  #if defined(CONTACT_WASH) && CONTACT_WASH > 0
+   // The ground, adjoining rocks and the gallery share the same light
+   // projection. Ease it away behind the distant silhouettes.
+   rgb=skyWash(rgb,p,clock,(.42+1.12*pool)*nearBank);
+  #endif
   float exposure=pool*(nearBank+.51*peak);
   vec3 bounced=rgb*(1.-vec3(.18,.14,.088)*nearBank+(.31+.45*tint)*exposure);
   bounced+=tint*exposure*(.026+.061*peak);
