@@ -15,11 +15,14 @@ from tools.blender.style import MODELS, Sculpture, reset_scene, export_model
 from tools.blender.orbital_finish import finish_surface
 from blender_sculpt import paint
 import court_gardens as garden
+import court_coasts as coast
+
+kit=sys.modules[__name__]
 
 # Bedrock, cut stone, arris, paving, berm, timber, paint, tiles, foliage, tips, sea.
 COASTS = {
     'japan':  '444254 746a6d b7aba0 978076 707641 472231 b82d19 214147 38512b 9eac49 19616a',
-    'greece': '595964 d4b794 fff0cd c99769 9b934e 71513e 13559a d88856 1e4d44 778543 0b8099',
+    'greece': '595964 d4b794 fff0cd c99769 819547 71513e 13559a d88856 1e4d44 778543 009bb2',
     'rome':   '633e40 b57255 e9b884 b48368 8e883e 54232c 921c24 a64025 293f33 737332 216265',
     'nordic': '202e46 425372 a1bacc 69504a 859ba9 3e2726 9c3527 2c3b48 123038 39615e 103655',
 }
@@ -40,6 +43,11 @@ def materials():
             colors[name] = coat(name,value,.18,.34)
         else:
             colors[name] = coat(name,value)
+    rock={'greece':'ae927c','nordic':'455773','japan':'51465a','rome':'964e43',
+          'springs':'c37946','steam':'513c38','ink':'293150','cyber':'253751'}
+    colors['Strata']=coat('Strata',rock[style])
+    if style=='greece':
+        colors['Plaster']=coat('Plaster','fff6e2')
     colors['Gold'] = coat('Gold','f9b248',.63,.32)
     colors['Light'] = coat('Light','ffb950',0,.35,2.0)
     colors['Snow'] = coat('Snow','dfedff')
@@ -124,7 +132,7 @@ def crown(x,y,z,r,rose):
             ring.append((x+b*cos(a),y+b*.92*sin(a),z+r*(h+.16*rand())))
         rings.append(ring)
     mesh.loft(rings,colors[shade],[colors[shade],colors[shade],colors[tip]])
-    for i in range(13):
+    for i in range(9 if style!='greece' else 16):
         a=i*2.4
         b=r*(.52+.45*rand())
         t=z+r*(.14+rand()*.36)-.36*(b-.73*r)
@@ -156,7 +164,7 @@ def lantern():
 def tree(x,y,z,s):
     with place(x,y,z,rand()*tau,s):
         if style=='nordic':
-            garden.fir(mesh,colors,post)
+            coast.needles(kit,trees,0,0,0,1,True)
         elif style in ('greece','rome') and rand()>(.28 if style=='greece' else .43):
             post(0,0,[(-.2,.18),(1,.11)],'Cedar',6)
             mesh.lathe([(0,0,h,r,r) for h,r in ((.42,.24),(.64,.52),(1.6,.66),
@@ -209,6 +217,16 @@ def quays():
             a=tau*(i+rand()*.36)/39
             r=40+ring*17+rand()*8
             h=(9+rand()*17+ring*8)*(1 if nord else .76)
+            if nord and sin(a)<-.58:
+                h*=.38 if not ring else .61
+            if style=='greece':
+                # Sun-bleached escarpments, lower at the bay entrance, with
+                # a sightline from the stepped village to the offshore temple.
+                r+=5.8
+                height=h*(.65 if sin(a)<-.58 else 1)
+                coast.ledge(kit,trees,r*cos(a),r*sin(a),3,6+rand()*5,
+                            5+rand()*4,height,'Moss' if i%3 else 'Strata',.42,7)
+                continue
             chip(r*cos(a),r*sin(a),3,5+rand()*6,6+rand()*3,h,
                  'Basalt',top if nord or rand()>.52 else 'Masonry',5)
     # Terraced base using four continuous, inset landings beneath the deck.
@@ -221,8 +239,9 @@ def quays():
             with place(0,0,0,k*pi/2):
                 box(0,9.97,8.295,19.96,.28,.014,'Lacquer')
                 for i in range(-19,20):
-                    with place(i*.498,9.97,8.307,pi/4):
-                        box(0,0,0,.172,.172,.009,'Gold')
+                    x=i*.498
+                    ribbon([(x-.121,9.97,8.316),(x,9.849,8.316)],
+                           [(x,10.091,8.316),(x+.121,9.97,8.316)],'Gold')
     for k in range(4):
         with place(0,0,0,k*pi/2):
             for i in range(-9,10):
@@ -587,17 +606,16 @@ def outskirts():
     top='Snow' if cold else 'Moss'
     for k in range(4):
         with place(0,0,0,k*pi/2):
-            for j in range(7):
-                x=rand()*50-25
-                y=27+rand()*6
-                h=1.5+rand()**2*(10 if cold else 6)
-                if style=='greece':
-                    y+=5
-                chip(x,y,4.7,3+rand()*4,3.8,h,'Basalt',top if j%3 else 'Masonry')
-                for i in range(2):
-                    chip(x-2+rand()*4,y-2.7-rand(),5.03,.82+rand(),1.47,rand()*h*.57+.52,
-                         'Basalt',top if i%2 else 'Masonry',5)
-            garden.hillside(style,k,place,box,post,mesh,colors)
+            if cold or style=='greece':
+                for side in (-1,1):
+                    coast.hamlet(kit,k,side)
+            else:
+                for j in range(5):
+                    x=-21+j*10+rand()*4
+                    y=31+rand()*4
+                    coast.ledge(kit,trees,x,y,4.7,4.91,4.18,3+6*rand(),top,.23)
+                garden.hillside(kit,k)
+                coast.garden_walk(kit,garden,k)
             if style=='japan':
                 # Curved vermilion footbridges on the east and west banks.
                 if k%2==0:
@@ -628,9 +646,10 @@ def outskirts():
                         chip(x,y,5.25,.17,.17,.19,'Flowers','Petals',5)
             if style=='greece':
                 with place(16.52,16.3,0):
-                    chip(0,0,4.95,4.2,3.2,1.7,'Basalt','Cornice')
+                    coast.ledge(kit,trees,0,0,4.95,3.7,3.1,1.82,'Cornice')
                     for j in range(5):
-                        chip(2.8*cos(j*2.4),2.3*sin(j*2.4),5.18,1.19,1,1.08,'Basalt','Masonry',5)
+                        coast.ledge(kit,trees,2.77*cos(j*2.4),2.33*sin(j*2.4),5.04,1.38,1.15,
+                                   .77+.66*rand(),'Masonry',-.32,6)
                     # Seaward Ionic beacon and its blue bowl.
                     post(0,0,[(5.59,1.05),(6.9,1.01),(7.04,.81),(9.42,.63),(9.57,.82)],'Cornice',12)
                     post(0,0,[(9.53,.81),(9.87,1.08),(9.96,1.06)],'Lacquer',12)
@@ -639,7 +658,8 @@ def outskirts():
                         a=tau*i/8
                         post(.78*cos(a),.78*sin(a),[(9.87,.084),(10.39,.025)],'Gold',6)
                 for j in range(7):
-                    chip(rand()*8+7,17.2+rand()*4,5.05,1.11,1.07,rand()*1.34+.35,'Basalt','Cornice',6)
+                    coast.ledge(kit,trees,13.4-.82*j,16.3+.38*j+.61*rand(),5.02,1.59,1.14,
+                               .41+rand()*.91,'Cornice' if j%3 else 'Moss',-.35,6)
             if cold:
                 for j in range(19):
                     x=7+rand()*6.65
@@ -651,7 +671,7 @@ def outskirts():
                 for i in range(5):
                     x=-10.4-2*rand()
                     y=15.6+rand()*5.4
-                    chip(x,y,5.09,2.42,2.09,1.95,'Basalt','Snow')
+                    coast.ledge(kit,trees,x,y,5.09,2.42,2.09,1.95,'Snow',.23,7)
                     tree(x,y,6.58,.51+rand()*.56)
             if style=='rome':
                 # A continuous promenade laid beside the two channels.
@@ -689,7 +709,8 @@ def outskirts():
 
 
 def build(name):
-    global style,mesh,colors,rand
+    global style,mesh,colors,rand,trees
+    trees=Random('trees/'+name)
     style=name
     reset_scene()
     mesh=Sculpture()

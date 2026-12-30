@@ -35,31 +35,18 @@ def bed(mesh,colors,x,y,z,size,angle,bloom=True):
                  size*.51,size*.23,size*.16,size*.20)
 
 
-def fir(mesh,colors,post):
-    post(0,0,[(-.33,.24),(3.92,.057)],'Cedar',7)
-    for j in range(5):
-        h=.82+.73*j
-        r=1.09-.172*j
-        post(0,0,[(h-.1,.69*r),(h+.93,.046)],'Foliage',7)
-        for i in range(8):
-            a=tau*i/8+1.81*j
-            extent=r*(1.09+.18*cos(a*3+.73*j))
-            dz=-.9+.155*sin(i*1.7-j)
-            leaf(mesh,colors['Frond' if i%2 else 'Leaves'],0,0,h+.64,a,extent,.37*r,dz,.23)
-            if (i+j)%5:
-                leaf(mesh,colors['Snow'],0,0,h+.79,a,extent*.94,.355*r,dz,.29)
-
-
-def hillside(style,k,place,box,post,mesh,colors):
-    """A chain of low headlands with open sea between them, above the 5.2 m water."""
+def hillside(kit,k):
+    """The inhabited capes beside the vermilion bridges and the Roman forum."""
+    style,mesh,colors=kit.style,kit.mesh,kit.colors
+    place,box,post=kit.place,kit.box,kit.post
     rng=Random('headland/'+style+str(k))
     # Vary shore setbacks and leave one open channel on every approach.
     for index,x in enumerate((-18,-6,9,20)):
         if index==(k+2)%4:
             continue
-        y=rng.uniform(26.2,31.7)+(2.45 if style=='greece' else 0)
+        y=rng.uniform(26.2,31.7)
         h=rng.uniform(6.78,10.15)
-        cap='Snow' if style=='nordic' else 'Moss'
+        cap='Moss'
         with place(x+rng.uniform(-1.6,1.6),y,0,rng.uniform(-.51,.51)):
             # An asymmetric spur runs back into the hillside. Break up the
             # waterline with flatter ledges and an eroded talus apron.
@@ -71,22 +58,12 @@ def hillside(style,k,place,box,post,mesh,colors):
             rings=[[(u*w+shift,v*d+back,z) for u,v in shore]
                    for z,w,d,shift,back in ((3,8.35,8.18,-.9,2.1),(5.63,7.77,6.81,0,1.94),
                                               (h-.48,6.12,6.04,.26,1.64),(h,5.51,5.3,.27,1.53))]
-            mesh.loft(rings,colors['Basalt'],[colors['Basalt'],colors['Basalt'],colors[cap]])
+            mesh.loft(rings,colors['Basalt'],[colors['Basalt'],colors['Strata'],colors[cap]])
             for i in range(5):
                 a=pi*(1.17+.162*i)
                 u,v=6*cos(a),1.25+5.73*sin(a)
-                z=rng.uniform(5.5,h-.24)
-                mesh.lathe([(u,v,4.8,2.41,1.81),(u+.38,v,z,1.46,1.11),
-                            (u,v+.25,z+.37,1.08,.89)],colors['Basalt'],5,
-                           bands=[colors['Basalt'],colors[cap if i%2 else 'Terrace']])
-            if style=='nordic':
-                for i in range(17):
-                    u,v=rng.uniform(-3.3,3.3),rng.uniform(-1.9,3.8)
-                    r=rng.uniform(.52,1.29)
-                    mesh.lathe([(u,v,h-.12,.21,.21),(u,v,h+.5,r,r),
-                                (u,v,h+1.7*r,.63*r,.66*r),(u,v,h+4.2*r,.035,.035)],
-                               colors['Foliage'],7,bands=[colors['Foliage'],colors['Frond'],colors['Snow']])
-                continue
+                kit.coast.ledge(kit,rng,u,v,4.87,2.18,1.76,rng.uniform(.96,h-4.72),
+                                cap if i%2 else 'Strata',-.33,5)
             japan=style=='japan'
             village=(index+2*k)%3
             for j in range(village+2):
@@ -95,21 +72,33 @@ def hillside(style,k,place,box,post,mesh,colors):
                 with place(u,v,h-.14,rng.uniform(-.13,.13),rng.uniform(.74,.97)):
                     t=rng.uniform(1.46,2.68)+(.97 if j>1 else 0)
                     box(0,0,0,2.52,2.7,t,'Silk' if style!='rome' else 'Terrace')
-                    for dx in (-.62,.62):
-                        box(dx,-1.36,t-.97,.43,.09,.63,'Light' if japan else 'Shadow')
-                    if style=='greece' and j==village and index%2:
-                        post(0,0,[(t-.06,1.26),(t+.42,1.14),(t+1.1,.42)],'Lacquer',8)
+                    if japan:
+                        for dx in (-.64,.64):
+                            box(dx,-1.36,t-.97,.51,.09,.63,'Light')
+                        # Swept temple eaves carry a second copper ridge on the crest.
+                        for s in (-1,1):
+                            ribbon=[(u,.17*s,t+.88+.1*abs(u)) for u in (-1.73,0,1.73)]
+                            kit.ribbon(ribbon,[(u,1.71*s,t+.279*abs(u)) for u in (-1.73,0,1.73)],'Roof')
+                        box(0,0,t+.82,3.54,.39,.24,'Lacquer')
                     else:
+                        for u in (-.71,0,.71):
+                            kit.coast.archway(kit,u,-1.36,t-1.42,.24,.89,'Shadow')
+                        box(0,0,t-.11,2.85,3.02,.16,'Cornice')
                         mesh.loft([[(-w,-d,t+z),(w,-d,t+z),(w,d,t+z),(-w,d,t+z)]
-                                   for z,w,d in ((-.06,1.56,1.61),(.81,1.02,.12))],colors['Roof'])
+                                   for z,w,d in ((.02,1.56,1.61),(.81,1.02,.12))],colors['Roof'])
             for j in range(4):
                 u,v=(-1 if j%2 else 1)*rng.uniform(3.2,4.09),rng.uniform(.25,3.08)
                 r=rng.uniform(.69,1.35)
                 if japan:
-                    post(u,v,[(h-.1,.18),(h+1,.15),(h+1.32,1.17*r),
-                              (h+2.03*r,.42)],'Foliage',6)
+                    post(u,v,[(h-.1,.18),(h+1,.13)],'Cedar',5)
+                    for k2 in range(2):
+                        a=2.4*k2+j
+                        x,y=u+.49*cos(a),v+.45*sin(a)
+                        mesh.lathe([(u,v,h+.71,.39,.38),(x,y,h+1.41,.84*r,.91*r),
+                                    (x,y,h+2.21*r,.39,.49)],
+                                   colors['Flowers'],5,bands=[colors['Foliage'],colors['Petals']])
                 else:
-                    post(u,v,[(h-.16,.4),(h+1,.61),(h+3.46*r,.14)],'Frond',6)
+                    post(u,v,[(h-.16,.19),(h+.93,.69),(h+2.61*r,.5),(h+3.99*r,.035)],'Foliage',6)
 
 
 def landings(style,mesh,colors,place,box,post,pole):

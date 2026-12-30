@@ -20,6 +20,7 @@ export function groundField(THREE,region){
 // One program for all the solid floor types. Only upward-facing surfaces
 // receive paving. The tile joints follow the local streets on each side.
 export function courses(region,name){
+ if(name==='Strata')return 7;
  if(name==='Moss')return ['springs','japan','greece','rome'].includes(region)?1:0;
  if(name==='Snow')return 2;
  if(name==='Basalt'||name==='Masonry')return 3;
@@ -64,6 +65,18 @@ export const ground=`
   vec2 veins=relief(rockFace+grain.rg*.049).rg-.5;
   float ravine=smoothstep(.03,.24,veins.x+.42*patina.r+.31*grain.b);
   diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.17,1.12,1.1),vec3(.43,.48,.56),ravine),bank);
+ }else if(course==7.){
+  // Only the sculpted outcrops get fault lines. Project bedding across
+  // neighbouring faces in metres, keeping their own broken silhouette.
+  vec2 section=vec2(shore.x-.71*shore.z,shore.y+.15*shore.x+.11*shore.z);
+  vec3 seam=relief(section*vec2(.045,.147)+.095*patina.rg).rgb-.5;
+  float band=section.y*1.28+seam.r*2.15+.53*grain.r;
+  float fissure=1.-smoothstep(.012,.077+.7*fwidth(band),abs(fract(band)-.5));
+  float shear=smoothstep(.011,.29,grain.b+.68*patina.r+seam.g);
+  vec3 mineral=mix(vec3(.46,.51,.63),vec3(1.37,1.31,1.17),smoothstep(-.28,.29,seam.r+grain.g*.65));
+  float crack=fissure*(1.-smoothstep(.14,.46,fwidth(band)));
+  diffuseColor.rgb*=mineral*(1.-.35*shear-.44*crack);
+  diffuseColor.rgb*=.72+.35*smoothstep(-6.51,-3.47,shore.y+patina.r);
  }else if(course>=4.){
   // Dressed limestone, narrow wooden boards and ribbed steel plates.
   vec2 uv=abs(shore.z)>abs(shore.x)?shore.xz:shore.zx;

@@ -75,8 +75,23 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
  });
  const special={cyber:['Sign','Train light'],ink:['Ink','Sign'],steam:['Dial','Flywheel 0'],
   springs:['Wing 0','Foliage','Runoff'],rome:['Runoff','Surf','Foliage'],nordic:['Sail trim','Snow','Foliage']};
- for(const material of ['Water','Gold','Light','Masonry',...(special[name]??['Foliage'])])
+ for(const material of ['Water','Gold','Light','Masonry','Strata',...(special[name]??['Foliage'])])
   assert.ok(materials.has(material),name+' missing '+material);
+ if(name==='greece')assert.ok(materials.has('Plaster'));
+ // The broken shoreline belongs to the terrain material. Keep it out of the
+ // centre of the playfield and present even after a quarter-turn of the camera.
+ const banks=new Set();
+ scene.traverse(n=>{
+  if(n.material?.name!=='Strata')return;
+  const positions=n.geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   p.fromBufferAttribute(positions,i).applyMatrix4(n.matrixWorld);
+   const axis=Math.abs(p.x)>Math.abs(p.z)?'x':'z';
+   assert.ok(Math.abs(p[axis])>9.75);
+   if(p.y>-6.7)banks.add(axis+Math.sign(p[axis]));
+  }
+ });
+ assert.equal(banks.size,4);
  assert.ok(triangles<=96000);
  for(const x of [-9,0,9])for(const z of [-9,0,9]){
   const ray=new THREE.Raycaster(new THREE.Vector3(x,8,z),new THREE.Vector3(0,-1,0));
@@ -103,6 +118,11 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    return shader;
   }
   const stone=compile(pieces.get('Masonry').material);
+  const cliff=compile(pieces.get('Strata').material);
+  assert.equal(cliff.uniforms.course.value,7);
+  assert.notEqual(stone.uniforms.course.value,7);
+  assert.equal(cliff.uniforms.survey,stone.uniforms.survey);
+  assert.ok(cliff.fragmentShader.includes('float fissure'));
   assert.equal(stone.fragmentShader.includes('float grout'),['japan','nordic','greece','rome'].includes(name));
   if(name!=='steam'){
    const leaves=pieces.get('Frond').material;

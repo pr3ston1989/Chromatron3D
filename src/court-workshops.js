@@ -36,9 +36,14 @@ export const shafts=`
   float beam=pow(max(0.,slit),6.)+.54*pow(max(0.,ripple),9.);
   float airPath=1./(1.+3.*abs(dot(sunPlane,rayToEye)));
   float facing=max(0.,dot(normal*mat3(viewMatrix),hazeSun));
-  vec3 cold=mix(vec3(.64,.71,.83),vec3(.94),facing);
-  outgoingLight*=mix(cold,vec3(1.16,1.12,1.07),.19+.57*beam);
-  outgoingLight+=daylight*(.018+.081*airPath)*beam*smoothstep(10.,19.,length(shore.xz));
+  // Warm edges of silhouettes facing the sun, with cool skylight in the
+  // recesses. Restrict the air scatter to the middle and distant banks.
+  vec3 cold=mix(vec3(.52,.63,.77),vec3(1.03),facing);
+  float lip=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+  float shoreBounce=1.-smoothstep(-6.7,-2.5,shore.y);
+  outgoingLight*=mix(cold,vec3(1.22,1.14,1.06),.14+.45*beam);
+  outgoingLight+=diffuseColor.rgb*(daylight*.64*lip*lip*facing+vec3(.05,.13,.16)*shoreBounce);
+  outgoingLight+=daylight*(.008+.062*airPath)*beam*smoothstep(13.,24.,length(shore.xz));
  #endif`;
 
 // Blender uses Z up. Exported workshops and pivots are in the same 12 m

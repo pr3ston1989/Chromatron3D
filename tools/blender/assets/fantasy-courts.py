@@ -567,6 +567,7 @@ def stepped_tower(h,tier):
     for j in range(5):
         box(0,-2.66,h-1-j,3.76,.08,.23,'Cornice')
     plate(0,0,h-.28,5.11,5.56,.38,.45,'Masonry')
+    kit.coast.roof_garden(kit,garden,tier,h)
     if tier==0:
         for i in range(2):
             plate(0,0,h+2*i,4.11-i,4.65-i,2,.34,'Roof')
@@ -597,6 +598,8 @@ def factory_row(k):
 
 
 def foundry(x,y,h):
+    if x<0:
+        kit.coast.condenser(kit,x,y-1.54,h+4.18)
     plate(x,y,3,6.37,7.36,h,.4,'Masonry')
     for j in range(5):
         u=x-2.36+1.18*j
@@ -651,6 +654,7 @@ def scene():
                     else:skyscraper(5,1.44)
             if style=='ink':causeway()
             if style=='springs' and k!=3:spring_garden()
+            if style=='springs':kit.coast.park_ridge(kit,garden,k)
             if style=='steam':factory_row(k)
             for i in range(11):
                 x=(i-5)*5.82+rand()
@@ -682,10 +686,10 @@ def scene():
                     if i==4+k%3:
                         cascade(x,y+1.04,h+1)
                     elif abs(i-4-k%3)>1:
-                        post(x,y,[(4,5.41),(h+1.48,3.56),(h+2.65,3.09)],'Foliage',10)
-                        pom(x,y,h+1.98,3.16,'Leaves')
-                        for s in (-1,1):
-                            pom(x+2.58*s,y-1.17,h+.41,1.93,'Moss')
+                        kit.coast.orchard(kit,garden,x,y,h)
+                        if i%3==0:
+                            kit.coast.fan_tree(kit,garden,Random(str(x)),x+.36,y,h+.46,1.21)
+            kit.coast.waterside(kit,garden,k)
             district(k)
             # Lower islands on either side give the connecting causeways a setting.
             if style=='springs':

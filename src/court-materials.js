@@ -269,7 +269,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district){
   // The roof aprons, snow and woven sail panels are single sheets.
   if(sail||leaf||['Roof','Silk','Snow','Lacquer'].includes(mat.name))mat.side=THREE.DoubleSide;
   if(mat.name==='Light'&&definition.region!=='cyber')mat.emissiveIntensity*=definition.dusk?1.95:.57;
-  const stone=['Terrace','Basalt','Masonry','Moss','Cedar','Snow'].includes(mat.name);
+  const stone=['Terrace','Basalt','Masonry','Moss','Cedar','Snow','Strata'].includes(mat.name);
   const kind=sea?'water':stream?'runoff':sail?'sail':leaf?'leaves':stone?'stone':'detail';
   const ink=definition.region==='ink'&&!sea;
   if(ink&&['Ink','Lacquer','Gold','Roof','Masonry','Cornice'].includes(mat.name))outline(THREE,part);

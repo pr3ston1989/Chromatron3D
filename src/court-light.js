@@ -53,21 +53,21 @@ export const perspective=`
  #ifdef USE_FOG
   float extent=max(abs(shore.x),abs(shore.z));
   float beyond=smoothstep(18.5,35.,extent);
-  float ridge=smoothstep(28.,53.,length(shore.xz));
+  float ridge=smoothstep(31.,58.,length(shore.xz));
   float farSide=smoothstep(-12.,20.,-dot(shore.xz,normalize(cameraPosition.xz+vec2(.0001))));
   float mist=(.5+.5*sin(dot(shore.xz,vec2(.28,.164))+.082*tide+sin(.46*shore.z)));
   float valley=(1.-smoothstep(-6.9,-.34,shore.y+.89*mist))*(.043+.114*mist);
   float layers=smoothstep(22.,30.,extent)*(1.-smoothstep(32.,43.,extent));
   float pools=layers*(1.-smoothstep(-5.3,1.67,shore.y+1.23*mist));
-  float opticalDepth=clamp(ridge*.58+beyond*(.113+.15*farSide)+.16*pools+
+  float opticalDepth=clamp(ridge*.64+beyond*(.067+.103*farSide)+.13*pools+
      valley*smoothstep(11.,24.,extent),0.,.89);
   float warm=pow(max(0.,dot(normalize(shore-cameraPosition),hazeSun)),3.);
   vec3 air=mix(fogColor,skyTint,.093+.29*warm+.088*mist);
   air*=.87+.16*ridge+.09*warm;
   // A cool half-tone behind the sunlit roofs preserves separation at noon.
   float backdrop=smoothstep(21.,33.,extent)*(1.-smoothstep(36.,49.,extent));
-  outgoingLight*=mix(vec3(1.),vec3(.49,.59,.79),backdrop);
-  air*=1.-.26*backdrop;
+  outgoingLight*=mix(vec3(1.),vec3(.63,.74,.91),backdrop);
+  air*=1.-.33*backdrop;
   outgoingLight=mix(outgoingLight,air,opticalDepth);
   outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
  #endif`;
@@ -77,8 +77,10 @@ export const foliage=`
  float rim=pow(1.-clamp(dot(axis,normalize(cameraPosition-shore)),0.,1.),2.);
  float through=max(dot(-axis,hazeSun),0.);
  float crown=.5+.5*sin(shore.x*3.4+shore.z*2.7+sin(shore.y*4.3));
- outgoingLight*=.79+.24*crown+.18*smoothstep(-4.6,-.4,shore.y);
- outgoingLight+=diffuseColor.rgb*(vec3(.39,.45,.17)*through+.28*rim);
+ float sunward=max(0.,dot(axis,hazeSun));
+ float scatter=.56+.44*crown;
+ outgoingLight*=.66+.21*crown+.24*smoothstep(-4.6,-.4,shore.y)+.21*sunward;
+ outgoingLight+=diffuseColor.rgb*scatter*(vec3(.51,.56,.27)*through+.42*rim*daylight);
 `;
 
 // Stagger the joints of dressed blocks in local world metres. Do not

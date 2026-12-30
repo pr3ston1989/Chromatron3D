@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.73
+### Challenge environments in 0.2.74
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -179,19 +179,26 @@ animated materials use the same reduced-motion clock as the board.
 
 | Region | Landmarks | Base landscape triangles | Full optics kit |
 | --- | --- | ---: | ---: |
-| japan | Lanterns, bracketed pagoda balconies, torii and cherries | 93,660 | 24,224 |
-| greece | Olives, gilded rotundas, beacons and coastal villages | 79,792 | 29,128 |
-| rome | Aqueducts, flowing fountains, planters and colonnades | 94,772 | 25,990 |
-| nordic | Snowy firs, timber halls and a rigged, embroidered sail | 71,092 | 23,520 |
-| cyber | Neon docks, substations and an elevated railway | 53,678 | 19,920 |
-| steam | Turning flywheels, valve wheels and foundries | 54,580 | 34,046 |
-| springs | Windmills, cascades and orchard islands | 75,280 | 26,492 |
-| ink | Outside stairs, water towers and a cel-shaded skyline | 59,316 | 27,916 |
+| japan | Lanterns, swept eaves, hillside cherries and torii | 94,364 | 24,224 |
+| greece | Olive trees, split limestone, terraced homes and domes | 89,589 | 29,128 |
+| rome | Aqueducts, fountains, hillside arcades and cypresses | 94,279 | 25,990 |
+| nordic | Snowy firs, timber lodges and a rigged, embroidered sail | 73,572 | 23,520 |
+| cyber | Neon docks, planted roofs and an elevated railway | 66,814 | 19,920 |
+| steam | Turning flywheels, condensers and reed beds | 66,060 | 34,046 |
+| springs | Windmills, cascades and sandstone orchards | 95,056 | 26,492 |
+| ink | Outside stairs, conservatories and a cel-shaded skyline | 72,452 | 27,916 |
 
 The two landscape scripts share the folded leaves, garden beds and
 headlands in `tools/blender/assets/court_gardens.py`. Each base landscape
 stays within 96,000 triangles, including the distant shores. Only the
 plant surfaces use the foliage shader and its reduced-motion clock.
+
+`tools/blender/assets/court_coasts.py` builds the inhabited shores.
+The Nordic and Greek villages are part of the base landscape. Their
+timber jetties and stone walkways belong to the second mesh, so rebuild
+both when moving a village. The shared Strata material adds fine bedding
+and mineral veins only on natural rock. The shader uses the same survey
+as the quay without adding a separate texture or a lighting pass.
 
 The second mesh, `assets/models/scenery/district-<region>.glb`, adds a
 maximum of 32,000 triangles to the active shore. It shares the foundation

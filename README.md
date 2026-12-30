@@ -25,10 +25,11 @@ The first four Expert puzzles visit Shogun’s Garden, the Aegean Acropolis,
 the Aqueduct Forum and Jarl’s Landing. Puzzles 5–8 take you to the trains
 of Neon Junction, the clockwork Steamworks, the windmills of Spring Isles
 and the halftone skyline of Ink City. Each region has its own instruments
-and matching tray portraits. The coastal gardens, distant settlements,
-canal works and skyline have separate silhouettes. Ultra softens cast
+and matching tray portraits. Follow the piers from the Nordic boathouses
+to the snowy village or look for the stepped paths between whitewashed
+homes above the Aegean colonnade. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
-[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0273).
+[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0274).
 
 ## Windows 10 / 11 x64 desktop
 

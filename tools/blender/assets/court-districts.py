@@ -5,6 +5,7 @@ Run in Blender with -- [region ...] to rebuild a subset.
 from importlib import import_module
 from math import cos, sin, tau, pi
 from pathlib import Path
+from random import Random
 import sys
 import bpy
 
@@ -149,6 +150,7 @@ def stoa(bays,h):
 
 
 def greece(k):
+    kit.coast.aegean(kit,town.garden,k)
     # The lighthouse gains a stepped base and a pair of curving stairs.
     with place(16.52,16.3,0):
         post(0,0,[(5.13,1.94),(6.66,1.81),(6.84,1.65)],'Masonry',12)
@@ -167,8 +169,12 @@ def greece(k):
         for i in (-1,1):
             post(i*7.5,0,[(6,.41),(10.88,.41),(11.09,.62),(11.44,.63)],'Cornice',10)
             post(i*7.5,0,[(11.44,.46),(11.88,.32),(12.47,.05)],'Light',8)
-    with place(-15.27,34.2,0,.36):
-        post(0,0,[(0,6.71),(11.6,4.52),(12,4.53)],'Masonry',9)
+    with place(-19.1,38.2,0,.36):
+        post(0,0,[(0,6.71),(11.6,4.52),(12,4.53)],'Strata',9)
+        for i in range(6):
+            a=i*.53-2.94
+            kit.coast.ledge(kit,Random(27*k+i),5.31*cos(a),5.24*sin(a),
+                            3,2.53,2.67,6.97+1.32*cos(i*2.39),'Moss',.28,6)
         with place(0,0,12):
             stoa(4,4.21)
     # Blue edge bands and ceramic ridge tiles fitted to the actual temple roof.
@@ -230,6 +236,7 @@ def rome(k):
 
 
 def nordic(k):
+    kit.coast.fjord(kit,k)
     if k==3:
         # A low rope rail flanks the six descending steps to the longship.
         # Leave the centre and the berthing area beyond the last step open.
@@ -277,12 +284,7 @@ def nordic(k):
                 disk(0,-3.09,3.76,.49,.15,'Light',10)
         for s in (-1,1):
             post(s*4.85,-3.92,[(4.71,.19),(7.13,.162),(7.31,.24)],'Terrace',7)
-    for i in range(7):
-        x=i*6.72-20
-        h=17+4*cos(i*1.48+k*1.71)+2*sin(i*.91)
-        kit.mesh.lathe([(x,37,0,7.36,6),(x,36,h*.64,4.36,4),
-                        (x+.8,36,h*.85,3.17,2.7),(x-1,36,h,.57,.64)],
-                       kit.colors['Basalt'],7,bands=[kit.colors[n] for n in ('Basalt','Masonry','Snow')],phase=1.28*i)
+    kit.coast.spine(kit,k)
 
 
 def crossing(style,k):
