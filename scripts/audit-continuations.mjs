@@ -44,27 +44,47 @@ function replay(level,draft,solution,id){
  throw Error(id+' hints did not finish');
 }
 
-export function checkEndings(level,number,depths=[2,3]){
+function playCase(level,draft,id,missing){
+ const {status,solution,checks}=findContinuation(level,draft);
+ assert.ok(checks<=4500,id+' too many candidates');
+ assert.ok(status!=='unsupported',id+' unsupported start');
+ if(status==='solved'){
+  assert.ok(verifyPuzzleSolution(level,solution).valid,id+' invalid finish');
+  replay(level,draft,solution,id);
+ }else assert.equal(solution,null);
+ const preserved=!!solution&&fitsRoute(level,draft,solution);
+ return {solution,row:{id,missing,status,checks,preserved}};
+}
+
+export function checkEndings(level,number,depths=[2,3],variants=false){
  assert.ok(verifyPuzzleSolution(level,level.solution).valid,number+' invalid starting reference');
  // The same reproducible sample is used across Windows, CI and local runs.
  // A solution is used to make the partial position, never as search input.
  const order=p=>(p.index+number)*31%67;
  const moves=level.solution.slice().sort((a,b)=>order(a)-order(b));
  const blind={...level,solution:null};
- const cases=[];
+ const cases=[],seen=new Set();
  for(const missing of depths){
   if(moves.length<missing)continue;
   const draft=moves.slice(missing);
   if(verifyPuzzleSolution(blind,draft).valid)continue;
   const id=number+'-'+missing;
-  const {status,solution,checks}=findContinuation(blind,draft);
-  assert.ok(checks<=4500,id+' too many candidates');
-  assert.ok(status!=='unsupported',id+' unsupported start');
-  if(status==='solved'){
-   assert.ok(verifyPuzzleSolution(blind,solution).valid,id+' invalid finish');
-   replay(blind,draft,solution,id);
-  }else assert.equal(solution,null);
-  cases.push({id,missing,status,checks,preserved:!!solution&&fitsRoute(blind,draft,solution)});
+  const {solution,row}=playCase(blind,draft,id,missing);
+  if(!variants){
+   cases.push(row);
+   continue;
+  }
+  // Start a real detour. The player has put an optic on a square which
+  // is empty in the reference. Ask again with the normal guide available.
+  if(!row.preserved)continue;
+  for(const [index,m] of solution.entries()){
+   if(moves.some(p=>p.x===m.x&&p.y===m.y))continue;
+   const live=[...draft,m];
+   const signature=JSON.stringify(live.slice().sort((a,b)=>a.index-b.index));
+   if(seen.has(signature)||verifyPuzzleSolution(level,live).valid)continue;
+   seen.add(signature);
+   cases.push(playCase(level,live,id+'-v'+index,solution.length-live.length).row);
+  }
  }
  return cases;
 }
@@ -79,6 +99,8 @@ export function regressions(before,after){
 
 function audit(args){
  const depths=args.includes('--four')?[2,3,4]:[2,3];
+ const variants=args.includes('--variants');
+ if(variants&&args.includes('--compare'))throw Error('Variant positions depend on the current search. Compare fixed endings only.');
  const groups=[[6,MASTER_LEVELS]];
  if(args.includes('--local')){
   const packs=readLocalCampaigns(fileURLToPath(new URL('../original/',import.meta.url)));
@@ -86,9 +108,9 @@ function audit(args){
    'Expected four local campaigns and Archive I');
   groups.unshift(...packs.map(p=>[p.game,p.levels]),[5,packs[0].archive]);
  }
- const rows=groups.flatMap(([n,list])=>list.flatMap((l,i)=>checkEndings(l,100*n+i+1,depths)));
+ const rows=groups.flatMap(([n,list])=>list.flatMap((l,i)=>checkEndings(l,100*n+i+1,depths,variants)));
  if(args.includes('--json'))console.log(JSON.stringify(rows));
- else for(const missing of depths){
+ else for(const missing of variants?depths.map(d=>d-1):depths){
   const batch=rows.filter(row=>row.missing===missing);
   console.log({missing,cases:batch.length,solved:batch.filter(r=>r.status==='solved').length,
    preserved:batch.filter(r=>r.preserved).length,budget:batch.filter(r=>r.status==='budget').length,

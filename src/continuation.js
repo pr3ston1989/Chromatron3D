@@ -1,5 +1,6 @@
 import {movable} from './optics.js';
 import {bendRoutes,distinctTurns} from './bend-routes.js';
+import {finishFromLight} from './lit-routes.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 
 // The tray order is stable, but two mirrors can trade places and still
@@ -435,6 +436,20 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
    }
   }
   const route=close(draft,start.result,Math.min(4,tray.length));
+  if(route)return end('solved',route);
+ }
+ // Reserve part of both budgets for changing misplaced pieces below.
+ if(tray.length>=2&&tray.length<=4){
+  const pair=tray.length===2;
+  const cap=(spent,max)=>Math.min(max*(pair?.88:.81),spent+max*(pair?.54:.56));
+  const total=cap(checks,maxChecks),edgeTotal=cap(edges,maxEdges);
+  function allowance(divisor){
+   const limit=checks+(total-checks)/divisor;
+   const edgeLimit=edges+(edgeTotal-edges)/divisor;
+   return ()=>checks<limit&&edges<edgeLimit;
+  }
+  const route=finishFromLight({pieces,targets,draft,result:start.result,left:tray.length,
+   additions,signature,score,probe,allowance});
   if(route)return end('solved',route);
  }
  seen.add(signature(draft));

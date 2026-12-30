@@ -324,6 +324,12 @@ promising route in short steps, keeping different receiver spectra in play.
 This pass uses at most 40 reverse walks and 15% of the existing simulation
 budget. It never unpins an instrument and never returns a partial route.
 
+With two to four instruments left, a second pass starts where light actually
+arrives. It considers open ports and one blocking angle, tries different
+receiver colours and gives neutral first moves a chance to feed a second
+gate. It keeps at most 16 live traces per frontier. Every candidate counts
+against the existing worker limits. A failed search is inconclusive.
+
 The audit skips positions that still win. For each finish, it verifies the complete
 layout, checks the first two clues for text, and plays the third-stage hints
 to completion while comparing the Polish and English actions.
@@ -334,6 +340,13 @@ and routes that can no longer preserve the entire draft. Reports include
 only case numbers, outcomes and counts. Keep local reports out of Git.
 This sample measures recovery from partial positions. Full solutions and
 arbitrary player variants need separate checks.
+
+Use `node scripts/audit-continuations.mjs --four --variants` to try a fresh
+request after moving off the reference route. For each preserved ending the
+audit places one optic on a square unused by the guide, then requests hints
+with the normal guide available. The remaining count refers to that alternate
+finish. These samples depend on the routes found, so use `--compare` only
+with fixed endings. Use `--local` for the same check on private campaigns.
 
 ## Classic 200-level compatibility and hint credits
 

@@ -64,6 +64,43 @@ function* isolateSpectrum(pieces,layout,stock,cells,live,game,result){
  }
 }
 
+function incidentLight(result){
+ const live=new Uint8Array(225*8);
+ for(const {x,y,nx,ny,color} of result.segments){
+  const d=DX.findIndex((dx,i)=>dx===nx-x&&DY[i]===ny-y);
+  if(d>=0)live[8*(nx+ny*15)+d]|=color;
+ }
+ return live;
+}
+
+// Order the last pair by the ports which see light now. Try a single
+// absorbing orientation per cell as well: removing light is often useful.
+// Coupled beams can reopen other ports; the general search remains below.
+export function* litTurns(pieces,result,placements){
+ const light=incidentLight(result);
+ const game=Math.min(2,pieces[0]?.sourceGame||0);
+ const dark=[];
+ let blocked=false;
+ for(const a of placements){
+  const p=pieces[a.index],cell=(a.y*15+a.x)*8;
+  if(!a.rot)blocked=false;
+  let open;
+  if(p.type==='mobileTeleporter')open=true;
+  else if(p.type==='logicGate'||p.type==='primaryLogicGate'){
+   const shared=light[cell+(a.rot+7)%8]&light[cell+(a.rot+1)%8];
+   open=shared&&(p.type==='logicGate'||!(shared&(shared-1)));
+  }else{
+   open=incoming(p,game).some(({turn,back,channels})=>{
+    const d=(a.rot+8-turn+back)%8;
+    return light[cell+d]&channels[7];
+   });
+  }
+  if(open)yield a;
+  else if(!blocked){dark.push(a);blocked=true}
+ }
+ yield*dark;
+}
+
 // Back-project missing bands from each receiver to a lit cell. Pockets
 // behind a placed mirror are reachable. A wall is not. Enumerate one bend
 // before two and three, keeping the player's optics at their exact poses.
@@ -85,11 +122,7 @@ export function* bendRoutes(pieces,layout,result,limit=3){
  }
  if(!stock.size)return;
  for(const p of layout)cells[p.x+15*p.y]={...pieces[p.index],...p};
- const live=new Uint8Array(225*8);
- for(const {x,y,nx,ny,color} of result.segments){
-  const d=DX.findIndex((dx,i)=>dx===nx-x&&DY[i]===ny-y);
-  live[8*(nx+ny*15)+d]|=color;
- }
+ const live=incidentLight(result);
  yield*isolateSpectrum(pieces,layout,stock,cells,live,game,result);
  // Bound the reverse flood independently of the verification budget.
  // At a given depth a port needs to be expanded only once for a given

@@ -29,3 +29,52 @@ test('optional four-piece audit closes the loop on the first Expert board',async
  assert.equal(rows[0].id,'601-4');
  assert.ok(rows[0].status==='solved'&&rows[0].preserved);
 });
+
+test('late gates and colour converters finish without touching the live Expert draft',async()=>{
+ const {MASTER_LEVELS}=await import('../src/master-trials.js');
+ for(const id of [603,610,616,627,629,631,636,643]){
+  const rows=checkEndings(MASTER_LEVELS[id-601],id,[2]);
+  assert.equal(rows.length,1);
+  assert.ok(rows[0].status==='solved'&&rows[0].preserved,id+' lost draft');
+ }
+});
+
+test('a new hint request after a real detour keeps off-reference optics',async()=>{
+ const {MASTER_LEVELS}=await import('../src/master-trials.js');
+ const rows=checkEndings(MASTER_LEVELS[3],604,[2,3,4],true);
+ assert.deepEqual(new Set(rows.map(r=>r.missing)),new Set([1,2,3]));
+ for(const r of rows){
+  assert.deepEqual(Object.keys(r).sort(),['checks','id','missing','preserved','status']);
+  assert.ok(r.status==='solved'&&r.preserved);
+ }
+});
+
+test('four missing instruments can feed separate gates within the normal budget',async()=>{
+ const {MASTER_LEVELS}=await import('../src/master-trials.js');
+ for(const id of [603,623,627,631,643,649,650]){
+  const rows=checkEndings(MASTER_LEVELS[id-601],id,[3,4]);
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(r=>r.status==='solved'&&r.preserved),id+' failed to complete');
+ }
+});
+
+test('the live port pass respects tiny worker budgets',async()=>{
+ const {MASTER_LEVELS}=await import('../src/master-trials.js');
+ const {findContinuation}=await import('../src/continuation.js');
+ const {verifyPuzzleSolution}=await import('../src/puzzle-solver.js');
+ const level={...MASTER_LEVELS[42],solution:null};
+ for(const n of [2,3,4]){
+  const order=p=>(p.index+643)*31%67;
+  const draft=MASTER_LEVELS[42].solution.slice().sort((a,b)=>order(a)-order(b)).slice(n);
+  for(const maxChecks of [1,8,32]){
+   const result=findContinuation(level,draft,{maxChecks});
+   assert.ok(result.checks<=maxChecks);
+   if(result.status==='solved'){
+    assert.ok(verifyPuzzleSolution(level,result.solution).valid);
+   }else{
+    assert.equal(result.status,'budget');
+    assert.equal(result.solution,null);
+   }
+  }
+ }
+});
