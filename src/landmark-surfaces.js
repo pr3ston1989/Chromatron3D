@@ -511,9 +511,9 @@ export function applyLandmarkFinish(THREE,material,time){
 // Origins correspond to the two high chimneys in the Blender reef, in Y-up.
 export const ventMouths=[[-1.67,5.00,-.71],[2.14,4.52,-1.52]];
 
-export function createVentPlumes(THREE,time){
+export function createVentPlumes(THREE,time,mouths=ventMouths,tint=new THREE.Color(.20,.31,.33)){
  const origins=[],phases=[];
- for(const [i,origin] of ventMouths.entries()){
+ for(const [i,origin] of mouths.entries()){
   for(let j=0;j<10;j++){
    origins.push(...origin);
    phases.push(j/10,((j*7+i*3)%11)/11);
@@ -528,7 +528,7 @@ export function createVentPlumes(THREE,time){
  geometry.setAttribute('phase',new THREE.InstancedBufferAttribute(new Float32Array(phases),2));
  geometry.instanceCount=phases.length/2;
  const material=new THREE.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{seconds:time},
+  transparent:true,depthWrite:false,uniforms:{seconds:time,plumeColor:{value:tint}},
   vertexShader:`
    attribute vec3 vent;
    attribute vec2 phase;
@@ -548,12 +548,13 @@ export function createVentPlumes(THREE,time){
     gl_Position=projectionMatrix*center;
    }`,
   fragmentShader:`
+   uniform vec3 plumeColor;
    varying vec2 sprite;
    varying float fade,pattern;
    void main(){
     float fringe=length(sprite)+.09*sin(7.3*sprite.x+4.2*sprite.y+pattern*18.);
     float veil=1.-smoothstep(.18,.98,fringe);
-    gl_FragColor=vec4(.20,.31,.33,.24*veil*fade);
+    gl_FragColor=vec4(plumeColor,.24*veil*fade);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`

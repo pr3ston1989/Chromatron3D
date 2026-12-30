@@ -41,6 +41,9 @@ test('Paradox atlas, bilingual control, placement and saved switch rotation',asy
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(PARADOX_LEVELS[0].title.pl);
  await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().courtModels)).toBeGreaterThan(0);
+ await expect.poll(()=>page.locator('#equipment-slots img').evaluateAll(imgs=>
+  imgs.length>0&&imgs.every(img=>img.naturalWidth===160&&img.src.includes('greece-')))).toBe(true);
  expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment.biome)).toBe('greece');
  await page.locator('#hint').click();
  await page.locator('#reveal-hint').click();

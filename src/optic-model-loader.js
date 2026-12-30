@@ -5,7 +5,25 @@ import {applyOpticFinish} from './optic-textures.js';
 import {createWorkshopFittings,workshopPaint} from './optical-workshops.js';
 import {createHousings} from './drive-housings.js';
 
+// The glass and signal materials keep their physical names in every kit.
+// These four silhouettes are complete replacements. All other mechanisms
+// sit in the dedicated bearings and collars supplied by the same file.
+const complete=new Set(['mirror','target','laser','wall']);
+const courtPaint=Object.fromEntries(Object.entries({
+ cyber:[0x272d74,0x182043,0x1af7fc,0xdfdaff,0xff60d1],
+ steam:[0x105551,0x833b16,0xffad42,0xffe8b7,0xffebad],
+ springs:[0x0069d6,0xef392c,0xffc718,0xfff4ca,0xfff7ba],
+ ink:[0x2344b9,0x0b0d1b,0xffe322,0xf83f43,0x96dcff],
+ japan:[0x951d16,0x382334,0xf5a639,0xffdb94,0xfff0cc],
+ greece:[0x134283,0xdaa463,0xffbf4f,0xfff0d7,0xd5ebff],
+ rome:[0x8e111d,0x904725,0xffbd53,0xffe6aa,0xffdb8b],
+ nordic:[0x14293d,0x507491,0xbc692e,0xd3f5ff,0xa9eeff]
+}).map(([id,[body,metal,lip,pale,edge]])=>[id,{
+ 'Naval enamel':body,'Titanium chamfers':metal,'Copper fittings':lip,
+ 'Porcelain':pale,'Diamond cut edges':edge
+}]));
 const housings={
+ ...courtPaint,
  ...workshopPaint,
  drydock:{'Naval enamel':0x0c2343,'Titanium chamfers':0x486788,'Copper fittings':0xff7617,
   'Diamond cut edges':0xb1cff1,'Porcelain':0xe1e7ed,'Splitter crown glass':0x159abe},
@@ -382,6 +400,38 @@ function sightReflection(shader){
 
 export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},detailUrls={},portraitUrls={},illumination,onReady,loader=new GLTFLoader()}){
  const catalog=new Map(), precision=new Map(), lenses=new Map();
+ const courts=new Map();
+ function requestCourt(id,type){
+  if(!Object.hasOwn(courtPaint,id)||!loader.loadAsync)return;
+  if(!courts.has(id)){
+   const pending=new Set();
+   courts.set(id,{pending});
+   loader.loadAsync(new URL(`../assets/models/workshops/court-${id}.glb`,import.meta.url).href)
+    .then(({scene})=>{
+     const coat=courtPaint[id];
+     scene.traverse(node=>{
+      if(!node.isMesh)return;
+      node.userData.catalogMesh=true;
+      node.receiveShadow=true;
+      const mat=node.material;
+      if(mat.name!=='Court metal'){polish(mat);return}
+      if(polished.has(mat))return;
+      polished.add(mat);
+      mat.envMapIntensity=.46;
+      mat.userData.skyTint=new THREE.Color(coat['Diamond cut edges']);
+      mat.userData.sillTint=new THREE.Color(coat['Copper fittings']);
+      mat.onBeforeCompile=lacquer;
+      illumination?.apply(mat,{trim:true});
+     });
+     courts.set(id,{scene});
+    }).catch(()=>courts.set(id,{failed:true})).then(()=>{
+     for(const name of pending)onReady?.(name);
+    });
+  }
+  const state=courts.get(id);
+  state.pending?.add(type);
+  return state.scene?.getObjectByName('Court_'+type);
+ }
  let detailed=false;
  const portraits=new Map();
  const finishes=new WeakMap();
@@ -518,8 +568,8 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   }
   return variants.get(deck);
  }
- function portrait(type,mask){
-  const path=portraitPath(type,mask);
+ function portrait(type,mask,deck){
+  const path=portraitPath(type,mask,deck);
   if(!portraits.has(path)){
    const tex=new THREE.TextureLoader().load(path);
    tex.colorSpace=THREE.SRGBColorSpace;
@@ -529,8 +579,12 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   sprite.userData.catalogMesh=true;sprite.scale.setScalar(1.12);
   return sprite;
  }
- function load(type){
+ function load(type,deck){
   if(type!=='spectralSwitch'&&!CLASSIC_TYPE_NAMES.includes(type))return;
+  if(Object.hasOwn(courtPaint,deck)&&loader.loadAsync){
+   const part=requestCourt(deck,type);
+   if(complete.has(type)&&(part||courts.get(deck).pending))return;
+  }
   const high=detailUrls[type];
   if(detailed&&high)loadInto(precision,type,high);
   if(!detailed||!high)loadInto(catalog,type,modelUrls[type]??baseUrl+type+'.glb');
@@ -634,34 +688,40 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   });
  }
  function cloneOptic(type,color,{energized=false,deck,incident=0}={}){
-  const drive=modelUrls[type]&&driveFor(type,deck,housings[deck]);
-  const tool=!drive&&modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
+  const assembly=requestCourt(deck,type);
+  const local=Object.hasOwn(courtPaint,deck);
+  const drive=!local&&modelUrls[type]&&driveFor(type,deck,housings[deck]);
+  const tool=!local&&!drive&&modelUrls[type]&&(deck==='drydock'?toolFor(type):fittingFor(deck,type));
   // One shared cut in the same file as the collet. Substitute only the
   // crystal mesh, retaining the stock depth, hit testing and signal material.
   const cut=type==='target'&&tool?.parent?.getObjectByName('Jewel');
   const detail=detailed&&precision.get(type);
-  const model=(detail||catalog.get(type))?.clone(true);
+  const full=assembly&&complete.has(type);
+  const model=(full?assembly:detail||catalog.get(type))?.clone(true);
   if(model){
-   model.userData.precision=Boolean(detail);
+   model.userData.precision=full?detailed:Boolean(detail);
+   if(assembly)model.userData.court=deck;
    if(deck&&type!=='wall')model.scale.set(modelUrls[type]?1.05:1.16,1,modelUrls[type]?1.05:1.16);
    model.traverse(node=>{
     if(!node.isMesh)return;
     if(node.material.name==='Resonance crystal'){
      if(cut?.isMesh)node.geometry=cut.geometry;
      if(deck==='sanctuary'||deck==='drydock')node.userData.crystalFinish=deck;
-     else if(workshopPaint[deck])node.userData.crystalFinish='faceted';
+     else if(local||workshopPaint[deck])node.userData.crystalFinish='faceted';
     }
     node.material=finish(node.material,deck);
    });
-   if(drive)model.add(drive);
+   if(assembly&&!full)model.add(assembly.clone(true));
+   else if(drive)model.add(drive);
    else if(tool)model.add(mountTool(tool,type,color));
    tint(model,color,energized,type,incident);
   }
   return model;
  }
  function instanceWalls(walls,position,deck){
-  const scene=catalog.get('wall');
-  if(!scene||!walls.length)return null;
+  if(!walls.length)return null;
+  const scene=requestCourt(deck,'wall')??catalog.get('wall');
+  if(!scene)return null;
   scene.updateMatrixWorld(true);
   const group=new THREE.Group(),translation=new THREE.Matrix4();
   scene.traverse(node=>{
@@ -676,7 +736,9 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
   });
   return group;
  }
- function portraitPath(type,mask){
+ function portraitPath(type,mask,deck){
+  const regional=deck+'-'+(type==='filter'?type+'-'+mask:type);
+  if(portraitUrls[regional])return portraitUrls[regional];
   if(type==='filter'&&portraitUrls['filter-'+mask])return portraitUrls['filter-'+mask];
   return portraitUrls[type]??portraitUrl+type+'.png';
  }

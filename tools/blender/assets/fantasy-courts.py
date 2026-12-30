@@ -1,0 +1,519 @@
+"""Neon canal, boiler works, pinwheel archipelago and a city printed in ink.
+Run in Blender. All instances are transformed into one mesh before baking.
+"""
+from importlib import import_module
+from math import cos, sin, tau, pi
+from pathlib import Path
+from random import Random
+import sys
+import bpy
+
+sys.path.insert(0,str(Path(__file__).parent))
+kit=import_module('heritage-courts')
+place,box,post,pole,chip=kit.place,kit.box,kit.post,kit.pole,kit.chip
+# Bedrock, cut stone, arris, paving, berm, timber, paint, tiles, foliage, tips, sea.
+TOWNS={
+ 'cyber':'101623 263251 5488a2 243451 12192d 103451 c8327f 3c4780 102635 178c97 132443',
+ 'steam':'261e28 704334 d59552 613d2b 363036 43241a 03605d a45629 184644 547141 195450',
+ 'springs':'8f4856 f4aa55 fff1b6 d88851 79c44d a55334 ff4259 0775e1 129e65 a6ea39 249cee',
+ 'ink':'121131 235092 81d6e5 f39138 253261 171127 f02b3b 4166ce 114278 66cfc9 205294'
+}
+
+
+def pigment(name,hexed,metal=0,rough=.52,glow=0):
+    if name in kit.colors:
+        kit.colors[name].name='Unused '+name
+    c=tuple((int(hexed[i:i+2],16)/255)**2.2 for i in (0,2,4))
+    kit.colors[name]=kit.paint(name,c,metal,rough,glow)
+
+
+def disk(x,y,z,r,depth,mat,n=24):
+    pole([(x,y,z),(x,y-depth,z)],r,mat,n)
+
+
+def ring(x,y,z,r,gauge,mat,n=32):
+    pole([(x+r*cos(tau*j/n),y,z+r*sin(tau*j/n)) for j in range(n+1)],gauge,mat,6)
+
+
+def plate(x,y,z,w,d,h,cut,material):
+    def row(t,a,b,c):
+        return [(x+u,y+v,z+t) for u,v in ((-a+c,-b),(a-c,-b),(a,-b+c),(a,b-c),
+                                           (a-c,b),(-a+c,b),(-a,b-c),(-a,-b+c))]
+    w*=.5
+    d*=.5
+    cut=min(cut,w*.6,d*.6)
+    bevel=min(.105,cut*.4,h*.3)
+    kit.mesh.loft([row(0,w,d,cut),row(h-bevel,w,d,cut),row(h,w-bevel,d-bevel,cut)],
+                  kit.colors[material])
+
+
+def base():
+    box(0,0,0,148,148,5.2,'Water')
+    for w,h,t,m in ((23.8,3,3.8,'Basalt'),(23.95,6.8,.22,'Cornice'),(23.61,7.02,.58,'Masonry'),
+                    (23.64,7.6,.15,'Moss' if style=='springs' else 'Terrace'),
+                    (20.88,7.75,.39,'Masonry'),(20.64,8.14,.16,'Terrace')):
+        plate(0,0,h,w,w,t,1,m)
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            for i in range(-10,11):
+                box(i*1.01,10.96,7.74,.982,1.22,.066,'Moss' if style=='springs' else 'Terrace',.022)
+                if i%3==0:
+                    box(i*1.01,10.46,7.81,.53,.092,.032,'Light')
+            # Crossings between the playing deck and the four local workshops.
+            for x in (-5.85,5.85):
+                plate(x,11.67,4.9,8.09,.81,2.96,.28,'Basalt')
+                plate(x,11.67,7.85,8.13,.91,.26,.27,'Cornice')
+                for i in (-3,-1,1,3):
+                    box(x+i,11.74,8.11,.65,.31,.06,'Gold')
+            box(0,13.07,6.89,3.85,3.9,.75,'Masonry')
+            for i in range(8):
+                box(0,11.8+.405*i,7.62,3.75,.39,.188,'Terrace',.04)
+            for x in (-1.84,1.84):
+                for i in (11.7,13.2,14.7):
+                    post(x,i,[(6.76,.17),(8.44,.14),(8.61,.21)],'Cedar',8)
+                    post(x,i,[(8.6,.19),(8.78,.17)],'Light',8)
+                pole([(x,11.71,8.38),(x,14.68,8.38)],.088,'Gold')
+            plate(0,17.92,3.5,13.21,7.32,3.75,1.4,'Basalt')
+            plate(0,17.92,7.24,13.01,7.18,.27,1.35,'Cornice')
+            plate(0,17.92,7.5,12.76,7,.28,1.33,'Moss' if style=='springs' else 'Terrace')
+
+
+def skyscraper(floors,scale=1,far=False):
+    ink=style=='ink'
+    casing='Ink' if ink else 'Basalt'
+    w=3.63*scale
+    h=floors*.79
+    plate(0,0,0,w,w,h,.44,casing)
+    for i in range(floors):
+        z=i*.79
+        plate(0,0,z,w+.14,w+.14,.29,.45,'Masonry' if i%4 else 'Roof')
+        if far and i%2:continue
+        for j in range(4 if not far else 2):
+            with place(0,0,z,j*pi/2):
+                for p in range(-1,2):
+                    if rand()<.36:continue
+                    box(p*w*.253,-w*.5,.37,w*.193,.052,.25,'Light' if rand()>.27 else 'Sign')
+    for x in (-1,1):
+        for y in (-1,1):
+            box(x*(w*.5-.24),y*(w*.5-.24),0,.19,.19,h+.48,'Cornice' if not ink else 'Ink')
+    for i in range(3):
+        plate(0,0,h+i*.41,w*(1.09-i*.22),w*(1.09-i*.22),.45,.49,
+              ('Cornice',casing,'Roof')[i])
+    post(0,0,[(h+1,.32),(h+1.6,.31),(h+1.71,.12),(h+3,.048)],'Gold')
+    post(0,0,[(h+2.94,.11),(h+3.26,.078)],'Sign',6)
+
+
+def transit():
+    # The rail runs across the dock. Its pylons straddle the water.
+    for s in (-1,1):
+        # A portal over the line and a safety rail on the access stair.
+        for side in (-1,1):
+            box(s*12.28,16.9+side*1.76,4.5,.51,.44,7.69,'Masonry',.041)
+            box(s*12.28,16.9+side*1.98,9,.25,.079,2.48,'Sign')
+        plate(s*12.28,16.9,12.11,.89,4.46,.39,.2,'Cornice')
+        box(s*12.28,16.9,12.5,.69,3.67,.092,'Light')
+    for x in range(-32,33,8):
+        plate(x,16.9,3,1.48,2.31,5.9,.38,'Masonry')
+        box(x,16.9,8.72,2.13,3.01,.31,'Basalt')
+    box(0,16.9,9,82,2.93,.34,'Basalt')
+    for y in (15.68,18.12):
+        box(0,y,9.21,82,.31,.26,'Cornice')
+        box(0,y-.21,9.26,82,.14,.08,'Light')
+    for x in range(-32,33,2):
+        box(x,16.9,9.34,.23,2.14,.13,'Roof')
+    for j in range(-1,2):
+        x=j*4.04
+        plate(x,16.9,9.57,3.96,2.01,.33,.32,'Train dark')
+        plate(x,16.9,9.88,3.92,2.1,1.12,.31,'Train')
+        plate(x,16.9,10.19,3.96,2.13,.58,.33,'Train dark')
+        for side in (-1,1):
+            for i in range(-2,3):
+                box(x+i*.64,16.9+side*1.064,10.29,.49,.032,.34,'Train light')
+            box(x,16.9+side*1.08,9.99,3.2,.036,.064,'Train light')
+        plate(x,16.9,10.98,2.57,1.44,.15,.25,'Train dark')
+    for side in (-1,1):
+        for i in (0,1,2):
+            plate(side*(6.36+i*.51),16.9,9.68,1.06,2.02-i*.31,1.25-i*.34,.29,
+                  'Train dark' if i==1 else 'Train')
+        box(side*7.91,16.9,9.81,.064,1.03,.22,'Train light')
+
+
+def relay(sign):
+    skyscraper(7,1.33)
+    # Freestanding circular sign attached to the front of the radio mast.
+    for side in (-1,1):
+        box(side*1.7,-2.46,1.6,.21,.63,4.3,'Cedar')
+    plate(0,-2.8,1.61,4.14,.42,4.13,.19,'Basalt')
+    disk(0,-3.01,3.65,1.97,.11,'Cedar')
+    for s in (-1,1):
+        for i in range(2):
+            x=s*(1.4+i*.44)
+            post(x,1.71,[(6.71,.16),(7.36,.16),(7.57,.087),(9.53-i*.51,.064)],'Masonry')
+            post(x,1.71,[(9.53-i*.51,.092),(9.86-i*.51,.076)],'Sign' if i else 'Light')
+        for j in range(3):
+            pole([(2.17*s,1.53,6.21+j*.27),(2.84*s,1.53,6+j*.27),
+                  (3.4*s,1.53,4.42+j*.27),(4.38*s,1.53,3.55+j*.27)],.13,'Roof')
+        box(2.48*s,0,6.28,.19,4.01,.083,'Sign')
+    for i in range(7):
+        x=i*.41-1.23
+        box(x,-1.19,6.81,.18,1.26,.105,'Light' if i%2 else 'Roof')
+    ring(0,-3.15,3.65,1.77,.091,'Sign')
+    for i in range(3):
+        x=-.82+i*.69
+        pole([(x,-3.16,3.05),(x+.34*sign,-3.16,3.64),(x,-3.16,4.25)],.108,'Light')
+    for side in (-1,1):
+        for i in range(3):
+            y=(i-1)*1.61
+            post(4.16*side,y,[(0,.63),(3.8-i*.66,.63),(4.1-i*.66,.481)],'Masonry')
+            post(4.16*side,y,[(3.7-i*.66,.652),(3.96-i*.66,.62)],'Sign')
+        pole([(side*1.94,1.43,5.4),(side*3.96,1.43,4.8),(side*4.16,1.43,2.75)],.21,'Gold')
+
+
+def cog(r,teeth,outer,spoke):
+    # Local XZ wheel centred at the axle. Its whole material turns as one.
+    disk(0,.1,0,r*.23,.43,spoke)
+    ring(0,0,0,r*.86,r*.115,outer,teeth*2)
+    for i in range(teeth):
+        a=i*tau/teeth
+        c,s=cos(a),sin(a)
+        if i%3==0:
+            pole([(0,0,0),(.86*r*c,0,.86*r*s)],r*.071,spoke,6)
+        kit.mesh.loft([[(r*(u*c-v*s),y,r*(u*s+v*c)) for u,v in
+                       ((.88,-.099),(1.073,-.077),(1.073,.077),(.88,.099))]
+                       for y in (-.11,.11)],kit.colors[outer])
+
+
+def wheelhouse(k):
+    # An inspection hatch with concentric rings, crossed steam pipes and sockets.
+    for h,r,m in ((5.76,1.59,'Cedar'),(5.96,1.45,'Gold'),(6.11,1.3,'Lacquer'),(6.29,.89,'Roof')):
+        post(0,.22,[(h,r),(h+.24,r*.96)],m,24)
+    for i in range(12):
+        a=tau*i/12
+        post(1.43*cos(a),.22+1.43*sin(a),[(5.96,.104),(6.13,.089)],'Masonry',6)
+        pole([(.94*cos(a),.22+.94*sin(a),6.31),(.28*cos(a),.22+.28*sin(a),6.56)],.063,'Gold',5)
+    for side in (-1,1):
+        for j in range(3):
+            y=-.9+.43*j
+            pole([(1.46*side,y,5.78),(1.96*side,y,6.35),(2.55*side,y,6.35),
+                  (2.84*side,y,5.81),(2.84*side,y,2.96),(3.48*side,y,2.45)],.118,'Gold' if j==1 else 'Masonry')
+        for h in (1,3.8):
+            box(side*2.39,.4,h,.29,3.24,.27,'Roof',.04)
+    for x in (-1.71,-.56,.56,1.71):
+        box(x,2.08,2.82,.81,.19,1.41,'Shadow',.03)
+        for j in range(5):
+            box(x,2.2,2.92+.26*j,.85,.21,.084,'Roof')
+    if k%2==0:
+        pole([(-1.88,1.53,5.57),(-1.88,1.53,6.75),(1.88,1.53,6.75),(1.88,1.53,5.57)],.123,'Lacquer')
+
+
+def boiler(k):
+    wheelhouse(k)
+    for x in (-4.2,4.2):
+        post(x,.64,[(0,1.55),(.39,1.55),(.57,1.31),(3.5,1.31),(3.99,.85),(4.11,.75)],'Lacquer',16)
+        for h in (.33,1.47,3.22):
+            post(x,.64,[(h,1.39),(h+.165,1.39)],'Gold',16)
+        for side in (-1,1):
+            pole([(x+side*.77,.64,3.91),(x+side*.77,.64,4.67),(x*.64,.64,5.36),
+                  (x*.47,.64,5.36)],.184,'Roof')
+        for j in range(7):
+            a=pi*(1+j/6)
+            post(x+1.334*cos(a),.64+1.334*sin(a),[(1.68,.065),(3.04,.065)],'Light',6)
+        post(x,.64,[(4,.71),(4.47,.65),(4.71,.51),(6.4,.51),(6.72,.69),(6.86,.69)],'Masonry')
+        post(x,.64,[(6.78,.74),(6.92,.74),(6.95,.49)],'Gold')
+        post(x,.64,[(6.952,.53),(6.96,.53)],'Shadow')
+    box(0,.22,.02,4.83,3.65,5.59,'Cedar',.13)
+    for h in (.42,4.91,5.57):
+        plate(0,.22,h,5.08,3.9,.21,.42,'Roof')
+    for z in (.79,1.81,2.83,3.85):
+        for x in (-2,-1,0,1,2):
+            box(x,-1.62,z,.71,.13,.71,'Shadow')
+            box(x,-1.73,z,.54,.11,.56,'Light')
+    with place(0,-2.12,3.11):
+        cog(2.42,24,'Flywheel '+str(k),'Axle '+str(k))
+    disk(0,-2.51,3.11,1.03,.25,'Gold')
+    disk(0,-2.76,3.11,.88,.04,'Dial')
+    for i in range(12):
+        a=tau*i/12
+        pole([(.65*cos(a),-2.85,3.11+.65*sin(a)),(.8*cos(a),-2.85,3.11+.8*sin(a))],.038,'Shadow',5)
+    pole([(.15,-2.86,3.22),(-.49,-2.86,2.75)],.055,'Lacquer')
+    disk(0,-2.86,3.11,.12,.128,'Roof')
+
+def pom(x,y,z,r,material):
+    mesh=kit.mesh
+    mesh.lathe([(x,y,z+r*h,r*w,r*w) for h,w in
+                ((-.84,.41),(-.43,.88),(.21,1),(.72,.74),(.95,.33))],
+               kit.colors[material],9)
+
+
+def candy_tree():
+    post(0,0,[(-.29,.34),(.4,.26),(2.09,.21)],'Cedar',8)
+    for j in range(3):
+        h=1.44+.79*j
+        post(0,0,[(h,1.14-.21*j),(h+.32,1.26-.21*j),(h+1,.83-.22*j),(h+1.23,.54-.15*j)],
+             'Foliage' if j==0 else 'Leaves',10)
+    for i in range(9):
+        x,y=cos(i*2.4),sin(i*2.4)
+        r=1.21-i*.054
+        pom(r*x,r*y,1.86+i*.23,.204,'Lacquer' if i%2 else 'Gold')
+
+
+def bell():
+    # Coiled pedestal, scalloped flower bell and a pair of white stamens.
+    pole([(.32*cos(j*.63),.32*sin(j*.63),.088*j) for j in range(20)],.089,'Gold',5)
+    post(0,0,[(1.56,.31),(1.72,.87),(1.91,.94),(2.19,.67),(2.31,.33)],'Lacquer',12)
+    for i in range(7):
+        a=tau*i/7
+        pom(.76*cos(a),.76*sin(a),2.067,.14,'Silk')
+    pom(0,0,2.38,.29,'Light')
+
+
+def mill(k):
+    post(0,0,[(0,2),(.33,2.13),(.65,1.91),(4.15,1.52),(4.38,1.73)],'Silk',16)
+    for h in (.33,3.98):
+        post(0,0,[(h,2.03-h*.1),(h+.21,2.05-h*.1)],'Roof',16)
+    for j in range(8):
+        with place(0,0,0,j*tau/8):
+            box(0,-1.84,.58,.67,.24,1.12,'Roof',.096)
+            disk(0,-1.69,2.93,.36,.15,'Gold')
+            disk(0,-1.85,2.93,.28,.066,'Cedar')
+    post(0,0,[(4.31,1.94),(4.58,2.09),(5.27,1.81),(6.16,.85),(6.56,.21)],'Lacquer',16)
+    pom(0,0,6.6,.39,'Gold')
+    for j in range(10):
+        a=j*tau/10
+        pole([(2*cos(a),2*sin(a),4.56),(1.84*cos(a),1.84*sin(a),5.24),
+              (.86*cos(a),.86*sin(a),6.16),(.23*cos(a),.23*sin(a),6.47)],.072,'Silk',5)
+    for i in range(6):
+        c,s=cos(tau*i/6),sin(tau*i/6)
+        kit.mesh.loft([[(u*c-v*s,y,3.78+u*s+v*c) for u,v in
+                       ((.25,-.11),(2.71,-.87),(2.93,-.33),(2.54,.21),(.79,.18))]
+                       for y in (-2.32,-2.16)],kit.colors[('Wing ' if i%2 else 'Rib ')+str(k)])
+    disk(0,-1.57,3.78,.53,.88,'Roof')
+    disk(0,-2.46,3.78,.37,.11,'Light')
+    for sign in (-1,1):
+        with place(4.23*sign,.41,0):
+            candy_tree()
+        with place(3.21*sign,-1.83,.01,0,.81):
+            bell()
+
+
+def flash(x,y,z,r):
+    # Ink border, offset shadow and bright star on a rooftop marquee.
+    for depth,scale,mat in ((.09,1.08,'Ink'),(-.11,1,'Gold'),(-.21,.66,'Sign')):
+        ring=[]
+        for i in range(18):
+            a=tau*i/18
+            radius=r*scale*(.48 if i%2 else 1+.17*sin(5*a))
+            ring.append((x+radius*cos(a),y+depth,z+radius*sin(a)))
+        for i in range(18):
+            p,q=ring[i],ring[(i+1)%18]
+            kit.mesh.loft([[(x,y+depth+d,z),(p[0],p[1]+d,p[2]),(q[0],q[1]+d,q[2])]
+                           for d in (0,-.089)],kit.colors[mat])
+    disk(x,y-.33,z,.47*r,.115,'Ink')
+    disk(x,y-.45,z,.38*r,.073,'Silk')
+    pole([(x-.14,y-.58,z-.19),(x+.11,y-.58,z+.45)],.13,'Ink')
+    disk(x-.23,y-.55,z-.46,.14,.12,'Ink')
+
+
+def press():
+    plate(0,0,0,5.46,4.14,3.98,.49,'Ink')
+    for i in range(3):
+        plate(0,0,.27+1.14*i,5.62,4.28,.97,.55,'Roof')
+        for side in (-1,1):
+            box(side*2.79,0,.49+i*1.14,.12,3,.43,'Gold')
+            for j in range(3):
+                box(side*2.83,j-1,.42+i*1.14,.096,.11,.62,'Ink')
+    for side in (-1,1):
+        with place(4.42*side,.49,0):
+            skyscraper(6, .76)
+        pole([(side*1.72,0,3.9),(side*1.72,0,4.67),(side*.83,0,5.34)],.18,'Ink')
+    for h,w in ((3.83,6.23),(4.22,5.96)):
+        plate(0,0,h,w,4.75,.28,.32,'Lacquer' if h<4 else 'Ink')
+    flash(0,-.58,5.93,2.58)
+    for sign in (-1,1):
+        for j in range(3):
+            pole([(sign*2.71,-.67,5.89+j*.41),(sign*3.86,-.67,5.67+j*.95)],.074,'Gold')
+        box(sign*2.48,-2.69,.06,.58,.47,3.28,'Lacquer',.11)
+    disk(0,-2.18,2,1.42,.24,'Ink')
+    for i in range(4):
+        a=tau*i/4
+        pole([(0,-2.51,2),(.84*cos(a),-2.51,2+.84*sin(a))],.184,'Cornice')
+    disk(0,-2.69,2,.34,.12,'Lacquer')
+
+
+def causeway():
+    # Keep traffic on an unbroken boulevard on the seaward side of the docks.
+    box(0,22.94,4.72,49.34,3.23,1.28,'Ink')
+    for j in range(-14,15):
+        box(j*1.66,22.94,6,.86,.107,.041,'Gold')
+    for y in (21.47,24.38):
+        box(0,y,5.97,49.33,.16,.29,'Roof')
+    for sign in (-1,1):
+        for i in range(4):
+            x=sign*(6.22+.37*i)
+            box(x,22.94,6.04,.21,2.47,.044,'Silk')
+        for x in (-3.82,3.82,10.4):
+            y=22.94+sign*.71
+            x*=sign
+            plate(x,y,6.13,2.11,1.1,.38,.27,'Lacquer' if sign==1 else 'Gold')
+            plate(x,y,6.51,1.22,1,.34,.19,'Cornice')
+            plate(x,y,6.83,.91,.98,.08,.14,'Ink')
+            for side in (-1,1):
+                for w in (-1,1):
+                    disk(x+side*.61,y+w*.51,6.27,.249,.15,'Ink',8)
+                box(x+sign,y+side*.27,6.31,.15,.23,.17,'Light')
+
+
+def spring_garden():
+    for s in (-1,1):
+        for i in range(5):
+            x=s*(2.5+.81*i)
+            y=15.45+rand()*.41
+            r=.22+.13*rand()
+            pom(x,y,7.94,r*1.37,'Foliage')
+            for j in range(5):
+                a=tau*j/5
+                pom(x+r*.76*cos(a),y+r*.76*sin(a),8.28,r*.48,'Silk')
+            pom(x,y,8.35,r*.51,'Gold')
+    # A bent suspension cable with alternating pennants over each landing.
+    for x in (-5.91,5.91):
+        post(x,18.28,[(7.55,.17),(13.77,.127)],'Cedar')
+        pom(x,18.28,13.71,.32,'Gold')
+    def string(x):
+        return 12.62+.029*x*x
+    pole([(i,18.28,string(i)) for i in range(-6,7)],.041,'Cedar',5)
+    for i in range(-6,7):
+        if abs(i)<3:continue
+        x=i*.81
+        kit.mesh.loft([[(x-.31,y,string(x-.31)),(x,y,string(x)-.85),(x+.31,y,string(x+.31))]
+                       for y in (18.21,18.34)],kit.colors[('Lacquer','Gold','Roof')[i%3]])
+
+
+def scene():
+    base()
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            # Two hero buildings flank the board and two smaller stations
+            # close the near and far axes, always outside the play volume.
+            with place(0,17.92,7.78):
+                if style=='cyber':
+                    if k%2:relay(1 if k==1 else -1)
+                    else:
+                        for x in (-5,5):
+                            with place(x,1.69,0):
+                                skyscraper(5,.72)
+                if style=='steam':boiler(k)
+                if style=='springs':mill(k)
+                if style=='ink':
+                    if k%2:press()
+                    else:skyscraper(5,1.44)
+            if style=='ink':causeway()
+            if style=='springs':spring_garden()
+            for i in range(11):
+                x=(i-5)*5.82+rand()
+                y=27+rand()*5.77
+                if style in ('cyber','ink'):
+                    with place(x,y+2,3,rand()*.45):
+                        if i%3==0:
+                            skyscraper(9+int(rand()*7),1.23,True)
+                        else:
+                            h=6+rand()*10
+                            plate(0,0,0,4.86,5.29,h,.36,'Basalt')
+                            for j in range(4):
+                                box(0,-2.66,h-1-j,3.76,.08,.23,'Cornice')
+                elif style=='steam':
+                    h=2+rand()*7.8
+                    post(x,y,[(3,4),(h+3,3.68),(h+4.22,2.17)],'Cedar',10)
+                    for j in range(6):
+                        a=tau*j/6
+                        post(x+3.64*cos(a),y+3.64*sin(a),[(4.82,.11),(h+3.05,.11)],'Roof',5)
+                    for j in range(2):
+                        v=h+1.78-j*1.43
+                        post(x,y,[(v,3.78),(v+.16,3.78)],'Masonry',10)
+                    post(x,y,[(h+3.78,2.86),(h+4.11,2.89)],'Roof',10)
+                    post(x,y,[(h+4,1.22),(h+10,.71),(h+10.54,1.07)],'Basalt',8)
+                    for j in range(2):
+                        post(x,y,[(h+8.9-.94*j,.88),(h+9.32-.94*j,.91)],'Masonry',8)
+                else:
+                    h=4+rand()*8
+                    post(x,y,[(4,3.49),(4+h,3.33),(5+h,2.98),(6+h,1.74)],'Foliage',10)
+                    pom(x,y,5.54+h,2.53,'Leaves')
+                    post(x,y,[(h+1.27,3.56),(h+1.98,3.59)],'Moss',10)
+                    if i%3==0:
+                        with place(x,y,7.68+h,0,.92):
+                            candy_tree()
+            # Lower islands on either side give the connecting causeways a setting.
+            if style=='springs':
+                post(14.98,15.3,[(4,4.46),(6.48,4.02),(6.94,4.21),(7.22,3.89)],'Masonry',16)
+                post(14.98,15.3,[(7.16,4.02),(7.59,3.88),(7.81,3.51)],'Leaves',16)
+                with place(14.6,15.7,7.76,0,1.31):bell()
+                for j in range(10):
+                    a=tau*j/10
+                    pom(14.98+2.86*cos(a),15.3+2.86*sin(a),7.81,.59,'Foliage')
+                for i in range(4):
+                    post(8.43+i*1.41,15.3,[(4.61,.71),(7.43,.71),(7.54,.63)],'Terrace',8)
+            elif style=='steam':
+                for i in range(3):
+                    r=14.9+i*.65
+                    pole([(6,r,6.21),(11.81,r,6.21),(r,r,6.61),(r,11.81,6.21),(r,6,6.21)],
+                         .281,'Roof',9)
+                post(15.56,15.56,[(4.48,3.51),(6.31,3.51),(6.74,3.15)],'Cedar',16)
+                for j in range(12):
+                    a=tau*j/12
+                    x,y=15.56+2.96*cos(a),15.56+2.96*sin(a)
+                    post(x,y,[(6.63,.163),(7,.127)],'Gold',6)
+                with place(15.56,15.56,6.76,0,.51):skyscraper(4)
+            elif style=='ink':
+                # Elevated road with a double line, printed shadow and crash barriers.
+                box(14.14,14.14,3.76,8.85,8.85,1.85,'Ink')
+                for j in range(6):
+                    box(12.1,18.03+.6*j,4.97,3.56,.65,.64+.067*j,'Ink')
+                for i in range(3):
+                    box(11+i*3.18,11.82,5.59,2.71,.32,.052,'Gold')
+                    box(11.82,11+i*3.18,5.59,.32,2.71,.052,'Gold')
+                with place(16.03,16.9,5.58,0,.91):skyscraper(7,1)
+    if style=='cyber':
+        transit()
+        with place(0,0,0,pi):transit()
+
+
+def build(name):
+    global style,rand
+    style=kit.style=name
+    kit.reset_scene()
+    kit.mesh=kit.Sculpture()
+    kit.colors={}
+    rand=kit.rand=Random('court/'+name).random
+    kit.COASTS.update(TOWNS)
+    kit.materials()
+    if name=='cyber':
+        pigment('Light','19defa',.07,.2,1.32)
+        pigment('Train','a7bce1',.36)
+        pigment('Train dark','0c1421')
+        pigment('Train light','ff6abd',0,.23,1.7)
+        pigment('Sign','fe309b',0,.22,1.28)
+    elif name=='steam':
+        pigment('Dial','ffedc7')
+        pigment('Sign','ffb468',0,.32,1)
+        for i in range(4):
+            pigment('Flywheel '+str(i),'df902e',.47,.31)
+            pigment('Axle '+str(i),'744121',.36,.41)
+    elif name=='springs':
+        for i in range(4):
+            pigment('Rib '+str(i),'ffcb24')
+            pigment('Wing '+str(i),'fffae1')
+    elif name=='ink':
+        pigment('Ink','0c0820')
+        pigment('Sign','ff4934',0,.49,.3)
+        pigment('Gold','ffce04')
+    scene()
+    obj=kit.mesh.object('court-'+name)
+    kit.finish_surface(obj,reach=1.26)
+    folder=kit.MODELS/'scenery'
+    kit.export_model(obj,96000,folder)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(obj.name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    for selection in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []) or TOWNS:
+        build(selection)

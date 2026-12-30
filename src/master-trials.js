@@ -1,6 +1,7 @@
 // Independent, hand-routed boards. The solution uses zero-based cells
 // and clockwise eighth-turns. Never seed the tray with solved poses.
 import {validateLevels} from './levels.js';
+import {challengeRoute} from './challenge-route.js';
 import {packFingerprint} from './hint-economy.js';
 import {COUPLED_LEVELS,COUPLED_PROGRESS_ID} from './coupling.js';
 import {PARADOX_LEVELS,PARADOX_PROGRESS_ID} from './paradox.js';
@@ -1088,7 +1089,7 @@ const trials=[
   ])
 ];
 
-export const MASTER_WORLDS=trials.map(level=>level.world);
+export const MASTER_WORLDS=challengeRoute(trials.map(level=>level.world),0);
 export const MASTER_LEVELS=validateLevels(trials);
 
 // Keep the first release's save namespace as new trials are appended.

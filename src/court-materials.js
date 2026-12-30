@@ -1,3 +1,4 @@
+import {createVentPlumes} from './landmark-surfaces.js';
 import {loadSurfaceSample} from './panel-surface.js';
 import {createScenicProbe,reflectedSurvey} from './scenic-probe.js';
 
@@ -17,7 +18,10 @@ const water=`
  }
  float foam=shoal*(.29+smoothstep(.06,.32,wave.r));
  diffuseColor.rgb*=clamp(.84+chop.r*.83+wave.g*.55,.39,1.52);
- diffuseColor.rgb+=vec3(.27,.47,.44)*foam;
+ float wash=sin(shore.x*3.1+shore.z*5.7+wave.g*5.+tide*1.6);
+ diffuseColor.rgb+=vec3(.27,.47,.44)*foam*(.83+.39*wash);
+ float glint=smoothstep(.77,1.,wash)*smoothstep(.18,.37,chop.r+wave.g);
+ diffuseColor.rgb+=vec3(.27,.52,.62)*glint;
  diffuseColor.rgb+=vec3(.09,.15,.18)*smoothstep(.24,.45,wave.g+chop.r*.58);`;
 
 const reflection=`
@@ -27,6 +31,17 @@ const reflection=`
  vec3 reflected=localReflection(shore+vec3(0.,.21,0.),ray,fogColor*.45);
  outgoingLight=mix(outgoingLight,reflected,probeReady*(.32+.34*pow(1.-abs(eye.y),2.)));
  #endif`;
+
+// The spill channels are several metres ABOVE sea level. Do not sample
+// the sea-bed probe in them. Falling strands and eddies share one clock.
+const runningWater=`
+ vec2 run=shore.xz*vec2(.71,.32);
+ run.y+=tide*.36;
+ float fall=smoothstep(.02,.5,abs(dFdy(shore.y))+abs(dFdx(shore.y)));
+ float caustic=relief(run).r+relief(run.yx*1.67+vec2(.21*tide,0.)).g;
+ float light=sin(shore.y*12.+tide*16.+shore.z*8.);
+ diffuseColor.rgb*=.57+.48*caustic+.28*light*fall;
+ diffuseColor.rgb+=vec3(.18,.37,.45)*smoothstep(1.19,1.52,caustic+fall*.23*light);`;
 
 const weathering=`
  vec2 p=shore.xz+shore.y*vec2(.43,.58);
@@ -43,8 +58,71 @@ const clearance=`
   if(max(abs(onTable.x),abs(onTable.y))<10.15)discard;
  }`;
 
-function dress(material,kind,time,relief,probe){
- material.customProgramCacheKey=()=>'courtyard:'+kind;
+// The pivot is specified in the same frame as the exported quay. Changing
+// the object transforms, rather than only vertex positions, also moves shadows.
+function mechanics(THREE,group,region){
+ const wheels=[],trains=[];
+ group.traverse(part=>{
+  if(!part.isMesh)return;
+  const name=part.material.name;
+  if(name.startsWith('Train ')||name==='Train'){
+   trains.push(part);
+   // A shadow baked at the station would stay on the tracks after departure.
+   part.castShadow=false;
+  }
+  const motion=/^(Flywheel|Axle|Wing|Rib) (\d)$/.exec(name);
+  if(!motion)return;
+  const index=Number(motion[2]),a=index*Math.PI/2;
+  const mill=region==='springs',radius=17.92-(mill?2.24:2.12);
+  const pivot=new THREE.Vector3(-radius*Math.sin(a),7.78+(mill?3.78:3.11),-radius*Math.cos(a));
+  const axis=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
+  wheels.push({part,pivot,axis,rate:(mill?.53:.29)*(index%2?-1:1)});
+  part.castShadow=false;
+ });
+ if(!trains.length&&!wheels.length)return;
+ return seconds=>{
+  for(const {part,pivot,axis,rate} of wheels){
+   part.quaternion.setFromAxisAngle(axis,rate*seconds);
+   part.position.copy(pivot).applyQuaternion(part.quaternion).negate().add(pivot);
+  }
+  for(const train of trains)train.position.x=26*Math.sin(.28*seconds-.72);
+ };
+}
+
+// The ink contours use the real hard edges, once per source geometry.
+// Only the buildings get the screen print. Lines never cross the playing grid.
+const borders=new WeakMap();
+function outline(THREE,part){
+ let edges=borders.get(part.geometry);
+ if(!edges){
+  edges=new THREE.EdgesGeometry(part.geometry,42);
+  borders.set(part.geometry,edges);
+ }
+ const ink=new THREE.LineBasicMaterial({color:0x100a25,transparent:true,opacity:.77,depthWrite:false});
+ ink.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 shore;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\n shore=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.fragmentShader='varying vec3 shore;\n'+shader.fragmentShader.replace(
+   '#include <opaque_fragment>',clearance+'\n#include <opaque_fragment>');
+ };
+ part.material.polygonOffset=true;
+ part.material.polygonOffsetFactor=1;
+ part.material.polygonOffsetUnits=1;
+ part.add(new THREE.LineSegments(edges,ink));
+}
+
+const printed=`
+ // Three bands of light, overprinted with a rotated dot screen.
+ float luma=max(dot(outgoingLight,vec3(.2126,.7152,.0722)),.012);
+ float stop=.053+.16*smoothstep(.094,.108,luma)+.35*smoothstep(.32,.35,luma);
+ vec2 press=mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/6.;
+ float dots=1.-smoothstep(.17,.305,length(fract(press)-.5));
+ float shade=1.-smoothstep(.11,.38,luma);
+ outgoingLight*=mix(1.,clamp(stop/luma,.61,1.42),.81)* (1.-.56*dots*shade);
+ outgoingLight=mix(vec3(.005,.002,.021),outgoingLight,smoothstep(.004,.036,luma));`;
+
+function dress(material,kind,time,relief,probe,ink){
+ material.customProgramCacheKey=()=>'courtyard:'+kind+(ink?':print':'');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
@@ -53,6 +131,11 @@ function dress(material,kind,time,relief,probe){
   shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    shore=(modelMatrix*vec4(transformed,1.)).xyz;
+   ${kind==='sail'?`
+    float belly=1.-abs(clamp((shore.y+1.34)*.38,-1.,1.));
+    float wind=.15*sin(tide*1.82+shore.z*.51)+.058*sin(tide*3.11+shore.x*2.17);
+    transformed.xz+=vec2(-.83,.56)*belly*wind;
+   `:''}
    ${kind==='leaves'?`
     float breeze=sin(shore.z*1.7+tide*1.21+sin(shore.x*.62+tide*.54));
     transformed.x+=.052*breeze+.018*sin(shore.y*3.+tide*2.17);
@@ -67,12 +150,16 @@ function dress(material,kind,time,relief,probe){
    ${kind==='water'?reflectedSurvey:''}
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   ${kind==='water'?water:clearance+(kind==='detail'?'':weathering)}
+   ${kind==='water'?water:clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'?'':weathering)}
   `).replace('#include <opaque_fragment>',`
    ${kind==='water'?reflection:''}
+   ${ink?printed:''}
    #ifdef USE_FOG
     float ridge=smoothstep(21.,47.,length(shore.xz));
-    outgoingLight=mix(outgoingLight,fogColor,ridge*.77);
+    outgoingLight=mix(outgoingLight,fogColor,ridge*.80);
+    // Bounce diminishes under the projecting workbench and the skirt.
+    float extent=max(abs(shore.x),abs(shore.z));
+    outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
    #endif
    #include <opaque_fragment>
   `);
@@ -92,13 +179,31 @@ export function mountCourt(THREE,record,source){
   const mat=part.material=part.material.clone();
   const leaf=/^(Foliage|Leaves|Petals|Flowers)$/.test(mat.name);
   const sea=mat.name==='Water';
-  part.castShadow=!sea&&mat.name!=='Light';
+  const stream=mat.name==='Surf'||mat.name==='Runoff';
+  const sail=mat.name.startsWith('Sail ');
+  part.castShadow=!sea&&!stream&&mat.name!=='Light';
   part.receiveShadow=true;
   // The roof aprons, snow and woven sail panels are single sheets.
-  if(['Roof','Silk','Snow','Lacquer'].includes(mat.name))mat.side=THREE.DoubleSide;
-  if(mat.name==='Light')mat.emissiveIntensity*=definition.dusk?1.95:.57;
+  if(sail||leaf||['Roof','Silk','Snow','Lacquer'].includes(mat.name))mat.side=THREE.DoubleSide;
+  if(mat.name==='Light'&&definition.region!=='cyber')mat.emissiveIntensity*=definition.dusk?1.95:.57;
   const stone=['Terrace','Basalt','Masonry','Moss','Cedar','Snow'].includes(mat.name);
-  dress(mat,sea?'water':leaf?'leaves':stone?'stone':'detail',scenicTime,relief,probe);
+  const kind=sea?'water':stream?'runoff':sail?'sail':leaf?'leaves':stone?'stone':'detail';
+  const ink=definition.region==='ink'&&!sea;
+  if(ink&&['Ink','Lacquer','Gold','Roof','Masonry','Cornice'].includes(mat.name))outline(THREE,part);
+  dress(mat,kind,scenicTime,relief,probe,ink);
  });
+ if(definition.region==='steam'){
+  // Two chimney flues per boiler, expressed in the same local quay frame.
+  const scale=1.84,mouths=[];
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+   for(const u of [-4.2,4.2])mouths.push([(u*c-18.56*s)/scale,14.74/scale,-(u*s+18.56*c)/scale]);
+  }
+  const plumes=createVentPlumes(THREE,scenicTime,mouths,new THREE.Color(.83,.73,.68));
+  plumes.name='Boiler steam';
+  plumes.scale.setScalar(scale);
+  group.add(plumes);
+ }
+ record.exhibit=mechanics(THREE,group,definition.region);
  root.add(group);
 }

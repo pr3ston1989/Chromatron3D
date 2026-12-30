@@ -168,27 +168,50 @@ or uniqueness.
 
 </details>
 
-### Historical landscapes in 0.2.67
+### Challenge environments in 0.2.68
 
-The Expert, Paradox and Coupling routes use four Blender dioramas. Each
+Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
 finish and drifting particles are defined in `src/heritage-courts.js`.
 The material pass in `src/court-materials.js` uses each scene’s baked
 height and colour field to soften reflections near the shoreline. The
 animated materials use the same reduced-motion clock as the board.
 
-| Region | Landmarks | Triangles in the surroundings |
-| --- | --- | ---: |
-| japan | Pagoda, torii, cherry trees and bridges | 90,148 |
-| greece | Pediments, rotundas and beacons | 70,864 |
-| rome | Aqueducts, standards and paved colonnades | 80,310 |
-| nordic | Longhouses, a striped sail and pack ice | 62,740 |
+| Region | Landmarks | Surrounding triangles | Full optics kit |
+| --- | --- | ---: | ---: |
+| japan | Lanterns, pagoda, torii and cherries | 91,140 | 22,644 |
+| greece | Olives, rotundas and beacons | 83,760 | 27,548 |
+| rome | Aqueducts, flowing fountains and colonnades | 89,902 | 24,410 |
+| nordic | Longhouses and a rigged, embroidered sail | 61,758 | 21,940 |
+| cyber | Neon substations and an elevated train | 43,392 | 18,340 |
+| steam | Turning flywheels, pipes and steam | 50,456 | 32,466 |
+| springs | Windmills, spring flowers and garden islands | 94,316 | 24,912 |
+| ink | Marquees and a cel-shaded skyline with printed dots | 50,248 | 26,336 |
+
+`src/challenge-route.js` alternates historical and fantasy locations in groups
+of four. The light changes on the next visit. Each location appears six or
+seven times per pack. Visual routing does not enter the progress fingerprint.
+
+Each file under `assets/models/workshops/court-*.{blend,glb}` contains four
+complete meshes (mirror, emitter, receiver and wall) and 19 fitted housings.
+The latter share the game's working glass, jaws or mechanism. The kit column
+counts the Blender set once. Only used devices are drawn, with a 1.05
+horizontal scale for instruments and a 0.78 m beam axis. The receiver lens,
+incident meter and lock have separate materials. The custom mirror aperture
+defines the shape of the real-time reflection. Inventory icons are local
+transparent WebPs rendered with Three.js from the same GLBs. Set
+`CHROMATRON_CHROME_PATH` when using a local Chrome instead of Playwright's
+bundled Chromium.
 
 Rebuild from the repository root with Blender 5.3 and Node.js.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/heritage-courts.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/fantasy-courts.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-instruments.py
+node tools/render-court-portraits.mjs
 node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk
+node tools/bake-scenic-probes.mjs cyber steam springs ink cyber-dusk steam-dusk springs-dusk ink-dusk
 ```
 
 Files in `assets/models/scenery/court-*.{blend,glb}` share the same 12 m

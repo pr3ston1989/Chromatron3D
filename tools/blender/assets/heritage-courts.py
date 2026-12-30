@@ -44,6 +44,13 @@ def materials():
     colors['Flowers'] = coat('Flowers','ed7596')
     colors['Petals'] = coat('Petals','ffc5c2')
     colors['Silk'] = coat('Silk','f4daaf')
+    if style=='rome':
+        colors['Runoff']=coat('Runoff','328d9b',.18,.19)
+        colors['Surf']=coat('Surf','b0ede9',.04,.22,.21)
+    if style=='nordic':
+        colors['Sail red']=coat('Sail red','aa2923')
+        colors['Sail linen']=coat('Sail linen','ffddb2')
+        colors['Sail trim']=coat('Sail trim','3d2127')
     colors['Shadow'] = coat('Shadow','1d1927')
 
 
@@ -100,6 +107,48 @@ def chip(x,y,z,w,d,h,mat,cap=None,n=7):
     mesh.loft(rings,colors[mat],[colors[mat],colors[cap or mat],colors[cap or mat]])
 
 
+def crown(x,y,z,r,rose):
+    """Overlapping sprays with a darker underside and a sunlit outer edge."""
+    shade,tip=('Flowers','Petals') if rose else ('Foliage','Leaves')
+    rings=[]
+    for h,size in ((-.62,.39),(-.21,.94),(.28,.91),(.61,.42)):
+        ring=[]
+        for j in range(7):
+            a=j*tau/7+.42*h
+            b=size*r*(.77+.43*rand())
+            ring.append((x+b*cos(a),y+b*.92*sin(a),z+r*(h+.16*rand())))
+        rings.append(ring)
+    mesh.loft(rings,colors[shade],[colors[shade],colors[shade],colors[tip]])
+    for i in range(16):
+        a=i*2.4
+        b=r*(.52+.45*rand())
+        t=z+r*(.14+rand()*.36)-.36*(b-.73*r)
+        u,v=x+b*cos(a),y+b*sin(a)
+        # Tufts of overlapping leaves catch the rim light along the silhouette.
+        l=r*(.17+.19*rand())
+        dx,dy=l*cos(a),l*sin(a)
+        ribbon([(u-dx,v-dy,t+.02),(u-dy*.61,v+dx*.61,t+.43*l)],
+               [(u+dy*.61,v-dx*.61,t-.33*l),(u+dx,v+dy,t-.57*l)],
+               tip if i%4 else shade)
+
+
+def amphora():
+    post(0,0,[(0,.26),(.14,.28),(.28,.19),(.72,.44),(1,.42),
+              (1.13,.21),(1.42,.19),(1.44,.27),(1.54,.26)],'Roof',12)
+    post(0,0,[(.72,.451),(.96,.436)],'Lacquer',12)
+    post(0,0,[(1.535,.178),(1.544,.183)],'Shadow',12)
+    for side in (-1,1):
+        pole([(side*.17,0,1.34),(side*.36,0,1.39),(side*.52,0,1.27),
+              (side*.51,0,1.11),(side*.36,0,1)],.057,'Roof',6)
+
+
+def lantern():
+    post(0,0,[(-1.16,.024),(-.99,.052),(-.95,.11),(-.37,.092),(0,.032)],'Gold',6)
+    post(0,0,[(-.93,.11),(-.82,.22),(-.55,.22),(-.43,.13)],'Light',8)
+    for h in (-.98,-.49):
+        post(0,0,[(h,.14),(h+.083,.15)],'Cedar',8)
+
+
 def tree(x,y,z,s):
     with place(x,y,z,rand()*tau,s):
         if style=='nordic':
@@ -110,24 +159,24 @@ def tree(x,y,z,s):
                 mesh.lathe([(0,0,t,r*.42,r*.42),(0,0,t+.21,r,r),
                             (0,0,t+.33,r*.88,r*.88),(0,0,t+1.57,.026,.026)],
                            colors['Foliage'],10,5,.24,[colors['Foliage'],colors['Leaves'],colors['Snow']])
-        elif style=='greece' or (style=='rome' and rand()>.43):
+        elif style in ('greece','rome') and rand()>(.28 if style=='greece' else .43):
             post(0,0,[(-.2,.18),(1,.11)],'Cedar',6)
-            mesh.lathe([(0,0,h,r,r) for h,r in ((.42,.24),(.64,.59),(1.6,.64),
+            mesh.lathe([(0,0,h,r,r) for h,r in ((.42,.24),(.64,.52),(1.6,.66),
                         (2.1,.5),(2.3,.57),(3.8,.31),(4.57,.046))],
                        colors['Foliage'],10,5,.14,[colors['Foliage']]*4+[colors['Leaves']]*2)
         else:
             cherry=style=='japan'
             mesh.cable([(0,0,-.35,.35),(-.21,0,1.14,.28),(.15,.16,2.10,.17),
                         (.29,0,2.85,.075)],colors['Cedar'],7)
-            for i in range(7):
+            for i in range(9):
                 a=i*2.4
                 dx,dy=cos(a),sin(a)
-                t=2.28+.47*(i%2)+rand()*.41
-                pole([(-.10,0,1.29),(.78*dx,.83*dy,1.66),(1.30*dx,1.14*dy,t)],.10,'Cedar',5)
-                for j in range(2):
-                    chip((.58+j*.47)*dx,(.58+j*.47)*dy,t-.31*j,.95,.83,.66,
-                         'Flowers' if cherry else 'Foliage','Petals' if cherry and (i+j)%3 else
-                         'Flowers' if cherry else 'Leaves',6)
+                reach=.59+(.15 if cherry else .14)*(8-i)
+                t=1.86+i*.193+.31*rand()
+                pole([(-.10,0,1.29),(.61*reach*dx,.61*reach*dy,t-.46),
+                      (reach*dx,reach*dy,t)],.088,'Cedar',5)
+                crown(reach*dx,reach*dy,t,.63+rand()*.29,cherry)
+            crown(.04,0,3.8,.89,cherry)
 
 
 def lit_post(x,y,z):
@@ -163,7 +212,14 @@ def quays():
     for i,(w,h,t,col) in enumerate(((23.8,4,2.98,'Basalt'),(23.4,6.98,.45,'Masonry'),
                                    (23,7.43,.22,'Cornice'),(20.8,7.65,.42,'Masonry'),
                                    (20.36,8.07,.23,'Cornice'))):
-        box(0,0,h,w,w,t,col,.11)
+        box(0,0,h,w,w,t,'Terrace' if i==4 and style in ('greece','rome') else col,.11)
+    if style in ('greece','rome'):
+        for k in range(4):
+            with place(0,0,0,k*pi/2):
+                box(0,9.97,8.295,19.96,.28,.014,'Lacquer')
+                for i in range(-19,20):
+                    with place(i*.498,9.97,8.307,pi/4):
+                        box(0,0,0,.172,.172,.009,'Gold')
     for k in range(4):
         with place(0,0,0,k*pi/2):
             for i in range(-9,10):
@@ -190,7 +246,7 @@ def quays():
                 for i in range(20):
                     a=i*2.4
                     chip(7.23*cos(a),5.87*sin(a),5.51,.91+rand()*.55,1.11,1.55+rand()*.94,
-                         'Basalt',top if i%3 else 'Masonry',6)
+                         'Basalt',top if i%3 else 'Masonry',5)
                 for side in (-1,1):
                     for j in range(3):
                         tree(side*(4.96+.48*rand()),-2.85+2.55*j,7.53,.61+rand()*.49)
@@ -210,6 +266,8 @@ def torii():
         post(x,0,[(.52,.32),(.64,.32)],'Gold')
         mesh.cable([(x,0,.52,.267),(.93*x,0,4.14,.20)],colors['Lacquer'],12)
         box(.93*x,0,4.12,.71,.64,.19,'Gold',.06)
+        with place(2.61*side,0,4.46,0,1.21):
+            lantern()
     box(0,0,3.35,5.86,.28,.32,'Lacquer',.05)
     box(0,0,3.48,.69,.48,.96,'Cedar',.035)
     box(0,-.25,3.56,.54,.028,.79,'Gold')
@@ -249,10 +307,11 @@ def pagoda():
                 for layer in range(4):
                     ribbon(row(layer/4),row((layer+1)/4),'Roof')
                 pole(row(0),.089,'Gold',6)
-                for j in range(16):
+                for j in range(0,16,2):
                     pole([row(i/4)[j] for i in range(5)],.071 if not j else .032,
                          'Gold' if not j else 'Basalt',5)
-                post(w+.94,-w-1,[(1.94,.09),(2.14,.051),(2.33,.047)],'Gold',6)
+                with place(w+.94,-w-1,2.21):
+                    lantern()
     post(0,0,[(7.58,.87),(7.81,.69),(8.56,.21),(9.73,.038)],'Roof')
     for i in range(5):
         h=8.12+i*.26
@@ -306,11 +365,38 @@ def rotunda():
         with place(0,0,0,i*tau/10):
             column(0,2.66)
     post(0,0,[(4.79,3.25),(5.09,3.25),(5.21,3.36)],'Cornice',24)
-    post(0,0,[(5.21,3.49),(5.41,3.52),(6.37,1.21),(6.55,.19)],'Roof',24)
+    if style=='greece':
+        post(0,0,[(4.87,3.27),(5.07,3.27)],'Lacquer',32)
+        post(0,0,[(5.26,3.52),(5.38,3.54)],'Gold',32)
+        for i in range(20):
+            with place(0,0,0,i*tau/20):
+                box(0,3.27,4.884,.25,.068,.181,'Gold')
+    post(0,0,[(5.21,3.49),(5.41,3.52),(6.37,1.21),(6.55,.19)],
+         'Lacquer' if style=='greece' else 'Roof',32)
     for i in range(20):
         with place(0,0,0,i*tau/20):
             pole([(0,3.51,5.36),(0,1.22,6.39),(0,.17,6.56)],.063,'Gold',5)
     post(0,0,[(6.54,.24),(6.8,.29),(7.44,.04)],'Gold')
+
+
+def fountain():
+    # A branch of the upper channel descends into a drinking basin.
+    box(0,.01,3.12,.62,1.58,2.2,'Masonry',.041)
+    box(0,-.8,4.87,.88,.36,.48,'Cornice',.07)
+    pole([(0,-.91,5.08),(0,-1.23,5.08)],.19,'Gold',10)
+    post(0,-2.14,[(-.29,1.28),(.09,1.28),(.16,1.11),(.63,1.24),
+                  (.69,1.29),(.78,1.29)],'Cornice',20)
+    post(0,-2.14,[(.19,1.15),(.55,1.25)],'Lacquer',20)
+    post(0,-2.14,[(.78,1.11),(.79,1.11)],'Runoff',20)
+    for r in (.31,.71):
+        pole([(cos(a*tau/20)*r,-2.14+sin(a*tau/20)*r,.81) for a in range(21)],.025,'Surf',4)
+    for j in (-1,0,1):
+        mesh.cable([(j*.08*(1+t*.081),-1.21-.11*t,5.08-.061*t*t,.064+.007*t)
+                    for t in range(10)],colors['Runoff' if j else 'Surf'],6)
+    for i in range(9):
+        a=i*tau/9
+        pole([(0,-2.14,.79),(.32*cos(a),-2.14+.32*sin(a),1.03+.16*sin(a*7)),
+              (.49*cos(a),-2.14+.49*sin(a),.8)],.049,'Surf',5)
 
 
 def arcade(n):
@@ -339,7 +425,7 @@ def arcade(n):
     box(0,0,5.21,length,1.45,.86,'Masonry',.078)
     for side in (-1,1):
         box(0,.66*side,6.05,length+.13,.39,.2,'Cornice',.032)
-    box(0,0,6.05,length,.92,.044,'Water')
+    box(0,0,6.05,length,.92,.044,'Runoff')
 
 
 def standard(x,y):
@@ -373,6 +459,15 @@ def longhouse():
                 pole([(k*3.39,-3.77,2.09),(k*.12,-3.77,6.46)],.042,'Gold')
             pole([(0,-3.23,4.49),(0,-3.39,4.49)],.91,'Lacquer',12)
             pole([(0,-3.41,4.49),(0,-3.5,4.49)],.291,'Gold',12)
+            for i in range(12):
+                a=tau*i/12
+                pole([(.34*cos(a),-3.39,4.49+.34*sin(a)),(.8*cos(a+.37),-3.39,4.49+.8*sin(a+.37))],
+                     .044,'Gold',5)
+            for side in (-1,1):
+                for i in range(6):
+                    x=side*(.4+i*.44)
+                    z=6.76-abs(x)*1.34
+                    post(x,-3.64,[(z-.50-.26*sin(i),.01),(z,.105)],'Snow',5)
             for i in range(8):
                 x=i*.46
                 h=7-x*1.34
@@ -412,11 +507,32 @@ def longship():
         pole([(side*5.39,0,1.6),(0,0,7.61)],.039,'Silk')
     pole([(0,0,0),(0,0,8.06)],.16,'Cedar')
     pole([(-3.71,0,7.56),(3.71,0,7.56)],.105,'Terrace')
+    # Curved yard-tensioned panels. The reverse side has its own embroidered crest.
+    def cloth(x,t,depth=0):
+        return (x*(1+.04*sin(pi*t)),-1.61*sin(pi*t*8/9)+depth,7.53-4.88*t+.31*(x/3)**2*t)
     def edge(x):
-        return [(x*(1+.04*sin(pi*i/8)),-1.61*sin(pi*i/9),7.53-.61*i+.31*(x/3)**2*i/8)
-                for i in range(9)]
+        return [cloth(x,j/16) for j in range(17)]
     for j in range(11):
-        ribbon(edge(-3.3+j*.6),edge(-2.7+j*.6),'Lacquer' if j%2==0 else 'Silk')
+        ribbon(edge(-3.3+j*.6),edge(-2.7+j*.6),'Sail red' if j%2==0 else 'Sail linen')
+    for s in (-1,1):
+        pole([cloth(3.3*s,1),(4.38*s,-1.05,1.83),(5.16*s,-.62,1.71)],.034,'Silk')
+        pole([(s*3.59,0,7.56),(s*4.76,.51,1.77)],.029,'Silk')
+        for i in range(1,7):
+            x=s*i*.66
+            y=-1.52*(1-(x/6.36)**2)
+            pole([(x,y,1.13),(x-s*.6,y-.81,.58),(x-s*1.11,y-1.48,.13)],.071,'Terrace',5)
+        for t in (0,1):
+            u=.054+.86*t
+            ribbon([cloth(s*i*.33,u,s*.038) for i in range(-10,11)],
+                   [cloth(s*i*.33,u+.031,s*.038) for i in range(-10,11)],'Sail trim')
+        # A dark woven medallion with two swept wings.
+        for side in (-1,1):
+            ribbon([cloth(side*.99*sin(i*pi/14),.21+i*.039,s*.047) for i in range(15)],
+                   [cloth(side*.86*sin(i*pi/14),.21+i*.039,s*.047) for i in range(15)],'Sail trim')
+            for j in range(3):
+                x=2.81-.4*j
+                ribbon([cloth(side*(1.16+i*(x-1.16)/6),.40+j*.092-.02*i,s*.048) for i in range(7)],
+                       [cloth(side*(1.16+i*(x-1.16)/6),.46+j*.092-.03*i,s*.048) for i in range(7)],'Sail trim')
 
 
 def landmarks():
@@ -442,6 +558,9 @@ def landmarks():
         for side in (-1,1):
             with place(side*18.54,0,SHORE,pi/2):
                 arcade(8)
+                for j in (-3,-2,2,3):
+                    with place(j*3.76,0,0,pi if side>0 else 0):
+                        fountain()
             with place(side*15.3,0,SHORE,side*-pi/2):
                 standard(-1.88,0)
                 standard(1.88,0)
@@ -472,10 +591,10 @@ def outskirts():
                 if style=='greece':
                     y+=5
                 chip(x,y,4.7,3+rand()*4,3.8,h,'Basalt',top if j%3 else 'Masonry')
-                for i in range(4):
+                for i in range(3):
                     chip(x-2+rand()*4,y-2.7-rand(),5.03,.82+rand(),1.47,rand()*h*.57+.52,
                          'Basalt',top if i%2 else 'Masonry',5)
-                for i in range(4):
+                for i in range(3):
                     xx=x+rand()*2-1
                     size=.45+rand()*.65
                     post(xx,y-.41,[(4,.12),(h+4.4,.16),(h+5.52,.72*size),(h+5.4+3.46*size,.033)],
@@ -560,6 +679,10 @@ def outskirts():
                     box(0,14.57+i*.495,7.6,3.18,.47,.128,'Terrace',.036)
                 for side in (-1,1):
                     lit_post(side*1.87,12.76,SHORE)
+                    if style=='greece':
+                        for j in range(2):
+                            with place(side*(2.49-.27*j),13.1+.71*j,SHORE,side*.44,1 if j else .74):
+                                amphora()
                     if style=='nordic':
                         for j in range(4):
                             post(side*1.74,13.4+j*.48,[(7.35,.082),(8.68,.076)],'Cedar',6)

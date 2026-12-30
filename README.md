@@ -18,13 +18,14 @@ To play the 200 classic puzzles in 3D, supply your own copies of the original Wi
 
 ### Challenge landscapes
 
-Expert, Paradox and Coupling visit four places in daylight and at dusk.
-Look for the vermilion gates in **Shogun’s Garden**, the temples of the
-**Aegean Acropolis**, the water channels at the **Aqueduct Forum** or
-the longship at **Jarl’s Landing**. Each region hosts 12 or 13 of
-the 50 puzzles in each campaign. The level atlas shows the starting board
-of each puzzle. Tutorials, Archive and the four local classic campaigns
-keep their original environments.
+The game has **16 environments**. Tutorials, Archive and the four local
+classic campaigns keep their eight original locations. Expert, Paradox
+and Coupling each visit eight additional regions, by day and at dusk.
+The first four Expert puzzles visit Shogun’s Garden, the Aegean Acropolis,
+the Aqueduct Forum and Jarl’s Landing. Puzzles 5–8 take you to the trains
+of Neon Junction, the clockwork Steamworks, the windmills of Spring Isles
+and the halftone skyline of Ink City. Each region has its own instruments
+and matching tray portraits. [Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0268).
 
 ## Windows 10 / 11 x64 desktop
 

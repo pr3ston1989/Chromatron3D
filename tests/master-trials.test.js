@@ -19,7 +19,7 @@ test('extending the built-in trials preserves progress without aliasing imported
 
 test('fifty hand-authored trials cover eight settings with distinct optical toolkits',()=>{
  assert.equal(MASTER_LEVELS.length,50);
- assert.equal(new Set(MASTER_WORLDS).size,8);
+ assert.equal(new Set(MASTER_WORLDS).size,16);
  assert.equal(new Set(MASTER_LEVELS.map(l=>l.mechanics.slice().sort().join())).size,MASTER_LEVELS.length);
  assert.equal(campaignWorld('master',MASTER_LEVELS.length),null);
  for(const [i,l] of MASTER_LEVELS.entries()){

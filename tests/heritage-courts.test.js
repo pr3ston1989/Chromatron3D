@@ -4,23 +4,25 @@ import {readFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mountCourt} from '../src/court-materials.js';
 import {COURTS} from '../src/heritage-courts.js';
 import {getCampaignWorld,campaignWorld,CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {lightBench} from '../src/bench-light.js';
 import {stagePresentation} from '../src/stage-presentation.js';
 import {workshopPaint} from '../src/optical-workshops.js';
 
-const regions=['japan','greece','rome','nordic'];
+const regions=["japan","greece","rome","nordic","cyber","steam","springs","ink"];
 const ids=COURTS.map(c=>c.id);
 
-test('all three original challenges visit four regions in daylight and at dusk',()=>{
- assert.equal(ids.length,8);
+test('all three original challenges visit eight regions in daylight and at dusk',()=>{
+ assert.equal(ids.length,16);
+ assert.equal(new Set([...CAMPAIGN_WORLDS.map(w=>w.id),...COURTS.map(w=>w.region)]).size,16);
  for(const campaign of ['master','paradox','coupling']){
   const route=Array.from({length:50},(_,i)=>campaignWorld(campaign,i));
   assert.deepEqual(new Set(route.map(w=>w.id)),new Set(ids));
   for(const name of regions){
    const count=route.filter(w=>w.region===name).length;
-   assert.ok(count>=12&&count<=13);
+   assert.ok(count>=6&&count<=7);
   }
   for(const [i,w] of route.entries()){
    assert.equal(getCampaignWorld(w.id),w);
@@ -71,12 +73,51 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    if(Math.max(Math.abs(p.x),Math.abs(p.z))<=9.75)assert.ok(p.y<-.3);
   }
  });
- for(const material of ['Water','Gold','Light','Masonry','Foliage'])assert.ok(materials.has(material));
+ const special={cyber:['Sign','Train light'],ink:['Ink','Sign'],steam:['Dial','Flywheel 0'],
+  springs:['Wing 0','Foliage'],rome:['Runoff','Surf','Foliage'],nordic:['Sail trim','Snow','Foliage']};
+ for(const material of ['Water','Gold','Light','Masonry',...(special[name]??['Foliage'])])
+  assert.ok(materials.has(material),name+' missing '+material);
  assert.ok(triangles<=96000);
  for(const x of [-9,0,9])for(const z of [-9,0,9]){
   const ray=new THREE.Raycaster(new THREE.Vector3(x,8,z),new THREE.Vector3(0,-1,0));
   const y=ray.intersectObject(scene,true)[0].point.y;
   assert.ok(y< -3.64&&y> -3.77,'solid plinth under the deck at '+x+', '+z);
+ }
+ if(['ink','cyber','steam','springs'].includes(name)){
+  const fake={...THREE,TextureLoader:class{
+   load(url,ok){ok(new THREE.Texture())}
+   async loadAsync(){return new THREE.Texture()}
+  }};
+  const record={definition:day,scenicTime:{value:0},root:new THREE.Group()};
+  mountCourt(fake,record,scene);
+  const pieces=new Map();
+  record.root.traverse(n=>{if(n.isMesh)pieces.set(n.material.name,n)});
+  if(name==='ink'){
+   const part=pieces.get('Ink');
+   assert.ok(part.children.some(child=>child.isLineSegments));
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   part.material.onBeforeCompile(shader);
+   assert.ok(shader.fragmentShader.includes('float dots'));
+  }else{
+   const actor=pieces.get(({cyber:'Train',steam:'Flywheel 0',springs:'Wing 0'})[name]);
+   const pose=t=>{
+    record.exhibit(t);
+    actor.updateMatrix();
+    return actor.matrix.clone();
+   };
+   const initial=pose(0);
+   assert.ok(!initial.equals(pose(3)));
+   assert.ok(initial.equals(pose(0)),'returning to reduced motion must restore the starting pose');
+   if(name!=='cyber'){
+    const axle=name==='steam'?new THREE.Vector3(0,10.89,-15.8):new THREE.Vector3(0,11.56,-15.68);
+    assert.ok(axle.clone().applyMatrix4(pose(3)).distanceTo(axle)<.00001);
+   }
+   if(name==='steam'){
+    const puffs=record.root.getObjectByName('Boiler steam');
+    assert.equal(puffs.material.uniforms.seconds,record.scenicTime);
+    assert.equal(puffs.geometry.instanceCount,80);
+   }
+  }
  }
 });
 

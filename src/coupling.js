@@ -1,4 +1,5 @@
 import {validateLevels} from './levels.js';
+import {challengeRoute} from './challenge-route.js';
 import {movable} from './optics.js';
 import {circuits} from './coupling-circuits.js';
 import {lessons} from './coupling-lessons.js';
@@ -11,7 +12,7 @@ const text=(pl,en)=>({pl,en});
 const rule=text('Lustra z tą samą literą obracają się w przeciwnych kierunkach. Możesz obracać dowolne z nich, ale nie możesz ich przenieść.',
  'Mirrors with the same letter turn in opposite directions. Turn either one. Their bases stay fixed.');
 const worlds=['nordic','japan-dusk','greece-dusk','rome-dusk','nordic-dusk','japan','greece','rome'];
-export const COUPLED_WORLDS=circuits.map((_,i)=>worlds[(i+2*Math.floor(i/8))%8]);
+export const COUPLED_WORLDS=challengeRoute(circuits.map((_,i)=>worlds[(i+2*Math.floor(i/8))%8]),2);
 
 function circuit([layout,targets,start],number){
  const [pl,en,look,observe,tryIt,experiment]=lessons[number];

@@ -2,6 +2,7 @@
 // clockwise compass as the tracer. The solved poses never seed the tray.
 import {COUPLED_PROGRESS_ID,couplingDraftId} from './coupling.js';
 import {validateLevels} from './levels.js';
+import {challengeRoute} from './challenge-route.js';
 
 const text=(pl,en)=>({pl,en});
 const objectives=[
@@ -675,7 +676,7 @@ const puzzles=[
        "Tunnel cyan. Shift the northern twin and reserve the second Doppler for the lower return."))
 ];
 
-export const PARADOX_WORLDS=puzzles.map(p=>p.world);
+export const PARADOX_WORLDS=challengeRoute(puzzles.map(p=>p.world),1);
 export const PARADOX_LEVELS=validateLevels(puzzles.map((level,i)=>({
  ...level,description:objectives[i],difficulty:i<5?4:5
 })));

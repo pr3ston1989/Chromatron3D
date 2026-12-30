@@ -61,7 +61,7 @@ test('a self-cancelling key is inconclusive, never a transient win',()=>{
 test('50 original Paradox circuits use different kits, eight worlds and independent progress',()=>{
  assert.equal(levels.length,50);
  assert.notEqual(campaignProgressId(levels),campaignProgressId(MASTER_LEVELS));
- assert.equal(new Set(levels.map((_,i)=>campaignWorld('paradox',i).id)).size,8);
+ assert.equal(new Set(levels.map((_,i)=>campaignWorld('paradox',i).id)).size,16);
  assert.equal(new Set(levels.map(l=>l.solution.map(s=>l.pieces[s.index][0]).sort().join())).size,50);
  for(const language of ['pl','en']){
   assert.equal(new Set(levels.map(l=>l.title[language])).size,50);

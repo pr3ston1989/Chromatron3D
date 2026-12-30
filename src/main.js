@@ -227,12 +227,13 @@ sceneryLoader.load(new URL('../assets/models/scenery/collector-kit.glb',import.m
 let modelRefresh=0;
 const detailModels=import.meta.glob('../assets/models/precision/*.glb',{eager:true,import:'default',query:'?url'});
 const benchModels=import.meta.glob('../assets/models/optical-bench/*.glb',{eager:true,import:'default',query:'?url'});
+const courtPortraits=import.meta.glob('../assets/models/workshops/portraits/*.webp',{eager:true,import:'default',query:'?url&no-inline'});
 const benchPortraits=import.meta.glob('../assets/models/optical-bench/portraits/*.png',{eager:true,import:'default',query:'?url'});
 const assetNames=files=>Object.fromEntries(Object.entries(files).map(([path,url])=>[path.split('/').pop().split('.')[0],url]));
 const opticIllumination=createOpticIllumination(THREE,GRID,T);
 const opticModels=createOpticModelLoader(THREE,{
  baseUrl:import.meta.env.BASE_URL+'models/optics/',portraitUrl:import.meta.env.BASE_URL+'portraits/',
- modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames(benchPortraits),illumination:opticIllumination,
+ modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames({...benchPortraits,...courtPortraits}),illumination:opticIllumination,
  onReady(type){
   invalidateScene();
   if(guidedStage===3)refreshHintGuide();
@@ -466,8 +467,8 @@ function rebuildPieces(){
  hitObjects.length=0;
  const reflectingIds=new Set(reflectionCandidates(pieces,selected,graphicsProfile.reflectorCount).map(p=>p.id));
  const walls=pieces.filter(p=>p.type==='wall'&&!p.inTray);
- for(const type of new Set(pieces.map(p=>p.type)))opticModels.load(type);
- const deck=activeEnvironment?.deck;
+ const deck=activeEnvironment?.region??activeEnvironment?.deck;
+ for(const type of new Set(pieces.map(p=>p.type)))opticModels.load(type,deck);
  const wallBatch=opticModels.instanceWalls(walls,p=>vec(p.x,p.y,0),deck);
  if(wallBatch){componentGroup.add(wallBatch);hitObjects.push(...wallBatch.children)}
  for(const p of pieces){
@@ -491,7 +492,7 @@ function rebuildPieces(){
   }else{
    // Keep the exact silhouette visible and selectable while the mesh arrives.
    // Slow or interrupted downloads use the matching Blender portrait.
-   const portrait=opticModels.portrait(p.type,p.color);
+   const portrait=opticModels.portrait(p.type,p.color,deck);
    portrait.position.y=.49;g.add(portrait);
    portrait.userData.piece=p;hitObjects.push(portrait);
   }
@@ -1303,7 +1304,7 @@ function renderInventory(){
   });
   const icon=document.createElement('span');icon.className='component-icon';
   const portrait=document.createElement('img');
-  portrait.src=opticModels.portraitPath(type,color);
+  portrait.src=opticModels.portraitPath(type,color,activeEnvironment?.region);
   portrait.alt='';portrait.draggable=false;icon.append(portrait);
   const name=document.createElement('span');
   name.className='equipment-name';
@@ -2102,7 +2103,7 @@ function previewInstrument(piece,cell=previewCell,holder=placementPreview){
  if(previewPiece!==piece||!previewModel){
   previewModel?.removeFromParent();
   previewPiece=piece;
-  previewModel=opticModels.cloneOptic(piece.type,pieceColor(piece),{deck:activeEnvironment?.deck});
+  previewModel=opticModels.cloneOptic(piece.type,pieceColor(piece),{deck:activeEnvironment?.region??activeEnvironment?.deck});
   if(previewModel)previewModel.position.y=0;
  }
  if(previewModel){
@@ -2655,7 +2656,7 @@ window.addEventListener('pointermove',e=>{
   if(!drag.piece?.inTray){trayGesture=null;return}
   drag.active=true;
   $('inventory').setPointerCapture(e.pointerId);
-  carriedPortrait.src=opticModels.portraitPath(drag.piece.type,drag.piece.color);
+  carriedPortrait.src=opticModels.portraitPath(drag.piece.type,drag.piece.color,activeEnvironment?.region);
   hideOpticTooltip();selectFromTray(drag.piece);
   document.body.classList.add('carrying-optic');
  }
@@ -3553,7 +3554,7 @@ function showHintGuide(hint,reveal=false){
  }
  hintControls.show(exact?hint:null,selected,relocation,language,reveal,compact,outcome);
  setHintMarker(body&&guidedStage>1?hint?.focus:null);
- hintVisuals.show(body?hint:null,activeEnvironment?.deck);
+ hintVisuals.show(body?hint:null,activeEnvironment?.region??activeEnvironment?.deck);
  // Follow a new verified destination. Ordinary redraws leave manual panning alone.
  if(focus&&(reveal||changed)&&phoneBoard.matches&&cameraTop&&overheadZoom.current<defaultZoom-.1)
   refreshOverheadLayout(focus);
@@ -3654,7 +3655,7 @@ window.chromatron={
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
   incidentColors:laserVisuals?.incidentColors??[],incidentLegs:laserVisuals?.incidentLegs??0,
-  dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
+  dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,courtModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.court).length,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},
  inspectPointer(clientX,clientY){

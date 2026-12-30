@@ -46,10 +46,10 @@ CROWNS = {
 }
 
 
-def jewel(key):
+def jewel(key,pattern=None):
     stone=Sculpture()
     glass=make_material('Crown glass','ice',.12,.16,.09)
-    n,phase,rows=CROWNS[key]
+    n,phase,rows=pattern or CROWNS[key]
     # The same pavilion feeds the shared internal reflection calculation.
     # A narrow, polished break above the ray plane separates pavilion and
     # crown. Give the broad cuts a second step under the table so the top

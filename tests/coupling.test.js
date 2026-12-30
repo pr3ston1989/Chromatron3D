@@ -21,7 +21,7 @@ function solve(level){
 
 test('50 original circuits across eight environments require working pairs and loose optics',()=>{
  assert.equal(levels.length,50);
- assert.equal(new Set(COUPLED_WORLDS).size,8);
+ assert.equal(new Set(COUPLED_WORLDS).size,16);
  for(const lang of ['pl','en']){
   assert.equal(new Set(levels.map(l=>l.title[lang])).size,50);
   assert.equal(new Set(levels.flatMap(l=>l.hints.map(h=>h[lang]))).size,100);
