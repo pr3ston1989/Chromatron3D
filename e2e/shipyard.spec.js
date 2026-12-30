@@ -515,7 +515,7 @@ test('laser direction, line readout and keyboard magnification follow a source n
  await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
  await page.goto('/?play=1');
  await page.waitForFunction(()=>window.chromatron?.loadLevels!==undefined);
- await page.evaluate(()=>window.chromatron.loadLevels([{title:'Północny zachód',pieces:[
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'CHROMATRON 1 — 05 · Północny zachód',pieces:[
   ['laser',13,12,7,2],['target',10,9,0,1],['wall',8,7,0,0]
  ]}]));
  await page.locator('#camera-preset').click();
@@ -528,6 +528,13 @@ test('laser direction, line readout and keyboard magnification follow a source n
   // The old arrow is already visible before Chromium dispatches resize.
   // Sample the projected foot after the resized HUD has been measured.
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  const heading=page.locator('#level-title');
+  await expect(heading).toContainText('CHROMATRON 1 — 05 · Północny zachód');
+  expect(await heading.evaluate(el=>{
+   const code=el.querySelector('.level-code');
+   return code&&code.getBoundingClientRect().height<parseFloat(getComputedStyle(code).lineHeight)*1.1&&
+    el.scrollWidth<=el.clientWidth+1;
+  })).toBe(true);
   await page.mouse.move(1,300);
   const before=await position();
   await page.mouse.move(before.x,before.y);

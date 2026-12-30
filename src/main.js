@@ -476,7 +476,7 @@ function rebuildPieces(){
    model.position.y=-(g.position.y+head.position.y);
    head.add(model);g.add(head);
    if(reflectingIds.has(p.id))mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
-   if(p.type==='target')g.userData.receiverSignal=p.color?energized:incident;
+   if(p.type==='target')g.userData.receiverSignal=incident;
    model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.userData.piece=p;hitObjects.push(c)}});
   }else{
    // Keep the exact silhouette visible and selectable while the mesh arrives.
@@ -1024,7 +1024,17 @@ function switchCampaign(next,requestedIndex){
 }
 function updateLocalizedLevel(){
  const l=levels[levelIndex];if(!l)return;
- $('level-title').textContent=loc(l.title,language);
+ const heading=$('level-title'),title=loc(l.title,language);
+ const classic=/^(CHROMATRON [1-4] — \d{2})( · )(.+)$/u.exec(title);
+ heading.classList.toggle('classic-number',/^CHROMATRON [1-4] — \d{2}$/u.test(title));
+ if(classic){
+  // Keep the campaign and level number together. Text nodes preserve the
+  // full accessible name, including for the compact inspection heading.
+  const code=document.createElement('span'),separator=document.createElement('span');
+  code.className='level-code';code.textContent=classic[1];
+  separator.className='level-separator';separator.textContent=classic[2];
+  heading.replaceChildren(code,separator,classic[3]);
+ }else heading.textContent=title;
  $('level-desc').textContent=loc(l.description,language);
  const packLabel=$('level-pack-label');
  packLabel.removeAttribute('data-i18n');
@@ -1546,10 +1556,9 @@ function syncTargetGlow(){
   if(piece?.type!=='target'||group.userData.receiverSignal===undefined)continue;
   const incident=currentResult?.received.get(piece.id)||0;
   const active=incident===piece.color;
-  const signal=piece.color?active:incident;
-  if(group.userData.receiverSignal!==signal){
+  if(group.userData.receiverSignal!==incident){
    opticModels.tint(group,new THREE.Color(COLORS[piece.color]),active,piece.type,incident);
-   group.userData.receiverSignal=signal;
+   group.userData.receiverSignal=incident;
   }
  }
 }

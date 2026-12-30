@@ -28,6 +28,7 @@ aperture=make_material("Silvered aperture","titanium",.91,.095,shade=2)
 meniscus=make_material("Filter doublet","cyan",.18,.12)
 filter_index=make_material("Filter index glass","cyan",.20,.23,.21)
 signal=make_material("glow","cyan",.16,.19,1.10)
+meter=make_material("Incident meter","cyan",.18,.27,.12)
 gem=make_material("Resonance crystal","cyan",.12,.17,.27)
 witness=make_material("Receiver lock","cyan",.18,.27,.28)
 port_lens=make_material("Signal lens","cyan",.19,.105,.055,shade=-1)
@@ -128,12 +129,12 @@ def emitter(s):
     z=.78
     if ultra:
         # Focus scale and fluted retaining ring, well outside the exit pupil.
-        sleeve(s,"Y",(0,0,z),[(.473,.185),(.506,.188),(.538,.171),(.546,.153),
-               (.539,.132),(.503,.129),(.471,.142)],[ink,steel,alloy,bronze,ink,signal,ink],24)
+        sleeve(s,"Y",(0,0,z),[(.531,.185),(.557,.188),(.576,.171),(.581,.153),
+               (.575,.132),(.540,.129),(.521,.142)],[ink,steel,alloy,bronze,ink,signal,ink],24)
         for i in range(24):
             a=tau*i/24
             s.loft([[(r*cos(t),y,z+r*sin(t)) for r,y in
-                   [(.177,.492),(.196,.491),(.198,.506),(.182,.523),(.169,.519)]]
+                   [(.177,.553),(.196,.551),(.198,.563),(.182,.574),(.169,.569)]]
                    for t in (a-.049,a+.049)],alloy if i%6==0 else body)
     wall=[(-.43,.148),(-.398,.241),(-.34,.273),(-.21,.272),(-.18,.223),(-.075,.217),
           (-.050,.243),(.19,.241),(.22,.21),(.27,.242),(.366,.242),(.414,.203),
@@ -142,17 +143,36 @@ def emitter(s):
                               alloy,ink,alloy,signal,steel,ink,ink],24)
     ring=[(.112*cos(i*tau/20),.112*sin(i*tau/20)) for i in range(20)]
     section(s,ring,[(.36,.97),(.395,1),(.427,.79)],"Y",z,[signal,signal])
+    # A second focus collar with a luminous bore. Six relieved openings
+    # show the wavelength even when the beam is eclipsed by the next optic.
+    sleeve(s,"Y",(0,0,z),[(.395,.198),(.439,.239),(.511,.230),(.551,.202),
+            (.558,.162),(.547,.140),(.525,.165),(.471,.178)],
+           [ink,signal,ink,alloy,bronze,ink,ink,body],24)
+    for i in range(6):
+        a=(i+.5)*tau/6
+        span=5 if ultra else 3
+        s.loft([[(r*cos(t),y,z+r*sin(t)) for r,y in
+                [(.206,.382),(.244,.409),(.255,.444),(.245,.498),
+                 (.221,.548),(.198,.550),(.198,.483),(.187,.424)]]
+                for t in (a+.24*(2*j/span-1) for j in range(span+1))],body,
+               [steel]+[porcelain]*(span-2)+[alloy])
+    # Bayonet vanes taper towards the beam, opposite the wider rear shroud.
+    for sign in (-1,1):
+        for y,r,tint in [(-.39,.242,steel),(-.405,.188,bronze)]:
+            s.loft([[(sign*(r+x),y+dy,z+dz) for x,dy in
+                    [(-.04,-.011),(-.016,-.036),(.026,-.036),
+                     (.038,-.012),(.036,.054),(-.04,.053)]]
+                    for dz in (-.105,.10)],tint)
+        if ultra:
+            for j in range(3):
+                s.cable([(sign*.24,-.416,z-.063+.067*j,.016),
+                         (sign*.24,-.442,z-.063+.067*j,.016)],ink,8)
     # The rear is visible from the orbit camera. Close the hollow barrel
     # with a recessed iris and route the wavelength into a pilot annulus.
     sleeve(s,"Y",(0,0,z),[(-.398,.194),(-.444,.195),(-.477,.159),(-.478,.129),
                           (-.456,.121),(-.451,.092),(-.395,.088)],
            [ink,steel,alloy,ink,signal,bronze,body],20)
     section(s,ring,[(-.411,.94),(-.462,.82),(-.469,.58)],"Y",z,[steel,ink])
-    # Ceramic segments leave the exit pupil clear at every heading.
-    for i in range(6):
-        s.loft([[(r*cos(a),y,z+r*sin(a)) for y,r in
-                 [(.385,.206),(.408,.222),(.455,.217),(.476,.194),(.466,.18),(.39,.185)]]
-                for a in (i*tau/6+.08+j*.29 for j in range(4))],bronze if i%3==0 else alloy)
     for y in (-.34,-.27,-.20):
         sleeve(s,"Y",(0,0,z),[(y,.248),(y+.009,.298),(y+.035,.298),(y+.046,.248)],
                [steel,body,alloy,ink],16)
@@ -228,6 +248,31 @@ def receiver(s):
         base=top
     s.face(tuple(range(base,base+8)),gem)
 
+    # A pair of smoked windows on each diagonal foot reports the
+    # incident spectrum. The lock above them confirms an exact match.
+    # Footprints fit within a tile even after the 1.05x workshop scale.
+    for i in range(4):
+        a=(i+.5)*pi/2
+        def rail_point(r, t, z):
+            return (r*cos(a)-t*sin(a), r*sin(a)+t*cos(a), z)
+        def panel(profile, edge, finish, bands=None):
+            s.loft([[rail_point(r+dr, t, z+dz) for r,z in profile]
+                    for t,dr,dz in edge],finish,bands)
+        panel([(.362,.028),(.642,.028),(.708,.062),(.707,.163),
+               (.664,.213),(.505,.278),(.366,.177)],
+              [(-.175,-.057,-.02),(-.132,0,0),(.132,0,0),(.175,-.057,-.02)],
+              ink,[steel,body,steel])
+        panel([(.566,.074),(.717,.091),(.711,.187),(.667,.242),
+               (.564,.308),(.47,.215),(.472,.134)],
+              [(-.148,-.032,0),(-.117,0,0),(.117,0,0),(.148,-.032,0)],
+              ink,[alloy,ink,alloy])
+        for k in (-1,1):
+            panel([(.666,.1),(.728,.103),(.724,.179),(.677,.253),
+                   (.563,.334),(.548,.253),(.612,.167)],
+                  [(k*.017,0,0),(k*.090,0,0),(k*.119,-.011,-.01)],meter)
+            if ultra:
+                s.cable([rail_point(.63,k*.145,.175)+(.021,),
+                         rail_point(.652,k*.145,.195)+(.021,)],bronze,8)
     # Four open galleries expose the underside and keep metal below beam height.
     s.lathe([(0,0,z,r,r) for z,r in [(0,.47),(.044,.543),(.096,.548),
              (.118,.493),(.155,.487),(.178,.518),(.202,.48)]],

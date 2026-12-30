@@ -573,6 +573,18 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
     return;
    }
    const role=node.material.name;
+   // The lower split windows sample the beam at this receiver. The cut
+   // above always represents its requirement. Only the upper lock and
+   // star confirm a match. Share the eight readings across all decks.
+   if(role==='Incident meter'){
+    const key='meter:'+incident;
+    if(!lenses.has(key)){
+     lenses.set(key,new THREE.MeshBasicMaterial({name:role,side:node.material.side,
+      color:incident?COLORS[incident]:0x0b1622,toneMapped:false}));
+    }
+    node.material=lenses.get(key);
+    return;
+   }
    if(!['glow','Emitter sight','Filter doublet','Filter index glass','Resonance crystal','Receiver lock'].includes(role))return;
    const finish=node.userData.crystalFinish;
    const key=role+':'+(role==='Resonance crystal'?leak:0)+':'+color.getHex()+':'+energized+':'+(isSignal?type:'optic')+(finish?':'+finish:'');

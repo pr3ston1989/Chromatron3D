@@ -505,3 +505,21 @@
  }
  #app.game-hud.inspecting-board .mission h1::after {display:none}
 }
+
+/* Classic campaign numbers stay on one line. The named puzzle gets
+   the larger type until Z or manual zoom folds the brief. */
+@media (min-width:961px) and (min-height:501px) {
+ #app.game-hud:not(.inspecting-board) #level-title.classic-number {
+  white-space:nowrap;font-size:clamp(17px,1.78vw,28px);letter-spacing:-.032em
+ }
+ #app.game-hud:not(.inspecting-board) #level-title:has(.level-code) {
+  font-size:clamp(20px,2.1vw,34px);line-height:1.13;text-wrap:balance;letter-spacing:-.028em
+ }
+ #app.game-hud:not(.inspecting-board) .level-code {
+  display:block;font-size:clamp(13px,1.04vw,17px);font-weight:700;letter-spacing:.068em;
+  color:#d5efff;white-space:nowrap;line-height:1.35;margin-bottom:.3em
+ }
+ #app.game-hud:not(.inspecting-board) .level-separator {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+ }
+}

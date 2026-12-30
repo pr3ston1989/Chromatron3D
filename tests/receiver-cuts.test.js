@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
+import {COLORS} from '../src/optics.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 
 async function read(url){
@@ -88,4 +89,35 @@ test('both receiver LODs seat the eight authored cuts, with no change in beam in
   }
  }
  assert.equal(cuts.size,8);
+});
+
+test('incident windows report all eight masks independently of the required crystal and lock',async()=>{
+ for(const root of ['optical-bench','precision']){
+  const asset=await read(new URL('../assets/models/'+root+'/target.glb',import.meta.url));
+  const loader=createOpticModelLoader(THREE,{modelUrls:{target:'target'},loader:{load:(_,ok)=>ok(asset)}});
+  loader.load('target');
+  const required=new THREE.Color(COLORS[1]),item=loader.cloneOptic('target',required);
+  const meshes=[];
+  item.traverse(n=>{if(n.isMesh)meshes.push(n)});
+  const lens=meshes.find(n=>n.material.name==='Incident meter');
+  const lock=meshes.find(n=>n.material.name==='Receiver lock');
+  const shaders=new Set();
+  for(let n=0;n<16;n++){
+   const mask=n%8;
+   loader.tint(item,required,mask===1,'target',mask);
+   assert.equal(lens.material.color.getHex(),mask?Number('0x'+COLORS[mask].slice(1)):0x0b1622);
+   assert.ok(gem(item).material.color.equals(required));
+   assert.equal(lock.material.emissiveIntensity>0,mask===1);
+   shaders.add(lens.material);
+  }
+  assert.equal(shaders.size,8);
+  item.scale.set(1.05,1,1.05);
+  item.updateMatrixWorld(true);
+  const size=new THREE.Box3().setFromObject(item).getSize(new THREE.Vector3());
+  assert.ok(size.x<1.30&&size.z<1.30);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const ray=new THREE.Raycaster(new THREE.Vector3(a*.52,2,b*.44),new THREE.Vector3(0,-1,0));
+   assert.equal(ray.intersectObject(item,true)[0]?.object.material.name,'Incident meter');
+  }
+ }
 });

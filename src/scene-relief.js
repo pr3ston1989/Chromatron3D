@@ -68,10 +68,10 @@ export const resolveRelief=`
  uniform sampler2D relief;
  uniform vec4 frustum;
  uniform mat4 cameraWorld;
- uniform vec3 uAir;
+ uniform vec3 uAir,uBounce;
  // Keep the entire work surface sharp even when the depth sample belongs
  // to the scenery behind a transparent beam, force field or placement ghost.
- float distanceFromTable(vec2 uv,float z){
+ vec3 landscapeLayers(vec2 uv,float z){
   vec3 ray=mat3(cameraWorld)*vec3(uv*frustum.xy+frustum.zw,-1.);
   vec3 origin=cameraWorld[3].xyz;
   vec3 p=origin+ray*z;
@@ -81,11 +81,16 @@ export const resolveRelief=`
   float mask=smoothstep(10.3,12.3,max(onTable.x,onTable.y));
   // Wide falloff from the platform to the working docks, then the skyline.
   float span=max(ring-10.,abs(p.y)-2.);
-  return mask*smoothstep(.15,12.,span)*(1.-smoothstep(clipRange.y*.94,clipRange.y*.985,z));
+  float land=mask*(1.-smoothstep(clipRange.y*.94,clipRange.y*.985,z));
+  // Separate near machinery from the distant ridge. Sample the valley
+  // floor in world space so the falloff stays put through a camera pan.
+  return land*vec3(smoothstep(.15,12.,span),smoothstep(.0,3.8,span),
+                   smoothstep(1.7,13.,-p.y));
  }
  vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z){
-  float farField=distanceFromTable(uv,z);
-  if(farField<.002)return light;
+  vec3 layers=landscapeLayers(uv,z);
+  if(layers.y<.002)return light;
+  float farField=layers.x;
   vec2 size=vec2(textureSize(source,0));
   vec2 pitch=clamp(size.y/900.,.82,3.)*farField/size;
   // Paired bilinear samples in a rotated cross. Reject taps in front of
@@ -103,7 +108,16 @@ export const resolveRelief=`
   }
   light=mix(light,sum/count,farField*.86);
   float sparkle=smoothstep(.24,1.08,max(light.r,max(light.g,light.b)));
-  return mix(light,uAir,farField*(.14-.11*sparkle));
+  // Protect beacons and luminous rock. Let the recesses of the
+  // foreground retain cool fill, instead of tinting every surface equally.
+  float y=dot(light,vec3(.2126,.7152,.0722));
+  float shade=1.-smoothstep(.065,.64,y);
+  float nearWeight=layers.y*(1.-.56*farField);
+  vec3 fill=mix(vec3(.94),uBounce,shade);
+  light*=mix(vec3(1.),fill,nearWeight*(1.-sparkle));
+  vec3 lower=light*uBounce+uAir*(.055+.065*shade);
+  light=mix(light,lower,layers.z*(.85-.76*sparkle));
+  return mix(light,uAir,farField*(.115-.092*sparkle)*(1.-.45*layers.z));
  }
  vec3 shadeRecesses(vec3 light,vec2 uv,float z){
   float peak=max(light.r,max(light.g,light.b));

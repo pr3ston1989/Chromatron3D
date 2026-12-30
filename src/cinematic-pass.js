@@ -43,6 +43,19 @@ const AIR = {
   sanctuary:   [.134, .096, .158],
 };
 
+// Shadow-side skylight in linear RGB. Heavy cloud and water remove
+// warm light, the two open docks retain more of their local lamps.
+const BOUNCE = {
+  observatory: [.68, .80, .99],
+  heliostat:   [.72, .83, .91],
+  grotto:      [.70, .67, .97],
+  shipyard:    [.71, .86, .94],
+  frost:       [.62, .79, .95],
+  forge:       [.80, .70, .92],
+  abyss:       [.44, .78, .93],
+  sanctuary:   [.75, .68, .89],
+};
+
 const BIOME_VIGNETTE = {
   heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
@@ -69,6 +82,7 @@ export function createCinematicPass(THREE, ShaderPass) {
       tDiffuse:     {value: null},
       uTime:        {value: 0},
       uAir:         {value: new THREE.Vector3(...AIR.observatory)},
+      uBounce:      {value: new THREE.Vector3(...BOUNCE.observatory)},
       uTint:        {value: new THREE.Vector3(0.92, 0.95, 1.08)},
       uVignette:    {value: 0.38},
       uSaturation:  {value: 1.08},
@@ -153,6 +167,7 @@ export function createCinematicPass(THREE, ShaderPass) {
     currentBiome = id;
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
     pass.uniforms.uAir.value.set(...(AIR[id] || AIR.observatory));
+    pass.uniforms.uBounce.value.set(...(BOUNCE[id] || BOUNCE.observatory));
     pass.uniforms.uTint.value.set(tint.r, tint.g, tint.b);
     pass.uniforms.uVignette.value = BIOME_VIGNETTE[id] || 0.38;
     pass.uniforms.uSaturation.value = BIOME_SATURATION[id] || 1.08;
