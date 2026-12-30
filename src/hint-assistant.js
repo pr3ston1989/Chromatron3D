@@ -301,18 +301,19 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    if(step===3){
     const from='('+cellAddress(part)+')';
     const angle=rot*45+'°';
+    const item=part.type==='spectralSwitch'?'zwrotnicę widmową':name;
     if(kind==='turn'){
      const suffix=turnLabel(turnSteps(part.rot,rot),lang);
      const instruction=en?'Rotate '+name+' at '+pos+' to '+angle+' ('+suffix+').':
-      'Obróć '+name+' na polu '+pos+' do '+angle+' ('+suffix+').';
+      'Obróć '+item+' na polu '+pos+' do '+angle+' ('+suffix+').';
      return exact(instruction);
     }
     const verbs=en?{
      move:'Move '+name+' from '+from+' to '+pos,
      place:'Take '+name+' from the tray and put it at '+pos
     }:{
-     move:'Przenieś '+name+' z pola '+from+' na '+pos,
-     place:'Weź '+name+' z zasobnika i ustaw na polu '+pos
+     move:'Przenieś '+item+' z pola '+from+' na '+pos,
+     place:'Weź '+item+' z zasobnika i ustaw na polu '+pos
     };
     if(part.type==='mobileTeleporter')return exact(verbs[kind]+(en?'. Orientation does not matter.':'. Obrót nie ma znaczenia.'));
     const instruction=verbs[kind]+(en?' and set it to ':' pod kątem ')+angle+'.';

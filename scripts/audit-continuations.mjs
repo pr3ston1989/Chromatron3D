@@ -44,7 +44,7 @@ function replay(level,draft,solution,id){
  throw Error(id+' hints did not finish');
 }
 
-function playCase(level,draft,id,missing){
+export function playCase(level,draft,id,missing){
  const {status,solution,checks}=findContinuation(level,draft);
  assert.ok(checks<=4500,id+' too many candidates');
  assert.ok(status!=='unsupported',id+' unsupported start');

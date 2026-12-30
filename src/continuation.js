@@ -1,6 +1,6 @@
 import {switchSignals} from './analysis.js';
 import {movable} from './optics.js';
-import {bendRoutes,distinctTurns} from './bend-routes.js';
+import {bendRoutes,distinctTurns,litTurns} from './bend-routes.js';
 import {finishFromLight,makeFallback} from './lit-routes.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 
@@ -184,6 +184,59 @@ export function followsPlan(level,draft,plan,initial){
  });
 }
 
+// A displaced instrument can require its partner to change both position
+// and angle. Try completing the rest of the circuit around the live poses,
+// then reopen one *unplayed* slot. A hole exposes the actual incident light,
+// including rays that were blocked by the old position of that instrument.
+function reconnect({level,pieces,draft,probe,available,additions,signature,score}){
+ const seen=new Set(),holes=[];
+ const poses=draft.filter(m=>!fitsRoute(level,[m],level.solution));
+ if(!poses.length)return;
+ const aligned=(p,q)=>p.x===q.x||p.y===q.y||Math.abs(p.x-q.x)===Math.abs(p.y-q.y);
+ for(const {moves} of extensions(level,pieces,draft,level.solution)){
+  for(const m of moves.slice(draft.length)){
+   if(!available())return;
+   const layout=moves.filter(p=>p!==m);
+   const id=signature(layout);
+   if(seen.has(id))continue;
+   seen.add(id);
+   const {valid,result}=probe(layout);
+   if(valid)return layout;
+   if(!result||result.truncated)continue;
+   const rank=score(result);
+   holes.push({layout,result,rank,index:m.index});
+   holes.sort((a,b)=>b.rank-a.rank);
+   if(holes.length>18)holes.pop();
+  }
+ }
+ // Keep multiple plausible assignments of identical mirrors. Examine
+ // openings on the pivot axes before searching arbitrary unplayed cells.
+ function* candidates({layout,result,index}){
+  yield* bendRoutes(pieces,layout,result,1);
+  const rest=[];
+  for(const m of litTurns(pieces,result,additions(layout,result,index))){
+   if(poses.some(p=>aligned(p,m)))yield [...layout,m];
+   else rest.push(m);
+  }
+  for(const m of rest)yield [...layout,m];
+ }
+ const lanes=holes.map(candidates);
+ while(available()&&lanes.length){
+  for(let i=0;i<lanes.length&&available();){
+   const lane=lanes[i];
+   for(let j=0;j<12&&available();j++){
+    const {value,done}=lane.next();
+    if(done){lanes.splice(i,1);break}
+    const id=signature(value);
+    if(seen.has(id))continue;
+    seen.add(id);
+    if(probe(value).valid)return value;
+   }
+   if(lanes[i]===lane)i++;
+  }
+ }
+}
+
 // Search from a real position, including all of the player's working paths.
 // Only the worker explores branches. A miss does not disprove this layout.
 export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}){
@@ -317,6 +370,11 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
  // beam. Do not lose that half of a jump to the score cutoff. With two
  // slots left, try completing the pair before displacing any live optic.
  const tray=pieces.flatMap((p,index)=>p.inTray&&!draft.some(d=>d.index===index)?[index]:[]);
+ if(level.solution&&draft.length&&tray.length>=2&&pieces.some(p=>p.type==='spectralSwitch')){
+  const available=()=>checks<maxChecks*.22&&edges<maxEdges*.22;
+  const route=reconnect({level,pieces,draft,probe,available,additions,signature,score});
+  if(route)return end('solved',route);
+ }
  if(tray.length===2&&tray.some(i=>pieces[i].type==='mobileTeleporter')){
   const portal=tray.find(i=>pieces[i].type==='mobileTeleporter');
   const other=tray.find(i=>i!==portal);
@@ -456,7 +514,8 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   if(route)return end('solved',route);
  }
  // Reserve part of both budgets for changing misplaced pieces below.
- if(tray.length>=2&&tray.length<=4){
+ const circuit=pieces.some(p=>p.type==='spectralSwitch');
+ if(tray.length>=2&&tray.length<=(circuit?5:4)){
   const pair=tray.length===2;
   const cap=(spent,max)=>Math.min(max*(pair?.88:.81),spent+max*(pair?.54:.56));
   const total=cap(checks,maxChecks),edgeTotal=cap(edges,maxEdges);
@@ -466,7 +525,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
    return ()=>checks<limit&&edges<edgeLimit;
   }
   const route=finishFromLight({pieces,targets,draft,result:start.result,left:tray.length,
-   additions,signature,score,probe,allowance});
+   additions,signature,score,probe,allowance,circuit});
   if(route)return end('solved',route);
  }
  if(fallback){

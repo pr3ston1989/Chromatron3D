@@ -109,6 +109,80 @@ export function* litTurns(pieces,result,placements){
  yield*dark;
 }
 
+// Try positions which wake a dormant device, including a return to a
+// splitter that is already lit from another direction. A single port may
+// be feeding a control without illuminating any receiver on that leg.
+export function* inletRoutes(pieces,layout,result){
+ const live=incidentLight(result);
+ const cells=new Array(225),stock=new Map();
+ const used=new Set(layout.map(p=>p.index));
+ const game=Math.min(2,pieces[0]?.sourceGame||0);
+ for(const [index,p] of pieces.entries()){
+  if(!p.inTray){cells[p.x+15*p.y]=p;continue}
+  if(!used.has(index)&&!stock.has(kind(p)))stock.set(kind(p),index);
+ }
+ for(const m of layout)cells[m.x+15*m.y]={...pieces[m.index],...m};
+ const scored=new Map();
+ const partner=stock.get('mobileTeleporter');
+ const ports=new Map();
+ for(const {x,y,nx,ny} of result.segments){
+  const cell=ny*15+nx;
+  if(cells[cell])continue;
+  const dir=DX.findIndex((v,d)=>v===nx-x&&DY[d]===ny-y);
+  ports.set(cell*8+dir,{x:nx,y:ny,dir,cell});
+  if(ports.size>=225)break;
+ }
+ const portal=t=>t?.type==='mobileTeleporter'||t?.type==='teleporter';
+ for(const index of stock.values()){
+  const p=pieces[index],laws=incoming(p,game);
+  for(const {x,y,dir,cell} of ports.values()){
+   const mask=live[cell*8+dir];
+   if(p.type.endsWith('Gate')){
+    // A gate with both inputs can drive a switch several bends away.
+    // Test the live converging rays before speculative mirror placements.
+    const rot=(dir+1)%8;
+    if(mask&live[cell*8+(dir+2)%8]){
+     scored.set((cell*8+rot)*pieces.length+index,{score:10,step:{index,x,y,rot}});
+    }
+    continue;
+   }
+   if(index===partner){
+    // Light can enter on this tile even if a wall hides the other end.
+    for(let a=x+DX[dir],b=y+DY[dir];a>=0&&a<15&&b>=0&&b<15;a+=DX[dir],b+=DY[dir]){
+     if(!portal(cells[a+15*b]))continue;
+     scored.set((cell*8)*pieces.length+index,{score:8,step:{index,x,y,rot:0}});
+     break;
+    }
+   }
+   for(const {turn,back,channels} of laws){
+    const d=(dir+8-back)%8,rot=(d+turn)%8;
+    if(rot>=distinctTurns(p.type)||!(channels[7]&mask))continue;
+    const key=(cell*8+rot)*pieces.length+index;
+    if(scored.has(key))continue;
+    const split=p.type==='spectralSwitch';
+    const control=split&&live[cell*8+(rot+6)%8];
+    if(split&&!(control&mask))continue;
+    let blocked=false;
+    for(let a=x+DX[d],b=y+DY[d];a>=0&&a<15&&b>=0&&b<15;a+=DX[d],b+=DY[d]){
+     const n=a+15*b,t=cells[n];
+     if(!t||t.type==='target'||t.type==='occupiedSquare')continue;
+     if(t.type==='wall'&&partner!==undefined&&Math.max(Math.abs(x-a),Math.abs(y-b))>1){blocked=true;continue}
+     if(blocked&&!portal(t))break;
+     const open=t.type==='spectralSwitch'?t.rot===d||(t.rot+6)%8===d:
+      t.type.endsWith('Gate')?[1,7].includes((d+8-t.rot)%8):
+      portal(t)||incoming(t,game).some(r=>(t.rot+r.back+8-r.turn)%8===d);
+     if(open&&(!live[n*8+d]||split||dispersive.has(p.type))){
+      const score=(blocked?8:0)+(split?5:0)+(live[n*8+d]?0:3)+(t.type==='spectralSwitch'?2:0);
+      scored.set(key,{score,step:{index,x,y,rot}});
+     }
+     break;
+    }
+   }
+  }
+ }
+ for(const {step} of [...scored.values()].sort((a,b)=>b.score-a.score))yield [...layout,step];
+}
+
 // Back-project missing bands from each receiver to a lit cell. Pockets
 // behind a placed mirror are reachable. A wall is not. Enumerate one bend
 // before two and three, keeping the player's optics at their exact poses.

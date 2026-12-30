@@ -15,7 +15,7 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
-import {PARADOX_LEVELS} from './paradox.js';
+import {PARADOX_LEVELS,draftPackId} from './paradox.js';
 import {MASTER_LEVELS,campaignProgressId} from './master-trials.js';
 import {localizeClassic} from './classic-pl.js';
 import {readAdapter} from './video-adapter.js';
@@ -39,7 +39,7 @@ import {archiveStories} from './archive-stories.js';
 import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
-import {draftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
+import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {createShipyard} from './shipyard.js';
 import {createCampaignArt} from './campaign-art.js';
 import {createOrbitalBenchmark,orbitalArt} from './orbital-benchmark.js';
@@ -523,6 +523,7 @@ function rebuildPieces(){
 }
 let laserVisuals=null,victoryFX=null,victorySince=0;
 let levelTransition=null;
+function draftKey(packId,index){return storageDraftKey(draftPackId(packId,index),index)}
 function currentLevelKey(){return stageKey(currentPackId,levelIndex)}
 function saveWallet(){
  store('chromatron-reborn-credit-wallet',JSON.stringify(wallet));

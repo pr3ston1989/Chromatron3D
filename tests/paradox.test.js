@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PARADOX_LEVELS as levels} from '../src/paradox.js';
+import {PARADOX_LEVELS as levels,draftPackId} from '../src/paradox.js';
 import {MASTER_LEVELS,campaignProgressId} from '../src/master-trials.js';
 import {campaignWorld} from '../src/campaign-worlds.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from '../src/puzzle-solver.js';
 import {contextualHint} from '../src/hint-assistant.js';
 import {trace,DX,DY,port,movable} from '../src/optics.js';
-import {checkEndings} from '../scripts/audit-continuations.mjs';
+import {paradoxDetours} from '../scripts/paradox-detours.mjs';
+import {checkEndings,playCase} from '../scripts/audit-continuations.mjs';
 import {switchSignals} from '../src/analysis.js';
 import {instrumentReading} from '../src/optic-tooltip.js';
 
@@ -64,6 +65,7 @@ test('50 original Paradox circuits use different kits, eight worlds and independ
  assert.equal(new Set(levels.map(l=>l.solution.map(s=>l.pieces[s.index][0]).sort().join())).size,50);
  for(const language of ['pl','en']){
   assert.equal(new Set(levels.map(l=>l.title[language])).size,50);
+  assert.equal(new Set(levels.map(l=>l.description[language])).size,50);
   assert.equal(new Set(levels.flatMap(l=>l.hints.map(h=>h[language]))).size,100);
  }
  for(const [i,l] of levels.entries()){
@@ -157,5 +159,68 @@ test('Paradox preserves creative mirror shortcuts but still measures the critica
    assert.equal(check.reason,'collision');
   }else assert.ok(check.result&&!check.result.truncated,level.title.pl);
   assert.equal(check.valid,wins,level.title.pl);
+ }
+});
+
+test('Paradox preserves 0.2.60 progress but isolates revised board drafts',()=>{
+ const id=campaignProgressId(levels);
+ assert.equal(id,'133p8hq');
+ const revised=new Set([2,6,10,14,15,16,18,22,32,36,48,49]);
+ for(const index of levels.keys()){
+  assert.equal(draftPackId(id,index),revised.has(index+1)?id+'-r2':id);
+  assert.equal(draftPackId('expert',index),'expert');
+ }
+});
+
+test('both ports are explained at the right moment in the opening puzzle',()=>{
+ const level=levels[0],ps=createPuzzlePieces(level);
+ let held=false,lit=false;
+ for(let turn=0;turn<level.solution.length;turn++){
+  const before=trace(ps);
+  const clue=(s,lang)=>contextualHint(level,ps,s,lang,level.solution,before);
+  const h=clue(3,'pl');
+  const optic=ps.find(o=>o.id===h.action.pieceId);
+  const switchOnBoard=ps.find(p=>p.type==='spectralSwitch'&&!p.inTray);
+  const keep=clue(1,'pl').body.includes('Zostaw zwrotnicę');
+  if(keep){
+   assert.match(clue(1,'en').body,/Keep the switch/);
+   assert.ok(switchOnBoard);
+   assert.notEqual(switchOnBoard,optic);
+   assert.equal(switchSignals(switchOnBoard,before).turn,0);
+  }
+  const {x,y,rot}=h.preview;
+  Object.assign(optic,{x,y,rot,inTray:false});
+  const after=trace(ps);
+  if(optic.type==='spectralSwitch'){
+   assert.match(h.reason,/Zachowaj ten kąt.*złotego portu.*zielony/);
+   assert.equal(switchSignals(optic,after).key,0);
+   held=true;
+  }
+  if(keep){
+   const {turn,straight}=switchSignals(switchOnBoard,after);
+   assert.deepEqual([turn,straight],[2,5]);
+   lit=true;
+  }
+ }
+ assert.ok(held&&lit);
+});
+
+test('five missing instruments including paired inversions or portal chains',()=>{
+ for(const row of checkEndings(levels[47],1033-2*47,[4,5]))assert.ok(row.preserved,'two live gate inputs');
+ for(const id of [21,31]){
+  const rows=checkEndings(levels[id-1],700+id,[4,5]);
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(r=>r.preserved),id+' displaced a working optic');
+ }
+});
+
+test('switch, entanglement and simultaneous mirror detours survive bilingual hints',()=>{
+ const fixtures=[...paradoxDetours()];
+ const examples=[...['spectralSwitch','tangler'].map(type=>fixtures.find(f=>
+  f.level.pieces[f.draft[0].index][0]===type)),fixtures.find(f=>f.double),fixtures.findLast(f=>f.double),
+  fixtures.find(f=>f.number===45)];
+ for(const {level,draft,number,missing} of examples){
+  const {row}=playCase(level,draft,'Paradox '+number,missing);
+  assert.ok(row.preserved,'player route lost on stage '+number);
  }
 });

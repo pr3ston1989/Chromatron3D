@@ -108,26 +108,83 @@ function incidentRun(pieces,actual,ray){
  return {x,y,nx,ny,color:ray.color};
 }
 
-function switchClue(action,solved,lang){
+function switchClue(action,solved,projected,lang){
  const {part,rot,kind}=action;
  if(kind==='remove'||part.type!=='spectralSwitch'||solved.truncated)return;
  const signals=switchSignals(action,solved);
- if(!signals.turn)return;
- const [main,key,straight,turn]=[signals.main,signals.key,signals.straight,signals.turn]
-  .map(c=>colorName(c,lang).toLowerCase());
+ const now=projected&&switchSignals(action,projected);
+ const en=lang==='en',name=c=>colorName(c,lang).toLowerCase();
+ const [main,key,straight,turn]=[signals.main,signals.key,signals.straight,signals.turn].map(name);
  const straightDir=directions[lang][rot],sideDir=directions[lang][signals.side];
- if(lang==='en')return {
-  observe:'The straight path sends '+straight+' and the side path sends '+turn+'. Which colour do you need before they split?',
+ if(!signals.turn||!signals.straight){
+  const diverted=!!signals.turn;
+  const dir=diverted?sideDir:straightDir;
+  const why=diverted
+   ?(en?'Every component is in the key. Leave the straight exit dark.':'Klucz obejmuje wszystkie składowe. Proste wyjście ma zostać ciemne.')
+   :(en?'No components overlap. The side exit must stay dark.':'Nie ma wspólnych składowych. Boczne wyjście ma zostać ciemne.');
+  if(!signals.main)return;
+  return {observe:why,experiment:en?'Route the whole '+main+' beam '+dir+'.':'Skieruj całą wiązkę „'+main+'” '+dir+'.',reason:why};
+ }
+ let reason=en
+  ?'With a '+key+' key, '+turn+' goes '+sideDir+' and '+straight+' continues '+straightDir+'.'
+  :'Przy kluczu „'+key+'” kolor „'+turn+'” biegnie '+sideDir+', a „'+straight+'” '+straightDir+'.';
+ // The verified split describes the finished circuit. Never promise
+ // that it already appears when only one lens receives the right light.
+ let check;
+ if(now&&(now.turn!==signals.turn||now.straight!==signals.straight)){
+  if(now.main===signals.main){
+   check=en?'Keep this angle. Next bring '+key+' '+sideDir+' into the gold port.'
+    :'Zachowaj ten kąt. Do złotego portu doprowadź jeszcze światło o barwie „'+key+'” biegnące '+sideDir+'.';
+  }else if(now.key===signals.key){
+   check=en?'The control is ready. Feed '+main+' through the large lens next.'
+    :'Klucz jest gotowy. Do dużej soczewki doprowadź jeszcze światło o barwie „'+main+'”.';
+  }else{
+   check=en?'Both inputs still need work. Aim '+main+' through the large lens and '+key+' through the gold one.'
+    :'Oba wejścia wymagają jeszcze ustawienia. Duża soczewka ma dostać kolor „'+main+'”, a złota „'+key+'”.';
+  }
+  reason=check;
+ }
+ return en?{
+  observe:'The straight path needs '+straight+' and the side path needs '+turn+'. Which colour do you need before they split?',
   experiment:'Point the large inlet into the '+main+' beam. Bring '+key+' into the gold lens from the right of that beam.',
-  reason:'With '+key+' as the key, '+turn+' turns '+sideDir+'. '+
-   (signals.straight?'The '+straight+' remainder goes '+straightDir+'.':'The straight exit stays dark.')
- };
- return {
+  reason,check
+ }:{
   observe:'Na wprost ma wyjść kolor „'+straight+'”, a z boku „'+turn+'”. Jaki kolor trzeba doprowadzić przed podziałem?',
-  experiment:'Duża soczewka ma przyjąć kolor „'+main+'”. Z prawej strony tej wiązki doprowadź do złotego portu kolor „'+key+'”.',
-  reason:'Klucz „'+key+'” skieruje kolor „'+turn+'” '+sideDir+'. '+
-   (signals.straight?'Pozostały kolor „'+straight+'” pobiegnie '+straightDir+'.':'Proste wyjście zostanie ciemne.')
+  experiment:'Duża soczewka ma przyjąć kolor „'+main+'”. Patrząc wzdłuż tej wiązki, podaj z prawej klucz „'+key+'”.',
+  reason,check
  };
+}
+
+// Explain the effect of this move on a switch the player has already
+// placed. Only give credit for a split present in the next trace as
+// well as the verified finish. Other rays crossing the tile do not count.
+function completedSplit(pieces,moves,actual,projected,solved,lang){
+ if(actual.truncated||solved.truncated)return;
+ for(const p of pieces){
+  if(p.inTray||p.type!=='spectralSwitch'||
+    !moves.some(m=>sameCell(m,p)&&m.rot===p.rot&&pieces[m.index].type===p.type))continue;
+  const next=switchSignals(p,projected);
+  if(!next.turn||!next.straight)continue;
+  const goal=switchSignals(p,solved);
+  if(next.main!==goal.main||next.key!==goal.key)continue;
+  const old=switchSignals(p,actual);
+  const control=old.main===goal.main&&old.turn!==goal.turn;
+  const payload=old.key===goal.key&&old.main!==goal.main;
+  if(!control&&!payload)continue;
+  const hue=c=>colorName(c,lang).toLowerCase(),name=hue(control?goal.key:goal.main);
+  const [a,b]=[hue(next.turn),hue(next.straight)];
+  const toward=directions[lang][control?goal.side:p.rot],where=region(p,lang);
+  const socket=lang==='en'?(control?'gold port':'main lens'):(control?'złoty port':'dużą soczewkę');
+  return lang==='en'?{
+   observe:'Keep the switch '+where+'. Its '+(control?'main beam':'control beam')+' is ready. Which colour should enter the '+socket+'?',
+   check:'Send '+name+' '+toward+' into the '+socket+'.',
+   reason:'The switch at ('+cellAddress(p)+') will send '+a+' '+directions.en[next.side]+' and '+b+' '+directions.en[p.rot]+'.'
+  }:{
+   observe:'Zostaw zwrotnicę '+where+'. '+(control?'Główna wiązka jest gotowa.':'Klucz jest gotowy.')+' Jaki kolor trzeba teraz podać na '+socket+'?',
+   check:'Skieruj światło o barwie „'+name+'” '+toward+' na '+socket+'.',
+   reason:'Zwrotnica na polu ('+cellAddress(p)+') wyśle kolor „'+a+'” '+directions.pl[next.side]+', a „'+b+'” '+directions.pl[p.rot]+'.'
+  };
+ }
 }
 
 // Explain the two signals that actually open a gate in the verified
@@ -414,11 +471,22 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
   const conversion=dopplerLesson(board,projected,part,ray,gained,lang);
   if(conversion)({observe,check,reason}=conversion);
  }
- const gate=switchClue(action,solved,lang)??gateClue(action,solved,safe?projected:null,lang);
+ const gate=switchClue(action,solved,safe?projected:null,lang)??gateClue(action,solved,safe?projected:null,lang);
  if(gate){
   observe=gate.observe;
   tactic=gate.experiment;
+  if(gate.check){
+   tactic=say('Skieruj proste wyjście '+directions.pl[rot]+'.','Point the straight exit '+directions.en[rot]+'.');
+   check=gate.check;
+  }
   if(!lost)reason=gate.reason;
+ }else if(safe&&!remove&&part.type!=='spectralSwitch'){
+  const ready=completedSplit(pieces,moves,actual,projected,solved,lang);
+  if(ready){
+   observe=ready.observe;
+   check=ready.check;
+   if(!lost)reason=ready.reason;
+  }
  }
  return {beam,crystal,forecast,observe,experiment:remove?'':tactic,check,reason};
 }

@@ -1,5 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {PARADOX_LEVELS} from '../src/paradox.js';
+import {paradoxDetours} from '../scripts/paradox-detours.mjs';
+import {movable} from '../src/optics.js';
+import {createPuzzlePieces} from '../src/puzzle-solver.js';
+import {draftKey,encodePuzzleDraft} from '../src/puzzle-drafts.js';
 
 test('Paradox atlas, bilingual control, placement and saved switch rotation',async({page})=>{
  test.setTimeout(180000);
@@ -58,4 +62,46 @@ test('Paradox atlas, bilingual control, placement and saved switch rotation',asy
  await cards.first().click();
  await expect.poll(live).toMatchObject({rot:placed.rot,x:9,y:6,inTray:false});
  expect(errors).toEqual([]);
+});
+
+test('Paradox preserves an old unlocked detour and guides the player without resetting the switch',async({page})=>{
+ test.setTimeout(120000);
+ const {level,number,draft}=Array.from(paradoxDetours()).find(f=>f.number===12&&
+  f.level.pieces[f.draft[0].index][0]==='spectralSwitch');
+ const pieces=createPuzzlePieces(level);
+ for(const pose of draft)Object.assign(pieces[pose.index],pose,{inTray:false});
+ const save=encodePuzzleDraft(level,pieces,movable);
+ expect(save).toBeTruthy();
+ const id='133p8hq';
+ await page.addInitScript(cache=>{
+  for(const [key,value] of Object.entries(cache))localStorage.setItem(key,value);
+ },{
+  'chromatron-graphics-quality':'performance','chromatron-coach-dismissed':'yes',
+  'chromatron-start-campaign':'paradox','chromatron-reborn-credit-wallet':JSON.stringify({balance:5}),
+  ['chromatron-reborn-solved-'+id]:'[0]',['chromatron-reborn-access-'+id]:'49',
+  [draftKey(id,number-1)]:save
+ });
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1093,height:614});
+ await page.goto('/');
+ await page.locator('#menu-campaign').click();
+ await page.locator('#campaign-paradox').click();
+ const cards=page.locator('#level-grid button');
+ await expect(cards.last()).toBeEnabled();
+ await cards.nth(number-1).click();
+ await page.waitForFunction(()=>!document.querySelector('#scene[data-pending]'));
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const {x,y,rot}=draft[0];
+ await expect.poll(board).toContainEqual(expect.objectContaining({type:'spectralSwitch',x,y,rot,inTray:false}));
+ const before=await board();
+ await page.locator('#hint').click();
+ await expect.poll(()=>page.evaluate(()=>window.chromatron.getPuzzleTools()),{timeout:45000})
+  .toMatchObject({checkingLayout:false,alternative:true});
+ for(let step=0;step<3;step++)await page.locator('#reveal-hint').click();
+ await expect(page.locator('.hint-step').last()).toContainText('TWÓJ WARIANT');
+ await page.locator('#hint-show-move').click();
+ await expect(page.locator('#hint-guide-copy')).toBeInViewport({ratio:.95});
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(page.locator('#hint-guide-title')).toHaveText('YOUR ROUTE');
+ expect(await board()).toEqual(before);
 });

@@ -1,4 +1,5 @@
-import {bendRoutes,litTurns} from './bend-routes.js';
+import {switchSignals} from './analysis.js';
+import {bendRoutes,inletRoutes,litTurns} from './bend-routes.js';
 
 // Each sibling gets a first pass before the highest ranked source gets
 // more time. The cap applies to complete arrangements sent to the tracer.
@@ -17,14 +18,61 @@ function* interleave(streams,within,pair){
  }
 }
 
+// A dark receiver is not always one reflection away. A working switch
+// can initially lower the score on both branches. Keep these paths long
+// enough to test the second colour, or a return through a portal.
+function circuitValue(pieces,targets,route,result,portalCount,newWall){
+ const fed=new Set(),hits=new Set();
+ let value=0;
+ const portals=portalCount>1?route.filter(m=>pieces[m.index].type==='mobileTeleporter'):[];
+ let seeking=portals.length>0&&portals.length<portalCount;
+ for(const s of result.segments){
+  fed.add(s.x+s.y*15);
+  hits.add(s.nx+s.ny*15);
+  if(!seeking||!newWall(s))continue;
+  const dx=s.nx-s.x,dy=s.ny-s.y;
+  if(portals.some(m=>(m.x-s.nx)*dy===(m.y-s.ny)*dx&&(m.x-s.nx)*dx+(m.y-s.ny)*dy>0)){
+   value+=170;
+   seeking=false;
+  }
+ }
+ for(const m of route){
+  const cell=m.x+15*m.y;
+  if(!hits.has(cell)&&!fed.has(cell))continue;
+  value+=fed.has(cell)?150:15;
+  // A portal entrance can be working even if it has no local exit.
+  // Preserve paired inversions while their intermediate colour is wrong.
+  if(portals.length&&pieces[m.index].type==='mobileTeleporter')value+=175;
+  if(pieces[m.index].type==='complementor'&&fed.has(cell))value+=300;
+  if(pieces[m.index].type.endsWith('Gate')&&fed.has(cell))value+=350;
+  if(pieces[m.index].type==='spectralSwitch'){
+   const {straight,turn}=switchSignals(m,result);
+   if(turn)value+=225;
+   if(straight&&turn)value+=90;
+  }
+ }
+ for(const t of targets)if(result.received.get(t.id)&&t.color)value+=20;
+ return value;
+}
+
 // From each live colour try reaching a receiver, then trace forwards.
 // A gate can require another input before it helps a single receiver.
 // Retain neutral setups and alternative locations of the same filter.
-export function finishFromLight({pieces,targets,draft,result,left,additions,signature,score,probe,allowance}){
+export function finishFromLight({pieces,targets,draft,result,left,additions,signature,score,probe,allowance,circuit=false}){
  const pair=left===2,seen=new Set(),baseline=score(result);
+ const coupled=circuit&&!pair;
+ const portalCount=coupled?pieces.filter(p=>p.type==='mobileTeleporter').length:0;
+ const walls=new Set(portalCount>1?pieces.filter(p=>p.type==='wall').map(p=>p.x+p.y*15):[]);
+ const newWall=s=>walls.has(s.nx+s.ny*15)&&
+  !result.segments.some(t=>t.x===s.x&&t.y===s.y&&t.nx===s.nx&&t.ny===s.ny);
  function* options(node,first){
   const {layout,result}=node;
+  // In a deep search the final two layers get few candidates per parent.
+  // Prioritize closing a receiver before attempting another interconnect.
+  const lastPair=coupled&&left===5&&layout.length>=draft.length+3;
+  if(coupled&&!lastPair)yield* inletRoutes(pieces,layout,result);
   if(!first)yield* bendRoutes(pieces,layout,result,1);
+  if(lastPair)yield* inletRoutes(pieces,layout,result);
   for(const a of litTurns(pieces,result,additions(layout,result)))yield [...layout,a];
  }
  let front=[{layout:draft,result}];
@@ -33,6 +81,9 @@ export function finishFromLight({pieces,targets,draft,result,left,additions,sign
   // even when a caller has requested a very small simulation budget.
   const within=allowance(n===1?1:n-.1);
   const streams=front.map(node=>options(node,pair&&n===2));
+  // Long circuits consume the edge budget sooner. Narrow the beam of
+  // candidates so we can actually test their final instrument.
+  const width=pair?16:!coupled?14:result.segments.length>140?(n===2?16:10):(n===2?20:16);
   const next=[];
   for(const route of interleave(streams,within,pair)){
    const hash=signature(route);
@@ -44,9 +95,17 @@ export function finishFromLight({pieces,targets,draft,result,left,additions,sign
    if(n===1||!r||r.truncated)continue;
    const spectrum=targets.map(t=>r.received.get(t.id)??0).join('');
    const stock=route.slice(draft.length).map(x=>x.index).sort().join(',');
-   const key=stock+':'+spectrum;
+   // With one step left, two mirrors can light identical receivers
+   // while pointing at different cells for the last instrument.
+   const last=route.at(-1);
+   const elbow=coupled&&n===2&&pieces[last.index].type==='mirror';
+   // Jumps over different spans can reach identical receivers from
+   // opposite directions. Do not merge every such branch.
+   const span=portalCount>1?':'+r.segments.length:'';
+   const key=stock+':'+spectrum+span+(elbow?':'+(last.x+15*last.y):'');
    const length=r.segments.length;
-   const rank=score(r)+(pair?0:Math.min(30,length*.3));
+   let rank=score(r)+(pair?0:Math.min(30,length*.3));
+   if(coupled)rank+=circuitValue(pieces,targets,route,r,portalCount,newWall);
    // In a pair first try one opening for every distinct set of receiver
    // colours. Keep a second, longer ray as another possible intercept.
    const prior=pair&&!next.some(b=>b.key===key);
@@ -60,7 +119,7 @@ export function finishFromLight({pieces,targets,draft,result,left,additions,sign
    }
    next.push({layout:route,result:r,key,rank,prior,length});
    next.sort((a,b)=>b.prior-a.prior||b.rank-a.rank);
-   if(next.length>(pair?16:14))next.pop();
+   if(next.length>width)next.pop();
   }
   front=next;
  }
