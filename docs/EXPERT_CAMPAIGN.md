@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.72
+### Challenge environments in 0.2.73
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -177,21 +177,52 @@ The material pass in `src/court-materials.js` uses each scene’s baked
 height and colour field to soften reflections near the shoreline. The
 animated materials use the same reduced-motion clock as the board.
 
-| Region | Landmarks | Surrounding triangles | Full optics kit |
+| Region | Landmarks | Base landscape triangles | Full optics kit |
 | --- | --- | ---: | ---: |
 | japan | Lanterns, bracketed pagoda balconies, torii and cherries | 93,660 | 24,224 |
 | greece | Olives, gilded rotundas, beacons and coastal villages | 79,792 | 29,128 |
 | rome | Aqueducts, flowing fountains, planters and colonnades | 94,772 | 25,990 |
 | nordic | Snowy firs, timber halls and a rigged, embroidered sail | 71,092 | 23,520 |
-| cyber | Neon docks, substations and an elevated railway | 56,416 | 19,920 |
-| steam | Turning flywheels, valve wheels and foundries | 62,292 | 34,046 |
-| springs | Windmills, cascades and orchard islands | 86,828 | 26,492 |
-| ink | Outside stairs, water towers and a cel-shaded skyline | 62,440 | 27,916 |
+| cyber | Neon docks, substations and an elevated railway | 53,678 | 19,920 |
+| steam | Turning flywheels, valve wheels and foundries | 54,580 | 34,046 |
+| springs | Windmills, cascades and orchard islands | 75,280 | 26,492 |
+| ink | Outside stairs, water towers and a cel-shaded skyline | 59,316 | 27,916 |
 
 The two landscape scripts share the folded leaves, garden beds and
-headlands in `tools/blender/assets/court_gardens.py`. Each landscape
+headlands in `tools/blender/assets/court_gardens.py`. Each base landscape
 stays within 96,000 triangles, including the distant shores. Only the
 plant surfaces use the foliage shader and its reduced-motion clock.
+
+The second mesh, `assets/models/scenery/district-<region>.glb`, adds a
+maximum of 32,000 triangles to the active shore. It shares the foundation
+origin with the base mesh. Both meshes enter the same lighting pass and
+reflection bake. Each region uses its own approach to the workshops.
+
+| Region | Near the board | Across the channel |
+| --- | --- | --- |
+| Japan | Water mill, bamboo rails and tea houses | Arched bridges and tiled watch keeps |
+| Greece | Solar astrolabe, mosaic thresholds and beacon stairs | Colonnades |
+| Rome | Gilded eagle, pennants and water channels | Two tiers of arched aqueducts and watchtowers |
+| Nordic | Working crane, shields and a stepped landing with mooring posts | Paired boathouses below snow ridges |
+| Cyber | Koi projection, platform shelters and vents | Elevated links between antenna towers |
+| Steam | Power press, valve chests and feeder pipes | Trussed pipe crossings |
+| Springs | Ferris wheel, ticket booths and stepping stones | Banded arches and cascades |
+| Ink | Newspaper office, revolving globe and kiosks | Suspension bridges with stepped towers |
+
+`court-districts.py` imports `court_workshops.py`. The latter exports the
+moving finishes under `Moving <pivot> <finish>`. These parts are omitted
+from the static reflection and shadow bake. The corresponding pivots and
+lighting in `src/court-workshops.js` use the foundation coordinate frame.
+The foreground mill and crane face the open channel. The fantasy courts
+reserve their eastern apron for a single dedicated landmark.
+`src/court-weather.js` uses instanced wings, bodies and light particles.
+The scenery clock also pauses these effects in reduced motion mode.
+
+The daytime bake also writes a shared 512 × 512 terrain field. Red encodes
+height, green stores horizon occlusion and blue stores local land coverage.
+`src/court-ground.js` samples it in world space to shade contact edges and
+shallows. Both time variants use the same texture. Keep the daytime ID in
+the bake command when editing ground geometry.
 
 `src/court-light.js` adds low mist over the channels and aerial perspective
 along the line of sight. At 2048 shadow texels and above, a five-point
@@ -246,6 +277,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/fantas
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-instruments.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-life.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-beacons.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-districts.py
 node tools/render-court-portraits.mjs
 node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk
 node tools/bake-scenic-probes.mjs cyber steam springs ink cyber-dusk steam-dusk springs-dusk ink-dusk

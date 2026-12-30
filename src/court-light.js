@@ -53,14 +53,21 @@ export const perspective=`
  #ifdef USE_FOG
   float extent=max(abs(shore.x),abs(shore.z));
   float beyond=smoothstep(18.5,35.,extent);
-  float ridge=smoothstep(25.,49.,length(shore.xz));
+  float ridge=smoothstep(28.,53.,length(shore.xz));
   float farSide=smoothstep(-12.,20.,-dot(shore.xz,normalize(cameraPosition.xz+vec2(.0001))));
   float mist=(.5+.5*sin(dot(shore.xz,vec2(.28,.164))+.082*tide+sin(.46*shore.z)));
-  float valley=(1.-smoothstep(-6.9,-1.7,shore.y))*(.065+.085*mist);
-  float opticalDepth=clamp(ridge*.64+beyond*(.135+.18*farSide)+
-     valley*smoothstep(11.,24.,extent),0.,.92);
+  float valley=(1.-smoothstep(-6.9,-.34,shore.y+.89*mist))*(.043+.114*mist);
+  float layers=smoothstep(22.,30.,extent)*(1.-smoothstep(32.,43.,extent));
+  float pools=layers*(1.-smoothstep(-5.3,1.67,shore.y+1.23*mist));
+  float opticalDepth=clamp(ridge*.58+beyond*(.113+.15*farSide)+.16*pools+
+     valley*smoothstep(11.,24.,extent),0.,.89);
   float warm=pow(max(0.,dot(normalize(shore-cameraPosition),hazeSun)),3.);
-  vec3 air=mix(fogColor,skyTint,.115+.29*warm+.067*mist);
+  vec3 air=mix(fogColor,skyTint,.093+.29*warm+.088*mist);
+  air*=.87+.16*ridge+.09*warm;
+  // A cool half-tone behind the sunlit roofs preserves separation at noon.
+  float backdrop=smoothstep(21.,33.,extent)*(1.-smoothstep(36.,49.,extent));
+  outgoingLight*=mix(vec3(1.),vec3(.49,.59,.79),backdrop);
+  air*=1.-.26*backdrop;
   outgoingLight=mix(outgoingLight,air,opticalDepth);
   outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
  #endif`;

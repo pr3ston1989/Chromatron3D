@@ -1,0 +1,110 @@
+// Optical height and radius of each local wash in game metres.
+const locations={
+ japan:[16.03,-3.3,10.51,5.1,0xff963d],
+ greece:[17,4.1,0,6.6,0xffc167],
+ rome:[17.14,-.38,0,5.1,0xffc173],
+ nordic:[-15.78,-3.1,9.67,6.3,0xffaa52],
+ cyber:[17.92,-.6,0,6,0x0cdbff],
+ steam:[17.92,-1.84,0,7.77,0xff5810],
+ springs:[17.92,.14,0,6.2,0xffcb53],
+ ink:[17.92,1.58,0,6.14,0xff8a26]
+};
+export function stageLight(THREE,definition){
+ const [x,y,z,r,c]=locations[definition.region];
+ return {
+  stage:{value:new THREE.Vector4(x,y,z,r)},
+  stageTint:{value:new THREE.Color(c).multiplyScalar(definition.dusk?1.17:.86)},
+  daylight:{value:new THREE.Color(definition.key)}
+ };
+}
+
+// Project a broken cloud layer along the key direction. A second sample
+// along the view ray fades the light columns at grazing angles. No extra
+// depth passes or shadow cameras, and no effect on the table materials.
+export const shafts=`
+ vec3 stageOffset=(shore-stage.xyz)/stage.w;
+ float localEnergy=pow(max(0.,1.-dot(stageOffset,stageOffset)),2.);
+ float flicker=.88+.12*sin(2.15*tide+shore.y*.27);
+ outgoingLight+=stageTint*localEnergy*flicker*(.107+.71*diffuseColor.rgb);
+ #ifdef USE_SHADOWMAP
+  vec3 rayToEye=normalize(cameraPosition-shore);
+  vec3 sunPlane=vec3(.85,0.,.53);
+  sunPlane.y=-dot(sunPlane.xz,hazeSun.xz)/max(.29,hazeSun.y);
+  float phase=dot(shore,sunPlane)*.36+.081*tide;
+  float ripple=sin(phase*1.67+.19*sin(.23*tide));
+  float slit=cos(phase+.48*ripple);
+  float beam=pow(max(0.,slit),6.)+.54*pow(max(0.,ripple),9.);
+  float airPath=1./(1.+3.*abs(dot(sunPlane,rayToEye)));
+  float facing=max(0.,dot(normal*mat3(viewMatrix),hazeSun));
+  vec3 cold=mix(vec3(.64,.71,.83),vec3(.94),facing);
+  outgoingLight*=mix(cold,vec3(1.16,1.12,1.07),.19+.57*beam);
+  outgoingLight+=daylight*(.018+.081*airPath)*beam*smoothstep(10.,19.,length(shore.xz));
+ #endif`;
+
+// Blender uses Z up. Exported workshops and pivots are in the same 12 m
+// harbour frame as the static banks. Move all finishes of a part together.
+export function mountWorkshop(THREE,group){
+ const pieces=new Map();
+ group.traverse(mesh=>{
+  const id=mesh.material?.name?.match(/^Moving (\w+) /)?.[1];
+  if(!id)return;
+  if(!pieces.has(id))pieces.set(id,[]);
+  pieces.get(id).push(mesh);
+ });
+ function pivot(id,x,y,z,yaw=0){
+  if(!pieces.has(id))return;
+  const mount=new THREE.Group(),joint=new THREE.Group();
+  mount.name='Bearing '+id;
+  joint.name='Joint '+id;
+  mount.position.set(x,y,z);
+  mount.rotation.y=yaw;
+  group.add(mount);
+  mount.add(joint);
+  for(const part of pieces.get(id)){
+   part.castShadow=false;
+   // Preserve the imported pose under the new pivot without a world update
+   // of the entire landscape for every piece of trim.
+   part.position.sub(mount.position).applyAxisAngle(up,-yaw);
+   part.rotation.y=-yaw;
+   joint.add(part);
+  }
+  return joint;
+ }
+ const up=new THREE.Vector3(0,1,0);
+ const mill=pivot('Mill',16.03,7.23,10.51,-.46);
+ const sun=pivot('Sun',17,16.12,0);
+ const flag=pivot('Flag',18.54,15.82,0,-Math.PI/2);
+ const rope=pivot('Tackle',-15.78,12.32,9.67,Math.PI+.18);
+ const weight=pivot('Cargo',-15.78,8.69,9.67,Math.PI+.18);
+ const koi=pivot('Koi',17.92,12.36,0,-.22);
+ const press=pivot('Press',17.92,9.85,0);
+ const world=pivot('World',17.92,14.23,0);
+ const wheel=pivot('Fair',17.92,12.14,0,-.46);
+ const pods=wheel&&Array.from({length:10},(_,i)=>pivot('Pod'+i,17.92,12.14,0,-.46));
+ return t=>{
+  if(mill)mill.rotation.z=.51*t;
+  if(sun)sun.rotation.y=-.31+.93*Math.sin(.56*t);
+  if(flag)flag.rotation.x=.24+.142*Math.sin(2.06*t)+.079*Math.sin(4.65*t);
+  if(weight){
+   const lift=2.04*Math.pow(.5+.5*Math.sin(.57*t),1.6);
+   rope.scale.y=1-lift/3.63;
+   weight.position.y=lift;
+  }
+  if(koi){
+   koi.position.y=.35*Math.sin(1.47*t);
+   koi.rotation.set(.16*Math.sin(1.67*t),.41*Math.sin(.66*t),-.08+.13*Math.cos(1.47*t));
+  }
+  if(press)press.position.y=1.41*Math.pow(.5-.5*Math.cos(t*2.15),.53);
+  if(world)world.rotation.y=.53*t;
+  if(wheel){
+   const angle=t*.283;
+   wheel.rotation.z=angle;
+   // All gondolas move on one circle while gravity keeps the seats level.
+   for(let i=0;i<10;i++){
+    const a=i*Math.PI/5;
+    pods[i].position.set(3.23*(Math.cos(a+angle)-Math.cos(a)),
+                         3.23*(Math.sin(a+angle)-Math.sin(a)),0);
+   }
+  }
+ };
+}

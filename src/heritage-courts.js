@@ -55,8 +55,8 @@ export const COURTS=Object.freeze(Object.entries(light).map(([id,values])=>{
   id,region,dusk,pl:pl+(dusk?' · Zmierzch':''),en:en+(dusk?' · Dusk':''),
   sky,haze,fog,key,edge,tileA:sky,accent:edge,air,deck,platform,finish,dust,currents,
   deckTint:tint,face:region==='rome'?.33:dusk?.51:.43,groove:.52,masonry:true,
-  rig:{sun,power,sky:skyLight,ground,ambient:dusk?.39:.35,rim:edge,fill:[-sun[0],6,6,16],fog:dusk?.011:.008},
-  landscapeOrbit:{yawOffset:dusk?1.26:.34,distanceScale:1.245,pitchOffset:.114,focus:[0,-1.23,0]},
-  models:[['court-'+region,[0,-12,0]]]
+  rig:{sun,power:power*1.12,sky:skyLight,ground,ambient:dusk?.29:.26,rim:edge,fill:[-sun[0],6,6,19],fog:dusk?.009:.006},
+  landscapeOrbit:{yawOffset:dusk?1.16:.42,distanceScale:1.274,pitchOffset:.049,focus:[0,-1.23,0]},
+  models:[['court-'+region,[0,-12,0]],['district-'+region,[0,-12,0]]]
  });
 }));

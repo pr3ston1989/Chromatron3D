@@ -75,7 +75,7 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    if(!node.isMesh||node.material.name==='Geode falling drops'||node.material.name.startsWith('Laminaria '))return;
    // The challenge landscapes batch animated geometry by material.
    // Leave no parked trains, sails of a windmill or gears in the reflection.
-   if(world.region&&/^(Train( |$)|(Wing|Rib|Flywheel|Axle) \d$)/.test(node.material.name))return;
+    if(world.region&&/^(Moving |Train( |$)|(Wing|Rib|Flywheel|Axle) \d$)/.test(node.material.name))return;
    const {attributes:{position},index}=node.geometry;
    const points=[new Vector3(),new Vector3(),new Vector3()];
    for(let i=0;i<(index?.count??position.count);i+=3){

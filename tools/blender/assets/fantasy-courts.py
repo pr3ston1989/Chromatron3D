@@ -499,15 +499,17 @@ def neon_dock():
 
 def district(k):
     if style=='springs':
-        with place(0,17.92,7.78):
-            mill_balcony()
+        if k!=3:
+            with place(0,17.92,7.78):
+                mill_balcony()
         for i in range(12):
             a=tau*i/12
             garden.bed(kit.mesh,kit.colors,14.98+2.55*cos(a),15.3+2.55*sin(a),7.79,
                        .77,i,i%2==0)
     elif style=='steam':
-        with place(0,17.92,7.78):
-            condensers()
+        if k!=3:
+            with place(0,17.92,7.78):
+                condensers()
         # Collector pipe branches at a manhole on the diagonal junction.
         with place(15.56,15.56,6.73):
             for i in range(8):
@@ -633,19 +635,22 @@ def scene():
             # Two hero buildings flank the board and two smaller stations
             # close the near and far axes, always outside the play volume.
             with place(0,17.92,7.78):
-                if style=='cyber':
+                if k==3:
+                    # The east apron takes the region's unique animated workshop.
+                    pass
+                elif style=='cyber':
                     if k%2:relay(1 if k==1 else -1)
                     else:
                         for x in (-5,5):
                             with place(x,1.69,0):
                                 skyscraper(5,.72)
-                if style=='steam':boiler(k)
-                if style=='springs':mill(k)
-                if style=='ink':
+                elif style=='steam':boiler(k)
+                elif style=='springs':mill(k)
+                elif style=='ink':
                     if k%2:press()
                     else:skyscraper(5,1.44)
             if style=='ink':causeway()
-            if style=='springs':spring_garden()
+            if style=='springs' and k!=3:spring_garden()
             if style=='steam':factory_row(k)
             for i in range(11):
                 x=(i-5)*5.82+rand()

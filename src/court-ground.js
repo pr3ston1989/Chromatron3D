@@ -1,0 +1,83 @@
+// Both light rigs of a region share one terrain survey. It contains the
+// elevation, shelter and land coverage of the actual static Blender models.
+const terrain=new Map();
+export function groundField(THREE,region){
+ if(!terrain.has(region)){
+  const state={survey:{value:null},surveyReady:{value:0}};
+  const url=new URL(`../assets/materials/${region}-terrain.png`,import.meta.url);
+  terrain.set(region,state);
+  new THREE.TextureLoader().load(url.href,tex=>{
+   tex.flipY=false;
+   tex.generateMipmaps=false;
+   tex.minFilter=THREE.LinearFilter;
+   state.survey.value=tex;
+   state.surveyReady.value=1;
+  },undefined,()=>terrain.delete(region));
+ }
+ return terrain.get(region);
+}
+
+// One program for all the solid floor types. Only upward-facing surfaces
+// receive paving. The tile joints follow the local streets on each side.
+export function courses(region,name){
+ if(name==='Moss')return ['springs','japan','greece','rome'].includes(region)?1:0;
+ if(name==='Snow')return 2;
+ if(name==='Basalt'||name==='Masonry')return 3;
+ if(name!=='Terrace')return 0;
+ return {greece:4,rome:4,japan:5,nordic:5,cyber:6,steam:6,ink:6,springs:5}[region];
+}
+
+export const shoreField=`
+ uniform sampler2D survey;
+ uniform float surveyReady;
+ uniform float course;
+`;
+
+export const shallows=`
+ // Land coverage also captures the narrow channels between columns.
+ vec3 bank=texture2D(survey,coast+slope*.0025).rgb;
+ float nearBank=smoothstep(.04,.55,bank.b)*surveyReady;
+ diffuseColor.rgb*=1.-.56*bank.g*surveyReady;
+ diffuseColor.rgb+=vec3(.048,.22,.21)*nearBank*(.86+.44*wash);
+`;
+
+export const ground=`
+ vec3 land=texture2D(survey,shore.xz/96.+.5).rgb;
+ float mapped=surveyReady*(1.-smoothstep(41.,47.,max(abs(shore.x),abs(shore.z))));
+ float shelter=land.g*mapped*(1.-smoothstep(.15,.83,abs(land.r*31.875-27.-shore.y)));
+ vec3 bankNormal=abs(normalize(cross(dFdx(shore),dFdy(shore))));
+ float cap=smoothstep(.67,.96,bankNormal.y);
+ float wet=(1.-smoothstep(-6.71,-5.51,shore.y+patina.g*.62))*(1.-land.b)*mapped;
+ diffuseColor.rgb*=1.-.65*shelter-.32*wet;
+ if(course==1.){
+  float tuft=smoothstep(-.21,.19,patina.r+.78*grain.g+.063*sin(shore.x*6.+shore.z*3.+grain.r*9.));
+  diffuseColor.rgb*=mix(vec3(.64,.77,.71),vec3(1.25,1.18,.92),tuft);
+ }else if(course==2.){
+  float drift=.5+.5*sin(shore.z*3.1+patina.r*6.7+.51*shore.x);
+  diffuseColor.rgb*=mix(vec3(.52,.67,.91),vec3(1.06,1.04,1.),.66*cap+.28*drift);
+ }else if(course==3.){
+  float strata=shore.y*1.93+.27*shore.z+.21*shore.x+patina.g*2.08;
+  float split=1.-smoothstep(.013,.072+fwidth(strata),abs(fract(strata)-.5));
+  diffuseColor.rgb*=1.-.27*split*(1.-cap)*(1.-smoothstep(.12,.48,fwidth(strata)));
+  float bank=smoothstep(19.,26.,max(abs(shore.x),abs(shore.z)));
+  vec2 rockFace=vec2(shore.x+.83*shore.z,shore.y)*vec2(.058,.136);
+  vec2 veins=relief(rockFace+grain.rg*.049).rg-.5;
+  float ravine=smoothstep(.03,.24,veins.x+.42*patina.r+.31*grain.b);
+  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.17,1.12,1.1),vec3(.43,.48,.56),ravine),bank);
+ }else if(course>=4.){
+  // Dressed limestone, narrow wooden boards and ribbed steel plates.
+  vec2 uv=abs(shore.z)>abs(shore.x)?shore.xz:shore.zx;
+  uv*=course==4.?vec2(.76,1.34):course==5.?vec2(.37,2.52):vec2(.63,1.03);
+  vec2 fw=max(fwidth(uv),vec2(.0001));
+  uv.x+=course==6.?0.:.5*mod(floor(uv.y),2.);
+  vec2 d=abs(fract(uv+.5)-.5);
+  vec2 edge=1.-smoothstep(vec2(.006),vec2(.023)+.68*fw,d);
+  float mask=cap*(1.-smoothstep(.16,.47,max(fw.x,fw.y)));
+  float seam=max(edge.x,edge.y);
+  float stone=fract(sin(dot(mod(floor(uv),32.),vec2(65.7,31.2)))*318.3);
+  float etch=course==6.?1.-smoothstep(.019,.046+fw.x,abs(d.x-.12)):0.;
+  float tint=.17*(stone-.5)-.47*seam-.25*etch;
+  if(course==5.)tint+=.084*sin(44.*uv.y+patina.b*7.)*(1.-smoothstep(.025,.088,fw.y));
+  diffuseColor.rgb*=1.+mask*tint;
+ }
+`;
