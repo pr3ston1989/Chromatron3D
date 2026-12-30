@@ -523,3 +523,16 @@
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
  }
 }
+
+/* Follow a real jump without drawing a false ray through the intervening tiles. */
+#app #receiver-card #receiver-jump:not([hidden]) {
+ display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:5px;
+ padding:5px 6px;min-height:28px;gap:2px;font:650 11px/1.26 var(--pilot-font);
+ font-variant-numeric:tabular-nums;white-space:nowrap;color:#c3d6e8;background:#0b182a
+}
+#receiver-jump span:first-child {color:#ffd37a}
+#receiver-jump span:last-child {color:#64f0ff}
+#receiver-jump[data-at=in] span:first-child,#receiver-jump[data-at=out] span:last-child {
+ text-decoration:underline;text-underline-offset:3px
+}
+#app #receiver-card #receiver-jump:is(:hover,:focus-visible) {border-color:#7beaff}

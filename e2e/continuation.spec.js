@@ -172,3 +172,47 @@ test('step into both parents of a gate without touching the board or the tray',a
  expect(await board()).toEqual(before);
  await expect(page.locator('#undo')).toBeDisabled();
 });
+
+test('portal jump control follows both mouths with Z and restores the untouched board',async({page})=>{
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ page.on('console',m=>{if(/WebGLProgram|WebGLShader/.test(m.text()))errors.push(m.text())});
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Relay',
+  pieces:[['laser',0,7,2,1],['teleporter',2,7,0,0],['wall',6,7,0,0],
+   ['teleporter',11,7,0,0],['target',14,7,0,2]]
+ }]));
+ const jump=page.locator('#receiver-jump'),card=page.locator('#receiver-card');
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await board();
+ const positions=()=>page.evaluate(()=>[0,2,11,14].map(x=>window.chromatron.projectCell(x,7,.78)));
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.keyboard.press('i');
+  await expect(jump).toHaveText('Wlot (2, 7) → Wylot (11, 7)');
+  await expect(jump).toHaveAttribute('data-at','out');
+  expect(await jump.evaluate(b=>b.scrollWidth<=b.clientWidth+1)).toBe(true);
+  const base=await positions();
+  await page.keyboard.down('z');
+  for(const delta of [1,-1]){
+   const rect=await card.boundingBox();
+   const top=(await page.locator('.header').boundingBox()).height;
+   const bottom=(await page.locator('.game-dock').boundingBox()).y;
+   expect(rect.y+rect.height).toBeLessThan(bottom);
+   const screen=await positions();
+   for(const i of delta>0?[1,2,3]:[0,1,2]){
+    expect(screen[i].y).toBeGreaterThan(top);
+    expect(screen[i].y).toBeLessThan(bottom);
+    expect(screen[i].x).toBeGreaterThan(rect.x<width/2?rect.x+rect.width:0);
+    expect(screen[i].x).toBeLessThan(rect.x<width/2?width:rect.x);
+   }
+   await jump.click();
+   await expect(jump).toHaveAttribute('data-at',delta>0?'in':'out');
+  }
+  await page.keyboard.up('z');
+  await expect.poll(positions).toEqual(base);
+  await page.keyboard.press('Escape');
+  await expect(jump).toBeHidden();
+ }
+ expect(await board()).toEqual(before);
+ expect(errors).toEqual([]);
+});

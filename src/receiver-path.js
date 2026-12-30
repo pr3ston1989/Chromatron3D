@@ -2,6 +2,25 @@ import {receiverInputs,channels,colorName} from './analysis.js';
 import {cellAddress} from './hint-controls.js';
 import {COLORS} from './optics.js';
 import {t} from './i18n.js';
+import {isPortal} from './portal-guide.js';
+
+// Paths are ordered from receiver to laser. Only a verified adjacency
+// in the live chain can identify the far mouth of a jump. An aligned
+// portal elsewhere in the scene is not evidence of a link.
+export function pathJump(legs,index,preferred=1){
+ const current=legs[index];
+ if(!current)return null;
+ for(const delta of [preferred,-preferred]){
+  const other=legs[index+delta];
+  if(!other)continue;
+  const entry=delta>0?other.target:current.target;
+  const exit=delta>0?current.source:other.source;
+  if(!isPortal(entry)||!isPortal(exit)||entry.x===exit.x&&entry.y===exit.y)continue;
+  return {entry,exit,delta,partner:delta>0?entry:exit};
+ }
+ return null;
+}
+
 
 // Fixed-size, non-interactive overlays. The dark edge preserves contrast on
 // both snow and lava. Point along the incoming ray even in a rotated view.
@@ -10,18 +29,13 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
  parent.add(root);
  root.add(line);
  root.visible=false;
- function ink(color){
-  return new THREE.MeshBasicMaterial({color,transparent:true,opacity:.96,
-   depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
- }
- const dark=ink(0x0b1630),light=ink(0xffde90);
- // One reusable pair of reticles. The four short outer arcs remain legible
+ // Reusable endpoint reticles. The four short outer arcs remain legible
  // in overhead mode without painting a solid disc over the crystal.
  const plate=new THREE.PlaneGeometry(1.42,1.42);
  function reticle(source){
   const material=new THREE.ShaderMaterial({
    transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-   uniforms:{tint:{value:new THREE.Color(0x82eaff)},source:{value:source},raised:{value:raised}},
+   uniforms:{tint:{value:new THREE.Color(0x82eaff)},source:{value:source},raised:{value:raised},gate:{value:0}},
    vertexShader:`
     uniform bool raised;
     varying vec2 point;
@@ -35,6 +49,7 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
     }`,
    fragmentShader:`
     uniform bool source;
+    uniform float gate;
     uniform vec3 tint;
     varying vec2 point;
     void main(){
@@ -50,6 +65,15 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
      float haze=exp(-19.*d)*.5;
      vec3 col=mix(vec3(.003,.009,.027),tint,core);
      gl_FragColor=vec4(mix(col,vec3(1.),tick),max(tick,coverage*max(rim*.97,haze)));
+     if(gate!=0.){
+      // A split amber ring for the mouth, a continuous cyan ring at
+      // the outlet. No fictitious ray between disconnected cells.
+      float arcs=gate<0.?smoothstep(.064,.064+aa,axis):1.;
+      float thin=1.-smoothstep(.024,.024+aa,abs(r-.664));
+      vec3 signal=gate<0.?vec3(1.,.51,.115):vec3(.09,.86,1.);
+      gl_FragColor=vec4(mix(vec3(.006,.016,.045),signal,max(core,thin*.84)),
+                        arcs*max(rim,thin*.90));
+     }
      #include <colorspace_fragment>
     }`
   });
@@ -59,26 +83,37 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   root.add(mesh);
   return mesh;
  }
- const origin=reticle(true),focus=reticle(false);
- const shape=new THREE.Shape();
- shape.moveTo(-.15,.25);
- shape.lineTo(.14,0);
- shape.lineTo(-.15,-.25);
- shape.lineTo(-.15,-.105);
- shape.lineTo(-.028,0);
- shape.lineTo(-.15,.105);
- shape.closePath();
- const chevron=new THREE.ShapeGeometry(shape);
- const arrows=[dark,light].map((material,i)=>{
-  const mesh=new THREE.InstancedMesh(chevron,material,7);
-  mesh.renderOrder=21+i;
-  mesh.frustumCulled=false;
-  line.add(mesh);
-  return mesh;
+ const origin=reticle(true),focus=reticle(false),remote=reticle(false);
+ const pointer=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
+  vertexShader:`
+   varying vec2 local;
+   void main(){
+    local=uv*2.-1.;
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 local;
+   void main(){
+    // Signed distance to a rounded angle. Outline and antialiasing share
+    // the same derivative, so the tips do not break on a diagonal beam.
+    vec2 p=vec2(local.x,abs(local.y))-vec2(.34,0.);
+    vec2 v=vec2(-.76,.61);
+    float d=length(p-v*clamp(dot(p,v)/dot(v,v),0.,1.));
+    float aa=clamp(.64*fwidth(d),.025,.28);
+    float fill=1.-smoothstep(.119-aa,.119+aa,d);
+    float cover=1.-smoothstep(.263-aa,.263+aa,d);
+    gl_FragColor=vec4(mix(vec3(.004,.012,.034),vec3(1.,.90,.57),fill),cover*.97);
+    #include <colorspace_fragment>
+   }`
  });
+ const arrows=new THREE.InstancedMesh(new THREE.PlaneGeometry(.51,.68),pointer,7);
+ arrows.renderOrder=22;
+ arrows.frustumCulled=false;
+ line.add(arrows);
  const stamp=new THREE.Object3D();
  stamp.rotation.x=-Math.PI/2;
- return function mark(target,source,matched,atSource=false){
+ return function mark(target,source,matched,atSource=false,jump=null){
   root.visible=!!target;
   if(!target)return;
   focus.position.copy(vec(target.x,target.y,raised?.82:.085));
@@ -86,6 +121,13 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   origin.visible=!!source;
   line.visible=!!source;
   focus.material.uniforms.source.value=atSource;
+  focus.material.uniforms.gate.value=jump?.delta===-1?-1:0;
+  origin.material.uniforms.gate.value=jump?.delta===1?1:0;
+  remote.visible=!!jump;
+  if(jump){
+   remote.position.copy(vec(jump.partner.x,jump.partner.y,.78));
+   remote.material.uniforms.gate.value=-jump.delta;
+  }
   if(!source)return;
   origin.material.uniforms.source.value=!atSource;
   origin.scale.setScalar(atSource?1.18:1);
@@ -95,16 +137,14 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   line.position.copy(start);
   line.rotation.y=-Math.atan2(end.z-start.z,end.x-start.x);
   const count=Math.max(1,Math.min(7,Math.round(length/2.5)));
-  for(const [j,mesh] of arrows.entries()){
-   mesh.count=count;
-   stamp.scale.setScalar((j===0?1.45:1)*(raised&&length>1.8?1.29:1));
-   for(let i=0;i<count;i++){
-    stamp.position.x=.5+(length-1)*(i+.5)/count;
-    stamp.updateMatrix();
-    mesh.setMatrixAt(i,stamp.matrix);
-   }
-   mesh.instanceMatrix.needsUpdate=true;
+  arrows.count=count;
+  stamp.scale.setScalar(raised&&length>1.8?1.29:1);
+  for(let i=0;i<count;i++){
+   stamp.position.x=.5+(length-1)*(i+.5)/count;
+   stamp.updateMatrix();
+   arrows.setMatrixAt(i,stamp.matrix);
   }
+  arrows.instanceMatrix.needsUpdate=true;
  };
 }
 
@@ -134,10 +174,16 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  back.textContent='‹';
  upstream.textContent='›';
  steps.append(back,count,upstream);
- navigation.before(row,steps);
+ const jumpButton=document.createElement('button');
+ jumpButton.type='button';
+ jumpButton.id='receiver-jump';
+ jumpButton.hidden=true;
+ const inlet=document.createElement('span'),outlet=document.createElement('span');
+ jumpButton.append(inlet,' → ',outlet);
+ navigation.before(row,jumpButton,steps);
 
  let target=null,rays=[],index=0,lang,atSource=false;
- let legs=[],leg=0;
+ let legs=[],leg=0,jump=null,preferred=1;
  const choices=[];
  const focus=()=>atSource?(legs[leg]?.source??rays[index]?.source):target;
  function render(){
@@ -149,14 +195,25 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   const ray=leg?{source:segment.source,color:channelsAlong.at(-1),
    changes:channelsAlong.length>1?channelsAlong:null}:input;
   const matched=target&&(lastResult?.received.get(target.id)??0)===target.color;
-  mark(leg?segment.target:target,ray?.source,matched,atSource);
+  jump=desktop.matches?pathJump(legs,leg,preferred):null;
+  mark(leg?segment.target:target,ray?.source,matched,atSource,jump);
+  jumpButton.hidden=!jump;
+  if(jump){
+   const en=lang==='en';
+   inlet.textContent=(en?'In':'Wlot')+' ('+cellAddress(jump.entry)+')';
+   outlet.textContent=(en?'Out':'Wylot')+' ('+cellAddress(jump.exit)+')';
+   const label=jump.delta>0?(en?'Go to entrance':'Przejdź do wlotu'):(en?'Go to exit':'Przejdź do wylotu');
+   jumpButton.dataset.at=jump.delta>0?'out':'in';
+   jumpButton.title=label+' · '+(jump.delta>0?'PgUp':'PgDn');
+   jumpButton.setAttribute('aria-label',jumpButton.textContent+' · '+label);
+  }
   steps.hidden=legs.length<2||!desktop.matches;
   row.hidden=!ray;
   if(!ray)return;
   const en=lang==='en',part=ray.source;
   if(!steps.hidden){
    const fork=legs[leg+1]?.options?.length??0;
-   const jump=legs[leg+1]&&legs[leg+1].target!==segment.source;
+   const jump=pathJump(legs,leg)?.delta===1;
    const hint=jump?(en?'Portal entrance':'Wejście portalu'):
     fork>1?(en?'Inputs':'Wejścia')+' ×'+fork:'';
    upstream.dataset.via=jump?'◎':fork>1?'×'+fork:'';
@@ -210,19 +267,21 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  function follow(delta){
   if(steps.hidden||!desktop.matches)return false;
   if(!legs[leg+delta])return true;
+  preferred=-delta;
   leg+=delta;
   atSource=true;
   render();
   reveal(focus());
   return true;
  }
+ jumpButton.onclick=()=>{if(jump)follow(jump.delta)};
  back.onclick=()=>follow(-1);
  upstream.onclick=()=>follow(1);
- desktop.addEventListener('change',()=>{choices.length=0;leg=0;atSource=false;render()});
+ desktop.addEventListener('change',()=>{choices.length=0;leg=0;preferred=1;atSource=false;render()});
  detail.onclick=()=>{
   if(!rays[index]||!desktop.matches)return;
   atSource=!atSource;
-  if(!atSource)leg=0;
+  if(!atSource){leg=0;preferred=1}
   render();
   reveal(focus());
  };
@@ -245,6 +304,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  let lastResult;
  function show(part,pieces,result,language){
   if(target!==part||lastResult!==result){
+   preferred=1;
    atSource=false;
    leg=0;
    choices.length=0;
@@ -256,5 +316,5 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   lang=language;
   render();
  }
- return {show,step,focus,follow,currentLeg:()=>legs[leg]??null};
+ return {show,step,focus,follow,currentLeg:()=>legs[leg]??null,partner:()=>jump?.partner};
 }

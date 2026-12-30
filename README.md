@@ -59,6 +59,10 @@ for a closer look. With focus in the card, **↑ / ↓** switch incoming beams
 and **← / →** switch receivers. The selected beam stands out through up to
 24 consecutive sections, preserving the colour of each edge. A portal
 resumes at its matching entrance without drawing a beam across the gap.
+Eight windows around each portal show the live directions. In the receiver
+card, a split amber ring marks the entrance and a blue ring marks the exit.
+Click the pair of coordinates to cross over. Hold **Z** to keep both ends
+of the jump in view while inspecting the selected segment.
 A small ×2 or ×3 on the upstream arrow announces a junction. Step into
 it and use the colour selector or **↑ / ↓** to inspect its individual
 inputs. **Page Down** returns to the combined output. The live tracer

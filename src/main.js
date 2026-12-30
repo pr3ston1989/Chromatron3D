@@ -2351,7 +2351,8 @@ function frameReceiverLeg(){
   bottom:overheadDock.getBoundingClientRect().top-pad};
  // Include the entire 3D silhouette, even at the near edge in perspective.
  const bounds=[];
- for(const p of [leg.source,leg.target]){
+ for(const p of [leg.source,leg.target,receiverPath.partner()]){
+  if(!p)continue;
   for(const dx of [-.53,.53])for(const dy of [-.53,.53])for(const h of [0,1.58])
    bounds.push(projectSymbol(p.x+dx,p.y+dy,h));
  }
