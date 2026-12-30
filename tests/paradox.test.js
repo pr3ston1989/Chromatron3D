@@ -131,3 +131,31 @@ test('late switch routes keep the draft even without consulting the reference so
   assert.ok(rows.every(r=>r.preserved),id+' displaced a working optic');
  }
 });
+
+test('Paradox preserves creative mirror shortcuts but still measures the critical signals',()=>{
+ // Two bends can be collapsed into one on 8 and 11. In the later
+ // circuits the receiver between events must see the intermediate colour.
+ const cases=[
+  [8,[[12,13],[12,10]],['mirror',11,10,7],true],
+  [11,[[3,8],[3,11]],['mirror',2,11,3],true],
+  [13,[[13,4],[7,4]],['splitter',13,3,3],false],
+  [13,[[13,4],[11,4]],['mirror',13,3,7],false],
+  [29,[[10,7],[5,7]],['doppler',5,7,4],false],
+  [45,[[8,5],[7,7]],['doppler',8,7,4],false],
+  [45,[[8,5],[8,2]],['splitter',4,4,1],false]
+ ];
+ for(const [id,pair,[type,x,y,rot],wins] of cases){
+  const level=levels[id-1];
+  const removed=level.solution.filter(m=>pair.some(([u,v])=>m.x===u&&m.y===v));
+  assert.equal(removed.length,2);
+  const {index}=removed.find(m=>level.pieces[m.index][0]===type);
+  const route=level.solution.filter(m=>!removed.includes(m)).concat({index,x,y,rot});
+  const check=verifyPuzzleSolution(level,route);
+  if(id===45&&type==='doppler'){
+   // The red receiver now occupies the bypass cell itself.
+   assert.ok(level.pieces.some(([t,u,v,,c])=>t==='target'&&x===u&&y===v&&c===1));
+   assert.equal(check.reason,'collision');
+  }else assert.ok(check.result&&!check.result.truncated,level.title.pl);
+  assert.equal(check.valid,wins,level.title.pl);
+ }
+});
