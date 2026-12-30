@@ -533,6 +533,9 @@ export function createVentPlumes(THREE,time,mouths=ventMouths,tint=new THREE.Col
    attribute vec3 vent;
    attribute vec2 phase;
    uniform float seconds;
+   #ifdef CLEAR_TABLE
+    varying vec3 plumePoint;
+   #endif
    varying vec2 sprite;
    varying float fade,pattern;
    void main(){
@@ -542,6 +545,10 @@ export function createVentPlumes(THREE,time,mouths=ventMouths,tint=new THREE.Col
     vec4 center=modelViewMatrix*vec4(point,1.);
     float size=(.23+.87*age)*length(modelMatrix[0].xyz);
     center.xy+=position.xy*vec2(size,size*1.16);
+    #ifdef CLEAR_TABLE
+     // Include the billboard offset so the fringe fades before the centre.
+     plumePoint=cameraPosition+center.xyz*mat3(viewMatrix);
+    #endif
     sprite=position.xy*2.;
     fade=smoothstep(0.,.18,age)*(1.-smoothstep(.35,1.,age));
     pattern=phase.y;
@@ -549,11 +556,23 @@ export function createVentPlumes(THREE,time,mouths=ventMouths,tint=new THREE.Col
    }`,
   fragmentShader:`
    uniform vec3 plumeColor;
+   #ifdef CLEAR_TABLE
+    varying vec3 plumePoint;
+   #endif
    varying vec2 sprite;
    varying float fade,pattern;
    void main(){
     float fringe=length(sprite)+.09*sin(7.3*sprite.x+4.2*sprite.y+pattern*18.);
     float veil=1.-smoothstep(.18,.98,fringe);
+    #ifdef CLEAR_TABLE
+     // Intersect the viewing ray with the playing surface. The actual
+     // steam can stay aloft while the player orbits around a chimney.
+     vec3 ray=plumePoint-cameraPosition;
+     if(plumePoint.y>0. && ray.y<-.001){
+      vec2 deck=abs(plumePoint.xz-ray.xz*plumePoint.y/ray.y);
+      veil*=smoothstep(10.15,11.65,max(deck.x,deck.y));
+     }
+    #endif
     gl_FragColor=vec4(plumeColor,.24*veil*fade);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

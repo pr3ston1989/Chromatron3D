@@ -234,6 +234,7 @@ export function mountCourt(THREE,record,source,actors){
    for(const u of [-4.2,4.2])mouths.push([(u*c-18.56*s)/scale,14.74/scale,-(u*s+18.56*c)/scale]);
   }
   const plumes=createVentPlumes(THREE,scenicTime,mouths,new THREE.Color(.83,.73,.68));
+  plumes.material.defines.CLEAR_TABLE=1;
   plumes.name='Boiler steam';
   plumes.scale.setScalar(scale);
   group.add(plumes);

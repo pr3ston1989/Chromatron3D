@@ -135,6 +135,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
     const puffs=record.root.getObjectByName('Boiler steam');
     assert.equal(puffs.material.uniforms.seconds,record.scenicTime);
     assert.equal(puffs.geometry.instanceCount,80);
+    assert.equal(puffs.material.defines.CLEAR_TABLE,1);
    }
   }
  }
