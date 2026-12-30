@@ -21,3 +21,11 @@ test('alternative audit replays both languages and keeps all board data out of r
  const broken={...rows[1],status:'budget',preserved:false};
  assert.deepEqual(regressions([{...rows[1],preserved:false}],[broken]),['612-3']);
 });
+
+test('optional four-piece audit closes the loop on the first Expert board',async()=>{
+ const {MASTER_LEVELS}=await import('../src/master-trials.js');
+ const rows=checkEndings(MASTER_LEVELS[0],601,[4]);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].id,'601-4');
+ assert.ok(rows[0].status==='solved'&&rows[0].preserved);
+});

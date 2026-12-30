@@ -68,7 +68,7 @@ function* isolateSpectrum(pieces,layout,stock,cells,live,game,result){
 // behind a placed mirror are reachable. A wall is not. Enumerate one bend
 // before two and three, keeping the player's optics at their exact poses.
 // This is a shortlist, never a proof. A crossing beam could change upstream.
-export function* bendRoutes(pieces,layout,result){
+export function* bendRoutes(pieces,layout,result,limit=3){
  const game=Math.min(2,pieces[0]?.sourceGame||0);
  const cells=new Array(225),stock=new Map(),needs=[];
  for(const [index,p] of pieces.entries()){
@@ -95,7 +95,7 @@ export function* bendRoutes(pieces,layout,result){
  // At a given depth a port needs to be expanded only once for a given
  // suffix and colour. Two turns using the same part can hit different goals.
  const available=[...stock.values()].reduce((n,list)=>n+list.length,0);
- const maxTurns=Math.min(available,3);
+ const maxTurns=Math.min(available,limit);
  let front=needs;
  let visits=0;
  for(let depth=1;depth<=maxTurns&&front.length;depth++){

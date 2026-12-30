@@ -373,3 +373,21 @@ test('isolate two independent channels from excess white before considering a re
  assert.ok(fitsRoute(l,draft,second.solution));
  assert.ok(verifyPuzzleSolution(l,second.solution).valid);
 });
+
+test('Expert recovery can chain independent branches without a reference, preserving placed optics',()=>{
+ for(const [id,n] of [[601,4],[641,4],[642,3],[642,4]]){
+  const level=MASTER_LEVELS[id-601],order=m=>(m.index+id)*31%67;
+  const draft=level.solution.slice().sort((a,b)=>order(a)-order(b)).slice(n);
+  const blind={...level,solution:null};
+  const {solution,checks}=findContinuation(blind,draft);
+  assert.ok(solution&&checks<=4500,'Expert '+id+' / '+n);
+  assert.ok(fitsRoute(level,draft,solution));
+  assert.ok(verifyPuzzleSolution(level,solution).valid);
+  for(const maxChecks of [1,24,76]){
+   const stop=findContinuation(blind,draft,{maxChecks});
+   assert.ok(stop.checks<=maxChecks);
+   assert.equal(stop.solution,null);
+   assert.notEqual(stop.status,'solved');
+  }
+ }
+});

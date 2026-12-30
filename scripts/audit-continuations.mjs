@@ -44,7 +44,7 @@ function replay(level,draft,solution,id){
  throw Error(id+' hints did not finish');
 }
 
-export function checkEndings(level,number){
+export function checkEndings(level,number,depths=[2,3]){
  assert.ok(verifyPuzzleSolution(level,level.solution).valid,number+' invalid starting reference');
  // The same reproducible sample is used across Windows, CI and local runs.
  // A solution is used to make the partial position, never as search input.
@@ -52,7 +52,7 @@ export function checkEndings(level,number){
  const moves=level.solution.slice().sort((a,b)=>order(a)-order(b));
  const blind={...level,solution:null};
  const cases=[];
- for(const missing of [2,3]){
+ for(const missing of depths){
   if(moves.length<missing)continue;
   const draft=moves.slice(missing);
   if(verifyPuzzleSolution(blind,draft).valid)continue;
@@ -78,6 +78,7 @@ export function regressions(before,after){
 }
 
 function audit(args){
+ const depths=args.includes('--four')?[2,3,4]:[2,3];
  const groups=[[6,MASTER_LEVELS]];
  if(args.includes('--local')){
   const packs=readLocalCampaigns(fileURLToPath(new URL('../original/',import.meta.url)));
@@ -85,9 +86,9 @@ function audit(args){
    'Expected four local campaigns and Archive I');
   groups.unshift(...packs.map(p=>[p.game,p.levels]),[5,packs[0].archive]);
  }
- const rows=groups.flatMap(([n,list])=>list.flatMap((l,i)=>checkEndings(l,100*n+i+1)));
+ const rows=groups.flatMap(([n,list])=>list.flatMap((l,i)=>checkEndings(l,100*n+i+1,depths)));
  if(args.includes('--json'))console.log(JSON.stringify(rows));
- else for(const missing of [2,3]){
+ else for(const missing of depths){
   const batch=rows.filter(row=>row.missing===missing);
   console.log({missing,cases:batch.length,solved:batch.filter(r=>r.status==='solved').length,
    preserved:batch.filter(r=>r.preserved).length,budget:batch.filter(r=>r.status==='budget').length,

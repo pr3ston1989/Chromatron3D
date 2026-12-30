@@ -394,6 +394,49 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
    open=next;
   }
  }
+ // Complete promising branches before spending the whole budget on
+ // unrelated first moves. A single deflection can wake a chain of
+ // dormant instruments even when the previous receivers are already lit.
+ if(tray.length>=3&&!tray.some(i=>pieces[i].type==='mobileTeleporter')){
+  const cap=checks+maxChecks*.15,edgeCap=edges+maxEdges*.15;
+  const within=()=>!stop()&&checks<cap&&edges<edgeCap;
+  const visited=new Set();
+  let walks=0;
+  function close(layout,result,left){
+   const initial=score(result);
+   for(let turns=1;turns<=Math.min(2,left)&&within();turns++){
+    if(++walks>40)return;
+    const best=[],limit=checks+(left===1?64:88);
+    for(const route of bendRoutes(pieces,layout,result,turns)){
+     if(!within()||checks>=limit)break;
+     if(route.length!==layout.length+turns)continue;
+     const key=signature(route);
+     if(visited.has(key))continue;
+     visited.add(key);
+     const attempt=probe(route);
+     if(attempt.valid)return route;
+     const next=attempt.result;
+     if(!next||next.truncated||left===turns)continue;
+     const rank=score(next);
+     if(rank<=initial)continue;
+     // Distinct placements of a straight filter in the same lane often
+     // produce identical gains. Keep room for the other receivers.
+     const gain=targets.map(t=>next.received.get(t.id)??0).join('');
+     if(best.some(b=>b.gain===gain))continue;
+     best.push({route,next,rank,gain});
+     best.sort((a,b)=>b.rank-a.rank);
+     if(best.length>5)best.pop();
+    }
+    for(const b of best){
+     if(!within())return;
+     const path=close(b.route,b.next,left-turns);
+     if(path)return path;
+    }
+   }
+  }
+  const route=close(draft,start.result,Math.min(4,tray.length));
+  if(route)return end('solved',route);
+ }
  seen.add(signature(draft));
  let frontier=[{layout:draft,result:start.result}];
  const maxDepth=Math.min(4,pieces.filter(p=>p.inTray).length);

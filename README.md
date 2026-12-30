@@ -303,7 +303,12 @@ Run `node scripts/audit-continuations.mjs` to test Expert with the reference
 moves hidden from the worker. Add `--local` to include the four local games
 and Archive I from the owner's `original/` directory. The audit checks the
 reference once before removing two or three moves in a reproducible order.
-It skips positions that still win. For each finish, it verifies the complete
+Add `--four` to also withhold four instruments. The search can extend a
+promising route in short steps, keeping different receiver spectra in play.
+This pass uses at most 40 reverse walks and 15% of the existing simulation
+budget. It never unpins an instrument and never returns a partial route.
+
+The audit skips positions that still win. For each finish, it verifies the complete
 layout, checks the first two clues for text, and plays the third-stage hints
 to completion while comparing the Polish and English actions.
 
