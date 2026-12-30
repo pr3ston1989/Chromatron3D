@@ -137,9 +137,40 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
                        (.389,1.169)],ink,steel,5)
             else:
                 sector(s,a,.94,[(.291,.874),(.309,.94),(.339,.954),(.376,.934),
-                       (.373,.903),(.322,.89)],body,alloy,10)
+                       (.373,.903),(.322,.89)],body,alloy,10 if precision else 8)
                 sector(s,a,.73,[(.309,.939),(.314,.959),(.33,.965),(.338,.948)],
                        filament,copper,8)
+
+        # A stepped metal register carries eight independent light pipes.
+        # They face the eight half-rays on the board. Leave the bore open
+        # so the spiral remains visible through the centre of the register.
+        base=1.069 if mobile else 1.042
+        levels=[(base-.104,.165),(base-.073,.332),(base,.277),(base,.161)]
+        coats=[body,copper if mobile else steel,ink,alloy]
+        if precision:
+            levels=[(base-.139,.194),(base-.121,.272),(base-.075,.32),
+                    (base-.041,.306),(base-.009,.275),(base,.269),
+                    (base,.17),(base-.012,.16),(base-.088,.16)]
+            coats=[ink,steel,copper if mobile else body,steel,alloy,ink,alloy,body,steel]
+        sleeve(s,"Z",(0,0,0),levels,coats,16 if precision else 12)
+        for i in range(8):
+            a=i*tau/8
+            rows=[(.169,-.018),(.175,.021),(.233,.064),(.27,.037),(.285,-.029)]
+            if precision:
+                rows=[(.172,-.021),(.169,.012),(.185,.034),(.224,.067),
+                      (.245,.061),(.267,.043),(.282,.016),(.28,-.028)]
+            sections=[]
+            steps=6 if precision else 2
+            for j in range(steps+1):
+                u=2*j/steps-1
+                sections.append([(r*cos(a+.267*u),r*sin(a+.267*u),
+                                  base+h-.008*u*u) for r,h in rows])
+            s.loft(sections,alloy,[lens]*steps)
+            if precision:
+                # A cut radial rib separates each adjacent pair of lenses.
+                sector(s,a+tau/16,.111,[(.172,base-.009),(.194,base+.048),
+                       (.248,base+.078),(.285,base+.054),(.308,base-.062)],
+                       copper if mobile else steel,alloy,4)
 
     def waveguide(s,kind):
         mount(s)

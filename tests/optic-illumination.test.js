@@ -403,3 +403,23 @@ test('the filter exposes both lens faces and a separate colour index from overhe
  }
  illumination.map.dispose();
 });
+
+test('both portal collars leave the bore open and expose eight separate live bearings',async()=>{
+ for(const tier of ['optical-bench','precision'])for(const kind of ['teleporter','mobileTeleporter']){
+  const bytes=await readFile(new URL('../assets/models/'+tier+'/'+kind+'.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  scene.updateMatrixWorld(true);
+  function surface(angle,r){
+   const origin=new THREE.Vector3(Math.sin(angle)*r,2,-Math.cos(angle)*r);
+   const [hit]=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(scene,true);
+   return hit?.object.material.name;
+  }
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4;
+   const label=[tier,kind,i].join(' ');
+   assert.equal(surface(angle,.22),'Signal lens',label);
+   assert.notEqual(surface(angle+Math.PI/8,.22),'Signal lens',label);
+   assert.ok(['Phase well','Quartz filament'].includes(surface(angle,.089)),label+' bore');
+  }
+ }
+});
