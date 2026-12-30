@@ -223,6 +223,7 @@ view** button switches back to the orbital camera.
 - A free skip is available even before opening the first clue whenever there is a next puzzle. Skipping grants no solve badge or credits.
 - **PL / EN** in the gear menu changes the interface and level guidance. The language preference saves automatically.
 - Click a movable optic in the inventory to select it. For classic-style levels, place it on an empty tile, or use **Backspace/Delete** to return to the tray.
+- Select a receiver or press **I** to inspect it. Use **↑ / ↓** to isolate one incoming path at a time. The bright moving strip shows the incoming colours even if light travels the other way along the same cells. A move preview temporarily restores the rest of the board.
 - **M** opens the campaign atlas. Use the arrow keys to browse the map and **Enter** to play the focused puzzle. Progress saves locally.
 - Imported puzzle packs use the same eight environments as the tutorials, beginning at the orbital station and repeating after eight puzzles. Their order stays the same on reload.
 - After solving a puzzle, close the results to inspect your layout. **Result** in the bottom console reopens the summary.
@@ -242,6 +243,18 @@ Run `npm run check` to execute simulation/localization/scene-lifecycle tests and
 All eight tutorial solutions run in CI. Local retail tests verify solutions to the 200 original puzzles and 12 bonus puzzles.
 Temporary 3D geometries and non-shared materials are now disposed after moves, reducing long-play GPU memory growth.
 GitHub Actions runs the unit suite and Vite build on every push. A passing build is not yet a substitute for manual in-browser usability and GPU visual testing.
+
+## Following your own solution
+
+The guide tests groups of repositioned instruments together. When your
+position diverges from a known route, a local worker can also look for a
+finish by placing one or two spare optics on lit cells, moving or turning one
+instrument or returning it to the tray. Longer routes can also keep a pair
+of mirrors translated along a beam. **Your route** identifies an alternative validated
+by the game engine. A search stops at 4,500 candidate checks or 380,000 traced
+edges. If it finds no finish, the guide can still show the reference route.
+This does not rule out other solutions. Changing the board or the level
+invalidates a pending result. The hint price is unchanged.
 
 ## Classic 200-level compatibility and hint credits
 

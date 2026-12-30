@@ -206,6 +206,9 @@
  font:500 12px/1.4 var(--pilot-font);box-shadow:inset 0 2px var(--status),0 8px 26px #030a125c;
 }
 #receiver-card.matched {--status:#5effc3}
+@media (min-width:961px) and (min-height:570px) and (orientation:landscape) {
+ #receiver-card.left-margin {right:auto;left:var(--inset)}
+}
 #receiver-card header,#receiver-card dl {display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}
 #receiver-card header strong {font-size:13px;letter-spacing:.025em}
 #receiver-card dl {margin:5px 0 8px}

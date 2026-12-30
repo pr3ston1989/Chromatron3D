@@ -5,7 +5,7 @@ import {t} from './i18n.js';
 
 // Fixed-size, non-interactive overlays. The dark edge preserves contrast on
 // both snow and lava. Point along the incoming ray even in a rotated view.
-export function createPathMarkers(THREE,parent,vec){
+export function createPathMarkers(THREE,parent,vec,raised=false){
  const root=new THREE.Group(),line=new THREE.Group();
  parent.add(root);
  root.add(line);
@@ -21,12 +21,17 @@ export function createPathMarkers(THREE,parent,vec){
  function reticle(source){
   const material=new THREE.ShaderMaterial({
    transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-   uniforms:{tint:{value:new THREE.Color(0x82eaff)},source:{value:source}},
+   uniforms:{tint:{value:new THREE.Color(0x82eaff)},source:{value:source},raised:{value:raised}},
    vertexShader:`
+    uniform bool raised;
     varying vec2 point;
     void main(){
      point=uv*2.-1.;
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     vec4 eye=modelViewMatrix*vec4(position,1.);
+     // Frame the visible glass instead of the floor behind the socket.
+     // A camera-facing reticle also survives a shallow viewing angle.
+     if(raised)eye=modelViewMatrix*vec4(0.,0.,0.,1.)+vec4(position.xy,0.,0.);
+     gl_Position=projectionMatrix*eye;
     }`,
    fragmentShader:`
     uniform bool source;
@@ -76,7 +81,7 @@ export function createPathMarkers(THREE,parent,vec){
  return function mark(target,source,matched,atSource=false){
   root.visible=!!target;
   if(!target)return;
-  focus.position.copy(vec(target.x,target.y,.085));
+  focus.position.copy(vec(target.x,target.y,raised?.82:.085));
   focus.material.uniforms.tint.value.setHex(matched?0x5effc3:0xffc457);
   origin.visible=!!source;
   line.visible=!!source;
@@ -84,7 +89,7 @@ export function createPathMarkers(THREE,parent,vec){
   if(!source)return;
   origin.material.uniforms.source.value=!atSource;
   origin.scale.setScalar(atSource?1.18:1);
-  origin.position.copy(vec(source.x,source.y,.085));
+  origin.position.copy(vec(source.x,source.y,raised?.78:.085));
   const start=vec(source.x,source.y,.78),end=vec(target.x,target.y,.78);
   const length=start.distanceTo(end);
   line.position.copy(start);
@@ -92,7 +97,7 @@ export function createPathMarkers(THREE,parent,vec){
   const count=Math.max(1,Math.min(7,Math.round(length/2.5)));
   for(const [j,mesh] of arrows.entries()){
    mesh.count=count;
-   stamp.scale.setScalar(j===0?1.38:1);
+   stamp.scale.setScalar((j===0?1.45:1)*(raised&&length>1.8?1.29:1));
    for(let i=0;i<count;i++){
     stamp.position.x=.5+(length-1)*(i+.5)/count;
     stamp.updateMatrix();
@@ -103,8 +108,8 @@ export function createPathMarkers(THREE,parent,vec){
  };
 }
 
-export function createReceiverPath(THREE,parent,vec,navigation,reveal){
- const mark=createPathMarkers(THREE,parent,vec);
+export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
+ const mark=createPathMarkers(THREE,parent,vec,true);
  const row=document.createElement('div'),detail=document.createElement('button');
  const desktop=matchMedia('(min-width:961px) and (orientation:landscape)');
  detail.id='receiver-locate';
@@ -125,6 +130,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal){
  const focus=()=>atSource?rays[index]?.source:target;
  function render(){
   const ray=rays[index];
+  inspect(ray?.source,target);
   mark(target,ray?.source,target&&(lastResult?.received.get(target.id)??0)===target.color,atSource);
   row.hidden=!ray;
   if(!ray)return;

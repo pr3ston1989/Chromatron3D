@@ -24,6 +24,23 @@ const region=(p,lang)=>sectors[lang][Math.floor(p.x/5)+3*Math.floor(p.y/5)];
 export function preserveWork(level,pieces,moves,result,samePart){
  const live=pieces.filter(p=>!p.inTray);
  const matched=moves.map(m=>live.find(p=>sameCell(m,p)&&samePart(p,pieces[m.index])));
+ // A pair of bends may work only together. Reserve same-cell matches,
+ // then offer the rest of the live setup as one joint substitution.
+ // Use the reference inventory slots so interchangeable copies are safe.
+ const joint=matched.slice();
+ for(const p of live){
+  if(joint.includes(p))continue;
+  const slot=moves.findIndex((m,i)=>!joint[i]&&samePart(p,pieces[m.index])&&p.rot===m.rot);
+  if(slot!==-1)joint[slot]=p;
+ }
+ if(joint.filter((p,i)=>p&&(!sameCell(p,moves[i])||p.rot!==moves[i].rot)).length>=2){
+  const next=moves.map((m,i)=>{
+   const p=joint[i];
+   return p?{index:m.index,x:p.x,y:p.y,rot:p.rot}:m;
+  });
+  const check=verifyPuzzleSolution(level,next);
+  if(check.valid)return {moves:next,result:check.result,remaining:joint.filter(p=>!p).length};
+ }
  let attempts=0;
  function accept(i,p){
   const next=moves.slice();

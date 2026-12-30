@@ -1,0 +1,59 @@
+import {test,expect} from '@playwright/test';
+
+test.beforeEach(async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('chromatron-graphics-quality','performance');
+  localStorage.setItem('chromatron-start-campaign','demo');
+  localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5}));
+ });
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1280,height:720});
+ await page.goto('/?play=1');
+ await page.waitForFunction(()=>window.chromatron&&document.querySelector('#startup-screen').hidden);
+});
+
+test('verified alternate finish survives pinning and is forgotten on a pack change',async({page})=>{
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Relay',
+  pieces:[['laser',0,3,2,1],['target',13,9,0,1],['laser',0,12,2,2],['target',12,10,0,2],
+   ['mirror',8,3,7,0],['mirror',8,9,3,0],['mirror',12,12,0,0]],
+  solution:[{index:4,x:5,y:3,rot:7},{index:5,x:5,y:9,rot:3},{index:6,x:12,y:12,rot:1}]
+ }]));
+ const state=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
+ await page.locator('#hint').click();
+ await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:5});
+ for(let i=0;i<3;i++)await page.locator('#reveal-hint').click();
+ await expect(page.locator('#hint-analysis-status')).toContainText('Twojego układu');
+ await expect(page.locator('.hint-step').last()).toContainText('TWÓJ WARIANT');
+ await page.locator('#hint-show-move').click();
+ await expect(page.locator('#hint-guide-copy')).toContainText(/Obróć.*12, 12.*45°/);
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(page.locator('#hint-guide-copy')).toContainText(/Rotate.*12, 12.*45°/);
+ await expect(page.locator('#hint-guide-title')).toHaveText('YOUR ROUTE');
+ await expect.poll(state).toMatchObject({credits:0,unlocked:3});
+ await page.evaluate(()=>window.chromatron.switchCampaign('demo'));
+ await expect.poll(state).toMatchObject({checkingLayout:false,alternative:false});
+ await expect(page.locator('#hint-guide')).toBeHidden();
+});
+
+test('receiver isolation follows the incoming direction, preserves play and releases on close',async({page})=>{
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Counterflow',
+  pieces:[['laser',1,7,2,1],['laser',13,7,6,4],['target',7,7,0,7],['mirror',4,4,0,0]]
+ }]));
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const colors=()=>page.evaluate(()=>window.chromatron.getVisualStats().incidentColors);
+ const original=await board();
+ for(const [width,height] of [[1093,614],[1280,720],[1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.keyboard.press('i');
+  await expect.poll(colors).toEqual(Array(6).fill(1));
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(colors).toEqual(Array(6).fill(4));
+  await expect(page.locator('#receiver-locate')).toBeInViewport({ratio:.98});
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(colors).toEqual(Array(6).fill(1));
+  await page.keyboard.press('i');
+  await expect.poll(colors).toEqual([]);
+ }
+ expect(await board()).toEqual(original);
+ await expect(page.locator('#undo')).toBeDisabled();
+});

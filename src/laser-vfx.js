@@ -1,3 +1,4 @@
+import {createIncidentStrip,incomingBand} from './incident-light.js';
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
 import {edgeId,spanCoverage} from './beam-forecast.js';
@@ -7,7 +8,7 @@ const flareTextureCache=new WeakMap();
 
 // A pool of refracted light below each live crystal. Batch all wavelengths
 // in one transparent pass, even when the point-light budget is zero.
-function receiverPools(THREE,parent,targets,palette,point){
+function receiverPools(THREE,parent,targets,palette,point,crowding){
  if(!targets.length)return;
  const vertices=[],uv=[],colors=[];
  for(const {x,y,color} of targets){
@@ -23,6 +24,7 @@ function receiverPools(THREE,parent,targets,palette,point){
   geometry.setAttribute(name,new THREE.Float32BufferAttribute(array,size));
  const material=new THREE.ShaderMaterial({
   depthWrite:false,transparent:true,toneMapped:false,blending:THREE.AdditiveBlending,
+  uniforms:{uPool:{value:1-.51*crowding}},
   vertexShader:`
    attribute vec3 spectrum;
    varying vec3 hue;
@@ -34,18 +36,26 @@ function receiverPools(THREE,parent,targets,palette,point){
   fragmentShader:`
    varying vec3 hue;
    varying vec2 offset;
+   uniform float uPool;
    void main(){
     float r=length(offset);
     vec2 dir=offset/max(r,.001);
-    float lobes=pow(abs(dir.x*dir.x-dir.y*dir.y),6.);
-    float spread=max(r-.47,0.);
-    float halo=exp(-19.*spread*spread)*(.68+.32*lobes);
-    float rim=exp(-420.*(r-.55)*(r-.55));
-    gl_FragColor=vec4(hue*(.49*halo+.43*rim)+vec3(.11)*rim,1.-smoothstep(.76,1.,r));
+    // The projected cut of the gemstone: eight narrow faces return
+    // a broken arc of light with a broader, soft coloured footprint.
+    float fold=abs(2.*pow(abs(dir.x*dir.x-dir.y*dir.y),2.)-1.);
+    float facet=pow(fold,5.);
+    float spread=max(r-.45,0.);
+    float halo=exp(-17.*spread*spread)*(.36+.32*facet);
+    float focus=r-.545-.047*fold;
+    float rim=exp(-420.*focus*focus);
+    float ray=facet*exp(-43.*(r-.65)*(r-.65));
+    vec3 caustic=hue*(.46*halo+.46*rim+.25*ray)+vec3(.16)*rim*facet;
+    gl_FragColor=vec4(caustic,uPool*(1.-smoothstep(.76,1.,r)));
    }`
  });
  const mesh=new THREE.Mesh(geometry,material);
  mesh.name='receiver-caustics';mesh.renderOrder=6;parent.add(mesh);
+ return material.uniforms.uPool;
 }
 
 /**
@@ -90,6 +100,11 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  // A bank of white lasers can illuminate most of the board twice (direct
  // scatter and post bloom). Meter unique lit edges after additive mixing.
  // Ease off just the surplus radiance from three to eight full white rows.
+ // Count illuminated *physical* intervals, not repeated paths of a loop.
+ // Densely packed crystals also reflect light, even on a short laser run.
+ const field=spans.reduce((sum,s)=>sum+Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y)),0);
+ const density=Math.min(1,Math.max(0,(field+1.6*received.size-60)/150));
+ const crowding=density*density*(3-2*density);
  const whiteLength=spans.reduce((sum,s)=>s.color===7?
   sum+Math.max(Math.abs(s.nx-s.x),Math.abs(s.ny-s.y)):sum,0);
  const load=Math.max(0,Math.min(1,(whiteLength-45)/75));
@@ -97,7 +112,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  function material(mask,layer){
   const key=mask+':'+layer;
   if(!materials.has(key))materials.set(key,beamMaterial(THREE,palette[mask],layer,
-   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1));
+   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1,crowding));
   return materials.get(key);
  }
  const flareTexture=getLaserFlareTexture(THREE);
@@ -109,7 +124,8 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   const sprite=new THREE.Sprite(m);
   sprite.position.copy(at);
   sprite.scale.setScalar(scale);sprite.renderOrder=12;parent.add(sprite);
-  flicker.push({sprite,scale,impact});
+  flicker.push({sprite,scale,impact,opacity:opacity*(1-.38*crowding)});
+  m.opacity=opacity*(1-.38*crowding);
  }
  // Shader ribbons are assembled in shared GPU buffers instead of
  // allocating one mesh per ray segment. Color/layer still define materials.
@@ -383,23 +399,50 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   sparks.frustumCulled=false;
   parent.add(sparks);
  }
- if(litTargets.size){
-  receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point);
-  laserGeometryStats.drawCalls++;
+ const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,crowding);
+ if(pool)laserGeometryStats.drawCalls++;
+ const lamps=parent.children.filter(x=>x.isPointLight).map(light=>[light,light.intensity*(1-.35*crowding)]);
+ let activePath=null,strip=null,bands=[];
+ const baseCalls=laserGeometryStats.drawCalls;
+ function syncExposure(){
+  // Move previews compare against the real, unisolated field. Restore
+  // inspection after the preview ends, without changing tracer state.
+  const inspecting=!activePath&&bands.length>0;
+  if(strip)strip.mesh.visible=inspecting;
+  laserGeometryStats.drawCalls=baseCalls+Number(inspecting);
+  for(const [key,mat] of materials){
+   mat.uniforms.uVisibility.value=inspecting?(key.endsWith(':filament')?.115:.045):1;
+  }
+  if(pool)pool.value=(1-.51*crowding)*(inspecting?.26:1);
+  for(const [light,base] of lamps)light.intensity=base*(inspecting?.27:1);
+  if(photons)photons.visible=!activePath&&!inspecting;
+  if(sparks)sparks.visible=!activePath&&!inspecting;
+  for(const {sprite,opacity,impact} of flicker){
+   sprite.material.opacity=opacity*(inspecting?.19:1);
+   if(impact!==null)sprite.visible=!activePath?.dim.has(impact);
+  }
  }
- let activePath=null;
+ syncExposure();
  return {
   geometryStats:laserGeometryStats,
+  get incidentColors(){return strip?.mesh.visible?bands.slice():[]},
+  inspect(source,target){
+   bands=source&&target?incomingBand(segments,source,target):[];
+   if(bands.length){
+    strip??=createIncidentStrip(THREE,parent,point,palette);
+    strip.set(source,target,bands);
+   }
+   syncExposure();
+  },
   preview(path){
    if(activePath===path)return;
    activePath=path;
    beamBatcher.dimEdges(path?.dim);
-   if(photons)photons.visible=!path;
-   if(sparks)sparks.visible=!path;
-   for(const f of flicker)if(f.impact!==null)f.sprite.visible=!path?.dim.has(f.impact);
+   syncExposure();
   },
   dynamicLightCount:parent.children.filter(x=>x.isPointLight).length,
   update(seconds){
+   if(strip?.mesh.visible)strip.update(seconds);
    if(photons)photons.material.uniforms.uTime.value=seconds;
    if(sparks)sparks.material.uniforms.uTime.value=seconds;
    for(const f of flicker){

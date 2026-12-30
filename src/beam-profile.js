@@ -65,17 +65,19 @@ const facingVertex=`
 // Integrate the filament over the approximate pixel footprint. A thin,
 // high-radiance centre and a broader coloured sheath survive minification.
 const previewFade=`
+ uniform float uVisibility;
  varying vec2 interval;
  float liveIntensity(){
-  if(interval.y<.5)return 1.;
+  if(interval.y<.5)return uVisibility;
   int mask=int(interval.y+.5);
-  return ((mask >> int(clamp(interval.x,0.,15.))) & 1)==0?1.:.09;
+  return ((mask >> int(clamp(interval.x,0.,15.))) & 1)==0?uVisibility:.09;
  }
 `;
 const filament=`
  ${previewFade}
  uniform vec3 uColor;
  uniform float uHighlight;
+ uniform float uCrowding;
  varying vec2 vUv;
  varying vec2 focus;
  void main(){
@@ -96,6 +98,12 @@ const filament=`
   float glint=exp(-116.*z*z-2.7*r*r);
   radiance+=vec3(.88)*glint;
   opacity=max(opacity,glint);
+  // A fine ink edge maintains separation from bright deck reflections.
+  // Reserve the hot centre and both colour shoulders at laptop resolutions.
+  float shoulder=smoothstep(.43,.88,abs(r));
+  float border=shoulder*uCrowding;
+  radiance=mix(radiance,vec3(.006,.013,.028),.91*border);
+  opacity+=.31*border*(1.-smoothstep(.76,1.,abs(r)));
   gl_FragColor=vec4(radiance,opacity*liveIntensity());
  }`;
 const scatter=`
@@ -124,7 +132,7 @@ const scatter=`
   #endif
  }`;
 
-export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1){
+export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1,crowding=0){
  const core=layer==='filament',floor=layer==='floor';
  const spectrum=new THREE.Color(color);
  // White carries substantially more luminance than a single primary.
@@ -133,7 +141,8 @@ export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1){
  const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
  return new THREE.ShaderMaterial({
   defines:floor?{DECK_LIGHT:1}:{},
-  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*exposure},uHighlight:{value:exposure}},
+  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*exposure*(1.-.49*crowding)},
+   uHighlight:{value:exposure},uVisibility:{value:1},uCrowding:{value:crowding}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,
   transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
   blending:core?THREE.NormalBlending:THREE.AdditiveBlending

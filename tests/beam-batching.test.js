@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createBeamBatcher} from '../src/beam-batching.js';
+import {incomingBand} from '../src/incident-light.js';
 import {renderLaserFX} from '../src/laser-vfx.js';
 import {beamSpans} from '../src/beam-profile.js';
 import {COLORS} from '../src/optics.js';
@@ -189,6 +190,51 @@ test('receiver flares use the matched target color and skip the wrong wavelength
  const dark=new THREE.Group();
  renderLaserFX(THREE,dark,segments.slice(1),pieces,new Map([[1,2],[2,2]]),COLORS,point);
  assert.equal(dark.getObjectByName('receiver-caustics'),undefined);
+});
+
+test('incident spectrum rejects gaps and cross traffic, and follows colour changes with either heading',()=>{
+ const a={x:7,y:2},b={x:4,y:5};
+ const ray=[{x:7,y:2,nx:6,ny:3,color:2},{x:6,y:3,nx:5,ny:4,color:4},
+  {x:5,y:4,nx:4,ny:5,color:1},{x:5,y:4,nx:4,ny:5,color:4},
+  {x:4,y:5,nx:5,ny:4,color:2},{x:6,y:2,nx:6,ny:3,color:4}];
+ assert.deepEqual(incomingBand(ray,a,b),[2,4,5]);
+ assert.deepEqual(incomingBand(ray,b,a),[]);
+ assert.deepEqual(incomingBand(ray.slice(1),a,b),[]);
+ assert.deepEqual(incomingBand(ray,a,{x:4,y:4}),[]);
+});
+
+test('isolating an input reuses one strip, respects move previews and restores the original light',()=>{
+ const scene=new THREE.Group(),point=(x,y,h)=>new THREE.Vector3(x,h,y);
+ const a={type:'laser',x:0,y:7,rot:2,color:1},b={type:'laser',x:14,y:7,rot:6,color:4};
+ const target={type:'target',id:1,x:8,y:7,color:5};
+ const edges=Array.from({length:14},(_,x)=>[
+  {x,y:7,nx:x+1,ny:7,color:1},{x:x+1,y:7,nx:x,ny:7,color:4}
+ ]).flat();
+ const fx=renderLaserFX(THREE,scene,edges,[a,b,target],new Map([[1,5]]),COLORS,point);
+ const draws=fx.geometryStats.drawCalls;
+ const energy=()=>scene.children.filter(n=>n.isPointLight||n.isSprite).map(n=>n.isSprite?n.material.opacity:n.intensity);
+ const bright=energy();
+ assert.equal(scene.getObjectByName('incident-spectrum'),undefined);
+ fx.inspect(a,target);
+ const mesh=scene.getObjectByName('incident-spectrum');
+ assert.ok(mesh.visible);
+ assert.equal(mesh.geometry.drawRange.count,8*6);
+ assert.equal(fx.geometryStats.drawCalls,draws+1);
+ assert.ok(energy().every((n,i)=>n<bright[i]));
+ assert.deepEqual(fx.incidentColors,Array(8).fill(1));
+ fx.preview({dim:new Set()});
+ assert.equal(mesh.visible,false);
+ assert.deepEqual(energy(),bright);
+ fx.preview(null);
+ assert.equal(mesh.visible,true);
+ fx.inspect(b,target);
+ assert.equal(mesh.geometry.drawRange.count,6*6);
+ assert.equal(scene.getObjectByName('incident-spectrum'),mesh);
+ assert.deepEqual(fx.incidentColors,Array(6).fill(4));
+ fx.inspect(null,null);
+ assert.deepEqual(energy(),bright);
+ assert.equal(fx.geometryStats.drawCalls,draws);
+ assert.equal(mesh.visible,false);
 });
 
 test('continuous spans end at instruments, spectrum changes, gaps and the collector face',()=>{

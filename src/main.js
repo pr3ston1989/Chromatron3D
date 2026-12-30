@@ -27,6 +27,7 @@ import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {contextualHint} from './hint-assistant.js';
+import {boardDraft,fitsRoute} from './continuation.js';
 import {cellAddress,createHintControls,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
@@ -427,7 +428,8 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
-const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell);
+const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealBoardCell,
+ (source,target)=>laserVisuals?.inspect(source,target));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -528,12 +530,55 @@ function syncWalletUI(){
  $('hint-credits').textContent=String(wallet.balance);
  $('modal-credits').textContent=String(wallet.balance);
 }
-function verifiedSolutionForCurrent(){
+function referenceSolution(){
  const level=levels[levelIndex];
  const provided=level.solution;
  if(provided&&verifyPuzzleSolution(level,provided).valid)return provided;
  const cached=verifiedSolutions.get(currentLevelKey());
  return cached&&verifyPuzzleSolution(level,cached).valid?cached:null;
+}
+// Keep an alternative local to this attempt. A saved canonical solution
+// must still be available after undo, a restart or a campaign switch.
+let branchWorker=null,branchKey=null,branchPlan=null;
+function verifiedSolutionForCurrent(){
+ const known=referenceSolution();
+ if(!branchPlan)return known;
+ const level=levels[levelIndex],draft=boardDraft(pieces);
+ if(!draft.length||(known&&fitsRoute(level,draft,known)))return known;
+ return JSON.stringify(draft)===branchKey||fitsRoute(level,draft,branchPlan)?branchPlan:known;
+}
+function stopBranch(){
+ branchWorker?.terminate();
+ branchWorker=null;branchKey=null;branchPlan=null;
+}
+function requestContinuation(){
+ if(!globalThis.Worker||currentResult?.won||currentResult?.truncated){stopBranch();return}
+ const level=levels[levelIndex],draft=boardDraft(pieces),key=JSON.stringify(draft);
+ if(branchKey===key)return;
+ const known=verifiedSolutionForCurrent();
+ if(known&&known===branchPlan)return;
+ stopBranch();
+ if(!draft.length||(known&&fitsRoute(level,draft,known)))return;
+ branchKey=key;
+ const id=currentLevelKey();
+ try{
+  const worker=new Worker(new URL('./solver-worker.js',import.meta.url),{type:'module'});
+  branchWorker=worker;
+  function finish(solution){
+   if(branchWorker!==worker)return;
+   worker.terminate();branchWorker=null;
+   if(id!==currentLevelKey()||key!==JSON.stringify(boardDraft(pieces))){stopBranch();return}
+   if(solution&&verifyPuzzleSolution(level,solution).valid&&
+      (!known||solution.length!==known.length||!fitsRoute(level,solution,known)))branchPlan=solution;
+   if(!$('hint-overlay').classList.contains('hidden'))renderHints();
+   else if(guidedStage)refreshHintGuide();
+  }
+  worker.onmessage=({data})=>finish(data.id===id&&data.status==='solved'?data.solution:null);
+  worker.onerror=()=>finish(null);
+  worker.postMessage({id,level,draft});
+ }catch{
+  branchWorker?.terminate();branchWorker=null;
+ }
 }
 function cancelSolutionSearch(){
  if(hintWorker){hintWorker.terminate();hintWorker=null}
@@ -1049,7 +1094,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   desktopViews.clear();
   for(const zoom of [orbitZoom,overheadZoom])zoom.current=zoom.target=defaultZoom;
  }
- cancelSolutionSearch();
+ cancelSolutionSearch();stopBranch();
  guidedStage=0;offeredGuide=null;
  if(victoryFX){victoryFX.dispose();victoryFX=null}
  // ── Level transition animation: fog-in → swap → fog-out ──
@@ -1297,6 +1342,13 @@ function inspectReceiver(part){
  if(!part)return;
  hideLevelIntro();
  boardOverlayDirty=true;
+ // Pick the spare margin once on open. Do not move the navigation
+ // buttons under the pointer while cycling through receivers.
+ if(inspectedReceiver===null){
+  const rightFramed=projectSymbol(HALF,HALF).x>innerWidth*.54;
+  const nearRight=projectSymbol(part.x,part.y,.8).x>innerWidth*.75;
+  $('receiver-card').classList.toggle('left-margin',!selected&&(rightFramed||nearRight));
+ }
  inspectedReceiver=part.id;playCue('inspect',null,1,part);
  $('toast').classList.remove('show');
  hideOpticTooltip();
@@ -3000,6 +3052,7 @@ $('archive-restore').onclick=()=>{
 function openHint(){
  hideLevelIntro();
  requestSolutionSearch();
+ requestContinuation();
  renderHints();
  const focus=offeredGuide?'hint-show-move':$('reveal-hint').disabled?'close-hint':'reveal-hint';
  showScreen('hint-overlay',focus);
@@ -3363,7 +3416,7 @@ function showHintGuide(hint,reveal=false){
  const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
  guidedFocus=focus;
  guide.hidden=!body;
- $('hint-guide-title').textContent=t(language,guidedStage===3||!guidedStage?'hintGuideTitle':'hintType'+guidedStage);
+ $('hint-guide-title').textContent=hint?.alternative?(language==='pl'?'TWÓJ WARIANT':'YOUR ROUTE'):t(language,guidedStage===3||!guidedStage?'hintGuideTitle':'hintType'+guidedStage);
  if(copy.textContent!==body){
   // Keep the two coordinates on one line even on a narrow phone.
   copy.replaceChildren(...body.split(/(\(\d+, \d+\))/).map((text,index)=>{
@@ -3381,8 +3434,10 @@ function showHintGuide(hint,reveal=false){
   refreshOverheadLayout(focus);
 }
 function refreshHintGuide(reveal=false){
+ if(guidedStage)requestContinuation();
+ const plan=guidedStage&&verifiedSolutionForCurrent();
  const hint=guidedStage&&!currentResult?.won?
-  contextualHint(levels[levelIndex],pieces,guidedStage,language,verifiedSolutionForCurrent(),currentResult):null;
+  contextualHint(levels[levelIndex],pieces,guidedStage,language,plan,currentResult,!!plan&&plan===branchPlan):null;
  showHintGuide(hint,reveal);
 }
 function renderHints(){
@@ -3392,14 +3447,15 @@ function renderHints(){
  root.replaceChildren();
  const level=levels[levelIndex];
  const known=verifiedSolutionForCurrent();
- let exactHint=null,experimentFocus=null;
+ let exactHint=null,experimentFocus=null,adapted=false;
  for(let step=1;step<=hintCount;step++){
   // Built-in prose sets up a puzzle; a state-aware verified plan then reveals
   // one concrete next action, never a fabricated move.
   const authored=step<3&&level.hints?.[step-1]?
    hintFor(level,language,step):null;
-  const dynamic=contextualHint(level,pieces,step,language,known,currentResult);
+  const dynamic=contextualHint(level,pieces,step,language,known,currentResult,!!known&&known===branchPlan);
   const hint=dynamic.verified?dynamic:(authored||dynamic);
+  if(hint.alternative)adapted=true;
   if(!hint)continue;
   if(step===2&&hint.verified)experimentFocus=hint.focus;
   if(step===3&&hint.instruction)exactHint=hint;
@@ -3407,7 +3463,7 @@ function renderHints(){
   const header=document.createElement('div');
   header.className='eyebrow';
   const stageTitle=step===3?t(language,'hintGuideTitle'):t(language,'hintType'+step);
-  header.textContent=t(language,'hintStep',{step})+' · '+stageTitle;
+  header.textContent=t(language,'hintStep',{step})+' · '+(step===3&&hint.alternative?(language==='pl'?'TWÓJ WARIANT':'YOUR ROUTE'):stageTitle);
   if(step<3){
    const pin=document.createElement('button');
    pin.type='button';pin.className='pin-clue';
@@ -3438,7 +3494,10 @@ function renderHints(){
   cost===0?t(language,'hintCostFree'):
   wallet.balance<cost?t(language,'creditsRequired'):t(language,'hintCostPaid',{cost});
  const status=$('hint-analysis-status');
- status.textContent=solverStatus==='running'?t(language,'hintAnalysisRunning'):
+ status.textContent=branchWorker?(language==='pl'?'Sprawdzam Twój układ…':'Checking your layout…'):
+  adapted?(language==='pl'?'Znaleziono rozwiązanie dla Twojego układu.':'Found a solution from your layout.'):
+  branchKey&&known&&hintCount?(language==='pl'?'Pokazuję sprawdzoną trasę. Inne rozwiązania też są możliwe.':'Showing a verified route. Other solutions may exist.'):
+  solverStatus==='running'?t(language,'hintAnalysisRunning'):
   solverStatus&&solverStatus!=='verified'&&needsVerified?t(language,'hintAnalysisUnavailable'):'';
  const skip=$('skip-level');
  skip.classList.toggle('hidden',levelIndex>=levels.length-1);
@@ -3469,6 +3528,7 @@ window.chromatron={
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,
    modelVisible:Boolean(previewModel?.parent.visible&&previewModel.visible)},
+  incidentColors:laserVisuals?.incidentColors??[],
   dimmedEdges:activeForecast()?.path?.dim.size??0,receiverChanges:activeForecast()?.changes.length??0,reliefSamples:relief.samples,deckReflectionSize:deckReflection.size,deckCaptures:deckReflection.captures,shadowResolution:key.shadow.mapSize.x,sceneWidth:composer.renderTarget1.width,precisionModels:componentGroup.children.filter(g=>g.children[0]?.children[0]?.userData.precision).length,
  environment:{biome:activeEnvironment.id,status:sceneryStatus(),visible:usesNewArt()},activeOpticTweens:opticTweens.length,componentRebuilds,selectionVisible:selectionReticle.root.visible,selectionPieceId:selectionReticle.root.userData.pieceId??null,selectedVisualAngle:componentGroup.children.find(g=>g.userData.piece?.id===selected?.id)?.children.find(c=>c.userData.motionHead)?.rotation.y??null,qualityMode:graphicsMode,effectiveQuality:graphicsMode==='auto'?autoLevel:graphicsMode,antialiasing:graphicsProfile.antialias,planarReflections:componentGroup.children.flatMap(c=>{const out=[];c.traverse(obj=>{if(obj.isReflector)out.push(obj)});return out}).length,pixelRatio:renderer.getPixelRatio(),beamSegments:currentResult?.segments?.length||0,absorberHits:currentResult?.boundaryHits?.length||0,absorberStructure:collectorField.getStats(),beamGeometryDrawCalls:laserVisuals?.geometryStats?.drawCalls??0,beamDynamicLights:laserVisuals?.dynamicLightCount??0,photonSystems:beamGroup.children.filter(c=>c.isPoints).length,guideObjects:guideGroup.children.length,contactShadowInstances:opticShadows.mesh.count,blossomActive:Boolean(victoryFX),selectedType:selected?.type||null}),
  projectCell(x,y,height=0){const v=vec(x,y,height).project(camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}},
@@ -3479,7 +3539,7 @@ window.chromatron={
   return {cell,hit:h?.piece?{pieceId:h.piece.id,pieceType:h.piece.type}:h,intent:c.action,selectedId:selected?.id??null,placementMode}
  },
  loadLevels(json){const next=loadLevelBundle(json);const count=switchLevelPack(next);toast(t(language,'imported',{count}));return count},
- getPuzzleTools:()=>({packId:currentPackId,levelKey:currentLevelKey(),credits:wallet.balance,unlocked:hintCount,verifiedSolution:!!verifiedSolutionForCurrent(),solverStatus}),
+ getPuzzleTools:()=>({packId:currentPackId,levelKey:currentLevelKey(),credits:wallet.balance,unlocked:hintCount,verifiedSolution:!!verifiedSolutionForCurrent(),checkingLayout:!!branchWorker,alternative:!!branchPlan&&verifiedSolutionForCurrent()===branchPlan,solverStatus}),
  getLevelAtlas:()=>getLevelAtlas(),
  getCampaign:()=>currentCampaign(),switchCampaign,
  getCampaignInfo:()=>({campaign:currentCampaign(),total:levels.length,chapters:[]}),

@@ -152,28 +152,29 @@ function nextAction(pieces,solution,actual,solved){
  return {};
 }
 
-export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null){
+export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null,alternative=false){
  const en=lang==='en';
- const reply=(body,verified=false,focus=null)=>({body,verified,focus});
+ const reply=(body,verified=false,focus=null)=>({body,verified,focus,...(alternative?{alternative:true}:{})});
  const actual=liveTrace??trace(pieces);
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
   const master=MASTER_LEVELS.includes(level);
-  const clue=master&&masterClue(level,pieces,actual,step);
-  if(clue)return reply(loc(clue,lang),true);
-  const authored=master?null:openingClue(level,pieces,step,lang);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
   const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
+  alternative=alternative||plan.moves!==solution;
+  const clue=!alternative&&master&&masterClue(level,pieces,actual,step);
+  if(clue)return reply(loc(clue,lang),true);
+  const authored=alternative||master?null:openingClue(level,pieces,step,lang);
   const solved=plan.result;
   let {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
   if(action){
-   const archive=plan.moves===solution&&archiveStory(level,solution);
+   const archive=!alternative&&archiveStory(level,solution);
    const advice=archive&&archiveAdvice(archive,plan,pieces,actual,action,lang);
    if(advice?.prepare){action=advice.prepare;ray=null}
    const {part,x,y,rot,kind}=action,focus={x,y},name=label(part,lang);
-   const entry=level.sourceGame&&classicTechnique(level,solution);
-   const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry:plan.moves===solution?entry:null,
+   const entry=!alternative&&level.sourceGame&&classicTechnique(level,solution);
+   const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,
     remaining:plan.remaining,moves:plan.moves,showPath:step===3});
    const visual={beam:lesson.beam,crystal:lesson.crystal};
    const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};
@@ -184,7 +185,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    if(step===1&&advice?.look)return {...reply(advice.look,true),...visual};
    if(authored)return {...reply(authored,true,step===1?null:focus),...visual};
    let editorial=null;
-   if(!shifted&&!en&&step>1&&kind==='place'&&ray&&pieces.every(p=>!movable.has(p.type)||p.inTray)){
+   if(!alternative&&!en&&step>1&&kind==='place'&&ray&&pieces.every(p=>!movable.has(p.type)||p.inTray)){
     const technique=classicTechnique(level,solution);
     if(technique){
      const start=createPuzzlePieces(level);
