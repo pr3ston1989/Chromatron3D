@@ -74,7 +74,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
   }
  });
  const special={cyber:['Sign','Train light'],ink:['Ink','Sign'],steam:['Dial','Flywheel 0'],
-  springs:['Wing 0','Foliage'],rome:['Runoff','Surf','Foliage'],nordic:['Sail trim','Snow','Foliage']};
+  springs:['Wing 0','Foliage','Runoff'],rome:['Runoff','Surf','Foliage'],nordic:['Sail trim','Snow','Foliage']};
  for(const material of ['Water','Gold','Light','Masonry',...(special[name]??['Foliage'])])
   assert.ok(materials.has(material),name+' missing '+material);
  assert.ok(triangles<=96000);
@@ -83,7 +83,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
   const y=ray.intersectObject(scene,true)[0].point.y;
   assert.ok(y< -3.64&&y> -3.77,'solid plinth under the deck at '+x+', '+z);
  }
- if(['ink','cyber','steam','springs'].includes(name)){
+ {
   const fake={...THREE,TextureLoader:class{
    load(url,ok){ok(new THREE.Texture())}
    async loadAsync(){return new THREE.Texture()}
@@ -92,13 +92,32 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
   mountCourt(fake,record,scene);
   const pieces=new Map();
   record.root.traverse(n=>{if(n.isMesh)pieces.set(n.material.name,n)});
+  function compile(mat){
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   mat.onBeforeCompile(shader);
+   assert.ok(shader.uniforms.hazeSun.value.distanceTo(new THREE.Vector3(...day.rig.sun).normalize())<1e-6);
+   assert.equal(shader.uniforms.skyTint.value.getHex(),day.haze);
+   assert.ok(shader.fragmentShader.includes('#include <shadowmap_pars_fragment>\n'));
+   assert.ok(shader.fragmentShader.includes('#include <lights_fragment_begin>\n#undef getShadow'));
+   assert.ok(shader.fragmentShader.includes('textureLod(depths'));
+   return shader;
+  }
+  const stone=compile(pieces.get('Masonry').material);
+  assert.equal(stone.fragmentShader.includes('float grout'),['japan','nordic','greece','rome'].includes(name));
+  if(name!=='steam'){
+   const leaves=pieces.get('Frond').material;
+   assert.equal(leaves.side,THREE.DoubleSide);
+   const plant=compile(leaves);
+   assert.equal(plant.uniforms.tide,record.scenicTime);
+   assert.ok(plant.vertexShader.includes('float breeze'));
+  }
   if(name==='ink'){
    const part=pieces.get('Ink');
    assert.ok(part.children.some(child=>child.isLineSegments));
    const shader={...THREE.ShaderLib.standard,uniforms:{}};
    part.material.onBeforeCompile(shader);
    assert.ok(shader.fragmentShader.includes('float dots'));
-  }else{
+  }else if(['cyber','steam','springs'].includes(name)){
    const actor=pieces.get(({cyber:'Train',steam:'Flywheel 0',springs:'Wing 0'})[name]);
    const pose=t=>{
     record.exhibit(t);

@@ -1,4 +1,5 @@
 import {mountCourtLife} from './court-life.js';
+import {softenCourtSun,perspective,foliage,ashlar} from './court-light.js';
 import {createVentPlumes} from './landmark-surfaces.js';
 import {loadSurfaceSample} from './panel-surface.js';
 import {createScenicProbe,reflectedSurvey} from './scenic-probe.js';
@@ -142,11 +143,18 @@ const printed=`
 
 function dress(material,kind,time,relief,probe,ink,wind=''){
  const boats=kind==='water'&&probe.moorings;
- material.customProgramCacheKey=()=>'courtyard:'+kind+(ink?':print':'')+(boats?':boats':'');
+ const cut=kind==='stone'&&material.name==='Masonry'&&probe.blocks;
+ material.customProgramCacheKey=()=>'courtyard:'+kind+(ink?':print':'')+(boats?':boats':'')+(cut?':blocks':'');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
-  if(kind==='water')Object.assign(shader.uniforms,probe);
+  shader.uniforms.skyTint=probe.skyTint;
+  shader.uniforms.hazeSun=probe.hazeSun;
+  if(kind==='water'){
+   shader.uniforms.scenicProbe=probe.scenicProbe;
+   shader.uniforms.probeReady=probe.probeReady;
+   if(boats)shader.uniforms.moorings=boats;
+  }
   const header='uniform float tide; varying vec3 shore;\n';
   shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -164,25 +172,22 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   `);
   shader.fragmentShader=header+`
    uniform sampler2D coastSample;
+   uniform vec3 skyTint,hazeSun;
    vec4 relief(vec2 st){
     vec2 uv=1.-abs(mod(st,2.)-1.);
     return textureGrad(coastSample,uv,dFdx(st),dFdy(st));
    }
    ${kind==='water'?reflectedSurvey:''}
    ${boats?'uniform vec4 moorings[2];':''}
-  `+shader.fragmentShader.replace('#include <color_fragment>',`
+  `+softenCourtSun(shader.fragmentShader).replace('#include <color_fragment>',`
    #include <color_fragment>
    ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||kind==='cloth'?'':weathering)}
+   ${cut?ashlar:''}
   `).replace('#include <opaque_fragment>',`
    ${kind==='water'?reflection:''}
+   ${kind==='leaves'?foliage:''}
    ${ink?printed:''}
-   #ifdef USE_FOG
-    float ridge=smoothstep(21.,47.,length(shore.xz));
-    outgoingLight=mix(outgoingLight,fogColor,ridge*.80);
-    // Bounce diminishes under the projecting workbench and the skirt.
-    float extent=max(abs(shore.x),abs(shore.z));
-    outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
-   #endif
+   ${perspective}
    #include <opaque_fragment>
   `);
  };
@@ -194,6 +199,9 @@ export function mountCourt(THREE,record,source,actors){
  group.name=definition.en+' · court';
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
+ probe.skyTint={value:new THREE.Color(definition.haze)};
+ probe.hazeSun={value:new THREE.Vector3(...definition.rig.sun).normalize()};
+ probe.blocks=['rome','japan','nordic','greece'].includes(definition.region);
  if(definition.region==='greece'){
   record.wakes=[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)];
   probe.moorings={value:record.wakes};
@@ -203,7 +211,7 @@ export function mountCourt(THREE,record,source,actors){
  group.traverse(part=>{
   if(!part.isMesh)return;
   const mat=part.material=part.material.clone();
-  const leaf=/^(Foliage|Leaves|Petals|Flowers)$/.test(mat.name);
+  const leaf=/^(Foliage|Leaves|Petals|Flowers|Frond|Bud|Blossom)$/.test(mat.name);
   const sea=mat.name==='Water';
   const stream=mat.name==='Surf'||mat.name==='Runoff';
   const sail=mat.name.startsWith('Sail ');

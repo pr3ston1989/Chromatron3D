@@ -10,9 +10,11 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).parent))
 from tools.blender.style import MODELS, Sculpture, reset_scene, export_model
 from tools.blender.orbital_finish import finish_surface
 from blender_sculpt import paint
+import court_gardens as garden
 
 # Bedrock, cut stone, arris, paving, berm, timber, paint, tiles, foliage, tips, sea.
 COASTS = {
@@ -52,6 +54,9 @@ def materials():
         colors['Sail linen']=coat('Sail linen','ffddb2')
         colors['Sail trim']=coat('Sail trim','3d2127')
     colors['Shadow'] = coat('Shadow','1d1927')
+    if style in garden.HUES:
+        for mat, shade in zip(('Frond','Bud','Blossom'),garden.HUES[style]):
+            colors[mat]=coat(mat,shade)
 
 
 @contextmanager
@@ -119,7 +124,7 @@ def crown(x,y,z,r,rose):
             ring.append((x+b*cos(a),y+b*.92*sin(a),z+r*(h+.16*rand())))
         rings.append(ring)
     mesh.loft(rings,colors[shade],[colors[shade],colors[shade],colors[tip]])
-    for i in range(16):
+    for i in range(13):
         a=i*2.4
         b=r*(.52+.45*rand())
         t=z+r*(.14+rand()*.36)-.36*(b-.73*r)
@@ -127,9 +132,8 @@ def crown(x,y,z,r,rose):
         # Tufts of overlapping leaves catch the rim light along the silhouette.
         l=r*(.17+.19*rand())
         dx,dy=l*cos(a),l*sin(a)
-        ribbon([(u-dx,v-dy,t+.02),(u-dy*.61,v+dx*.61,t+.43*l)],
-               [(u+dy*.61,v-dx*.61,t-.33*l),(u+dx,v+dy,t-.57*l)],
-               tip if i%4 else shade)
+        garden.leaf(mesh,colors[('Blossom' if rose else 'Bud') if i%3==0 else tip],
+                    u-dx,v-dy,t+.19*l,a,2.1*l,.76*l,-.74*l,.36*l)
 
 
 def amphora():
@@ -152,18 +156,17 @@ def lantern():
 def tree(x,y,z,s):
     with place(x,y,z,rand()*tau,s):
         if style=='nordic':
-            post(0,0,[(-.29,.21),(3.8,.06)],'Cedar',6)
-            for i in range(4):
-                t=.55+.79*i
-                r=1-.18*i
-                mesh.lathe([(0,0,t,r*.42,r*.42),(0,0,t+.21,r,r),
-                            (0,0,t+.33,r*.88,r*.88),(0,0,t+1.57,.026,.026)],
-                           colors['Foliage'],10,5,.24,[colors['Foliage'],colors['Leaves'],colors['Snow']])
+            garden.fir(mesh,colors,post)
         elif style in ('greece','rome') and rand()>(.28 if style=='greece' else .43):
             post(0,0,[(-.2,.18),(1,.11)],'Cedar',6)
             mesh.lathe([(0,0,h,r,r) for h,r in ((.42,.24),(.64,.52),(1.6,.66),
                         (2.1,.5),(2.3,.57),(3.8,.31),(4.57,.046))],
                        colors['Foliage'],10,5,.14,[colors['Foliage']]*4+[colors['Leaves']]*2)
+            for i in range(26):
+                a=i*2.4
+                r=.49-.013*i
+                garden.leaf(mesh,colors['Leaves' if i%3 else 'Frond'],r*cos(a),r*sin(a),
+                            .67+i*.13,a,r*.63,.16,.56,.14)
         else:
             cherry=style=='japan'
             mesh.cable([(0,0,-.35,.35),(-.21,0,1.14,.28),(.15,.16,2.10,.17),
@@ -207,7 +210,7 @@ def quays():
             r=40+ring*17+rand()*8
             h=(9+rand()*17+ring*8)*(1 if nord else .76)
             chip(r*cos(a),r*sin(a),3,5+rand()*6,6+rand()*3,h,
-                 'Basalt',top if nord or rand()>.52 else 'Masonry')
+                 'Basalt',top if nord or rand()>.52 else 'Masonry',5)
     # Terraced base using four continuous, inset landings beneath the deck.
     for i,(w,h,t,col) in enumerate(((23.8,4,2.98,'Basalt'),(23.4,6.98,.45,'Masonry'),
                                    (23,7.43,.22,'Cornice'),(20.8,7.65,.42,'Masonry'),
@@ -253,7 +256,7 @@ def quays():
                 for j in range(6):
                     box(0,-5.58+.52*j,7.51,3.18,.5,.24,'Terrace',.036)
             for i in (-1,1):
-                for j in range(12):
+                for j in range(7):
                     t=rand()*5
                     chip(i*(2.5+t*.34+rand()),12.82+t,7.64,.42,.43,.27+rand()*.32,
                          'Foliage',top if j%3 else 'Leaves',5)
@@ -584,21 +587,17 @@ def outskirts():
     top='Snow' if cold else 'Moss'
     for k in range(4):
         with place(0,0,0,k*pi/2):
-            for j in range(12):
+            for j in range(7):
                 x=rand()*50-25
                 y=27+rand()*6
                 h=1.5+rand()**2*(10 if cold else 6)
                 if style=='greece':
                     y+=5
                 chip(x,y,4.7,3+rand()*4,3.8,h,'Basalt',top if j%3 else 'Masonry')
-                for i in range(3):
+                for i in range(2):
                     chip(x-2+rand()*4,y-2.7-rand(),5.03,.82+rand(),1.47,rand()*h*.57+.52,
                          'Basalt',top if i%2 else 'Masonry',5)
-                for i in range(3):
-                    xx=x+rand()*2-1
-                    size=.45+rand()*.65
-                    post(xx,y-.41,[(4,.12),(h+4.4,.16),(h+5.52,.72*size),(h+5.4+3.46*size,.033)],
-                         'Foliage' if i%2 else 'Leaves',6)
+            garden.hillside(style,k,place,box,post,mesh,colors)
             if style=='japan':
                 # Curved vermilion footbridges on the east and west banks.
                 if k%2==0:
@@ -700,6 +699,7 @@ def build(name):
     quays()
     landmarks()
     outskirts()
+    garden.landings(style,mesh,colors,place,box,post,pole)
     # Trim the submerged skirt of distant peaks to the bed.
     mesh.vertices=[(x,y,max(0,z)) for x,y,z in mesh.vertices]
     obj=mesh.object('court-'+name)

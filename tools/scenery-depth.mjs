@@ -73,6 +73,9 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
    if(!node.isMesh||node.material.name==='Geode falling drops'||node.material.name.startsWith('Laminaria '))return;
+   // The challenge landscapes batch animated geometry by material.
+   // Leave no parked trains, sails of a windmill or gears in the reflection.
+   if(world.region&&/^(Train( |$)|(Wing|Rib|Flywheel|Axle) \d$)/.test(node.material.name))return;
    const {attributes:{position},index}=node.geometry;
    const points=[new Vector3(),new Vector3(),new Vector3()];
    for(let i=0;i<(index?.count??position.count);i+=3){
@@ -91,6 +94,10 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    }
   });
  }
+
+ // Unlike the foundation kits, a court is one continuous landscape. The
+ // survey shades the actual receiver at each pixel, even on a flat roof.
+ if(world.region)soil.set(top);
 
  // Horizon obscurance around feet and walls, with less weight for distant shelter.
  const rays=Array.from({length:16},(_,i)=>[2,4,8,15,28,47].map(d=>{

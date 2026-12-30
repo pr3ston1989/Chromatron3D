@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.69
+### Challenge environments in 0.2.70
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -179,14 +179,27 @@ animated materials use the same reduced-motion clock as the board.
 
 | Region | Landmarks | Surrounding triangles | Full optics kit |
 | --- | --- | ---: | ---: |
-| japan | Lanterns, pagoda, torii and cherries | 91,140 | 24,224 |
-| greece | Olives, rotundas and beacons | 83,760 | 29,128 |
-| rome | Aqueducts, flowing fountains and colonnades | 89,902 | 25,990 |
-| nordic | Longhouses and a rigged, embroidered sail | 61,758 | 23,520 |
-| cyber | Neon substations and an elevated train | 43,392 | 19,920 |
-| steam | Turning flywheels, pipes and steam | 50,456 | 34,046 |
-| springs | Windmills, spring flowers and garden islands | 94,316 | 26,492 |
-| ink | Marquees and a cel-shaded skyline with printed dots | 50,248 | 27,916 |
+| japan | Lanterns, bracketed pagoda balconies, torii and cherries | 93,660 | 24,224 |
+| greece | Olives, gilded rotundas, beacons and coastal villages | 79,792 | 29,128 |
+| rome | Aqueducts, flowing fountains, planters and colonnades | 94,772 | 25,990 |
+| nordic | Snowy firs, timber halls and a rigged, embroidered sail | 71,092 | 23,520 |
+| cyber | Neon docks, substations and an elevated railway | 56,416 | 19,920 |
+| steam | Turning flywheels, valve wheels and foundries | 62,292 | 34,046 |
+| springs | Windmills, cascades and orchard islands | 86,828 | 26,492 |
+| ink | Outside stairs, water towers and a cel-shaded skyline | 62,440 | 27,916 |
+
+The two landscape scripts share the folded leaves, garden beds and
+headlands in `tools/blender/assets/court_gardens.py`. Each landscape
+stays within 96,000 triangles, including the distant shores. Only the
+plant surfaces use the foliage shader and its reduced-motion clock.
+
+`src/court-light.js` adds low mist over the channels and aerial perspective
+along the line of sight. At 2048 shadow texels and above, a five-point
+blocker estimate controls a 16-tap disk on the landscape. The 1536 preset
+keeps standard PCF. Match the 46 m width and 67.5 m depth of the shadow
+frustum in `src/main.js` when changing the light. The playing surface and
+optics keep their own shaders. Reflection probes measure shelter at the
+actual top surface and leave out moving trains, flywheels and mill sails.
 
 `src/challenge-route.js` alternates historical and fantasy locations in groups
 of four. The light changes on the next visit. Each location appears six or

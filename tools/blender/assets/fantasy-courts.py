@@ -10,6 +10,7 @@ import bpy
 
 sys.path.insert(0,str(Path(__file__).parent))
 kit=import_module('heritage-courts')
+import court_gardens as garden
 place,box,post,pole,chip=kit.place,kit.box,kit.post,kit.pole,kit.chip
 # Bedrock, cut stone, arris, paving, berm, timber, paint, tiles, foliage, tips, sea.
 TOWNS={
@@ -240,21 +241,30 @@ def boiler(k):
 
 def pom(x,y,z,r,material):
     mesh=kit.mesh
-    mesh.lathe([(x,y,z+r*h,r*w,r*w) for h,w in
-                ((-.84,.41),(-.43,.88),(.21,1),(.72,.74),(.95,.33))],
-               kit.colors[material],9)
+    # A distant island cap needs a round silhouette, a berry does not.
+    rings=((-1,.33),(-.43,.88),(.21,1),(.72,.74),(.95,.33)) if r>.32 else ((-.81,.46),(.06,1),(.83,.45))
+    mesh.lathe([(x,y,z+r*h,r*w,r*w) for h,w in rings],kit.colors[material],10 if r>.32 else 6)
 
 
 def candy_tree():
-    post(0,0,[(-.29,.34),(.4,.26),(2.09,.21)],'Cedar',8)
-    for j in range(3):
-        h=1.44+.79*j
-        post(0,0,[(h,1.14-.21*j),(h+.32,1.26-.21*j),(h+1,.83-.22*j),(h+1.23,.54-.15*j)],
-             'Foliage' if j==0 else 'Leaves',10)
+    kit.mesh.cable([(0,0,-.29,.35),(.21,0,.68,.26),(-.12,.14,1.57,.22),(.08,0,2.4,.15)],
+                   kit.colors['Cedar'],8)
+    for j in range(4):
+        x,y=.63*cos(2.4*j),.51*sin(2.4*j)
+        pole([(0,0,1.03),(x,y,2.09+j*.31)],.117,'Cedar',6)
+        pom(x,y,2.09+j*.31,.98,'Foliage' if j<2 else 'Leaves')
+    pom(.09,.1,3.54,.87,'Bud')
+    for j in range(19):
+        a=j*2.4
+        h=1.99+.09*j
+        r=.86-.019*j
+        garden.leaf(kit.mesh,kit.colors['Bud' if j%3==0 else 'Frond'],r*cos(a),r*sin(a),
+                    h,a,.804,.382,-.42,.34)
     for i in range(9):
         x,y=cos(i*2.4),sin(i*2.4)
-        r=1.21-i*.054
+        r=1.35-i*.054
         pom(r*x,r*y,1.86+i*.23,.204,'Lacquer' if i%2 else 'Gold')
+        pole([(r*x,r*y,1.95+i*.23),(.61*x,.61*y,2.35+i*.21)],.048,'Frond',4)
 
 
 def bell():
@@ -388,6 +398,234 @@ def spring_garden():
                        for y in (18.21,18.34)],kit.colors[('Lacquer','Gold','Roof')[i%3]])
 
 
+def mill_balcony():
+    # A scalloped railing clear of the rotating sail tips.
+    post(0,0,[(1.72,1.76),(1.86,2.1),(1.96,2.08)],'Cedar',20)
+    post(0,0,[(1.94,2.11),(2.04,2.09)],'Gold',20)
+    for i in range(20):
+        a=tau*i/20
+        post(2.03*cos(a),2.03*sin(a),[(2,.055),(2.56,.058)],'Silk',5)
+        if i%2==0:
+            pom(2.03*cos(a),2.03*sin(a),2.55,.105,'Gold')
+    pole([(2.03*cos(tau*i/20),2.03*sin(tau*i/20),2.53) for i in range(21)],.061,'Roof',5)
+    for sign in (-1,1):
+        for j in range(8):
+            x=sign*(2.5+.47*j)
+            garden.bed(kit.mesh,kit.colors,x,-2.14+.27*sin(j),.02,.52+.21*cos(j)**2,j)
+        for j in range(5):
+            box(sign*(2.77+j*.62),2.22,0,.26,.23,1+.11*sin(j),'Silk',.074)
+        box(sign*4,2.27,.41,2.68,.22,.21,'Cedar')
+
+
+def condensers():
+    # Recessed pressure gauges, copper ribs and relief valves on both drums.
+    for sign in (-1,1):
+        x=4.2*sign
+        for a in range(8):
+            angle=tau*(a+.5)/8
+            px,py=x+1.32*cos(angle),.64+1.32*sin(angle)
+            post(px,py,[(.51,.062),(1.47,.062)],'Gold',5)
+            post(px,py,[(3.29,.061),(3.54,.063)],'Gold',5)
+        pole([(x,-.65,.86),(x,-.94,.86)],.57,'Masonry',12)
+        for y,r,t,m in ((-.95,.5,.13,'Gold'),(-1.09,.41,.068,'Dial'),(-1.17,.102,.069,'Shadow')):
+            disk(x,y,.86,r,t,m,12)
+        pole([(x,-1.18,.86),(x+sign*.2,-1.18,1.07)],.047,'Lacquer',5)
+        for j in range(3):
+            h=4.93+j*.51
+            post(x,.64,[(h,.57),(h+.12,.58)],'Gold',12)
+        for j in (-1,1):
+            u=x+sign*1.52
+            pole([(x+sign*.61,.64+j*.39,4.14),(u,.64+j*.39,4.14),(u,.64+j*.39,.86),
+                  (u,-1.72-j*.21,.86),(sign*2.14,-1.72-j*.21,.86)],.119,'Roof',8)
+        post(x,1.95,[(0,.18),(4.13,.14),(4.34,.26)],'Gold',8)
+        ring(x,1.81,4.29,.49,.078,'Lacquer',12)
+        for j in range(3):
+            a=tau*j/3
+            pole([(x,1.82,4.29),(x+.48*cos(a),1.82,4.29+.48*sin(a))],.049,'Gold',5)
+    # A riveted louvre bank facing the canal behind the wheelhouse.
+    for h in (.84,1.73):
+        box(0,2.09,h,4.87,.15,.68,'Shadow')
+        for j in range(3):
+            box(0,2.23,h+.09+j*.21,4.68,.21,.067,'Gold')
+        for x in (-2.17,-1,1,2.17):
+            box(x,2.33,h,.15,.13,.68,'Roof')
+
+
+def rooftop_tank():
+    for s in (-1,1):
+        for t in (-1,1):
+            post(s*.73,t*.73,[(0,.13),(2.24,.105)],'Ink',6)
+        pole([(-.73,s*.73,.31),(.73,s*.73,1.93)],.088,'Ink',5)
+        pole([(.73,s*.73,.31),(-.73,s*.73,1.93)],.088,'Ink',5)
+    post(0,0,[(2,1.39),(2.22,1.51),(4.67,1.51)],'Gold',16)
+    for h in (2.26,3.21,4.53):
+        post(0,0,[(h,1.548),(h+.13,1.548)],'Ink',16)
+    post(0,0,[(4.66,1.71),(4.85,1.71),(5.82,.22)],'Lacquer',16)
+    for i in range(14):
+        a=tau*i/14
+        pole([(1.53*cos(a),1.53*sin(a),2.34),(1.53*cos(a),1.53*sin(a),4.61)],.034,'Ink',4)
+    for i in (-1,1):
+        post(.37*i,-1.79,[(0,.062),(4.99,.062)],'Ink',5)
+    for j in range(10):
+        box(0,-1.79,.21+.51*j,.81,.079,.089,'Ink')
+
+
+def neon_dock():
+    # Small ferry landing below each turn in the overhead railway.
+    plate(0,0,4.53,7.12,4.13,1.85,.85,'Masonry')
+    plate(0,0,6.35,7.24,4.22,.19,.92,'Roof')
+    plate(0,0,6.53,6.94,3.93,.11,.73,'Basalt')
+    for s in (-1,1):
+        box(s*2.87,0,6.61,.12,2.72,.071,'Light')
+        for i in range(6):
+            box(s*(.55+i*.33),-1.42,6.63,.19,.47,.035,'Cornice')
+        x=s*2.21
+        plate(x,.4,6.61,1.17,1.93,2.46,.21,'Masonry')
+        for j in range(5):
+            box(x,-.58,7.41+j*.21,.84,.092,.084,'Light' if j==3 else 'Basalt')
+        box(x+s*.55,.32,7.91,.083,1.35,.15,'Sign')
+        for j in range(3):
+            pole([(x,.21,9.05),(x,.21,9.32+j*.29),(s*1.28,.21,9.32+j*.29),
+                  (s*1.28,.21,9.21)],.094,'Roof',6)
+    plate(0,.41,9.06,5.91,2.52,.23,.39,'Cornice')
+    box(0,-.906,9.04,4.14,.13,.21,'Sign')
+    for i in range(7):
+        x=(i-3)*.65
+        box(x,.34,9.29,.45,1.83,.083,'Basalt')
+        box(x,.34,9.38,.094,1.44,.038,'Light')
+    for j in range(4):
+        box(0,.31,6.63+j*.14,2.89,1.78-j*.29,.16,'Masonry')
+
+
+def district(k):
+    if style=='springs':
+        with place(0,17.92,7.78):
+            mill_balcony()
+        for i in range(12):
+            a=tau*i/12
+            garden.bed(kit.mesh,kit.colors,14.98+2.55*cos(a),15.3+2.55*sin(a),7.79,
+                       .77,i,i%2==0)
+    elif style=='steam':
+        with place(0,17.92,7.78):
+            condensers()
+        # Collector pipe branches at a manhole on the diagonal junction.
+        with place(15.56,15.56,6.73):
+            for i in range(8):
+                a=tau*i/8
+                pole([(1.11*cos(a),1.11*sin(a),1.19),(2.39*cos(a),2.39*sin(a),1.19),
+                      (2.39*cos(a),2.39*sin(a),-.09)],.14,'Gold',7)
+        for x in (-5.85,5.85):
+            for j in (-1,1):
+                u=x+j*1.61
+                pole([(u,11.81,7.65),(u,12.41,7.39),(u,14.04,7.39),
+                      (u,15.11,7.05)],.234,'Masonry',10)
+                for v in (12.52,13.89):
+                    disk(u,v,7.39,.298,.15,'Gold',10)
+    elif style=='cyber':
+        with place(13.13,17.33,0,-pi/2) if k%2 else place(17.33,13.13,0):
+            neon_dock()
+        if k%2==0:
+            # Trussed elevated rail and lighted inspection balconies.
+            for x in (-24,-16,-8,0,8,16,24):
+                for s in (-1,1):
+                    box(x,16.9+1.41*s,7.7,7.96,.14,.19,'Roof')
+                    for j in range(4):
+                        u=x+j*2-4
+                        y=16.9+1.4*s
+                        pole([(u,y,8.86),(u+1,y,7.79),(u+2,y,8.86)],.112,'Cornice',5)
+        else:
+            for s in (-1,1):
+                for j in range(2):
+                    box(s*(4.12+j*.91),15.16,7.79,.79,.87,.39,'Cornice',.07)
+                    garden.bed(kit.mesh,kit.colors,s*(4.12+j*.91),15.16,8.14,.75,j,False)
+    else:
+        with place(16.03,16.9,5.58,0,.91):
+            # External stairs and wire handrails join the office floors.
+            for j in range(3):
+                z=.26+j*1.63
+                box(0,-2.23,z,3.36,.97,.15,'Ink')
+                box(0,-2.67,z+.68,3.28,.081,.087,'Ink')
+                for i in range(9):
+                    u=-1.52+i*.38
+                    box(u,-2.67,z,.066,.074,.69,'Ink')
+                    box(u*(-1)**j,-2.25,z+.15+.18*i,.39,.69,.094,'Gold')
+        with place(18.86,15.55,0):
+            plate(0,0,4.78,4.11,4.23,1.23,.51,'Masonry')
+            plate(0,0,6.01,4.21,4.39,.15,.54,'Ink')
+        with place(18.86,15.55,6.15,0,.84):
+            rooftop_tank()
+        for i in range(3):
+            box(10.98+1.47*i,16.93,5.61,1.37,1.11,.38,'Masonry')
+            garden.bed(kit.mesh,kit.colors,10.98+1.47*i,16.93,5.93,1.14,k+i,False)
+
+
+def stepped_tower(h,tier):
+    # Offset penthouses, light wells and blind service facades.
+    plate(0,0,0,4.86,5.29,h,.36,'Basalt')
+    for j in range(5):
+        box(0,-2.66,h-1-j,3.76,.08,.23,'Cornice')
+    plate(0,0,h-.28,5.11,5.56,.38,.45,'Masonry')
+    if tier==0:
+        for i in range(2):
+            plate(0,0,h+2*i,4.11-i,4.65-i,2,.34,'Roof')
+            plate(0,0,h+2*i+1.65,4.18-i,4.69-i,.22,.38,'Sign')
+        post(0,0,[(h+4,.26),(h+7,.06)],'Cornice',6)
+    if tier==1:
+        for i in range(4):
+            box(-1.6+i*1.04,-2.74,2,.34,.23,h-.37,'Roof')
+            box(-1.6+i*1.04,-2.88,h-3,.092,.09,4.11,'Sign')
+    if tier==2:
+        for sign in (-1,1):
+            box(2.46*sign,0,h-4,.18,4,3.25,'Roof')
+            for j in range(4):
+                box(2.61*sign,-1.47+j,h-3.68,.17,.48,2.77,'Light')
+        plate(-.93,0,h,1.96,4.18,.79,.38,'Roof')
+
+
+def factory_row(k):
+    # The furnace line feeds low foundries as well as tall smokestacks.
+    for y in (23.62,24.38):
+        pole([(-24,y,7.41),(24,y,7.41)],.33,'Roof',8)
+    for j in range(-4,5):
+        x=j*5.82
+        box(x,24,4.76,.62,1.92,2.42,'Masonry')
+        box(x,24,7.11,.96,2.19,.47,'Gold')
+        if (j+k)%2:
+            pole([(x,24.38,7.41),(x,25,8.35),(x,29.3,8.35)],.28,'Roof',8)
+
+
+def foundry(x,y,h):
+    plate(x,y,3,6.37,7.36,h,.4,'Masonry')
+    for j in range(5):
+        u=x-2.36+1.18*j
+        box(u,y-3.66,h-.63,.92,.16,2.86,'Shadow')
+        box(u,y-3.76,h-.45,.61,.09,2.36,'Sign')
+        box(u,y-3.82,h+.43,.71,.07,.17,'Masonry')
+    for j in range(3):
+        u=x-2.1+j*2.1
+        kit.mesh.loft([[(u-1.11,v,h+2.94),(u+1.11,v,h+2.94),(u+.81,v,h+4.32)]
+                       for v in (y+3.72,y-3.72)],kit.colors['Lacquer'])
+        box(u+.82,y,h+4.26,.15,7.47,.16,'Gold')
+
+
+def cascade(x,y,h):
+    # The crests are grass ledges over a flared ochre cliff. Water runs from
+    # the lip to a pool at sea level, with two offset ribbons of spray.
+    post(x,y,[(3,6.47),(6,5.84),(h-1,4.24),(h,4.87)],'Masonry',11)
+    post(x,y,[(h-.1,4.94),(h+.48,4.74),(h+.86,4.31)],'Foliage',11)
+    post(x,y,[(h+.72,4.51),(h+1.21,3.79)],'Leaves',11)
+    for j in range(3):
+        u=x+1.05*(j-1)
+        p=[(y-2.33,h+1.24),(y-3.91,h+1.19),(y-5.31,h+.71),
+           (y-5.71,h-.46),(y-6.54,5.18)]
+        kit.ribbon([(u-.535,v,z) for v,z in p],[(u+.535,v,z) for v,z in p],'Runoff')
+        for i in range(3):
+            pom(u+.44*(i-1),y-6.71+.28*sin(i+j),5.31,.45+.09*cos(j+i),'Silk')
+    for u in (-2.53,2.53):
+        with place(x+u,y+.57,h+1.18,0,.76):
+            candy_tree()
+
+
 def scene():
     base()
     for k in range(4):
@@ -408,6 +646,7 @@ def scene():
                     else:skyscraper(5,1.44)
             if style=='ink':causeway()
             if style=='springs':spring_garden()
+            if style=='steam':factory_row(k)
             for i in range(11):
                 x=(i-5)*5.82+rand()
                 y=27+rand()*5.77
@@ -416,12 +655,12 @@ def scene():
                         if i%3==0:
                             skyscraper(9+int(rand()*7),1.23,True)
                         else:
-                            h=6+rand()*10
-                            plate(0,0,0,4.86,5.29,h,.36,'Basalt')
-                            for j in range(4):
-                                box(0,-2.66,h-1-j,3.76,.08,.23,'Cornice')
+                            stepped_tower(6+rand()*10,(i+2*k)%4)
                 elif style=='steam':
                     h=2+rand()*7.8
+                    if (i+k)%3:
+                        foundry(x,y,4.72+.57*h)
+                        continue
                     post(x,y,[(3,4),(h+3,3.68),(h+4.22,2.17)],'Cedar',10)
                     for j in range(6):
                         a=tau*j/6
@@ -434,13 +673,15 @@ def scene():
                     for j in range(2):
                         post(x,y,[(h+8.9-.94*j,.88),(h+9.32-.94*j,.91)],'Masonry',8)
                 else:
-                    h=4+rand()*8
-                    post(x,y,[(4,3.49),(4+h,3.33),(5+h,2.98),(6+h,1.74)],'Foliage',10)
-                    pom(x,y,5.54+h,2.53,'Leaves')
-                    post(x,y,[(h+1.27,3.56),(h+1.98,3.59)],'Moss',10)
-                    if i%3==0:
-                        with place(x,y,7.68+h,0,.92):
-                            candy_tree()
+                    h=6+rand()*8
+                    if i==4+k%3:
+                        cascade(x,y+1.04,h+1)
+                    elif abs(i-4-k%3)>1:
+                        post(x,y,[(4,5.41),(h+1.48,3.56),(h+2.65,3.09)],'Foliage',10)
+                        pom(x,y,h+1.98,3.16,'Leaves')
+                        for s in (-1,1):
+                            pom(x+2.58*s,y-1.17,h+.41,1.93,'Moss')
+            district(k)
             # Lower islands on either side give the connecting causeways a setting.
             if style=='springs':
                 post(14.98,15.3,[(4,4.46),(6.48,4.02),(6.94,4.21),(7.22,3.89)],'Masonry',16)
@@ -498,6 +739,7 @@ def build(name):
             pigment('Flywheel '+str(i),'df902e',.47,.31)
             pigment('Axle '+str(i),'744121',.36,.41)
     elif name=='springs':
+        pigment('Runoff','4cc9ed',.13,.26)
         for i in range(4):
             pigment('Rib '+str(i),'ffcb24')
             pigment('Wing '+str(i),'fffae1')

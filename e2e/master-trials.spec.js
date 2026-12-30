@@ -41,6 +41,18 @@ test('expert atlas opens from the menu, separates progress and resumes a draft',
  await cards.first().click();
  await expect(page.locator('#level-title')).toHaveText(MASTER_LEVELS[0].title.pl);
  await page.waitForFunction(()=>window.chromatron.getVisualStats().environment.visible);
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  for(const id of ['#camera-preset','#hint','#reset','#levels-button'])
+   await expect(page.locator(id)).toBeInViewport({ratio:.98});
+  await expect.poll(()=>page.evaluate(()=>{
+   const table=document.querySelector('#scene canvas').getBoundingClientRect();
+   return [[0,0],[14,0],[14,14],[0,14]].every(([x,y])=>{
+    const p=window.chromatron.projectCell(x,y);
+    return p.x>=table.left&&p.x<table.right&&p.y>=table.top&&p.y<table.bottom;
+   });
+  })).toBe(true);
+ }
  await expect.poll(()=>page.evaluate(()=>window.chromatron.getVisualStats().courtModels)).toBeGreaterThan(0);
  await expect.poll(()=>page.locator('#equipment-slots img').evaluateAll(imgs=>
   imgs.length>0&&imgs.every(img=>img.naturalWidth===160&&img.src.includes('japan-')))).toBe(true);
