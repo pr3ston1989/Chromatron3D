@@ -16,7 +16,7 @@ test('a remote Doppler explains two successive changes in a real Expert alternat
  assert.ok(fitsRoute(level,start,solution)&&!fitsRoute(level,start,level.solution));
  const pieces=createPuzzlePieces(level);
  for(const {index,...move} of start)Object.assign(pieces[index],move,{inTray:false});
- for(const [pl,en] of [[/czerwony.*niebieski/,/red.*blue/],[/niebieski.*zielony/,/blue.*green/]]){
+ for(const [pl,en,cell] of [[/czerwony.*niebieski/,/red.*blue/,'(6, 1)'],[/niebieski.*zielony/,/blue.*green/,'(2, 2)']]){
   const before=trace(pieces);
   const clue=(n,lang)=>contextualHint(level,pieces,n,lang,solution,before,true);
   assert.match(clue(1,'pl').body,/powiązane wiązki/);
@@ -24,6 +24,7 @@ test('a remote Doppler explains two successive changes in a real Expert alternat
   const a=clue(3,'pl'),b=clue(3,'en');
   assert.match(a.reason,/Doppler na drugim torze/);
   assert.match(a.reason,pl);
+  assert.ok(a.reason.includes(cell)&&b.reason.includes(cell));
   assert.match(b.reason,en);
   assert.deepEqual(a.preview,b.preview);
   Object.assign(pieces.find(p=>p.id===a.action.pieceId),a.preview,{inTray:false});

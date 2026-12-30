@@ -429,7 +429,7 @@ try{
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
 const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealReceiver,
- (source,target,leg,choices)=>laserVisuals?.inspect(source,target,leg,choices));
+ (source,target,leg,choices,linked)=>laserVisuals?.inspect(source,target,leg,choices,linked));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -2351,7 +2351,8 @@ function frameReceiverLeg(){
   bottom:overheadDock.getBoundingClientRect().top-pad};
  // Include the entire 3D silhouette, even at the near edge in perspective.
  const bounds=[];
- for(const p of [leg.source,leg.target,receiverPath.partner()]){
+ const twin=receiverPath.linked();
+ for(const p of [leg.source,leg.target,receiverPath.partner(),twin?.source,twin?.target]){
   if(!p)continue;
   for(const dx of [-.53,.53])for(const dy of [-.53,.53])for(const h of [0,1.58])
    bounds.push(projectSymbol(p.x+dx,p.y+dy,h));

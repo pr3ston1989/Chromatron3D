@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trace,port} from '../src/optics.js';
 import {lightField,receiverInputs} from '../src/analysis.js';
-import {tracePath} from '../src/incident-light.js';
+import {tracePath,linkedLegs} from '../src/incident-light.js';
 
 function board(...rows){
  const pieces=rows.map(([type,x,y,rot,color],id)=>({type,x,y,rot,color,id}));
@@ -59,4 +59,27 @@ test('an inspection crosses long chains, never reuses prior connections after a 
  assert.ok(!links.has(port(pieces[4],2)));
  trace([],links);
  assert.equal(links.size,0);
+});
+
+test('linked inspection names only the Doppler acting at each remote colour change',()=>{
+ const {pieces,links,route,res}=board(['laser',7,4,4,4],['tangler',7,7,2],
+  ['doppler',6,7,4],['doppler',4,7,4],['doppler',11,4,6],['laser',11,1,4,2],
+  ['target',13,7,0,1]);
+ const leg=route()[0],read=lightField(pieces,res.segments);
+ assert.deepEqual(leg.bands,[4,2,2,1,1,1]);
+ const twins=linkedLegs(read,links,leg);
+ assert.deepEqual(twins.map(t=>[t.point.x,t.target.x,t.source.x,t.bands]),[[8,6,7,[4]],[10,4,6,[1,1]]]);
+ assert.deepEqual(linkedLegs(read,links,{...leg,bands:[4,4,4,4,4,4]}),[]);
+ assert.deepEqual(linkedLegs(read,links,{...leg,source:leg.target,target:leg.source,bands:[1,1,1,2,2,4]}),[]);
+ trace([],links);
+ assert.deepEqual(linkedLegs(read,links,leg),[]);
+});
+
+test('one Doppler shared by several linked colours is shown once for the incoming direction',()=>{
+ const {pieces,links,route,res}=board(['laser',7,4,4,3],['tangler',7,7,2],
+  ['doppler',6,7,4],['target',12,7,0,5]);
+ const read=lightField(pieces,res.segments),twins=linkedLegs(read,links,route()[0]);
+ assert.equal(twins.length,1);
+ assert.equal(twins[0].target,pieces[2]);
+ assert.deepEqual(twins[0].bands,[3]);
 });

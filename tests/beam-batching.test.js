@@ -7,7 +7,7 @@ import {createBeamBatcher} from '../src/beam-batching.js';
 import {incomingBand,incidentChain} from '../src/incident-light.js';
 import {renderLaserFX} from '../src/laser-vfx.js';
 import {beamSpans} from '../src/beam-profile.js';
-import {COLORS} from '../src/optics.js';
+import {COLORS,trace} from '../src/optics.js';
 import ports from '../src/optic-ports.json' with {type:'json'};
 import {measurePorts} from '../tools/measure-optic-ports.mjs';
 
@@ -302,4 +302,29 @@ test('inspect a bent colour-changing route without guessing parents at a merge o
  assert.equal(incidentChain([...edges,{x:5,y:6,nx:5,ny:5,color:4}],[...pieces,side],m,t).length,1);
  fx.inspect(null,null);
  assert.equal(fx.incidentLegs,0);
+});
+
+test('linked Doppler light reaches the deck reflection without an extra draw or navigation step',()=>{
+ const pieces=[['laser',7,4,4,3],['tangler',7,7,2],['doppler',6,7,4],['target',12,7,0,5]]
+  .map(([type,x,y,rot,color],id)=>({type,x,y,rot,color,id}));
+ const links=new Map(),res=trace(pieces,links),scene=new THREE.Group();
+ const point=(x,y,z)=>new THREE.Vector3(x,z,y);
+ const fx=renderLaserFX(THREE,scene,res.segments,pieces,res.received,COLORS,point,{},[],links);
+ const [,source,partner,target]=pieces;
+ const route=fx.inspect(source,target);
+ const draws=fx.geometryStats.drawCalls;
+ const geometry=scene.getObjectByName('incident-spectrum').geometry;
+ const vertices=geometry.drawRange.count;
+ assert.equal(fx.highlightedRoute,route);
+ fx.inspect(source,target,0,[],0);
+ assert.equal(fx.highlightedRoute.at(-1).target,partner);
+ assert.equal(fx.incidentLegs,route.length);
+ assert.equal(fx.highlightedRoute.length,route.length+1);
+ assert.equal(geometry.drawRange.count,vertices+6);
+ assert.equal(fx.geometryStats.drawCalls,draws);
+ fx.inspect(source,target);
+ assert.equal(fx.highlightedRoute.length,route.length);
+ assert.equal(geometry.drawRange.count,vertices);
+ fx.inspect(null,null);
+ assert.equal(fx.highlightedRoute,null);
 });

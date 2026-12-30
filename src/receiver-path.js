@@ -83,6 +83,10 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
       float arcs=gate<0.?smoothstep(.064,.064+aa,axis):1.;
       float thin=1.-smoothstep(.024,.024+aa,abs(r-.664));
       vec3 signal=gate<0.?vec3(1.,.51,.115):vec3(.09,.86,1.);
+      if(gate>1.5){
+       signal=vec3(.86,.43,1.);
+       thin*=smoothstep(.22,.22+aa,axis);
+      }
       gl_FragColor=vec4(mix(vec3(.006,.016,.045),signal,max(core,thin*.84)),
                         arcs*max(rim,thin*.90));
      }
@@ -95,7 +99,8 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   root.add(mesh);
   return mesh;
  }
- const origin=reticle(true),focus=reticle(false),remote=reticle(false);
+ const origin=reticle(true),focus=reticle(false),remote=reticle(false),linked=reticle(false);
+ linked.material.uniforms.gate.value=2;
  const pointer=new THREE.ShaderMaterial({
   uniforms:{spectrum:{value:COLORS.map(c=>new THREE.Color(c))}},
   transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
@@ -143,7 +148,7 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
  line.add(arrows);
  const stamp=new THREE.Object3D();
  stamp.rotation.x=-Math.PI/2;
- return function mark(target,source,matched,atSource=false,jump=null,changes=[]){
+ return function mark(target,source,matched,atSource=false,jump=null,changes=[],doppler=null){
   root.visible=!!target;
   if(!target)return;
   focus.position.copy(vec(target.x,target.y,raised?.82:.085));
@@ -153,6 +158,8 @@ export function createPathMarkers(THREE,parent,vec,raised=false){
   focus.material.uniforms.source.value=atSource;
   focus.material.uniforms.gate.value=jump?.delta===-1?-1:0;
   origin.material.uniforms.gate.value=jump?.delta===1?1:0;
+  linked.visible=!!doppler;
+  if(doppler)linked.position.copy(vec(doppler.x,doppler.y,.78));
   remote.visible=!!jump;
   if(jump){
    remote.position.copy(vec(jump.partner.x,jump.partner.y,.78));
@@ -217,17 +224,19 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  jumpButton.hidden=true;
  const inlet=document.createElement('span'),outlet=document.createElement('span');
  jumpButton.append(inlet,' → ',outlet);
- const shiftInfo=document.createElement('div');
+ const shiftInfo=document.createElement('button');
+ shiftInfo.type='button';
  shiftInfo.id='receiver-shift';
  navigation.before(row,shiftInfo,jumpButton,steps);
 
  let target=null,rays=[],index=0,lang,atSource=false;
- let legs=[],leg=0,jump=null,preferred=1;
+ let legs=[],leg=0,jump=null,preferred=1,linkedIndex=-1;
+ const linked=()=>legs[leg]?.twins?.[linkedIndex]??null;
  const choices=[];
- const focus=()=>atSource?(legs[leg]?.source??rays[index]?.source):target;
+ const focus=()=>linked()?.target??(atSource?(legs[leg]?.source??rays[index]?.source):target);
  function render(){
   const input=rays[index];
-  legs=inspect(input?.source,target,leg,choices)??[];
+  legs=inspect(input?.source,target,leg,choices,linkedIndex)??[];
   if(!legs[leg])leg=0;
   const segment=legs[leg];
   const channelsAlong=segment?.bands.filter((v,i,a)=>v!==a[i-1]);
@@ -236,13 +245,26 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   const matched=target&&(lastResult?.received.get(target.id)??0)===target.color;
   jump=desktop.matches?pathJump(legs,leg,preferred):null;
   const changes=spectrumSteps(segment);
-  mark(leg?segment.target:target,ray?.source,matched,atSource,jump,changes);
+  const twin=linked(),twins=segment?.twins??[];
+  mark(leg?segment.target:target,ray?.source,matched,atSource,jump,changes,twin?.target);
   shiftInfo.hidden=!changes.length||!desktop.matches;
   if(!shiftInfo.hidden){
-   const label=lang==='en'?'Colour change at ':'Zmiana koloru na ';
-   const cells=changes.map(c=>'('+cellAddress(c)+')');
-   shiftInfo.textContent=label+cells[0]+(cells.length>1?' +'+(cells.length-1):'');
-   shiftInfo.title=(lang==='en'?'Doppler on linked beam':'Doppler na drugim torze')+' · '+cells.join(', ');
+   const en=lang==='en',cells=changes.map(c=>'('+cellAddress(c)+')');
+   const point=twin?'('+cellAddress(twin.point)+')':cells[0]+(cells.length>1?' +'+(cells.length-1):'');
+   shiftInfo.textContent=(en?'Colour change at ':'Zmiana koloru na ')+point;
+   shiftInfo.disabled=!twins.length;
+   shiftInfo.setAttribute('aria-pressed',String(!!twin));
+   shiftInfo.title=(en?'Colour changes at ':'Zmiany koloru na ')+cells.join(', ');
+   if(twins.length){
+    const tag=document.createElement('strong');
+    const next=linkedIndex+1;
+    tag.textContent=twin?'Doppler ('+cellAddress(twin.target)+')':(en?'Show linked Doppler':'Pokaż powiązany Doppler');
+    if(twin&&twins.length>1)tag.textContent+=' · '+next+'/'+twins.length;
+    tag.textContent+=next<twins.length?' ›':' ↩';
+    shiftInfo.append(tag);
+    shiftInfo.title=next<twins.length?(en?'Show the other beam at ':'Pokaż drugą wiązkę · ')+
+     'Doppler ('+cellAddress(twins[next].target)+')':(en?'Back to the selected beam':'Wróć do wybranej wiązki');
+   }
   }
   jumpButton.hidden=!jump;
   if(jump){
@@ -312,9 +334,17 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
    next.append(swatches);
   }
  }
+ shiftInfo.onclick=()=>{
+  const count=legs[leg]?.twins?.length;
+  if(!desktop.matches||!count)return;
+  linkedIndex=linkedIndex+1<count?linkedIndex+1:-1;
+  render();
+  reveal(focus());
+ };
  function follow(delta){
   if(steps.hidden||!desktop.matches)return false;
   if(!legs[leg+delta])return true;
+  linkedIndex=-1;
   preferred=-delta;
   leg+=delta;
   atSource=true;
@@ -325,9 +355,10 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  jumpButton.onclick=()=>{if(jump)follow(jump.delta)};
  back.onclick=()=>follow(-1);
  upstream.onclick=()=>follow(1);
- desktop.addEventListener('change',()=>{choices.length=0;leg=0;preferred=1;atSource=false;render()});
+ desktop.addEventListener('change',()=>{choices.length=0;leg=0;preferred=1;atSource=false;linkedIndex=-1;render()});
  detail.onclick=()=>{
   if(!rays[index]||!desktop.matches)return;
+  linkedIndex=-1;
   atSource=!atSource;
   if(!atSource){leg=0;preferred=1}
   render();
@@ -344,6 +375,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
    choices.length=0;
    index=(index+delta+rays.length)%rays.length;
   }
+  linkedIndex=-1;
   render();
   reveal(atSource?focus():null);
   return true;
@@ -352,6 +384,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  let lastResult;
  function show(part,pieces,result,language){
   if(target!==part||lastResult!==result){
+   linkedIndex=-1;
    preferred=1;
    atSource=false;
    leg=0;
@@ -364,5 +397,5 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   lang=language;
   render();
  }
- return {show,step,focus,follow,currentLeg:()=>legs[leg]??null,partner:()=>jump?.partner};
+ return {show,step,focus,follow,linked,currentLeg:()=>legs[leg]??null,partner:()=>jump?.partner};
 }

@@ -69,6 +69,11 @@ on an empty tile. A split diamond marks the actual transition. Its two halves
 show the incoming and outgoing colours. The card reports the tile, and its
 tooltip lists all changes on the selected leg. Hints distinguish the linked
 case from light passing through a Doppler on the same path.
+When the live trace identifies a paired input, click **Show linked Doppler**
+on the card to highlight that input alongside the selected beam. **Z** frames
+both. Click again to cycle other linked inputs and return to the original
+beam. Changing the selected segment or branch resets the comparison.
+
 A small ×2 or ×3 on the upstream arrow announces a junction. Step into
 it and use the colour selector or **↑ / ↓** to inspect its individual
 inputs. **Page Down** returns to the combined output. The live tracer
@@ -338,7 +343,13 @@ With two to four instruments left, a second pass starts where light actually
 arrives. It considers open ports and one blocking angle, tries different
 receiver colours and gives neutral first moves a chance to feed a second
 gate. It keeps at most 16 live traces per frontier. Every candidate counts
-against the existing worker limits. A failed search is inconclusive.
+against the existing worker limits.
+
+With three to five missing pieces, the worker can revisit up to ten promising
+arrangements at each of the first three depths, including partially connected
+gates. It retraces them on demand, leaving at least a fifth of the remaining
+checks and edges for correcting a draft, subject to rounding. Only a full
+winning trace can supply an exact hint. A failed search is inconclusive.
 
 The audit skips positions that still win. For each finish, it verifies the complete
 layout, checks the first two clues for text, and plays the third-stage hints

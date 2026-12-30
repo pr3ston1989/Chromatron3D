@@ -3,7 +3,7 @@
 
 #app.game-hud {
  --inset:clamp(14px,3.3vw,66px);--dock-raised:78px;
- --receiver-top:clamp(110px,43dvh,calc(100dvh - var(--dock-raised) - 344px));
+ --receiver-top:clamp(110px,43dvh,calc(100dvh - var(--dock-raised) - 398px));
  --pilot-line:#7197bc52;--pilot-panel:#0a1526ef;
  --pilot-font:"Space Grotesk","Segoe UI",sans-serif;
 }
@@ -537,7 +537,14 @@
 }
 #app #receiver-card #receiver-jump:is(:hover,:focus-visible) {border-color:#7beaff}
 
-#app #receiver-shift:not([hidden]) {
+#app #receiver-card #receiver-shift:not([hidden]) {
+ display:block;width:100%;text-transform:none;white-space:normal;
  margin:4px 0 0;padding:4px 0;font:650 11px/1.35 var(--pilot-font);
- color:#f1ddff;text-align:center;background:#291c39;border-radius:4px
+ color:#f1ddff;text-align:center;background:#291c39;border-radius:4px;
+ border:1px solid #795b9d;letter-spacing:normal
+}
+#app #receiver-card #receiver-shift strong {display:block;color:#ecd1ff;font-size:11px}
+#app #receiver-card #receiver-shift[aria-pressed=true],
+#app #receiver-card #receiver-shift:is(:hover,:focus-visible) {
+ border-color:#e5b7ff;background:#422757
 }

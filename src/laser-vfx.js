@@ -1,4 +1,4 @@
-import {createIncidentStrip,incidentChain,tracePath} from './incident-light.js';
+import {createIncidentStrip,incidentChain,tracePath,linkedLegs} from './incident-light.js';
 import {lightField} from './analysis.js';
 import {createBeamBatcher} from './beam-batching.js';
 import {beamMaterial,beamSpans} from './beam-profile.js';
@@ -404,7 +404,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,crowding);
  if(pool)laserGeometryStats.drawCalls++;
  const lamps=parent.children.filter(x=>x.isPointLight).map(light=>[light,light.intensity*(1-.35*crowding)]);
- let activePath=null,strip=null,legs=[];
+ let activePath=null,strip=null,legs=[],litRoute=[];
  const baseCalls=laserGeometryStats.drawCalls;
  function syncExposure(){
   // Move previews compare against the real, unisolated field. Restore
@@ -427,15 +427,19 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  syncExposure();
  return {
   geometryStats:laserGeometryStats,
-  get highlightedRoute(){return strip?.mesh.visible?legs:null},
+  get highlightedRoute(){return strip?.mesh.visible?litRoute:null},
   get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
   get incidentLegs(){return strip?.mesh.visible?legs.length:0},
-  inspect(source,target,leg=0,choices=[]){
+  inspect(source,target,leg=0,choices=[],linked=-1){
    if(source&&links)read??=lightField(activePieces,segments);
    legs=links?tracePath(read,links,source,target,choices):incidentChain(segments,activePieces,source,target);
    if(legs.length){
     strip??=createIncidentStrip(THREE,parent,point,palette);
-    strip.set(legs,leg);
+    const current=legs[leg]??legs[0];
+    if(links&&current.bands.some(c=>c!==current.bands[0])){
+     current.twins=linkedLegs(read,links,current);
+    }
+    litRoute=strip.set(legs,leg,current.twins?.[linked]);
    }
    syncExposure();
    return legs;

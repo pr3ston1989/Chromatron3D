@@ -1,4 +1,5 @@
-import {colorName,receiverInputs} from './analysis.js';
+import {colorName,receiverInputs,lightField,beamDirection} from './analysis.js';
+import {linkedLegs} from './incident-light.js';
 import {trace,DX,DY} from './optics.js';
 import {verifyPuzzleSolution} from './puzzle-solver.js';
 import {routeLesson} from './classic-lessons.js';
@@ -175,8 +176,17 @@ function dopplerLesson(board,result,part,ray,goal,lang){
  if(!leg||other||leg.color!==goal.color)return;
  const paired=leg.changes?.length===2&&result.entangledPairs&&leg.source.id===part.id&&bendTypes.has(part.type)&&
   (goal.x-leg.source.x)*(ray.ny-ray.y)!==(goal.y-leg.source.y)*(ray.nx-ray.x);
- let from;
+ let from,peer;
  if(paired){
+  // Identify the partner on the projected board, not the nearest
+  // Doppler in the current layout. Avoid guessing on overlapping pairs.
+  const links=new Map();
+  trace(board,links);
+  const read=lightField(board,result.segments);
+  const input=read(goal,beamDirection(goal.x-leg.source.x,goal.y-leg.source.y));
+  const sources=linkedLegs(read,links,input);
+  if(sources.length!==1)return;
+  peer=sources[0].target;
   from=leg.changes[0];
  }else if(leg.source.type==='doppler'&&!leg.changes){
   const [input,second]=receiverInputs(board,result,leg.source);
@@ -188,8 +198,8 @@ function dopplerLesson(board,result,part,ray,goal,lang){
  const area=region(goal,lang);
  if(lang==='en')return paired?{
   observe:'Look at the '+after+' crystal '+area+'. Follow both arms of the linked pair. Which arm can reach the Doppler?',
-  check:'The beam starts out '+before+'. Its twin crosses a Doppler and this beam turns '+after+' before the crystal.',
-  reason:'The beam is '+before+' after the bend. The Doppler on the other arm makes it '+after+' at the crystal.'
+  check:'The beam starts out '+before+'. Its twin crosses the Doppler '+region(peer,lang)+' and this beam turns '+after+' before the crystal.',
+  reason:'The beam is '+before+' after the bend. The Doppler at ('+cellAddress(peer)+') on the other arm makes it '+after+' at the crystal.'
  }:{
   observe:'Work back from the '+after+' crystal '+area+' to the Doppler. Which side needs the '+before+' beam?',
   check:'Look for '+before+' light entering the Doppler and '+after+' light leaving it.',
@@ -197,8 +207,8 @@ function dopplerLesson(board,result,part,ray,goal,lang){
  };
  return paired?{
   observe:'Spójrz na cel „'+colorName(goal.color,lang)+'” '+area+'. Prześledź obie powiązane wiązki. Która z nich może trafić na Doppler?',
-  check:'Za zakrętem zobaczysz kolor '+before+'. Kiedy druga wiązka przejdzie przez Doppler, ta zmieni kolor na '+after+'.',
-  reason:'Za zakrętem kolor jest jeszcze '+before+'. Doppler na drugim torze zmienia go na '+after+' przed dotarciem do celu.'
+  check:'Za zakrętem zobaczysz kolor '+before+'. Druga wiązka trafi na Doppler '+region(peer,lang)+'. Wtedy pierwsza zmieni kolor na '+after+'.',
+  reason:'Za zakrętem kolor jest jeszcze '+before+'. Doppler na drugim torze, na polu ('+cellAddress(peer)+'), zmienia go na '+after+'.'
  }:{
   observe:'Prześledź tor od celu „'+colorName(goal.color,lang)+'” '+area+' do Dopplera. Z której strony powinien do niego trafić kolor '+before+'?',
   check:'Na wejściu Dopplera powinien być kolor '+before+', a na wyjściu '+after+'.',

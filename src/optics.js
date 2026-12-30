@@ -22,6 +22,11 @@ const wrap=n=>(n+16)%8, inBounds=(x,y)=>x>=0&&y>=0&&x<15&&y<15, id=(x,y)=>x+','+
 export const port=(p,d)=>(p.y*15+p.x)*8+wrap(d);
 const shiftForward=mask=>((mask&1)?2:0)|((mask&2)?4:0)|((mask&4)?1:0); // R -> G -> B -> R
 const shiftBackward=mask=>((mask&1)?4:0)|((mask&2)?1:0)|((mask&4)?2:0); // R -> B -> G -> R
+// Live inspection only. Keep remote Doppler events separate from ordinary
+// links: an entangled twin changes the wavelength, not the physical path.
+// The worker and placement previews have no link index and store no events.
+const pairedEvents=new WeakMap();
+export const shiftsAt=(links,point,dir)=>pairedEvents.get(links)?.get(port(point,dir));
 const MAX_BEAM_STEPS=16384;
 const MAX_BEAM_LAYERS=1024;
 
@@ -44,6 +49,8 @@ export function trace(allPieces,links=null){
   sources.set(port(from,input),{piece:from,dir:wrap(input)});
  }
  links?.clear();
+ if(links)pairedEvents.delete(links);
+ let shifts;
  const pieces=allPieces.filter(p=>!p.inTray&&inBounds(p.x,p.y));
  const map=new Map(pieces.map(p=>[id(p.x,p.y),p]));
  const segments=[],boundaryHits=[],received=new Map(),unsupported=new Set(),visited=new Set();
@@ -185,6 +192,18 @@ export function trace(allPieces,links=null){
    for(let j=0;j<next.length;j++){
     const peer=next[j];
     if(peer.eid!==b.eid)continue;
+    if(links&&i!==j){
+     if(!shifts){
+      shifts=new Map();
+      pairedEvents.set(links,shifts);
+     }
+     const key=port(peer,peer.dir);
+     if(!shifts.has(key))shifts.set(key,new Map());
+     const sources=shifts.get(key),input=port(cell,b.dir);
+     if(!sources.has(input))sources.set(input,{doppler:cell,dir:b.dir,mask:0});
+     const event=sources.get(input);
+     event.mask|=peer.color|(forward?shiftBackward(peer.color):shiftForward(peer.color));
+    }
     peer.color=(i===j)===forward?
      shiftForward(peer.color):shiftBackward(peer.color);
    }
@@ -243,11 +262,11 @@ export function trace(allPieces,links=null){
   }
   if(retry&&!truncated){
    received.clear();visited.clear();gateOutputs.clear();inputs.fill(0);
-   links?.clear();
+   links?.clear();shifts?.clear();
    segments.length=boundaryHits.length=0;
   }
  }while(retry&&!truncated);
- if(truncated)links?.clear();
+ if(truncated){links?.clear();shifts?.clear()}
  const targets=pieces.filter(p=>p.type==='target');
  const active=targets.filter(p=>(received.get(p.id)||0)===p.color);
  return {segments,boundaryHits,received,total:targets.length,active:active.length,

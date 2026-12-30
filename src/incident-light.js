@@ -1,9 +1,32 @@
 import {receiverInputs,beamDirection} from './analysis.js';
-import {port} from './optics.js';
+import {port,shiftsAt} from './optics.js';
 
 const through=new Set(['mirror','dualReflector','doppler','bender','splitter','tangler',
  'prism','filter','multiFilter','conduit','twister','quadBender','starburst']);
 const maxLegs=24;
+
+// Read the actual incoming side of the Doppler on the paired path.
+// Parallel beams and projected screen crossings are not evidence of a pair.
+export function linkedLegs(read,links,leg){
+ const {source,target,bands}=leg;
+ const dx=Math.sign(target.x-source.x),dy=Math.sign(target.y-source.y);
+ const dir=beamDirection(dx,dy),seen=new Set(),inputs=[];
+ for(let i=1;i<bands.length;i++){
+  const delta=bands[i-1]^bands[i];
+  if(!delta)continue;
+  const point={x:source.x+dx*i,y:source.y+dy*i};
+  const events=shiftsAt(links,point,dir);
+  if(!events)continue;
+  for(const [key,{doppler,dir:input,mask}] of events){
+   if(!(mask&delta)||seen.has(key))continue;
+   const path=read(doppler,input);
+   if(!path)continue;
+   seen.add(key);
+   inputs.push({...path,point});
+  }
+ }
+ return inputs;
+}
 
 // Trace one selected path through real input/output connections. Only
 // allocate alternatives at the next junction, never a tree of all paths.
@@ -76,7 +99,7 @@ export function incomingBand(segments,source,target){
 export function createIncidentStrip(THREE,parent,point,palette){
  const geometry=new THREE.BufferGeometry();
  function attribute(name,size){
-  const buffer=new THREE.BufferAttribute(new Float32Array(maxLegs*14*6*size),size);
+  const buffer=new THREE.BufferAttribute(new Float32Array((maxLegs+1)*14*6*size),size);
   buffer.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute(name,buffer);
   return buffer;
@@ -137,10 +160,11 @@ export function createIncidentStrip(THREE,parent,point,palette){
  mesh.frustumCulled=false;
  mesh.renderOrder=13;
  parent.add(mesh);
- function set(legs,selected=0){
+ function set(legs,selected=0,partner=null){
   let n=0,offset=0;
   const active=legs[selected]?selected:0;
-  for(const [leg,{source,target,bands}] of legs.entries()){
+  const paths=partner?[...legs,partner]:legs;
+  for(const [leg,{source,target,bands}] of paths.entries()){
    const a=point(source.x,source.y,.78),b=point(target.x,target.y,.78);
    const length=a.distanceTo(b),step=length/bands.length;
    axis.subVectors(b,a).normalize();
@@ -150,7 +174,7 @@ export function createIncidentStrip(THREE,parent,point,palette){
     for(const k of [0,1,2,0,2,3]){
      const along=Math.min(length-.31,Math.max(.38,(i+Number(k>=2))*step));
      position.setXYZ(n,a.x+axis.x*along,a.y+axis.y*along,a.z+axis.z*along);
-     heading.setXYZW(n,axis.x,axis.y,axis.z,leg===active?.374:.248);
+     heading.setXYZW(n,axis.x,axis.y,axis.z,leg===active||leg===legs.length?.374:.248);
      coord.setXY(n,offset+along,k===1||k===2?1:-1);
      ends.setXY(n,along-.38,length-.31-along);
      tint.setXYZ(n++,color.r,color.g,color.b);
@@ -159,6 +183,7 @@ export function createIncidentStrip(THREE,parent,point,palette){
   }
   geometry.setDrawRange(0,n);
   ends.needsUpdate=heading.needsUpdate=position.needsUpdate=coord.needsUpdate=tint.needsUpdate=true;
+  return paths;
  }
  return {mesh,set,update(seconds){material.uniforms.clock.value=seconds}};
 }

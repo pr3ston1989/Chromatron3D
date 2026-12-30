@@ -236,10 +236,31 @@ test('a remote Doppler labels only the colour change on the selected leg',async(
   await expect(page.locator('#receiver-locate')).toContainText('B → G');
   const box=await page.locator('#receiver-card').boundingBox();
   expect(box.y+box.height).toBeLessThan((await page.locator('.game-dock').boundingBox()).y);
+  await expect(shift).toBeEnabled();
+  await expect(shift).toContainText('Pokaż powiązany Doppler');
+  const before=await page.evaluate(()=>window.chromatron.getState().pieces);
+  await page.keyboard.down('z');
+  await shift.click();
+  await expect(shift).toHaveAttribute('aria-pressed','true');
+  await expect(shift).toContainText('Doppler (6, 7)');
+  const screen=await page.evaluate(()=>[6,7,10].map(x=>window.chromatron.projectCell(x,7,.78)));
+  const dock=await page.locator('.game-dock').boundingBox();
+  for(const p of screen){
+   expect(p.x).toBeGreaterThan(box.x<w/2?box.x+box.width:0);
+   expect(p.x).toBeLessThan(box.x<w/2?w:box.x);
+   expect(p.y).toBeGreaterThan((await page.locator('.header').boundingBox()).height);
+   expect(p.y).toBeLessThan(dock.y);
+  }
+  await shift.press('Enter');
+  await expect(shift).toHaveAttribute('aria-pressed','false');
+  await shift.click();
+  await page.keyboard.up('z');
+  expect(await page.evaluate(()=>window.chromatron.getState().pieces)).toEqual(before);
   await page.keyboard.press('PageUp');
   await expect(shift).toBeHidden();
   await page.keyboard.press('PageDown');
   await expect(shift).toBeVisible();
+  await expect(shift).toHaveAttribute('aria-pressed','false');
   await page.keyboard.press('Escape');
   await expect(shift).toBeHidden();
  }
