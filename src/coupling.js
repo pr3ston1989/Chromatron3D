@@ -3,7 +3,7 @@ import {movable} from './optics.js';
 import {circuits} from './coupling-circuits.js';
 import {lessons} from './coupling-lessons.js';
 
-const codes={L:'laser',m:'mirror',d:'doppler',s:'splitter',f:'filter',c:'complementor',
+const codes={L:'laser',m:'mirror',d:'doppler',s:'splitter',x:'dualReflector',f:'filter',c:'complementor',
  p:'prism',j:'mobileTeleporter',v:'spectralSwitch',h:'tangler',w:'wall',g:'logicGate',
  q:'primaryLogicGate',k:'starburst',b:'bender',u:'multiFilter'};
 const hex=digit=>parseInt(digit,16);
@@ -48,3 +48,9 @@ function circuit([layout,targets,start],number){
  return {...level,couplings};
 }
 export const COUPLED_LEVELS=circuits.map(circuit);
+
+// Keep the 0.2.62 campaign key for unlocked puzzles, credits and hints.
+// Only the altered circuits get fresh layouts and checkpoint slots.
+export const COUPLED_PROGRESS_ID='15wuyg6';
+const revised=new Set([5,6,7,10,11,12,14,15,19,20,22,23,24,26,31,32,33,36,37,38,41,42,44]);
+export const couplingDraftId=index=>COUPLED_PROGRESS_ID+(revised.has(index+1)?'-r2':'');

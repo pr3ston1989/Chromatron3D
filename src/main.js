@@ -16,6 +16,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {COUPLED_LEVELS} from './coupling.js';
+import {changedDial} from './paired-routes.js';
 import {attachment,otherAngle} from './mirror-links.js';
 import {createPairMarkers} from './pair-markers.js';
 import {PARADOX_LEVELS,draftPackId} from './paradox.js';
@@ -569,7 +570,8 @@ function requestContinuation(){
  if(known&&known===branchPlan)return;
  stopBranch();
  if(!draft.length||(known&&fitsRoute(level,draft,known)))return;
- if(level.couplings&&known&&fitsRoute(level,draft.filter(m=>!pieces[m.index].coupling),known))return;
+ if(level.couplings&&known&&!changedDial(level,draft)&&
+  fitsRoute(level,draft.filter(m=>!pieces[m.index].coupling),known))return;
  branchKey=key;
  const id=currentLevelKey();
  try{

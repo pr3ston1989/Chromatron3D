@@ -1,3 +1,4 @@
+import {changedDial,nearbyDials,swappedCorners} from './paired-routes.js';
 import {lockPairs} from './mirror-links.js';
 import {switchSignals} from './analysis.js';
 import {movable} from './optics.js';
@@ -261,6 +262,48 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   const live=draft.filter(m=>indices.has(m.index));
   const reference=level.solution.filter(m=>indices.has(m.index));
   if(live.length!==indices.size)return end('unsupported');
+  const mounted=lockPairs(level,reference);
+  const looseParts=createPuzzlePieces(mounted);
+  const offRoute=!fitsRoute(level,loose,mounted.solution);
+  const dialOnly=changedDial(level,live);
+  // A correct intervention can look like several wrong placements. Try
+  // exchanging destinations and completing the rest around the live
+  // instruments, even if a different filter or Doppler has also moved.
+  const settings=nearbyDials(level,live,reference);
+  const cornerLimit=Math.min(300,Math.ceil(maxChecks*.15));
+  corners:for(const {route,matched} of swappedCorners(level,loose,mounted.solution,dialOnly)){
+   const plans=fitsRoute(level,loose,route)?[{moves:route}]:extensions(mounted,looseParts,loose,route);
+   let count=0;
+   for(const {moves} of plans){
+    if(++count>4)break;
+    for(const {mounts,preserved} of settings){
+     if(!matched&&!preserved)continue;
+     if(stop())return end('budget');
+     if(checks>cornerLimit)break corners;
+     const candidate=[...mounts,...moves];
+     if(probe(candidate).valid)return end('solved',candidate);
+    }
+   }
+  }
+  if(!offRoute){
+   if(stop())return end('budget');
+   if(probe(level.solution).valid)return end('solved',level.solution);
+  }
+  // Test multi-piece substitutions before spending thousands of probes
+  // on a dial setting that may still be several clicks from completion.
+  // This includes translated bends, simultaneously shifted filters and
+  // partially adjusted dials. No new location is assigned to a mount.
+  if(offRoute){
+   const setups=fitsRoute(level,live,reference)?[live]:[live,reference];
+   for(const route of repairs(mounted,looseParts,loose)){
+    if(checks>maxChecks*.15)break;
+    for(const mounts of setups){
+     if(stop())return end('budget');
+     const candidate=[...mounts,...route];
+     if(probe(candidate).valid)return end('solved',candidate);
+    }
+   }
+  }
   // A solution might require only a change in gearing. Check all dials
   // together while preserving every freely placed optic (at most 8³).
   if(loose.length+2>=level.solution.length-reference.length){
@@ -409,7 +452,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
  // beam. Do not lose that half of a jump to the score cutoff. With two
  // slots left, try completing the pair before displacing any live optic.
  const tray=pieces.flatMap((p,index)=>p.inTray&&!draft.some(d=>d.index===index)?[index]:[]);
- if(level.solution&&draft.length&&tray.length>=2&&pieces.some(p=>p.type==='spectralSwitch')){
+ if(level.solution&&draft.length&&tray.length>=2&&(level.linkedStudy||pieces.some(p=>p.type==='spectralSwitch'))){
   const available=()=>checks<maxChecks*.22&&edges<maxEdges*.22;
   const route=reconnect({level,pieces,draft,probe,available,additions,signature,score});
   if(route)return end('solved',route);

@@ -2,6 +2,7 @@
 // and clockwise eighth-turns. Never seed the tray with solved poses.
 import {validateLevels} from './levels.js';
 import {packFingerprint} from './hint-economy.js';
+import {COUPLED_LEVELS,COUPLED_PROGRESS_ID} from './coupling.js';
 import {PARADOX_LEVELS,PARADOX_PROGRESS_ID} from './paradox.js';
 
 const text=(pl,en)=>({pl,en});
@@ -1093,6 +1094,7 @@ export const MASTER_LEVELS=validateLevels(trials);
 // Keep the first release's save namespace as new trials are appended.
 // Imported collections still use their full content, even with a matching prefix.
 export function campaignProgressId(levels){
+ if(levels===COUPLED_LEVELS)return COUPLED_PROGRESS_ID;
  if(levels===PARADOX_LEVELS)return PARADOX_PROGRESS_ID;
  return packFingerprint(levels===MASTER_LEVELS?levels.slice(0,5):levels);
 }

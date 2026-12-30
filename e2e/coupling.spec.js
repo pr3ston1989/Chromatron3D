@@ -1,4 +1,8 @@
 import {test,expect} from '@playwright/test';
+import {crossFeed} from '../scripts/coupling-detours.mjs';
+import {createPuzzlePieces} from '../src/puzzle-solver.js';
+import {draftKey,encodePuzzleDraft} from '../src/puzzle-drafts.js';
+import {movable} from '../src/optics.js';
 import {COUPLED_LEVELS} from '../src/coupling.js';
 
 test('Coupling atlas, mirrored turns, mounts and saved dials',async({page})=>{
@@ -69,4 +73,51 @@ test('Coupling atlas, mirrored turns, mounts and saved dials',async({page})=>{
  await expect.poll(live).toEqual(after);
  await expect(page.locator('#pair-markers span:visible')).toHaveCount(4);
  expect(errors).toEqual([]);
+});
+
+test('a saved crossed path and a shifted filter survive guidance and a joint turn',async({page})=>{
+ test.setTimeout(150000);
+ const {level,draft}=crossFeed();
+ const ps=createPuzzlePieces(level);
+ for(const m of draft)Object.assign(ps[m.index],m,{inTray:false});
+ const save=encodePuzzleDraft(level,ps,movable);
+ expect(save).toBeTruthy();
+ const id='15wuyg6';
+ await page.addInitScript(cache=>{
+  for(const [key,value] of Object.entries(cache))localStorage.setItem(key,value);
+ },{
+  'chromatron-graphics-quality':'performance','chromatron-coach-dismissed':'yes',
+  'chromatron-start-campaign':'coupling','chromatron-reborn-credit-wallet':JSON.stringify({balance:5}),
+  ['chromatron-reborn-solved-'+id]:'[0]',['chromatron-reborn-access-'+id]:'49',
+  [draftKey(id+'-r2',4)]:save
+ });
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1093,height:614});
+ await page.goto('/');
+ await page.locator('#menu-campaign').click();
+ await page.locator('#campaign-coupling').click();
+ const cards=page.locator('#level-grid button');
+ await expect(cards.last()).toBeEnabled();
+ await cards.nth(4).click();
+ await page.waitForFunction(()=>!document.querySelector('#scene[data-pending]'));
+ const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const before=await board();
+ expect(before).toContainEqual(expect.objectContaining({type:'filter',x:6,y:4,inTray:false}));
+ await page.locator('#hint').click();
+ const tools=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
+ await expect.poll(tools,{timeout:45000}).toMatchObject({checkingLayout:false,alternative:true});
+ for(let step=0;step<3;step++)await page.locator('#reveal-hint').click();
+ await page.locator('#hint-show-move').click();
+ await expect(page.locator('#hint-guide-title')).toHaveText('TWÓJ WARIANT');
+ await expect(page.locator('#hint-guide-copy')).toContainText('135°');
+ await expect(page.locator('#hint-guide-copy')).toBeInViewport({ratio:.95});
+ await page.locator('#hint-pick').click();
+ expect(await board()).toEqual(before);
+ await page.keyboard.press('KeyE');
+ await expect(page.locator('#hint-guide-copy')).toContainText('(4, 10)');
+ await expect.poll(tools).toMatchObject({alternative:true});
+ await page.evaluate(()=>window.chromatron.setLanguage('en'));
+ await expect(page.locator('#hint-guide-title')).toHaveText('YOUR ROUTE');
+ const after=await board();
+ expect(after.filter(p=>p.coupling?.letter!=='B')).toEqual(before.filter(p=>p.coupling?.letter!=='B'));
 });

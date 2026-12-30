@@ -345,7 +345,7 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
  const beam=incidentRun(pieces,actual,ray);
  const color=c=>colorName(c,lang).toLowerCase();
  const landmark=target&&target.color?say('kryształ „'+colorName(target.color,lang)+'”', 'the '+color(target.color)+' crystal'):say('ciemne pole','the dark tile');
- const label=p=>t(lang,'type'+p.type[0].toUpperCase()+p.type.slice(1));
+ const label=p=>p.coupling?t(lang,'linkedMirror')+' '+p.coupling.letter:t(lang,'type'+p.type[0].toUpperCase()+p.type.slice(1));
  const source=beam&&pieces.find(p=>!p.inTray&&sameCell(p,beam));
  const origin=source?label(source).toLowerCase()+' ':'';
  const follow=ray?say('Śledź światło ('+color(ray.color)+', '+heading(ray,lang)+'). Początek odcinka — '+origin+region(beam,lang)+'.',

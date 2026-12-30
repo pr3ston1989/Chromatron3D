@@ -1,5 +1,6 @@
 // Original Paradoks campaign. Coordinates follow the same zero-based,
 // clockwise compass as the tracer. The solved poses never seed the tray.
+import {COUPLED_PROGRESS_ID,couplingDraftId} from './coupling.js';
 import {validateLevels} from './levels.js';
 
 const text=(pl,en)=>({pl,en});
@@ -687,5 +688,6 @@ const revised=new Set([2,6,10,14,15,16,18,22,32,36,48,49]);
 export function draftPackId(packId,index){
  // Preserve the original layouts for older builds. New layouts of the
  // revised boards have their own slots, including manual checkpoints.
+ if(packId===COUPLED_PROGRESS_ID)return couplingDraftId(index);
  return packId===PARADOX_PROGRESS_ID&&revised.has(index+1)?packId+'-r2':packId;
 }

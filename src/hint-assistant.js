@@ -10,6 +10,7 @@ import {classicStrategy} from './classic-strategies.js';
 import {classicTechnique} from './classic-techniques.js';
 import {lessonForMove,preserveWork} from './route-coach.js';
 import {cellAddress,turnSteps,turnLabel} from './hint-controls.js';
+import {moveForecast,receiverChanges} from './move-preview.js';
 import {lockPairs} from './mirror-links.js';
 import {archiveStory,archiveAdvice} from './archive.js';
 
@@ -212,6 +213,75 @@ function linkedGain(pieces,actual,plan,first,lang){
  }
 }
 
+// The destination of one shaft can carry several colours in different
+// directions. Merge channels only when they leave on the same ray.
+function pairedPath(part,solved,lang){
+ const exits=new Map();
+ for(const r of solved.segments){
+  if(r.x!==part.x||r.y!==part.y)continue;
+  const dir=heading(r,lang);
+  exits.set(dir,(exits.get(dir)??0)|r.color);
+ }
+ const paths=[...exits].map(([dir,color])=>colorName(color,lang)+' '+dir);
+ return '('+cellAddress(part)+') '+(paths.join(', ')||(lang==='en'?'no outgoing beam':'bez wyjścia'));
+}
+
+function coupledHint(level,pieces,solution,solved,actual,step,lang,alternative,reply){
+ const en=lang==='en';
+ const cold=pieces.every((p,i)=>p.coupling?p.rot===level.pieces[i][3]:p.inTray||!movable.has(p.type));
+ if(cold&&step<=2&&!alternative)return reply(loc(level.hints[step-1],lang),true);
+ const free=solution.filter(m=>!pieces[m.index].coupling);
+ const mounted=pieces.map(p=>p.coupling?{...p,type:'mountedMirror'}:p);
+ const looseAdvice=()=>contextualHint(lockPairs(level,solution),mounted,step,lang,free,actual,alternative);
+ const goals=new Map(solution.map(m=>[m.index,m]));
+ const options=[];
+ for(const {a,b} of level.couplings){
+  if(!goals.has(a)||pieces[a].rot===goals.get(a).rot)continue;
+  // Simulate both ends in a single frame, using the player's actual IDs.
+  const projected=trace(pieces.map((p,i)=>i===a||i===b?{...p,rot:goals.get(i).rot}:p));
+  const delta=receiverChanges(pieces,actual,projected);
+  for(const index of [a,b]){
+   const part=pieces[index],{x,y}=part;
+   const needed=solved.segments.filter(s=>s.nx===x&&s.ny===y);
+   const now=actual.segments.filter(s=>s.nx===x&&s.ny===y);
+   const ready=needed.find(s=>now.some(r=>r.x===s.x&&r.y===s.y&&r.color===s.color));
+   options.push({part,goal:goals.get(index),projected,delta,ready,incoming:ready??needed[0]});
+  }
+ }
+ if(!options.length)return looseAdvice();
+ // Do not lead with a dark mount when the next verified instrument can
+ // already work on a live ray, e.g. the missing exit of a tunnel.
+ if(!options.some(o=>o.ready)){
+  const {action,ray}=nextAction(mounted,free,actual,solved);
+  if(ray&&action&&action.kind!=='remove')return looseAdvice();
+ }
+ const rank=({delta,ready})=>!delta?-1000:(ready?100:0)+(delta.lost?-40:0)+delta.gained-delta.lost;
+ const {part,goal,projected,delta,ready,incoming}=options.sort((a,b)=>rank(b)-rank(a))[0];
+ const {letter,peer}=part.coupling,twin=pieces[peer];
+ const {x,y,rot}=goal,focus={x,y};
+ const paths=(en?'Final paths for ':'Docelowe tory pary ')+letter+' · '+
+  pairedPath(part,solved,lang)+' / '+pairedPath(twin,solved,lang)+'.';
+ const gain=delta?.changes.find(c=>c.gain),loss=delta?.changes.find(c=>!c.gain);
+ const crystal=gain&&{x:gain.x,y:gain.y};
+ if(step===1){
+  const clue=incoming?(en?'Follow the '+colorName(incoming.color,lang).toLowerCase()+' beam travelling '+heading(incoming,lang)+'. ':
+   'Śledź promień o barwie „'+colorName(incoming.color,lang)+'”, biegnący '+heading(incoming,lang)+'. '):'';
+  const ask=ready?(en?'It reaches '+letter+'. Which way should the other mirror reflect when it turns in reverse?':
+   'Dociera już do lustra '+letter+'. Dokąd powinno odbić światło drugie lustro po przeciwnym obrocie?'):
+   (en?'Plan both reflections on '+letter+' before feeding the pair.':'Zaplanuj oba odbicia pary '+letter+' przed doprowadzeniem światła.');
+  return reply(clue+ask,true,focus);
+ }
+ const warning=loss?(en?' The target at (':' Cel na polu (')+cellAddress(loss)+
+  (en?') will temporarily lose its match.':') chwilowo straci właściwy kolor.'):'';
+ const reason=paths+warning;
+ if(step===2)return {...reply(reason,true,focus),crystal};
+ const instruction=(en?'Turn ':'Obróć ')+letter+' ('+cellAddress(part)+') '+(en?'to ':'do ')+rot*45+
+  '° ('+turnLabel(turnSteps(part.rot,rot),lang)+').';
+ return {...reply(instruction+' '+reason,true,focus),instruction,reason,crystal,
+  forecast:moveForecast(pieces,actual,projected),
+  preview:{type:'mirror',color:0,x,y,rot},action:{kind:'turn',pieceId:part.id}};
+}
+
 export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null,alternative=false){
  const en=lang==='en';
  const reply=(body,verified=false,focus=null)=>({body,verified,focus,...(alternative?{alternative:true}:{})});
@@ -219,51 +289,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
  const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
-  if(level.couplings){
-   const cold=pieces.every((p,i)=>p.coupling?p.rot===level.pieces[i][3]:p.inTray||!movable.has(p.type));
-   if(cold&&step<=2&&!alternative)return reply(loc(level.hints[step-1],lang),true);
-   const goals=new Map(solution.map(m=>[m.index,m]));
-   const pending=pieces.filter((p,i)=>p.coupling&&goals.has(i)&&goals.get(i).rot!==p.rot);
-   if(pending.length){
-    // Lead with an illuminated end, preferably one already receiving
-    // the same ray as in the verified layout. Turning it also fixes its peer.
-    const rank=p=>{
-     const incoming=actual.segments.filter(s=>s.nx===p.x&&s.ny===p.y);
-     if(!incoming.length)return 0;
-     return check.result.segments.some(s=>s.nx===p.x&&s.ny===p.y&&
-      incoming.some(r=>r.x===s.x&&r.y===s.y&&r.color===s.color))?2:1;
-    };
-    const part=pending.sort((a,b)=>rank(b)-rank(a))[0];
-    const {letter,peer}=part.coupling,twin=pieces[peer];
-    const {x,y,rot}=goals.get(pieces.indexOf(part)),focus={x,y};
-    const path=p=>{
-     const rays=check.result.segments.filter(s=>s.x===p.x&&s.y===p.y);
-     const colors=rays.reduce((mask,r)=>mask|r.color,0);
-     return rays.length?'('+cellAddress(p)+') '+colorName(colors,lang)+' '+heading(rays[0],lang):
-      '('+cellAddress(p)+') '+(en?'no outgoing beam':'bez wyjścia');
-    };
-    const reason=(en?'Final paths for ':'Docelowe tory pary ')+letter+' · '+path(part)+' / '+path(twin)+'.';
-    if(step===1){
-     const incoming=check.result.segments.find(r=>r.nx===x&&r.ny===y);
-     const received=rank(part)===2;
-     const clue=incoming?(en?'Look for '+colorName(incoming.color,lang).toLowerCase()+' light travelling '+heading(incoming,lang)+'. ':
-      'Śledź promień o barwie „'+colorName(incoming.color,lang)+'”, biegnący '+heading(incoming,lang)+'. '):'';
-     const question=received?(en?'It already reaches '+letter+'. Which way must its twin reflect after the reverse turn?':
-      'Dociera już do lustra '+letter+'. W którą stronę powinno odbijać drugie lustro po przeciwnym obrocie?'):
-      (en?'Plan both ends of '+letter+' before feeding the pair. Turning one also steers the other.':
-       'Zaplanuj oba odbicia pary '+letter+' przed doprowadzeniem światła. Obrót jednego zmieni też drugie.');
-     return reply(clue+question,true,focus);
-    }
-    if(step===2)return reply(reason,true,focus);
-    const instruction=(en?'Turn ':'Obróć ')+letter+' ('+cellAddress(part)+') '+(en?'to ':'do ')+rot*45+
-     '° ('+turnLabel(turnSteps(part.rot,rot),lang)+').';
-    return {...reply(instruction+' '+reason,true,focus),instruction,reason,
-     preview:{type:'mirror',color:0,x,y,rot},action:{kind:'turn',pieceId:part.id}};
-   }
-   const mounted=pieces.map(p=>p.coupling?{...p,type:'mountedMirror'}:p);
-   return contextualHint(lockPairs(level,solution),mounted,step,lang,
-    solution.filter(m=>!pieces[m.index].coupling),actual,alternative);
-  }
+  if(level.couplings)return coupledHint(level,pieces,solution,check.result,actual,step,lang,alternative,reply);
   const paradox=PARADOX_LEVELS.includes(level);
   const master=level.linkedStudy||paradox||MASTER_LEVELS.includes(level);
   const shifted=shiftedBends(level,pieces,solution,actual,check.result);
