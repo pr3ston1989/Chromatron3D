@@ -278,10 +278,21 @@ test('inspect a bent colour-changing route without guessing parents at a merge o
  fx.inspect(m,t);
  assert.equal(fx.incidentLegs,3);
  const spectrum=scene.getObjectByName('incident-spectrum').geometry;
- const heading=spectrum.attributes.heading;
+ const {heading,ends}=spectrum.attributes;
+ // Distances count down to real lenses, never to the next grid line.
+ for(const [first,last] of [[0,17],[18,29],[30,41]]){
+  assert.ok(Math.abs(ends.getX(first))<1e-5);
+  assert.ok(Math.abs(ends.getY(last))<1e-5);
+  for(let i=first+6;i<last;i+=6){
+   assert.ok(ends.getX(i)>0&&ends.getY(i)>0);
+   assert.equal(ends.getX(i-1),ends.getX(i));
+   assert.equal(ends.getY(i-1),ends.getY(i));
+  }
+ }
  assert.ok(heading.getW(0)>heading.getW(30));
  fx.inspect(m,t,2);
  assert.equal(heading,spectrum.attributes.heading);
+ assert.equal(ends,spectrum.attributes.ends);
  assert.ok(heading.getW(0)<heading.getW(30));
  assert.deepEqual(fx.incidentColors,[1,1,1]);
  assert.equal(fx.geometryStats.drawCalls,draws+1);

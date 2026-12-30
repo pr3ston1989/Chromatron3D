@@ -134,6 +134,37 @@ function gateClue(action,solved,projected,lang){
  };
 }
 
+// Name a two-turn detour only if the second instrument has a unique
+// input and its actual exit reaches a deficient receiver uninterrupted.
+// A crossing, a portal gap or a second beam at either bend isn't evidence.
+const bendTypes=new Set(['mirror','bender','dualReflector','quadBender']);
+function foldedPath(link,ray,solved,pieces,moves,actual){
+ const at=link.to;
+ const inbound=solved.segments.filter(s=>s.nx===at.x&&s.ny===at.y);
+ const outbound=solved.segments.filter(s=>sameCell(s,at));
+ if(inbound.length!==1||outbound.length!==1)return null;
+ const last=outbound[0],middle=link.out;
+ const dx=last.nx-last.x,dy=last.ny-last.y;
+ if(ray.color!==middle.color||last.color!==ray.color||
+    inbound[0].nx-inbound[0].x!==middle.nx-middle.x||
+    inbound[0].ny-inbound[0].y!==middle.ny-middle.y)return null;
+ const spin=(a,b)=>(a.nx-a.x)*(b.ny-b.y)-(a.ny-a.y)*(b.nx-b.x);
+ if(!spin(ray,middle)||!spin(middle,last))return null;
+ for(let s=last;s;){
+  const x=s.nx,y=s.ny;
+  const p=pieces.find(p=>!p.inTray&&p.x===x&&p.y===y);
+  if(p?.type==='target'){
+   if(!((p.color&~(actual.received.get(p.id)??0))&last.color))return null;
+   const dot=dx*(ray.nx-ray.x)+dy*(ray.ny-ray.y);
+   const shape=spin(ray,last)?'':dot>0?'Z':'U';
+   return {last,shape,goal:p};
+  }
+  if((p&&p.type!=='occupiedSquare')||moves.some(m=>m.x===x&&m.y===y))return null;
+  s=solved.segments.find(r=>r.x===x&&r.y===y&&r.nx===x+dx&&r.ny===y+dy&&r.color===last.color);
+ }
+ return null;
+}
+
 export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,remaining,moves,showPath}){
  const en=lang==='en',say=(pl,eng)=>en?eng:pl;
  const {x,y,part,kind,rot}=action;
@@ -164,7 +195,7 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
    // winning route instead of following an unrelated ray on its far side.
    const next=moves.find(m=>m.x===a&&m.y===b);
    if(next){
-    link??={part:pieces[next.index],out};
+    link??={part:pieces[next.index],to:next,out};
     break;
    }
    const fixed=pieces.find(p=>!p.inTray&&p.x===a&&p.y===b&&!['occupiedSquare','target'].includes(p.type));
@@ -280,6 +311,29 @@ export function lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,r
   const jump=outputs.find(out=>out.nx-x===ray.nx-ray.x&&out.ny-y===ray.ny-ray.y);
   if(!lost&&jump)reason=say('Po skoku światło ('+color(jump.color)+') pobiegnie '+dir+'.',
    'The '+color(jump.color)+' beam will leave the exit heading '+dir+'.');
+ }
+ if(!entry&&!exit&&!target&&!lost&&ray&&kind!=='remove'&&link?.to&&
+    bendTypes.has(part.type)&&bendTypes.has(link.part.type)&&
+    solved.segments.filter(incoming).length===1&&exits.length===1&&outputs.length===1){
+  const path=foldedPath(link,ray,solved,pieces,moves,actual);
+  if(path){
+   const {last,shape,goal}=path;
+   const where=region(goal,lang),name=colorName(goal.color,lang);
+   const from=['','czerwonego','zielonego','żółtego','niebieskiego','w kolorze magenty','cyjanowego','białego'];
+   const start=goal.color===5?'kryształu w kolorze magenty':from[goal.color]+' kryształu';
+   const pattern=shape==='Z'?say('Po dwóch odbiciach wiązka ma biec równolegle do pierwszego odcinka, w tę samą stronę.',
+    'Use two turns to shift the beam sideways, then continue in the original direction.'):
+    shape==='U'?say('Zawróć wiązkę dwoma odbiciami. Powinna wracać innym torem.',
+     'Use two turns to send the beam back along a different line.'):
+    say('Znajdź dwa zakręty, które połączą te tory.','Look for two bends that connect these paths.');
+   observe=say('Zacznij od '+start+' '+where+'. Jak połączyć go z zaznaczoną wiązką? ',
+    'Work back from the '+name.toLowerCase()+' crystal '+where+' to the '+color(ray.color)+' beam. ')+pattern;
+   check=say('Po kolejnym odbiciu światło powinno pobiec '+heading(last,lang)+' do celu.',
+    'After the next turn the beam should travel '+heading(last,lang)+' to the receiver.');
+   reason=say('To pierwszy z dwóch zakrętów. Drugi wyznacza '+label(link.part).toLowerCase()+'. ',
+    'This is the first of two turns. The next one uses the '+label(link.part).toLowerCase()+'. ')+check;
+   return {beam,crystal:{x:goal.x,y:goal.y},forecast,observe,experiment:tactic,check,reason};
+  }
  }
  const gate=gateClue(action,solved,safe?projected:null,lang);
  if(gate){

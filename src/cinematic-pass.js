@@ -30,6 +30,19 @@ const BIOME_TINTS = {
   nebula:   {r: 1.06, g: 0.88, b: 1.04},   // magenta-violet
 };
 
+// Scatter in linear light. Keep the distant rock faces, water and gantries
+// in the local palette without tinting the deck or the sky texture.
+const AIR = {
+  observatory: [.045, .081, .165],
+  heliostat:   [.255, .198, .123],
+  grotto:      [.096, .052, .182],
+  shipyard:    [.052, .109, .150],
+  frost:       [.224, .335, .395],
+  forge:       [.198, .061, .031],
+  abyss:       [.007, .137, .186],
+  sanctuary:   [.134, .096, .158],
+};
+
 const BIOME_VIGNETTE = {
   heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
@@ -55,6 +68,7 @@ export function createCinematicPass(THREE, ShaderPass) {
     uniforms: {
       tDiffuse:     {value: null},
       uTime:        {value: 0},
+      uAir:         {value: new THREE.Vector3(...AIR.observatory)},
       uTint:        {value: new THREE.Vector3(0.92, 0.95, 1.08)},
       uVignette:    {value: 0.38},
       uSaturation:  {value: 1.08},
@@ -88,7 +102,9 @@ export function createCinematicPass(THREE, ShaderPass) {
         vec4 texel = texture2D(tDiffuse, vUv);
         vec3 color = texel.rgb;
         #ifdef SCENE_RELIEF
-          color = shadeRecesses(color, vUv);
+          float z = eyeDistance(vUv);
+          color = focusLandscape(tDiffuse, color, vUv, z);
+          color = shadeRecesses(color, vUv, z);
         #endif
 
         // ── Exposure ──
@@ -136,6 +152,7 @@ export function createCinematicPass(THREE, ShaderPass) {
     const id = biomeId || 'orbital';
     currentBiome = id;
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
+    pass.uniforms.uAir.value.set(...(AIR[id] || AIR.observatory));
     pass.uniforms.uTint.value.set(tint.r, tint.g, tint.b);
     pass.uniforms.uVignette.value = BIOME_VIGNETTE[id] || 0.38;
     pass.uniforms.uSaturation.value = BIOME_SATURATION[id] || 1.08;

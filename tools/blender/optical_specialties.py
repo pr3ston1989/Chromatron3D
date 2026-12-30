@@ -421,39 +421,54 @@ def add_specialties(builders, mount, sleeve, section, materials, *, precision=Fa
     def tile(s,wall):
         plate(s,[(.43,.43,.13,0),(.52,.52,.135,.055),(.50,.50,.14,.105)],ink,[body,steel])
         if wall:
-            # Eight independent light traps on an octagonal heat sink. Leave
-            # daylight between the plinths even when an entire row is filled.
+            # Keep the optical windows on the measured r=.392 impact circle.
+            # Broad cast shoulders and a recessed, split cap give packed
+            # banks of absorbers a quiet silhouette from high angles.
             def barrel(rows, cap, bands):
                 s.lathe([(0,0,z,r,r) for z,r in rows],cap,8,bands=bands,phase=pi/8)
 
-            barrel([(.104,.428),(.152,.492),(.196,.49),(.261,.417),(.555,.396),
-                    (.622,.482),(.673,.48),(.735,.365),(.872,.369),(.918,.44),
-                    (.944,.418)],ink,[steel,body,alloy,ink,body,steel,ink,ink,body,steel])
-            for z in (.275,.4,.525):
-                r=.481-(z-.275)*.13
-                barrel([(z-.042,.384),(z-.007,r),(z+.026,r),(z+.038,r-.026),
-                        (z+.041,.389)],ink,[body,steel,body,ink])
-
-            # Bevelled annular crown around the low, crossed stop key.
-            sleeve(s,"Z",(0,0,0),[(.924,.43),(.951,.408),(.956,.182),
-                   (.983,.163),(.986,.141),(.963,.123),(.924,.123)],
-                   [body,ink,steel,copper,alloy,ink,ink],16)
-            barrel([(.932,.138),(.966,.123)],body,[ink])
-            for k in (-1,1):
-                s.cable([(-.066,-.066*k,.973,.021),(.066,.066*k,.973,.021)],porcelain,6)
+            barrel([(.101,.455),(.138,.508),(.219,.508),(.247,.457),
+                    (.495,.448),(.561,.501),(.604,.501),(.664,.386),
+                    (.852,.372),(.926,.382),(.936,.346)],ink,
+                   [steel,body,ink,body,body,steel,ink,ink,body,ink])
+            # A single broad flared thermal break underneath the lenses.
+            barrel([(.277,.422),(.344,.477),(.381,.485),(.408,.472),(.435,.424)],
+                   ink,[ink,body,steel,ink])
             for i in range(8):
                 a=i*pi/4
-                # A continuous dark window turns up over the lip; a polished
-                # rabbet isolates it from the adjacent trap on the diagonal.
-                sector(s,a,.615,[(.366,.652),(.419,.676),(.392,.775),(.438,.898),
-                       (.404,.948),(.333,.979),(.187,.98),(.199,.937),(.337,.853)],
-                       trap,ink,5)
-                sector(s,a+pi/8,.215,[(.385,.572),(.486,.61),(.495,.678),
-                       (.466,.847),(.436,.944),(.369,.992),(.183,.985),
-                       (.186,.939),(.39,.858)],body,steel,4)
-                sector(s,a+pi/8,.112,[(.469,.653),(.498,.659),(.472,.842),
-                       (.44,.948),(.371,.997),(.321,.99),(.421,.921)],
-                       copper if i%2 else alloy,body,3)
+                sector(s,a,.645,[(.351,.633),(.419,.676),(.392,.775),(.438,.898),
+                       (.404,.948),(.333,.979),(.257,.969),(.263,.93),(.34,.85)],
+                       trap,ink,4)
+                # Opaque separators protect each directional readout. Keep
+                # the steel clamps low, leaving the rim free of glints.
+                sector(s,a+pi/8,.214,[(.398,.554),(.508,.601),(.504,.657),
+                       (.468,.873),(.439,.936),(.362,.981),(.296,.967),
+                       (.315,.911),(.391,.837)],body,ink,3)
+                sector(s,a+pi/8,.121,[(.479,.6),(.512,.605),(.513,.642),
+                       (.493,.699),(.469,.687)],steel,steel,2)
+                sector(s,a,.46,[(.432,.139),(.478,.143),(.478,.194),
+                       (.467,.205),(.44,.195)],ink,body,3)
+            # Punched stop mark. The four sloped jaws share a dark floor,
+            # leaving two genuinely recessed diagonal slots between them.
+            barrel([(.922,.264),(.952,.305),(.979,.301),(.993,.269),
+                    (.977,.239),(.97,.226)],ink,[body,steel,body,steel,ink])
+            for i in range(4):
+                a=i*pi/2
+                c,d=cos(a),sin(a)
+                jaws=[]
+                for z,outer,start,gap in [(.961,.201,.043,.035),(.987,.196,.045,.037),
+                                          (1.004,.177,.061,.052)]:
+                    points=[(start,-.012),(.15,gap-.15),(outer,gap-.15),
+                            (outer,.15-gap),(.15,.15-gap),(start,.012)]
+                    jaws.append([(x*c-y*d,x*d+y*c,z) for x,y in points])
+                s.loft(jaws,ink,[steel,body])
+            # Four paired latches at the foot catch a narrow bevel light.
+            for i in range(4):
+                a=pi*.25+i*pi/2
+                sector(s,a,.29,[(.427,.105),(.495,.105),(.515,.15),
+                       (.515,.196),(.501,.214),(.444,.212)],steel,body,3)
+                sector(s,a,.168,[(.506,.129),(.519,.148),(.519,.17),(.49,.17)],
+                       alloy,steel,3)
         else:
             for x in (-.235,.235):
                 for y in (-.235,.235):

@@ -66,8 +66,46 @@ export const resolveRelief=`
  #ifdef SCENE_RELIEF
  ${depthGLSL}
  uniform sampler2D relief;
- vec3 shadeRecesses(vec3 light,vec2 uv){
-  float z=eyeDistance(uv);
+ uniform vec4 frustum;
+ uniform mat4 cameraWorld;
+ uniform vec3 uAir;
+ // Keep the entire work surface sharp even when the depth sample belongs
+ // to the scenery behind a transparent beam, force field or placement ghost.
+ float distanceFromTable(vec2 uv,float z){
+  vec3 ray=mat3(cameraWorld)*vec3(uv*frustum.xy+frustum.zw,-1.);
+  vec3 origin=cameraWorld[3].xyz;
+  vec3 p=origin+ray*z;
+  float ring=max(abs(p.x),abs(p.z));
+  float along=(origin.y-.78)/max(.001,-ray.y);
+  vec2 onTable=abs(origin.xz+ray.xz*along);
+  float mask=smoothstep(10.3,12.3,max(onTable.x,onTable.y));
+  // Wide falloff from the platform to the working docks, then the skyline.
+  float span=max(ring-10.,abs(p.y)-2.);
+  return mask*smoothstep(.15,12.,span)*(1.-smoothstep(clipRange.y*.94,clipRange.y*.985,z));
+ }
+ vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z){
+  float farField=distanceFromTable(uv,z);
+  if(farField<.002)return light;
+  vec2 size=vec2(textureSize(source,0));
+  vec2 pitch=clamp(size.y/900.,.82,3.)*farField/size;
+  // Paired bilinear samples in a rotated cross. Reject taps in front of
+  // this surface, particularly the bright handrail against a dark drop.
+  vec2 v=vec2(1.34,.63);
+  vec3 sum=light;
+  float count=1.;
+  for(int i=0;i<4;i++){
+   vec2 q=uv+v*pitch;
+   float gap=z-eyeDistance(q);
+   float weight=1.-smoothstep(.15,.55+.016*z,gap);
+   sum+=weight*textureLod(source,q,0.).rgb;
+   count+=weight;
+   v=vec2(-v.y,v.x);
+  }
+  light=mix(light,sum/count,farField*.86);
+  float sparkle=smoothstep(.24,1.08,max(light.r,max(light.g,light.b)));
+  return mix(light,uAir,farField*(.14-.11*sparkle));
+ }
+ vec3 shadeRecesses(vec3 light,vec2 uv,float z){
   float peak=max(light.r,max(light.g,light.b));
   if(z>106.||peak>=1.15)return light;
   vec2 size=vec2(textureSize(relief,0));
@@ -101,6 +139,7 @@ export class SceneRelief extends Pass{
   this.uniforms={sceneDepth:{value:null},clipRange:{value:new Vector4()},
    frustum:{value:new Vector4()},radiance:{value:null}};
   Object.assign(grade.uniforms,{sceneDepth:this.uniforms.sceneDepth,clipRange:this.uniforms.clipRange,
+   frustum:this.uniforms.frustum,cameraWorld:{value:camera.matrixWorld},
    relief:{value:this.sheet.texture}});
   this.quad=new FullScreenQuad(new ShaderMaterial({
    name:'Scene relief',uniforms:this.uniforms,depthTest:false,depthWrite:false,

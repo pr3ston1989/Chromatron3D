@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PerspectiveCamera,WebGLRenderTarget} from 'three';
+import {Vector3,PerspectiveCamera,WebGLRenderTarget} from 'three';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SceneRelief} from '../src/scene-relief.js';
 
@@ -35,5 +35,33 @@ test('contact shading uses a single reusable depth attachment only at high quali
  assert.equal(grade.material.defines.SCENE_RELIEF,undefined);
  relief.setQuality('cinematic',target);
  assert.ok(relief.enabled&&target.depthTexture!==depth);
+ relief.dispose();target.dispose();grade.dispose();
+});
+
+test('depth pass reconstructs world coordinates on tilted and offset overhead cameras',()=>{
+ const camera=new PerspectiveCamera(40,1366/768,.1,200);
+ const grade=new ShaderPass({uniforms:{},vertexShader:'void main(){}',fragmentShader:'void main(){}'});
+ const relief=new SceneRelief(camera,grade);
+ const target=new WebGLRenderTarget(1366,768);
+ relief.setQuality('ultra',target);
+ assert.equal(grade.uniforms.frustum,relief.uniforms.frustum);
+ for(const [x,y,z,offset] of [[-13,24,17,0],[0,32,.01,78],[23,14,-14,-52]]){
+  camera.position.set(x,y,z);
+  camera.lookAt(0,0,0);
+  camera.setViewOffset(1366,768,offset,12,1366,768);
+  camera.updateMatrixWorld();
+  relief.render({setRenderTarget(){},render(){}},null,target);
+  const {frustum:{value:f},clipRange:{value:c},cameraWorld:{value:world}}=grade.uniforms;
+  for(const p of [new Vector3(9.75,.78,9.75),new Vector3(-9.75,.78,0),new Vector3(11,-4,-15)]){
+   const uv=p.clone().project(camera).multiplyScalar(.5).addScalar(.5);
+   const depth=c.x/(c.y-c.z*uv.z);
+   const local=new Vector3(uv.x*f.x+f.z,uv.y*f.y+f.w,-1);
+   const recovered=local.clone().multiplyScalar(depth).applyMatrix4(world);
+   assert.ok(p.distanceTo(recovered)<1e-8);
+   const ray=local.transformDirection(world);
+   const hit=camera.position.clone().addScaledVector(ray,(.78-camera.position.y)/ray.y);
+   if(p.y===.78)assert.ok(Math.max(Math.abs(hit.x),Math.abs(hit.z))<10.3);
+  }
+ }
  relief.dispose();target.dispose();grade.dispose();
 });

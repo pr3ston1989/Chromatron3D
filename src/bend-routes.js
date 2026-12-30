@@ -1,0 +1,150 @@
+import {DX,DY,trace} from './optics.js';
+
+// Measure isolated ports with the same tracer used in play. In the lookup,
+// each output band maps back to potential input bands and a physical angle.
+// This is an ordering heuristic. Coupled rays and multi-input devices can
+// only be certified by verifying the entire board in the forward direction.
+const simple=new Set(['mirror','bender','dualReflector','quadBender','splitter','tangler','conduit','twister','starburst']);
+const dispersive=new Set(['doppler','prism','filter','multiFilter','complementor']);
+const laws=new Map();
+// Only new placements may use a canonical orientation. Existing pieces
+// always retain the actual angle chosen by the player.
+const periods={dualReflector:4,quadBender:4,splitter:4,multiFilter:4,filter:4,complementor:2,mobileTeleporter:1};
+export const distinctTurns=type=>periods[type]??8;
+const kind=p=>p.type==='filter'?'filter'+p.color:p.type;
+function incoming(p,game){
+ if(!simple.has(p.type)&&!dispersive.has(p.type))return [];
+ const key=kind(p)+':'+game;
+ if(!laws.has(key)){
+  const turns=new Map();
+  for(const color of simple.has(p.type)?[7]:[1,2,4]){
+   const laser={id:1,type:'laser',x:7,y:8,rot:0,color,sourceGame:game};
+   for(let rot=0;rot<8;rot++){
+    for(const s of trace([laser,{id:2,type:p.type,color:p.color,x:7,y:7,rot}]).segments){
+     if(s.x!==7||s.y!==7)continue;
+     const out=DX.findIndex((dx,d)=>dx===s.nx-7&&DY[d]===s.ny-7);
+     const id=rot*8+out;
+     if(!turns.has(id))turns.set(id,{back:(8-out)%8,turn:(rot+8-out)%8,channels:new Uint8Array(8)});
+     const law=turns.get(id);
+     for(let mask=1;mask<8;mask++)if(s.color&mask)law.channels[mask]|=color===7?mask:color;
+    }
+   }
+  }
+  laws.set(key,[...turns.values()]);
+ }
+ return laws.get(key);
+}
+
+// A receiver flooded with white light may have no missing channels.
+// Follow the actual offending segment back to the first optic. Try a
+// selective stop on that run before diverting a working upstream beam.
+function* isolateSpectrum(pieces,layout,stock,cells,live,game,result){
+ const filters=[...stock.values()].map(ids=>ids[0]).filter(i=>['filter','multiFilter'].includes(pieces[i].type));
+ if(!filters.length)return;
+ for(const p of pieces){
+  if(p.type!=='target'||!((result.received.get(p.id)??0)&~p.color))continue;
+  for(let d=0;d<8;d++){
+   const mask=live[(p.y*15+p.x)*8+d];
+   if(!(mask&~p.color)||!(mask&p.color))continue;
+   for(let x=p.x-DX[d],y=p.y-DY[d];x>=0&&y>=0&&x<15&&y<15;x-=DX[d],y-=DY[d]){
+    const cell=y*15+x;
+    if(live[cell*8+d]!==mask)break;
+    const piece=cells[cell];
+    if(piece?.type==='target'||piece?.type==='occupiedSquare')continue;
+    if(piece)break;
+    for(const index of filters){
+     for(const {turn,channels} of incoming(pieces[index],game)){
+      const rot=(d+turn)%8;
+      if(rot<distinctTurns(pieces[index].type)&&channels[p.color]&mask)
+       yield [...layout,{index,x,y,rot}];
+     }
+    }
+   }
+  }
+ }
+}
+
+// Back-project missing bands from each receiver to a lit cell. Pockets
+// behind a placed mirror are reachable. A wall is not. Enumerate one bend
+// before two and three, keeping the player's optics at their exact poses.
+// This is a shortlist, never a proof. A crossing beam could change upstream.
+export function* bendRoutes(pieces,layout,result){
+ const game=Math.min(2,pieces[0]?.sourceGame||0);
+ const cells=new Array(225),stock=new Map(),needs=[];
+ for(const [index,p] of pieces.entries()){
+  if(!p.inTray){
+   cells[p.x+15*p.y]=p;
+   if(p.type==='target'){
+    const missing=p.color&~(result.received.get(p.id)??0);
+    if(missing)for(let d=0;d<8;d++)needs.push({x:p.x,y:p.y,d,missing,tail:[]});
+   }
+  }else if((simple.has(p.type)||dispersive.has(p.type))&&!layout.some(m=>m.index===index)){
+   if(!stock.has(kind(p)))stock.set(kind(p),[]);
+   stock.get(kind(p)).push(index);
+  }
+ }
+ if(!stock.size)return;
+ for(const p of layout)cells[p.x+15*p.y]={...pieces[p.index],...p};
+ const live=new Uint8Array(225*8);
+ for(const {x,y,nx,ny,color} of result.segments){
+  const d=DX.findIndex((dx,i)=>dx===nx-x&&DY[i]===ny-y);
+  live[8*(nx+ny*15)+d]|=color;
+ }
+ yield*isolateSpectrum(pieces,layout,stock,cells,live,game,result);
+ // Bound the reverse flood independently of the verification budget.
+ // At a given depth a port needs to be expanded only once for a given
+ // suffix and colour. Two turns using the same part can hit different goals.
+ const available=[...stock.values()].reduce((n,list)=>n+list.length,0);
+ const maxTurns=Math.min(available,3);
+ let front=needs;
+ let visits=0;
+ for(let depth=1;depth<=maxTurns&&front.length;depth++){
+  const next=[],expanded=new Set();
+  for(let i=0;i<front.length;i++){
+   const {x,y,d,missing,tail}=front[i];
+   const u=x-DX[d],v=y-DY[d],cell=u+15*v;
+   if(u<0||u>=15||v<0||v>=15||tail.some(p=>p.x===u&&p.y===v))continue;
+   if(++visits>12500)return;
+   const key=(cell*8+d)*8+missing+':'+tail.map(p=>(p.index*225+p.x+15*p.y)*8+p.rot).join(',');
+   if(expanded.has(key))continue;
+   expanded.add(key);
+   const p=cells[cell];
+   if(!p||p.type==='target'||p.type==='occupiedSquare'){
+    front.push({x:u,y:v,d,missing,tail});
+   }
+   if(p){
+    if(p.type==='teleporter'||p.type==='mobileTeleporter'){
+     // Invert the nearest portal jump without placing anything inside it.
+     for(let a=u-DX[d],b=v-DY[d];a>=0&&b>=0&&a<15&&b<15;a-=DX[d],b-=DY[d]){
+      const t=cells[a+b*15]?.type;
+      if(t==='teleporter'||t==='mobileTeleporter'){
+       front.push({x:a,y:b,d,missing,tail});
+       break;
+      }
+     }
+    }
+    if((p.type==='logicGate'||p.type==='primaryLogicGate')&&p.rot===d){
+     for(const delta of [1,7])front.push({x:u,y:v,d:(d+delta)%8,missing,tail});
+    }
+    for(const {back,turn,channels} of incoming(p,game)){
+     if(channels[missing]&&(turn+d)%8===p.rot)front.push({x:u,y:v,d:(d+back)%8,missing:channels[missing],tail});
+    }
+    continue;
+   }
+   for(const ids of stock.values()){
+    const index=ids.find(id=>!tail.some(p=>p.index===id));
+    if(index===undefined)continue;
+    for(const {back,turn,channels} of incoming(pieces[index],game)){
+     const dir=(d+back)%8,rot=(d+turn)%8,required=channels[missing];
+     if(!required||rot>=distinctTurns(pieces[index].type))continue;
+     const connected=live[cell*8+dir]&required;
+     if(!connected&&(depth===maxTurns||next.length>=4500))continue;
+     const route=[{index,x:u,y:v,rot},...tail];
+     if(connected)yield [...layout,...route];
+     if(depth<maxTurns&&next.length<4500)next.push({x:u,y:v,d:dir,missing:required,tail:route});
+    }
+   }
+  }
+  front=next;
+ }
+}

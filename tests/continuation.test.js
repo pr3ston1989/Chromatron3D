@@ -284,3 +284,92 @@ test('guide compares the two verified diagonal gate spectra, excluding a third r
   assert.match(ask(3).reason,lang==='pl'?/czerwony/i:/red/i);
  }
 });
+
+function folded(){
+ const list=[['laser',0,12,2,1],['target',10,9,0,1],['teleporter',4,9,0,0],['teleporter',4,5,0,0],
+  ...Array.from({length:4},()=>['mirror',-1,-1,0,0])];
+ for(let x=0;x<15;x++)for(let y=0;y<15;y++){
+  if(y===12&&x<5||x===4&&(y>=9&&y<12||y>=2&&y<=5)||y===2&&x>4&&x<=10||x===10&&y>2&&y<=9)continue;
+  list.push(['wall',x,y,0,0]);
+ }
+ return {sourceGame:4,pieces:list};
+}
+
+test('find two or three turns across an unlit jump even when a middle mirror was placed first',()=>{
+ const l=folded();
+ for(const draft of [[],[{index:7,x:4,y:2,rot:5}]]){
+  const copy=structuredClone(draft);
+  assert.equal(findContinuation(l,draft,{maxChecks:1}).status,'budget');
+  const answer=findContinuation(l,draft,{maxChecks:36});
+  assert.equal(answer.status,'solved');
+  assert.equal(answer.solution.length,3);
+  assert.ok(fitsRoute(l,draft,answer.solution));
+  assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+  assert.deepEqual(draft,copy);
+  const live=createPuzzlePieces(l);
+  for(const {index,...move} of draft)Object.assign(live[index],move,{inTray:false});
+  for(let i=draft.length;i<3;i++){
+   const ask=lang=>contextualHint(l,live,3,lang,answer.solution,trace(live),true);
+   const a=ask('pl'),b=ask('en');
+   assert.ok(a.verified&&b.verified);
+   assert.equal(a.action.kind,'place');
+   assert.deepEqual(a.action,b.action);
+   const part=live.find(p=>p.id===a.action.pieceId);
+   assert.ok(part.inTray);
+   Object.assign(part,a.preview,{inTray:false});
+  }
+  assert.ok(trace(live).won);
+ }
+});
+
+test('inverse routing follows the input channel of a filter or Doppler, always checking the final spectrum',()=>{
+ for(const type of ['filter','multiFilter','doppler']){
+  const l={sourceGame:4,pieces:[['laser',0,8,2,type==='doppler'?4:7],['target',12,4,0,1],
+   [type,-1,-1,0,type==='filter'?1:0],['mirror',-1,-1,0,0]]};
+  const answer=findContinuation(l,[],{maxChecks:48});
+  assert.equal(answer.status,'solved',type);
+  assert.ok(verifyPuzzleSolution(l,answer.solution).valid);
+  assert.equal(answer.solution.length,2);
+  l.pieces[0][4]=1;
+  l.pieces[1][4]=7;
+  assert.equal(findContinuation(l,[],{maxChecks:48}).solution,null);
+ }
+});
+
+test('clues distinguish a lateral detour from a return, without disclosing the first tile',()=>{
+ for(const [x,rot] of [[11,3],[1,1]]){
+  const l={sourceGame:4,pieces:[['laser',0,3,2,1],['target',x,9,0,1],['mirror',-1,-1,0,0],['mirror',-1,-1,0,0]]};
+  const ps=createPuzzlePieces(l);
+  const plan=[{index:2,x:6,y:3,rot:7},{index:3,x:6,y:9,rot}];
+  assert.ok(verifyPuzzleSolution(l,plan).valid);
+  for(const lang of ['pl','en']){
+   const hint=step=>contextualHint(l,ps,step,lang,plan,trace(ps),true);
+   const a=hint(1);
+   assert.equal(a.focus,null);
+   assert.deepEqual(a.crystal,{x,y:9});
+   assert.doesNotMatch(a.body,/\d|°/);
+   assert.match(a.body,rot===3?/równolegle|sideways/i:/zawróć|back along/i);
+   assert.match(hint(2).body,rot===3?/w prawo do celu|right to the receiver/i:/w lewo do celu|left to the receiver/i);
+   assert.equal(hint(3).preview.rot,7);
+   // A stray arrival erased by the second mirror is not a unique input.
+   const crossed={...l,pieces:[...l.pieces,['laser',6,13,0,2]]};
+   assert.ok(verifyPuzzleSolution(crossed,plan).valid);
+   const live=createPuzzlePieces(crossed);
+   const unrelated=contextualHint(crossed,live,1,lang,plan,trace(live),true);
+   assert.doesNotMatch(unrelated.body,/równolegle|sideways|zawróć|back along/i);
+  }
+ }
+});
+
+test('isolate two independent channels from excess white before considering a reroute',()=>{
+ const l={sourceGame:4,pieces:[['laser',0,1,2,7],['target',14,1,0,2],
+  ['laser',0,12,2,7],['target',14,12,0,4],['multiFilter',-1,-1,0,0],['multiFilter',-1,-1,0,0]]};
+ const completion=findContinuation(l,[],{maxChecks:120});
+ assert.equal(completion.status,'solved');
+ assert.ok(verifyPuzzleSolution(l,completion.solution).valid);
+ const first=completion.solution[0];
+ const draft=[{...first,rot:first.rot+4}];
+ const second=findContinuation(l,draft);
+ assert.ok(fitsRoute(l,draft,second.solution));
+ assert.ok(verifyPuzzleSolution(l,second.solution).valid);
+});

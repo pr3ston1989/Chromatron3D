@@ -71,8 +71,8 @@ export function incomingBand(segments,source,target){
  return bands.includes(0)?[]:bands;
 }
 
-// One camera-facing, depth-tested strip. The slightly darker edge separates
-// white from ice and saturated blue from the sea. No extra post-process pass.
+// One depth-tested ribbon. Axial distances follow the full optical leg,
+// so the light blooms at a lens and never at an intervening grid seam.
 export function createIncidentStrip(THREE,parent,point,palette){
  const geometry=new THREE.BufferGeometry();
  function attribute(name,size){
@@ -82,7 +82,7 @@ export function createIncidentStrip(THREE,parent,point,palette){
   return buffer;
  }
  const position=attribute('position',3),coord=attribute('uv',2),tint=attribute('tint',3);
- const heading=attribute('heading',4);
+ const heading=attribute('heading',4),ends=attribute('ends',2);
  const axis=new THREE.Vector3(),color=new THREE.Color();
  const material=new THREE.ShaderMaterial({
   transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,
@@ -91,13 +91,16 @@ export function createIncidentStrip(THREE,parent,point,palette){
   vertexShader:`
    attribute vec4 heading;
    attribute vec3 tint;
+   attribute vec2 ends;
    varying vec3 hue;
    varying vec2 route;
+   varying vec2 lens;
    void main(){
     vec4 eye=modelViewMatrix*vec4(position,1.);
     vec3 side=cross(mat3(modelViewMatrix)*heading.xyz,normalize(eye.xyz));
     eye.xyz+=side/max(length(side),.0001)*uv.y*heading.w;
     route=uv;
+    lens=ends;
     hue=tint;
     gl_Position=projectionMatrix*eye;
    }`,
@@ -105,18 +108,27 @@ export function createIncidentStrip(THREE,parent,point,palette){
    uniform float clock;
    varying vec3 hue;
    varying vec2 route;
+   varying vec2 lens;
    void main(){
     float r=abs(route.y);
     float aa=clamp(.53*fwidth(route.y),.012,.23);
-    float edge=1.-smoothstep(.54-aa,.54+aa,r);
-    float beam=1.-smoothstep(.31-aa,.31+aa,r);
-    float fog=exp(-3.8*r*r)*(1.-smoothstep(.78,1.,r));
     float wave=fract(route.x*.37-clock*.64);
-    float pulse=smoothstep(.48,.94,wave)*(1.-smoothstep(.94,1.,wave));
-    float hot=exp(-r*r/(.012+aa*aa));
-    vec3 energy=hue*(1.19+.44*pulse)+vec3(.68+.87*pulse)*hot;
-    vec3 rim=mix(hue,vec3(.004,.012,.034),edge);
-    gl_FragColor=vec4(mix(rim,energy,beam),max(edge*.94,.73*fog));
+    float pulse=smoothstep(.48,.92,wave)*(1.-smoothstep(.92,1.,wave));
+    float hit=1.-smoothstep(0.,.39,min(lens.x,lens.y));
+    float width=.215+.034*pulse+.075*hit;
+    float fill=1.-smoothstep(width-aa,width+aa+.085,r);
+    // Filter the narrow core analytically so its energy survives minification.
+    float variance=.009+.004*pulse+.014*hit;
+    float spread=variance+aa*aa*.72;
+    float core=exp(-r*r/spread)*sqrt(variance/spread);
+    float halo=exp(-r*r*(4.8-1.6*hit))*(1.-smoothstep(.74,1.,r));
+    float white=min(hue.r,min(hue.g,hue.b));
+    vec3 energy=hue*(1.15+.34*pulse+.53*hit)+vec3(.86+.82*pulse+hit)*core;
+    // Keep contrast on ice without drawing a black keyline around every colour.
+    vec3 fringe=mix(hue*.56,vec3(.13,.25,.49),white);
+    vec3 light=mix(fringe,hue*(1.+hit),smoothstep(.34,.79,r));
+    float veil=halo*(.48+.38*hit+.12*pulse+.19*white);
+    gl_FragColor=vec4(mix(light,energy,fill),mix(veil,1.,fill));
    }`
  });
  const mesh=new THREE.Mesh(geometry,material);
@@ -138,14 +150,15 @@ export function createIncidentStrip(THREE,parent,point,palette){
     for(const k of [0,1,2,0,2,3]){
      const along=Math.min(length-.31,Math.max(.38,(i+Number(k>=2))*step));
      position.setXYZ(n,a.x+axis.x*along,a.y+axis.y*along,a.z+axis.z*along);
-     heading.setXYZW(n,axis.x,axis.y,axis.z,leg===active?.318:.210);
+     heading.setXYZW(n,axis.x,axis.y,axis.z,leg===active?.374:.248);
      coord.setXY(n,offset+along,k===1||k===2?1:-1);
+     ends.setXY(n,along-.38,length-.31-along);
      tint.setXYZ(n++,color.r,color.g,color.b);
     }
    }
   }
   geometry.setDrawRange(0,n);
-  heading.needsUpdate=position.needsUpdate=coord.needsUpdate=tint.needsUpdate=true;
+  ends.needsUpdate=heading.needsUpdate=position.needsUpdate=coord.needsUpdate=tint.needsUpdate=true;
  }
  return {mesh,set,update(seconds){material.uniforms.clock.value=seconds}};
 }

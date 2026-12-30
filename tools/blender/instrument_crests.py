@@ -95,6 +95,18 @@ def fit(s, kind, fine, pipe, finishes):
             boss(0,k*.251,1.13,.061,body,6)
         runner([(0,y,1.164,w) for y,w in [(-.236,.015),(-.116,.047),(.116,.047),(.236,.015)]],
                body,copper,.116)
+        # Equal polished wings on the two working faces. The intervening
+        # blue saddle continues down into both of the hinge pins.
+        for k in sides:
+            for d in sides:
+                runner([(k*x,d*y,z,w) for x,y,z,w in [
+                    (.244,.011,1.187,.014),(.159,.068,1.215,.024),
+                    (.074,.121,1.205,.029),(.037,.184,1.165,.013)]],
+                    ceramic,steel,.091)
+            runner([(0,k*y,z,w) for y,z,w in [
+                (.184,1.134,.034),(.296,1.059,.063),(.367,.946,.059),
+                (.414,.901,.035)]],body,copper,.102)
+            boss(0,k*.359,.995,.047,steel,6)
     elif kind == 'splitter':
         # Forked hinge castings at the two stops. No bridge across the film.
         for k in sides:
@@ -179,6 +191,20 @@ def fit(s, kind, fine, pipe, finishes):
             runner([(k*.071,y,h,w) for y,h,w in [
                 (-.32,1.069,.016),(-.208,1.128,.027),(.208,1.128,.027),(.32,1.069,.016)]],
                 steel,copper,.062)
+        # The axial light guide rises above the ribs, so the two ends of
+        # a through beam remain visible on a tightly packed row of tubes.
+        for k in sides:
+            runner([(k*.068,y,z,w) for y,z,w in [
+                (-.249,1.124,.016),(-.145,1.217,.026),(0,1.252,.032),
+                (.145,1.217,.026),(.249,1.124,.016)]],body,copper,.093)
+        for port in (0,4):
+            pipe(s,port,.135,1.233,.102,.049,.097)
+        for k in sides:
+            for d in sides:
+                runner([(x*k,d*y,z,w) for x,y,z,w in [
+                    (.086,.269,1.091,.02),(.186,.277,1.043,.051),
+                    (.278,.259,.917,.042),(.302,.252,.807,.012)]],
+                    ceramic,steel,.087)
     elif kind == 'doppler':
         # Progressive pitch comb on the expanding throat, low and high ends.
         runner([(-.312,0,.962,.087),(-.166,0,1.052,.075),(.158,0,1.16,.093),
@@ -330,6 +356,32 @@ def fit(s, kind, fine, pipe, finishes):
             for x,coat in zip((-.153,0,.153),(copper,glass,violet)):
                 runner([(x,y,1.274-abs(y)*.46,.044) for y in (-.106,-.073,0,.073,.106)],
                        coat,silver,.053)
+        # A porcelain fork pointing toward +Y. The input saddles end
+        # before the diagonal witness lenses. From overhead this is a Y,
+        # with three isolated keys or a single circular calibre at the hub.
+        for k in sides:
+            runner([(k*x,y,z,w) for x,y,z,w in [
+                (.175,.097,1.096,.037),(.145,.195,1.146,.053),
+                (.081,.273,1.154,.047),(.017,.345,1.082,.019)]],
+                ceramic,steel,.129)
+            runner([(k*x,y,z,w) for x,y,z,w in [
+                (.153,.166,1.158,.013),(.093,.254,1.172,.023),
+                (.019,.327,1.122,.016)]],copper,body,.054)
+            runner([(k*x,y,z,w) for x,y,z,w in [
+                (.082,-.095,1.066,.022),(.155,-.161,1.128,.054),
+                (.246,-.233,1.048,.052),(.285,-.253,.969,.022)]],
+                body if primary else ceramic,copper,.123)
+        if primary:
+            for k,coat in zip((-1,0,1),(copper,glass,violet)):
+                boss(.153*k,0,1.298,.062,coat,6)
+        else:
+            for k in sides:
+                scroll(k*pi/2-.87,1.74,[(i/8,.142,
+                    1.194+.019*sin(i*pi/8),.017+.017*sin(i*pi/8))
+                    for i in range(9)],body,silver,.092)
+            s.lathe([(0,.017,z,r,r) for z,r in [
+                (1.133,.054),(1.174,.084),(1.209,.057),(1.219,.031)]],
+                glass,16 if fine else 8,bands=[body,copper,glass])
     elif kind in ('twister','quadBender'):
         # Opposite handedness, three curled impeller blades vs four bent fins.
         count = 3 if kind == 'twister' else 4
@@ -396,6 +448,14 @@ def fit(s, kind, fine, pipe, finishes):
             scroll(pi*k-.37,2.39,[(i/8,.302-.031*cos(i*pi/8),
                 1.151+.083*sin(i*pi/8),.009+.009*sin(i*pi/8))
                 for i in range(9)],copper,silver,.043)
+        # Two opposed lobes, one light and one dark, echo the two
+        # complementary halves even when the dial is seen in perspective.
+        for k,coat in enumerate((body,ceramic)):
+            scroll(k*pi-.89,2.4,[(i/12,.146+.042*cos(i*pi/12),
+                1.20+.054*sin(i*pi/12),.018+.046*sin(i*pi/12))
+                for i in range(13)],coat,copper,.093)
+            a=k*pi+.14
+            boss(.134*cos(a),.134*sin(a),1.252,.046,ceramic if k==0 else body,6)
     elif kind == 'occupiedSquare':
         # Four flush recessed bolts on a disabled socket. Keep the centre
         # below the optical path so beams still visibly pass over the plate.

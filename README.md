@@ -82,6 +82,13 @@ keyboard cursor. You can still select, turn and drag instruments. Release Z
 to restore the previous framing. If you release it during a drag, the close-up
 lasts until you drop the part. **Home** still resets the camera.
 
+During inspection, the selected ray has a bright travelling core and a
+soft flare at each lens. Its axial distance continues across empty cells.
+Cinematic and Ultra use the scene depth to soften distant scenery and
+scatter the local sky colour. The deck, including the projected footprint
+of the beam plane, stays sharp in overhead and tilted views. The two
+lighter presets skip this pass.
+
 The mirror, bender and splitter have three, four and six glass indicators
 respectively. Each shows the light travelling along its own axis. At the
 perimeter, eight collector housings take the colour of the closest strike
@@ -270,7 +277,15 @@ bends while keeping other repositioned or rotated instruments. It checks
 the entire candidate layout before suggesting a move. For a missing portal
 it can also look for unlit exits beyond a wall, try an entrance and exit
 together, or turn the light into a portal first. Every candidate still
-counts against the same search budget. Pinned hints follow
+counts against the same search budget.
+
+For two or more spare instruments the worker can also follow missing
+colours back from the crystals, through up to three new turns at a time.
+It measures possible inputs with isolated rays, connects them to live
+beams, and tries filters on lines carrying excess light. It checks each
+candidate on the whole board before offering a hint. The first clue for a
+verified two-turn detour distinguishes shifting a beam sideways from sending
+it back in the opposite direction. Pinned hints follow
 the chosen variant through successive corrections, including intermediate
 45° turns along a larger rotation.
 **Your route** identifies an alternative validated

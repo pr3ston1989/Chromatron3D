@@ -1,4 +1,5 @@
 import {movable} from './optics.js';
+import {bendRoutes,distinctTurns} from './bend-routes.js';
 import {createPuzzlePieces,verifyPuzzleSolution} from './puzzle-solver.js';
 
 // The tray order is stable, but two mirrors can trade places and still
@@ -266,7 +267,7 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
   }
   cells.sort((a,b)=>b.score-a.score);
   for(const {x,y} of cells)for(const index of tray){
-   const rotations=pieces[index].type==='mobileTeleporter'?1:8;
+   const rotations=distinctTurns(pieces[index].type);
    for(let rot=0;rot<rotations;rot++)yield {index,x,y,rot};
   }
  }
@@ -358,6 +359,39 @@ export function findContinuation(level,draft,{maxChecks=4500,maxEdges=380000}={}
     if(done)openings.splice(i,1);
     else i++;
    }
+  }
+ }
+ // Try to close dark routes before asking the player to turn or remove
+ // working optics. Keep several distinct improvements for independent
+ // receivers. Spent checks and edges come out of the same worker budget.
+ if(tray.length>=2&&!tray.some(i=>pieces[i].type==='mobileTeleporter')){
+  const within=()=>checks<maxChecks*.32&&edges<maxEdges*.32;
+  const queued=new Set();
+  let open=[{layout:draft,result:start.result}];
+  for(let depth=0;depth<4&&open.length&&within();depth++){
+   const next=[];
+   for(const node of open){
+    if(!within())break;
+    const prior=score(node.result);
+    let progress=Infinity;
+    for(const route of bendRoutes(pieces,node.layout,node.result)){
+     if(!within()||(route.length>progress&&next.length>=5))break;
+     const key=signature(route);
+     if(queued.has(key))continue;
+     queued.add(key);
+     const check=probe(route);
+     if(check.valid)return end('solved',route);
+     const result=check.result;
+     if(!result||result.truncated||depth===3||route.length===draft.length+tray.length)continue;
+     const rank=score(result);
+     if(rank<=prior)continue;
+     progress=Math.min(progress,route.length);
+     next.push({layout:route,result,rank});
+     next.sort((a,b)=>b.rank-a.rank||a.layout.length-b.layout.length);
+     if(next.length>6)next.pop();
+    }
+   }
+   open=next;
   }
  }
  seen.add(signature(draft));
