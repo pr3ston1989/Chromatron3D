@@ -132,7 +132,10 @@ export function mountCourtLife(THREE,record,source,coat){
  }
  root.add(population);
  const machinery=record.exhibit;
+ let lastPose;
  record.exhibit=seconds=>{
+  if(seconds===lastPose)return;
+  lastPose=seconds;
   machinery?.(seconds);
   for(const tick of ticks)tick(seconds);
  };

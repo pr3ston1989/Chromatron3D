@@ -16,7 +16,6 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {COUPLED_LEVELS} from './coupling.js';
-import {changedDial} from './paired-routes.js';
 import {attachment,otherAngle} from './mirror-links.js';
 import {createPairMarkers} from './pair-markers.js';
 import {PARADOX_LEVELS,draftPackId} from './paradox.js';
@@ -30,9 +29,8 @@ import {createReceiverPath} from './receiver-path.js';
 import {applyLanguage,t,loc,normalizeLanguage} from './i18n.js';
 import {clampHints,hintFor,progressKey} from './hints.js';
 import {normalizeWallet,stageKey,rewardOnce,ensurePreviousHints,buyNextHint,HINT_COSTS} from './hint-economy.js';
-import {verifyPuzzleSolution} from './puzzle-solver.js';
+import {createHintBook} from './hint-book.js';
 import {contextualHint} from './hint-assistant.js';
-import {boardDraft,fitsRoute,followsPlan,placementBaseline} from './continuation.js';
 import {cellAddress,createHintControls,guideTarget,slotKey} from './hint-controls.js';
 import {createHintVisuals} from './hint-visuals.js';
 import './hint-coach.css';
@@ -391,8 +389,8 @@ if(portable){
 }
 const firstOriginal=[...classicLibrary.keys()].sort((a,b)=>a-b)[0];
 let campaignPreference=firstOriginal?'classic'+firstOriginal:'demo';
-const verifiedSolutions=new Map();
-let hintWorker=null,solvingId=null,solverStatus='';
+let hintBook;
+let hintCache;
 let offeredGuide=null,guidedStage=0,guidedFocus=null;
 const hintControls=createHintControls($,pickGuidedPiece,aimGuidedPiece);
 let coachDismissed=false;
@@ -543,89 +541,16 @@ function syncWalletUI(){
  $('hint-credits').textContent=String(wallet.balance);
  $('modal-credits').textContent=String(wallet.balance);
 }
-function referenceSolution(){
- const level=levels[levelIndex];
- const provided=level.solution;
- if(provided&&verifyPuzzleSolution(level,provided).valid)return provided;
- const cached=verifiedSolutions.get(currentLevelKey());
- return cached&&verifyPuzzleSolution(level,cached).valid?cached:null;
-}
-// Keep an alternative local to this attempt. A saved canonical solution
-// must still be available after undo, a restart or a campaign switch.
-let branchWorker=null,branchKey=null,branchPlan=null,branchStart=null;
-function verifiedSolutionForCurrent(){
- const known=referenceSolution();
- if(!branchPlan)return known;
- const level=levels[levelIndex],draft=boardDraft(pieces);
- if(!draft.length||(known&&fitsRoute(level,draft,known)))return known;
- return followsPlan(level,draft,branchPlan,branchStart)?branchPlan:known;
-}
-function stopBranch(){
- branchWorker?.terminate();
- branchWorker=null;branchKey=null;branchPlan=null;branchStart=null;
-}
-function requestContinuation(){
- if(!globalThis.Worker||currentResult?.won){stopBranch();return}
- const level=levels[levelIndex],draft=boardDraft(pieces),key=JSON.stringify(draft);
- if(branchKey===key)return;
- const known=verifiedSolutionForCurrent();
- if(known&&known===branchPlan)return;
- stopBranch();
- if(!draft.length||(known&&fitsRoute(level,draft,known)))return;
- if(level.couplings&&known&&!changedDial(level,draft)&&
-  fitsRoute(level,draft.filter(m=>!pieces[m.index].coupling),known))return;
- branchKey=key;
- const id=currentLevelKey();
- try{
-  const worker=new Worker(new URL('./solver-worker.js',import.meta.url),{type:'module'});
-  branchWorker=worker;
-  function finish(solution){
-   if(branchWorker!==worker)return;
-   worker.terminate();branchWorker=null;
-   if(id!==currentLevelKey()||key!==JSON.stringify(boardDraft(pieces))){stopBranch();return}
-   if(solution&&verifyPuzzleSolution(level,solution).valid&&
-      (!known||solution.length!==known.length||!fitsRoute(level,solution,known))){
-    branchPlan=solution;branchStart=draft;
-   }
-   if(!$('hint-overlay').classList.contains('hidden'))renderHints();
-   else if(guidedStage)refreshHintGuide();
-  }
-  worker.onmessage=({data})=>finish(data.id===id&&data.status==='solved'?data.solution:null);
-  worker.onerror=()=>finish(null);
-  worker.postMessage({id,level:known?{...level,solution:known}:level,draft});
- }catch{
-  branchWorker?.terminate();branchWorker=null;
- }
-}
-function cancelSolutionSearch(){
- if(hintWorker){hintWorker.terminate();hintWorker=null}
- solvingId=null;solverStatus='';
-}
-function requestSolutionSearch(){
- const id=currentLevelKey();
- if(verifiedSolutionForCurrent()||solvingId===id||!globalThis.Worker)return;
- cancelSolutionSearch();
- solverStatus='running';solvingId=id;
- try{
-  hintWorker=new Worker(new URL('./solver-worker.js',import.meta.url),{type:'module'});
-  hintWorker.onmessage=event=>{
-   if(event.data?.id!==solvingId)return;
-   const answer=event.data;
-   cancelSolutionSearch();
-   if(answer.status==='solved'&&answer.solution&&
-      verifyPuzzleSolution(levels[levelIndex],answer.solution).valid){
-    verifiedSolutions.set(id,answer.solution);solverStatus='verified';
-   }else solverStatus=answer.status||'unsupported';
-   if(!$('hint-overlay').classList.contains('hidden'))renderHints();
-  };
-  hintWorker.onerror=()=>{
-   cancelSolutionSearch();solverStatus='error';
-   if(!$('hint-overlay').classList.contains('hidden'))renderHints();
-  };
-  hintWorker.postMessage({id,level:levels[levelIndex],maxChecks:20000});
- }catch(error){
-  cancelSolutionSearch();solverStatus='error';
- }
+// The book is local to one level attempt. Hidden hint cards never run
+// forecasts, and an open guide reuses one verified solution across moves.
+function hintForBoard(stage){
+ const route=hintBook.current();
+ // Opening, pinning and resizing can all ask for the same forecast.
+ // A changed board always receives a fresh trace object in rebuildBeams.
+ if(hintCache?.trace!==currentResult||hintCache?.route!==route||hintCache?.lang!==language)
+  hintCache={trace:currentResult,route,lang:language,steps:[]};
+ return hintCache.steps[stage]??=contextualHint(levels[levelIndex],pieces,stage,language,
+  route?.moves,currentResult,!!route?.alternative,route?.check??null);
 }
 let contactTrace;
 function lightContacts(result){
@@ -1064,7 +989,10 @@ function updateLocalizedLevel(){
  $('prev').setAttribute('aria-label',language==='pl'?'Poprzednia zagadka':'Previous puzzle');
  $('next').setAttribute('aria-label',language==='pl'?'Następna zagadka':'Next puzzle');
  syncVictorySummary();
- updateStatus();renderInventory();renderHints();renderAnalyzer();syncCameraLabel();updateCoach();
+ updateStatus();renderInventory();
+ if(!$('hint-overlay').classList.contains('hidden'))renderHints();
+ else if(guidedStage)refreshHintGuide();
+ renderAnalyzer();syncCameraLabel();updateCoach();
  syncLevelIntroText();renderLevelAtlas();syncDraftIndicator();syncCampaignTabs();syncMainMenu();syncMenuSettings();
 }
 function setLanguage(next){
@@ -1099,7 +1027,6 @@ function switchLevelPack(nextLevels,requestedIndex){
  store('chromatron-reborn-skipped-'+currentPackId,JSON.stringify(skipped));
  levels=nextLevels;currentPackId=campaignProgressId(levels);
  levelIndex=0;
- verifiedSolutions.clear();
  const progress=readCampaignProgress(currentPackId);
  ({solved,skipped,access:accessFloor}=progress);
  const atlas=getLevelAtlas();
@@ -1128,7 +1055,6 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   desktopViews.clear();
   for(const zoom of [orbitZoom,overheadZoom])zoom.current=zoom.target=defaultZoom;
  }
- cancelSolutionSearch();stopBranch();
  guidedStage=0;offeredGuide=null;
  if(victoryFX){victoryFX.dispose();victoryFX=null}
  // ── Level transition animation: fog-in → swap → fog-out ──
@@ -1145,6 +1071,8 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  }
 
  const l=levels[levelIndex];pieces=initialBoard(l);
+ hintBook=createHintBook(l,currentCampaign(),levelIndex);
+ hintCache=null;
  receiverLabels.newBoard();
  keyboardCell={x:HALF,y:HALF};
  let restoredDraft=false;
@@ -1628,10 +1556,6 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  const cue=selected.inTray?'place':'move',type=selected.type;
- if(branchPlan&&verifiedSolutionForCurrent()===branchPlan){
-  branchStart=placementBaseline(levels[levelIndex],branchPlan,branchStart,
-   {index:pieces.indexOf(selected),x,y,rot:rotation});
- }
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
  placementMode=false;relocation=false;draggedPiece=null;update();playCue(cue,type);
  return true;
@@ -3148,8 +3072,7 @@ $('archive-restore').onclick=()=>{
 };
 function openHint(){
  hideLevelIntro();
- requestSolutionSearch();
- requestContinuation();
+ hintBook.select(pieces);
  renderHints();
  const focus=offeredGuide?'hint-show-move':$('reveal-hint').disabled?'close-hint':'reveal-hint';
  showScreen('hint-overlay',focus);
@@ -3173,7 +3096,7 @@ $('hint-dismiss-guide').onclick=()=>{
 };
 $('reveal-hint').onclick=()=>{
  if(hintCount>=3)return toast(t(language,'allHints'));
- if(hintCount===2&&!verifiedSolutionForCurrent())
+ if(hintCount===2&&!hintBook.current())
   return toast(t(language,'hintNeedVerified'));
  const purchased=buyNextHint(wallet,currentLevelKey());
  if(!purchased.unlocked)
@@ -3507,7 +3430,7 @@ function pickGuidedPiece({kind,pieceId},focus){
 // optic here. Enter / Q / E remain explicit, undoable player gestures.
 function aimGuidedPiece(hint){
  if(!desktopOptics.matches||guidedStage!==3||activeScreen()||down||trayGesture||
-    cameraTween||won||branchWorker)return false;
+    cameraTween||won)return false;
  const target=guideTarget(hint,pieces,selected);
  if(!target)return false;
  const {part,x,y}=target;
@@ -3528,16 +3451,13 @@ desktopOptics.addEventListener('change',()=>{if(guidedStage)refreshHintGuide()})
 function showHintGuide(hint,reveal=false){
  invalidateScene();
  const guide=$('hint-guide'),copy=$('hint-guide-copy');
- const pending=guidedStage===3&&!!branchWorker&&!currentResult?.won;
- const exact=!pending&&guidedStage===3&&hint?.verified&&hint.instruction;
+ const exact=guidedStage===3&&hint?.verified&&hint.instruction;
  const compact=!!exact&&desktopOptics.matches;
  guideForecast=exact?hint.forecast:null;
  const outcome=previewLabel(guideForecast,language);
- const body=pending?(language==='pl'?'Sprawdzam Twój układ…':'Checking your layout…'):
-  compact?hint.instruction:guidedStage===3?(exact?[hint.instruction,hint.reason,outcome]
+ const body=compact?hint.instruction:guidedStage===3?(exact?[hint.instruction,hint.reason,outcome]
    .filter(Boolean).join(' '):''):(hint?.body??'');
- if(pending)hint=null;
- guide.classList.toggle('guided-action',compact||pending&&desktopOptics.matches);
+ guide.classList.toggle('guided-action',compact);
  const focus=body&&hint?(hint.focus??hint.area??hint.crystal):null;
  const changed=focus&&(focus.x!==guidedFocus?.x||focus.y!==guidedFocus?.y);
  guidedFocus=focus;
@@ -3560,10 +3480,7 @@ function showHintGuide(hint,reveal=false){
   refreshOverheadLayout(focus);
 }
 function refreshHintGuide(reveal=false){
- if(guidedStage)requestContinuation();
- const plan=guidedStage&&verifiedSolutionForCurrent();
- const hint=guidedStage&&!currentResult?.won?
-  contextualHint(levels[levelIndex],pieces,guidedStage,language,plan,currentResult,!!plan&&plan===branchPlan):null;
+ const hint=guidedStage&&!currentResult?.won?hintForBoard(guidedStage):null;
  showHintGuide(hint,reveal);
 }
 function renderHints(){
@@ -3572,14 +3489,14 @@ function renderHints(){
  syncCheckpoint();
  root.replaceChildren();
  const level=levels[levelIndex];
- const known=verifiedSolutionForCurrent();
+ const known=hintBook.current();
  let exactHint=null,experimentFocus=null,adapted=false;
  for(let step=1;step<=hintCount;step++){
   // Built-in prose sets up a puzzle; a state-aware verified plan then reveals
   // one concrete next action, never a fabricated move.
   const authored=step<3&&level.hints?.[step-1]?
    hintFor(level,language,step):null;
-  const dynamic=contextualHint(level,pieces,step,language,known,currentResult,!!known&&known===branchPlan);
+  const dynamic=hintForBoard(step);
   const hint=dynamic.verified?dynamic:(authored||dynamic);
   if(hint.alternative)adapted=true;
   if(!hint)continue;
@@ -3620,11 +3537,8 @@ function renderHints(){
   cost===0?t(language,'hintCostFree'):
   wallet.balance<cost?t(language,'creditsRequired'):t(language,'hintCostPaid',{cost});
  const status=$('hint-analysis-status');
- status.textContent=branchWorker?(language==='pl'?'Sprawdzam Twój układ…':'Checking your layout…'):
-  adapted?(language==='pl'?'Znaleziono rozwiązanie dla Twojego układu.':'Found a solution from your layout.'):
-  branchKey&&known&&hintCount?(language==='pl'?'Pokazuję sprawdzoną trasę. Inne rozwiązania też są możliwe.':'Showing a verified route. Other solutions may exist.'):
-  solverStatus==='running'?t(language,'hintAnalysisRunning'):
-  solverStatus&&solverStatus!=='verified'&&needsVerified?t(language,'hintAnalysisUnavailable'):'';
+ status.textContent=adapted?(language==='pl'?'Zapisany wariant dla Twojego układu.':'A prepared route for your layout.'):
+  known&&hintCount?(language==='pl'?'Pokazuję sprawdzoną trasę. Inne rozwiązania też są możliwe.':'Showing a verified route. Other solutions may exist.'):'';
  const skip=$('skip-level');
  skip.classList.toggle('hidden',levelIndex>=levels.length-1);
  skip.textContent=language==='pl'?'Pomiń bez opłat →':'Skip for free →';
@@ -3665,7 +3579,7 @@ window.chromatron={
   return {cell,hit:h?.piece?{pieceId:h.piece.id,pieceType:h.piece.type}:h,intent:c.action,selectedId:selected?.id??null,placementMode}
  },
  loadLevels(json){const next=loadLevelBundle(json);const count=switchLevelPack(next);toast(t(language,'imported',{count}));return count},
- getPuzzleTools:()=>({packId:currentPackId,levelKey:currentLevelKey(),credits:wallet.balance,unlocked:hintCount,verifiedSolution:!!verifiedSolutionForCurrent(),checkingLayout:!!branchWorker,alternative:!!branchPlan&&verifiedSolutionForCurrent()===branchPlan,solverStatus}),
+ getPuzzleTools:()=>({packId:currentPackId,levelKey:currentLevelKey(),credits:wallet.balance,unlocked:hintCount,verifiedSolution:!!hintBook?.current(),checkingLayout:false,alternative:!!hintBook?.current()?.alternative,solverStatus:'offline'}),
  getLevelAtlas:()=>getLevelAtlas(),
  getCampaign:()=>currentCampaign(),switchCampaign,
  getCampaignInfo:()=>({campaign:currentCampaign(),total:levels.length,chapters:[]}),

@@ -298,30 +298,20 @@ All eight tutorial solutions run in CI. Local retail tests verify solutions to t
 Temporary 3D geometries and non-shared materials are now disposed after moves, reducing long-play GPU memory growth.
 GitHub Actions runs the unit suite and Vite build on every push. A passing build is not yet a substitute for manual in-browser usability and GPU visual testing.
 
-## Following your own solution
+## Prepared hints
 
-When your position diverges from a known route, a local worker checks whether
-the remaining pieces can finish your layout. It tries groups of substitutions
-at once and can keep a shifted pair of mirrors. It also explores up to four
-steps of placements, turns and removals or a single relocation. It prioritizes
-correct receivers and channels, keeping up to sixteen candidates per step.
-On longer paths, the guide can also complete up to three linked pairs of
-bends while keeping other repositioned or rotated instruments. It checks
-the entire candidate layout before suggesting a move. For a missing portal
-it can also look for unlit exits beyond a wall, try an entrance and exit
-together, or turn the light into a portal first. Every candidate still
-counts against the same search budget.
+Opening a clue compares the placed instruments with saved routes. A pinned
+clue follows the chosen route across turns, moves and undo. Reopen the card
+to choose again. The game traces the live lasers and previews the suggested
+action. It never searches for a solution while you play.
 
-For two or more spare instruments the worker can also follow missing
-colours back from the crystals, through up to three new turns at a time.
-It measures possible inputs with isolated rays, connects them to live
-beams, and tries filters on lines carrying excess light. It checks each
-candidate on the whole board before offering a hint. The first clue for a
-verified two-turn detour distinguishes shifting a beam sideways from sending
-it back in the opposite direction. Pinned hints follow
-the chosen variant through successive corrections, including intermediate
-45° turns along a larger rotation. You can put an instrument down first
-and then turn it through the indicated steps.
+Expert, Paradox and Coupling have 150 reference routes and 418 additional
+verified variants across 123 stages. Rebuild the public variants offline
+with `node scripts/bake-hint-routes.mjs`, then run
+`node --test tests/hint-book.test.js`. The table contains only changes
+to the authored challenges. Local classics and Archive use their own
+verified solutions. An imported puzzle without a valid solution offers
+general hints and keeps the paid exact move disabled.
 
 On a laptop or desktop, pin the third clue to see the action, its cell and
 the forecast when receiver matches will change. **Why?** expands the
@@ -329,13 +319,11 @@ explanation. **Select** picks the instrument for mouse control. **Locate**
 (**J**) selects it and points the keyboard cursor at the suggested tile.
 Use **Enter** to place or move, or **Q** and **E** to adjust the angle.
 Locating a tile does not place or turn anything, use a credit or add an
-undo step. While the worker checks a new layout, the card pauses guidance.
+undo step.
 
-**Your route** identifies an alternative validated
-by the game engine. A search stops at 4,500 candidate checks or 380,000 traced
-edges. If it finds no finish, the guide can still show the reference route.
-This does not rule out other solutions. Changing the board or the level
-invalidates a pending result. The hint price is unchanged.
+**Your route** identifies a stored alternative that matches more of your
+current layout than the reference. Other solutions are valid even if they
+are absent from the book. Prices and progress are unchanged.
 
 ### Reading the receiver
 
@@ -346,15 +334,10 @@ information card gives the same comparison in text. On Cinematic and Ultra,
 each environment has a separate shadow colour for surrounding terrain. The
 play surface and beam field stay clear of that lighting pass.
 
-When a verified alternate path needs three or four linked operations, the
-first clue can explain why the counter won't change immediately. The exact
-clue identifies the later instruments, with left and right relative to the
-incoming beam. The guide removes each step in a separate simulation to
-check that the same receiver actually depends on all of them. A spare is
-omitted only after the remaining placements still win a full trace.
+### Offline search experiments
 
-### Repeatable hint checks
-
+The following tools explore alternative finishes during development.
+They are separate from the in-game guide.
 Run `node scripts/audit-continuations.mjs` to test Expert with the reference
 moves hidden from the worker. Add `--local` to include the four local games
 and Archive I from the owner's `original/` directory. The audit checks the

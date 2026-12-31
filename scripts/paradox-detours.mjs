@@ -54,7 +54,7 @@ export function* paradoxDetours(){
    const draft=[pivot,...spare.slice().sort((a,b)=>order(a)-order(b)).slice(4)];
    assert.ok(!fitsRoute(level,draft,s)&&fitsRoute(level,draft,full));
    options.push({number,pivot,edits,replace});
-   yield {level,number,draft,missing:full.length-draft.length};
+   yield {level,number,draft,solution:full,missing:full.length-draft.length};
   }
  }
  // The player can also start two independent detours before completing
@@ -67,6 +67,6 @@ export function* paradoxDetours(){
   if(!verifyPuzzleSolution(level,full).valid)continue;
   const draft=[a.pivot,b.pivot,...rest.slice(2)];
   assert.ok(fitsRoute(level,draft,full));
-  yield {level,number,draft,missing:full.length-draft.length,double:true};
+  yield {level,number,draft,solution:full,missing:full.length-draft.length,double:true};
  }
 }

@@ -226,13 +226,15 @@ function pairedPath(part,solved,lang){
  return '('+cellAddress(part)+') '+(paths.join(', ')||(lang==='en'?'no outgoing beam':'bez wyjścia'));
 }
 
-function coupledHint(level,pieces,solution,solved,actual,step,lang,alternative,reply){
+function coupledHint(level,pieces,solution,solved,actual,step,lang,alternative,reply,prepared){
  const en=lang==='en';
  const cold=pieces.every((p,i)=>p.coupling?p.rot===level.pieces[i][3]:p.inTray||!movable.has(p.type));
  if(cold&&step<=2&&!alternative)return reply(loc(level.hints[step-1],lang),true);
  const free=solution.filter(m=>!pieces[m.index].coupling);
  const mounted=pieces.map(p=>p.coupling?{...p,type:'mountedMirror'}:p);
- const looseAdvice=()=>contextualHint(lockPairs(level,solution),mounted,step,lang,free,actual,alternative);
+ // Locking the paired mirrors at their prepared angles preserves the solved
+ // light paths. The free instruments can use the same validated trace.
+ const looseAdvice=()=>contextualHint(lockPairs(level,solution),mounted,step,lang,free,actual,alternative,prepared);
  const goals=new Map(solution.map(m=>[m.index,m]));
  const options=[];
  for(const {a,b} of level.couplings){
@@ -282,18 +284,25 @@ function coupledHint(level,pieces,solution,solved,actual,step,lang,alternative,r
   preview:{type:'mirror',color:0,x,y,rot},action:{kind:'turn',pieceId:part.id}};
 }
 
-export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null,alternative=false){
+// In play the final argument is always a validated book entry or null.
+// Offline analysis tools can omit it to inspect other possible routes.
+export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTrace=null,alternative=false,prepared){
  const en=lang==='en';
  const reply=(body,verified=false,focus=null)=>({body,verified,focus,...(alternative?{alternative:true}:{})});
  const actual=liveTrace??trace(pieces);
  if(actual.won)return reply(en?'Every receiver is lit.':'Wszystkie rezonatory są zasilane.',true);
- const check=Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
+ const fixed=prepared!==undefined;
+ const check=fixed?prepared:Array.isArray(solution)&&verifyPuzzleSolution(level,solution);
  if(check?.valid){
-  if(level.couplings)return coupledHint(level,pieces,solution,check.result,actual,step,lang,alternative,reply);
+  if(level.couplings)return coupledHint(level,pieces,solution,check.result,actual,step,lang,alternative,reply,prepared);
   const paradox=PARADOX_LEVELS.includes(level);
   const master=level.linkedStudy||paradox||MASTER_LEVELS.includes(level);
-  const shifted=shiftedBends(level,pieces,solution,actual,check.result);
-  const plan=preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
+  const shifted=!fixed&&shiftedBends(level,pieces,solution,actual,check.result);
+  const plan=fixed?{
+   moves:solution,result:check.result,
+   remaining:solution.filter(m=>!pieces.some(p=>!p.inTray&&p.x===m.x&&p.y===m.y&&
+    samePart(p,pieces[m.index])&&(p.rot===m.rot||p.type==='mobileTeleporter'))).length
+  }:preserveWork(level,pieces,shifted?.moves??solution,shifted?.result??check.result,samePart);
   alternative=alternative||plan.moves!==solution;
   const clue=!alternative&&master&&!level.linkedStudy&&(paradox
    ?step<=2&&level.solution.every(m=>pieces[m.index].inTray)&&level.hints[step-1]
@@ -304,7 +313,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
   let {action,ray,exit}=nextAction(pieces,plan.moves,actual,solved);
   // Don't spend a clue on a spare stowed in a live lane. Drop only
   // pending tray placements, and only if the entire shorter plan wins.
-  if(alternative){
+  if(alternative&&!fixed){
    for(let i=0;i<4&&action?.kind==='place';i++){
     const moves=plan.moves.filter(m=>m.x!==action.x||m.y!==action.y);
     if(moves.length===plan.moves.length)break;
@@ -324,7 +333,7 @@ export function contextualHint(level,pieces,step,lang='pl',solution=null,liveTra
    const entry=!alternative&&level.sourceGame&&classicTechnique(level,solution);
    const lesson=lessonForMove({pieces,actual,solved,action,ray,lang,exit,entry,
     remaining:plan.remaining,moves:plan.moves,showPath:step===3});
-   const chain=alternative&&lesson.forecast?.changes.length===0
+   const chain=!fixed&&alternative&&lesson.forecast?.changes.length===0
     ?linkedGain(pieces,actual,plan,action,lang):null;
    const visual={beam:lesson.beam,crystal:chain?.crystal??lesson.crystal};
    const preview=kind==='remove'?null:{type:part.type,color:part.color,rot,x,y};

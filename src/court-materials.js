@@ -290,7 +290,13 @@ export function mountCourt(THREE,record,source,actors,beacons,district){
  }
  const workshop=mountWorkshop(THREE,group);
  const town=mechanics(THREE,group,definition.region);
- record.exhibit=seconds=>{town?.(seconds);workshop(seconds)};
+ let lastPose;
+ record.exhibit=seconds=>{
+  if(seconds===lastPose)return;
+  lastPose=seconds;
+  town?.(seconds);
+  workshop(seconds);
+ };
  root.add(group);
  if(actors)mountCourtLife(THREE,record,actors,(mat,wind)=>
   dress(mat,wind?'cloth':'detail',scenicTime,relief,probe,definition.region==='ink',wind));

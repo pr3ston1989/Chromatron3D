@@ -89,7 +89,6 @@ export function mountWorkshop(THREE,group){
  const press=pivot('Press',17.92,9.85,0);
  const world=pivot('World',17.92,14.23,0);
  const wheel=pivot('Fair',17.92,12.14,0,-.46);
- // The neck bearings are in the same frame as the two pond landings.
  // Neck centre in court_islands.keeper, transformed by each landing.
  function neck(id,x,z,scale,yaw){
   return pivot(id,x+1.89*scale*Math.sin(yaw),7.78+1.29*scale,z+1.89*scale*Math.cos(yaw),yaw);
@@ -100,6 +99,7 @@ export function mountWorkshop(THREE,group){
   lift:pivot('Lift'+i,0,0,0),cloud:pivot('Cloud'+i,0,0,0)
  }));
  const pods=wheel&&Array.from({length:10},(_,i)=>pivot('Pod'+i,17.92,12.14,0,-.46));
+ const nod=time=>Math.pow(Math.max(0,Math.sin(.61*time)),8);
  return t=>{
   if(mill)mill.rotation.z=.51*t;
   if(sun)sun.rotation.y=-.31+.93*Math.sin(.56*t);
@@ -115,11 +115,22 @@ export function mountWorkshop(THREE,group){
   }
   if(press)press.position.y=1.41*Math.pow(.5-.5*Math.cos(t*2.15),.53);
   if(world)world.rotation.y=.53*t;
-  if(keeper)keeper.rotation.set(.11*Math.sin(t*.96),.23*Math.sin(t*.61),.043*Math.cos(t*.69));
-  if(bud)bud.rotation.set(.15*Math.cos(t*1.35),.29*Math.sin(t*.83),.09*Math.sin(t*.91));
+  // The hatchling follows a long nod a moment after the adult. Let both
+  // pause between nods instead of driving every joint like a metronome.
+  if(keeper||bud){
+   if(keeper)keeper.rotation.set(.052*Math.sin(t*.96)+.19*nod(t),.27*Math.sin(t*.61),.043*Math.cos(t*.69));
+   if(bud)bud.rotation.set(.072*Math.cos(t*1.35)+.25*nod(t-.79),.32*Math.sin(t*.83),.09*Math.sin(t*.91));
+  }
   if(route)for(let i=0;i<route.length;i++){
    const {lift,cloud}=route[i];
-   if(lift)lift.position.y=.43*Math.sin(1.19*t-i*.93);
+   if(lift){
+    const phase=1.19*t-i*.93;
+    lift.position.y=.43*Math.sin(phase);
+    // Platform meshes share the quay origin. Translate them only, so
+    // a small sway never turns into a wide arc across the playfield.
+    lift.position.x=.13*Math.sin(.53*phase);
+    lift.position.z=.09*Math.cos(.42*phase);
+   }
    if(cloud)cloud.position.set(1.41*Math.sin(.28*t+i),.29*Math.cos(.4*t+i),.39*Math.sin(.32*t+.7*i));
   }
   if(wheel){

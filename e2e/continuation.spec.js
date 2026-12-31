@@ -2,6 +2,13 @@ import {test,expect} from '@playwright/test';
 
 test.beforeEach(async({page})=>{
  await page.addInitScript(()=>{
+  window.hintSearches=[];
+  window.Worker=class extends Worker{
+   constructor(url,...params){
+    if(String(url).includes('solver-worker'))window.hintSearches.push(String(url));
+    super(url,...params);
+   }
+  };
   localStorage.setItem('chromatron-graphics-quality','performance');
   localStorage.setItem('chromatron-start-campaign','demo');
   localStorage.setItem('chromatron-reborn-credit-wallet',JSON.stringify({balance:5}));
@@ -12,23 +19,39 @@ test.beforeEach(async({page})=>{
  await page.waitForFunction(()=>window.chromatron&&document.querySelector('#startup-screen').hidden);
 });
 
-test('verified alternate finish survives pinning and is forgotten on a pack change',async({page})=>{
+test.afterEach(async({page})=>{
+ expect(await page.evaluate(()=>window.hintSearches)).toEqual([]);
+});
+
+test('an import without a prepared solution cannot charge for a guessed move',async({page})=>{
+ await page.evaluate(()=>window.chromatron.loadLevels([{title:'Unscripted',
+  pieces:[['laser',0,3,2,1],['target',13,9,0,1],['mirror',8,3,7,0],['mirror',8,9,0,0]]
+ }]));
+ await page.locator('#hint').click();
+ for(let i=0;i<2;i++)await page.locator('#reveal-hint').click();
+ await expect(page.locator('#reveal-hint')).toBeDisabled();
+ expect(await page.evaluate(()=>window.chromatron.getPuzzleTools())).toMatchObject({
+  solverStatus:'offline',checkingLayout:false,verifiedSolution:false,unlocked:2,credits:3
+ });
+});
+
+test('an imported solution survives pinning without a worker and is forgotten on a pack change',async({page})=>{
  await page.evaluate(()=>window.chromatron.loadLevels([{title:'Relay',
   pieces:[['laser',0,3,2,1],['target',13,9,0,1],['laser',0,12,2,2],['target',12,10,0,2],
    ['mirror',8,3,7,0],['mirror',8,9,3,0],['mirror',12,12,0,0]],
-  solution:[{index:4,x:5,y:3,rot:7},{index:5,x:5,y:9,rot:3},{index:6,x:12,y:12,rot:1}]
+  solution:[{index:4,x:8,y:3,rot:7},{index:5,x:8,y:9,rot:3},{index:6,x:12,y:12,rot:1}]
  }]));
  const state=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
  await page.locator('#hint').click();
- await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:5});
+ await expect.poll(state).toMatchObject({checkingLayout:false,alternative:false,solverStatus:'offline',credits:5});
  for(let i=0;i<3;i++)await page.locator('#reveal-hint').click();
- await expect(page.locator('#hint-analysis-status')).toContainText('Twojego układu');
- await expect(page.locator('.hint-step').last()).toContainText('TWÓJ WARIANT');
+ await expect(page.locator('#hint-analysis-status')).toContainText('sprawdzoną trasę');
+ await expect(page.locator('.hint-step').last()).not.toContainText('TWÓJ WARIANT');
  await page.locator('#hint-show-move').click();
  await expect(page.locator('#hint-guide-copy')).toContainText(/Obróć.*12, 12.*45°/);
  await page.evaluate(()=>window.chromatron.setLanguage('en'));
  await expect(page.locator('#hint-guide-copy')).toContainText(/Rotate.*12, 12.*45°/);
- await expect(page.locator('#hint-guide-title')).toHaveText('YOUR ROUTE');
+ await expect(page.locator('#hint-guide-title')).not.toHaveText('YOUR ROUTE');
  await expect.poll(state).toMatchObject({credits:0,unlocked:3});
  await page.evaluate(()=>window.chromatron.switchCampaign('demo'));
  await expect.poll(state).toMatchObject({checkingLayout:false,alternative:false});
@@ -58,12 +81,12 @@ test('receiver isolation follows the incoming direction, preserves play and rele
  await expect(page.locator('#undo')).toBeDisabled();
 });
 
-test('verified alternate plan stays pinned across two turns and follows the entire bent ray',async({page})=>{
+test('prepared import stays pinned across two turns and follows the entire bent ray',async({page})=>{
  await page.evaluate(()=>window.chromatron.loadLevels([{title:'Relay II',
   pieces:[['laser',0,3,2,1],['target',13,9,0,1],['laser',0,12,2,2],['target',12,10,0,2],
    ['mirror',8,3,7,0],['mirror',8,9,3,0],['mirror',12,12,0,0],
    ['laser',1,1,2,4],['target',3,2,0,4],['mirror',3,1,0,0]],
-  solution:[{index:4,x:5,y:3,rot:7},{index:5,x:5,y:9,rot:3},{index:6,x:12,y:12,rot:1},{index:9,x:3,y:1,rot:7}]
+  solution:[{index:4,x:8,y:3,rot:7},{index:5,x:8,y:9,rot:3},{index:6,x:12,y:12,rot:1},{index:9,x:3,y:1,rot:7}]
  }]));
  const state=()=>page.evaluate(()=>window.chromatron.getPuzzleTools());
  const legs=()=>page.evaluate(()=>window.chromatron.getVisualStats().incidentLegs);
@@ -121,7 +144,7 @@ test('verified alternate plan stays pinned across two turns and follows the enti
  await page.keyboard.press('i');
  await expect.poll(legs).toEqual(0);
  await page.locator('#hint').click();
- await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:5});
+ await expect.poll(state).toMatchObject({checkingLayout:false,alternative:false,solverStatus:'offline',credits:5});
  for(let i=0;i<3;i++)await page.locator('#reveal-hint').click();
  await page.locator('#hint-show-move').click();
  const guide=page.locator('#hint-guide-copy');
@@ -129,7 +152,7 @@ test('verified alternate plan stays pinned across two turns and follows the enti
  const first=(await guide.textContent()).includes('12, 12');
  for(const green of [first,!first]){
   await expect(guide).toContainText(green?'12, 12':'3, 1');
-  await expect.poll(state).toMatchObject({checkingLayout:false,alternative:true,credits:0});
+  await expect.poll(state).toMatchObject({checkingLayout:false,alternative:false,solverStatus:'offline',credits:0});
   const xy=await page.evaluate(([x,y])=>window.chromatron.projectCell(x,y,.78),green?[12,12]:[3,1]);
   await page.mouse.click(xy.x,xy.y);
   await page.keyboard.press(green?'e':'q');
