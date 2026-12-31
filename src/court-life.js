@@ -5,6 +5,51 @@ const wind=`
  transformed.z+=x*.092*sin(4.21*x-tide*2.7);
  transformed.y+=x*.06*sin(3.41*x-tide*1.67);`;
 
+// Keep the hierarchy for the animation rig (poles, cloth, rotors). Submit
+// the repeated meshes just once per finish, even in a mirror pass. These
+// four workshops have several identical actors with positive scales.
+function batchTraffic(THREE,root,rig){
+ const visible=new THREE.Group(),layers=new Map();
+ visible.name=rig.name;
+ root.add(visible);
+ rig.traverse(node=>{
+  if(!node.isMesh)return;
+  const key=node.geometry.id+':'+node.material.id;
+  if(!layers.has(key))layers.set(key,[]);
+  layers.get(key).push(node);
+ });
+ const moving=[];
+ for(const sources of layers.values()){
+  const first=sources[0];
+  const draw=new THREE.InstancedMesh(first.geometry,first.material,sources.length);
+  draw.name=first.name;
+  draw.receiveShadow=true;
+  draw.castShadow=first.castShadow;
+  draw.matrixAutoUpdate=false;
+  visible.add(draw);
+  // Only stands and pennant posts cast shadows. Neither moves, even
+  // when its children turn in the wind.
+  if(first.castShadow){
+   for(let i=0;i<sources.length;i++){
+    sources[i].updateWorldMatrix(true,false);
+    draw.setMatrixAt(i,sources[i].matrixWorld);
+    sources[i].matrixAutoUpdate=false;
+   }
+  }else{
+   draw.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+   draw.frustumCulled=false;
+   moving.push({draw,sources});
+  }
+ }
+ return ()=>{
+  rig.updateMatrixWorld();
+  for(const {draw,sources} of moving){
+   for(let i=0;i<sources.length;i++)draw.setMatrixAt(i,sources[i].matrixWorld);
+   draw.instanceMatrix.needsUpdate=true;
+  }
+ };
+}
+
 export function mountCourtLife(THREE,record,source,coat){
  const {root,definition}=record;
  const {region,dusk}=definition;
@@ -130,7 +175,8 @@ export function mountCourtLife(THREE,record,source,coat){
    });
   }
  }
- root.add(population);
+ const upload=['japan','rome','cyber','ink'].includes(region)?batchTraffic(THREE,root,population):null;
+ if(!upload)root.add(population);
  const machinery=record.exhibit;
  let lastPose;
  record.exhibit=seconds=>{
@@ -138,6 +184,7 @@ export function mountCourtLife(THREE,record,source,coat){
   lastPose=seconds;
   machinery?.(seconds);
   for(const tick of ticks)tick(seconds);
+  upload?.();
  };
  record.exhibit(0);
 }

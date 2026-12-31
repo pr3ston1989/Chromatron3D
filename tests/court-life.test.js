@@ -28,14 +28,36 @@ for(const definition of COURTS)test(definition.id+' actors keep clear of the boa
  mountCourtLife(THREE,record,scene,()=>{});
  const actors=root.getObjectByName('Local traffic');
  assert.ok(actors.children.length);
+ const expected={japan:[2,6],rome:[2,16],ink:[2,6],cyber:[2,4]}[definition.region];
+ if(expected){
+  assert.equal(actors.children.length,expected[0]);
+  assert.equal(actors.children.reduce((sum,n)=>sum+n.count,0),expected[1]);
+ }
+ const poseMatrix=new THREE.Matrix4();
+ const box=new THREE.Box3();
  const pose=()=>{
   root.updateMatrixWorld(true);
   const transforms=[];
-  actors.traverse(n=>{if(n.isMesh)transforms.push(...n.matrixWorld.elements)});
+  actors.traverse(n=>{
+   if(!n.isMesh)return;
+   if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();
+   for(let i=0;i<(n.isInstancedMesh?n.count:1);i++){
+    if(n.isInstancedMesh){
+     n.getMatrixAt(i,poseMatrix);
+     assert.ok(poseMatrix.determinant()>0);
+     poseMatrix.premultiply(n.matrixWorld);
+    }else poseMatrix.copy(n.matrixWorld);
+    transforms.push(...poseMatrix.elements);
+    // Test every rendered copy, not the combined bounds spanning both banks.
+    box.copy(n.geometry.boundingBox).applyMatrix4(poseMatrix);
+    if(box.max.y<-.01)continue;
+    assert.ok(box.min.x>9.75||box.max.x< -9.75||box.min.z>9.75||box.max.z< -9.75,
+     n.name+' crosses the play volume at '+clocks.at(-1));
+   }
+  });
   return transforms;
  };
  const first=pose();
- const box=new THREE.Box3();
  let moved=false;
  for(let i=1;i<110;i++){
   const t=i*.412;
@@ -43,12 +65,10 @@ for(const definition of COURTS)test(definition.id+' actors keep clear of the boa
   const current=pose();
   assert.equal(clocks.at(-1),t);
   if(current.some((n,k)=>Math.abs(n-first[k])>.01))moved=true;
-  for(const item of actors.children){
-   box.setFromObject(item);
-   if(box.max.y<-.01)continue;
-   assert.ok(box.min.x>9.75||box.max.x< -9.75||box.min.z>9.75||box.max.z< -9.75,
-    item.name+' crosses the play volume at '+t);
-  }
+  const versions=actors.children.map(n=>n.instanceMatrix?.version);
+  record.exhibit(t);
+  assert.deepEqual(actors.children.map(n=>n.instanceMatrix?.version),versions);
+  for(const n of actors.children)if(n.isInstancedMesh&&n.castShadow)assert.equal(n.instanceMatrix.version,0);
  }
  assert.ok(moved);
  record.exhibit(0);

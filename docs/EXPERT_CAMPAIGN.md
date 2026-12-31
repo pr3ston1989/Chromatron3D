@@ -488,3 +488,8 @@ red stores elevation in steps of 0.125 m from a datum of −10 m, green stores
 local shelter, blue stores land coverage and alpha stores the fraction of light
 retained beneath trees and structures. Water reflection probes keep their
 separate −27 m datum. Both passes reuse the textures already sampled in game.
+
+The market, carp streamers, air taxis and helicopters retain their animation
+rigs. `src/court-life.js` submits repeated parts together by geometry and
+finish. Market stalls and poles keep static matrices while cloth and rotors
+update once per animation time, including when a mirror sees the quay.
