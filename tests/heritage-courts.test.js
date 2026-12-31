@@ -80,7 +80,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
  if(name==='greece')assert.ok(materials.has('Plaster'));
  // The broken shoreline belongs to the terrain material. Keep it out of the
  // centre of the playfield and present even after a quarter-turn of the camera.
- const banks=new Set();
+ const banks=new Set(),horizon=new Set();
  scene.traverse(n=>{
   if(n.material?.name!=='Strata')return;
   const positions=n.geometry.attributes.position;
@@ -89,9 +89,13 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    const axis=Math.abs(p.x)>Math.abs(p.z)?'x':'z';
    assert.ok(Math.abs(p[axis])>9.75);
    if(p.y>-6.7)banks.add(axis+Math.sign(p[axis]));
+   if(Math.hypot(p.x,p.z)>52&&p.y>-4){
+    horizon.add(Math.floor(Math.atan2(p.z,p.x)*6/Math.PI));
+   }
   }
  });
  assert.equal(banks.size,4);
+ assert.ok(horizon.size>=12,name+' needs a distant ridge around the entire scene');
  assert.ok(triangles<=96000);
  for(const x of [-9,0,9])for(const z of [-9,0,9]){
   const ray=new THREE.Raycaster(new THREE.Vector3(x,8,z),new THREE.Vector3(0,-1,0));

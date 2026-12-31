@@ -11,6 +11,7 @@ import bpy
 sys.path.insert(0,str(Path(__file__).parent))
 kit=import_module('heritage-courts')
 import court_gardens as garden
+import court_islands as islands
 place,box,post,pole,chip=kit.place,kit.box,kit.post,kit.pole,kit.chip
 # Bedrock, cut stone, arris, paving, berm, timber, paint, tiles, foliage, tips, sea.
 TOWNS={
@@ -499,7 +500,7 @@ def neon_dock():
 
 def district(k):
     if style=='springs':
-        if k!=3:
+        if k==0:
             with place(0,17.92,7.78):
                 mill_balcony()
         for i in range(12):
@@ -633,6 +634,7 @@ def cascade(x,y,h):
 
 def scene():
     base()
+    kit.coast.watershed(kit)
     for k in range(4):
         with place(0,0,0,k*pi/2):
             # Two hero buildings flank the board and two smaller stations
@@ -648,12 +650,14 @@ def scene():
                             with place(x,1.69,0):
                                 skyscraper(5,.72)
                 elif style=='steam':boiler(k)
-                elif style=='springs':mill(k)
+                elif style=='springs':
+                    if k==0:mill(k)
+                    else:islands.landing(kit,k)
                 elif style=='ink':
                     if k%2:press()
                     else:skyscraper(5,1.44)
             if style=='ink':causeway()
-            if style=='springs' and k!=3:spring_garden()
+            if style=='springs' and k==0:spring_garden()
             if style=='springs':kit.coast.park_ridge(kit,garden,k)
             if style=='steam':factory_row(k)
             for i in range(11):
@@ -695,7 +699,7 @@ def scene():
             if style=='springs':
                 post(14.98,15.3,[(4,4.46),(6.48,4.02),(6.94,4.21),(7.22,3.89)],'Masonry',16)
                 post(14.98,15.3,[(7.16,4.02),(7.59,3.88),(7.81,3.51)],'Leaves',16)
-                with place(14.6,15.7,7.76,0,1.31):bell()
+                islands.islet(kit,k)
                 for j in range(10):
                     a=tau*j/10
                     pom(14.98+2.86*cos(a),15.3+2.86*sin(a),7.81,.59,'Foliage')
@@ -748,6 +752,7 @@ def build(name):
             pigment('Flywheel '+str(i),'df902e',.47,.31)
             pigment('Axle '+str(i),'744121',.36,.41)
     elif name=='springs':
+        islands.palette(sys.modules[__name__])
         pigment('Runoff','4cc9ed',.13,.26)
         for i in range(4):
             pigment('Rib '+str(i),'ffcb24')
@@ -759,6 +764,7 @@ def build(name):
     scene()
     obj=kit.mesh.object('court-'+name)
     kit.finish_surface(obj,reach=1.26)
+    if name=='springs':islands.dye(obj,kit)
     folder=kit.MODELS/'scenery'
     kit.export_model(obj,96000,folder)
     bpy.context.preferences.filepaths.save_version=0

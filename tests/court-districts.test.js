@@ -27,6 +27,8 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
  assert.equal(id,'district-'+day.id);
  const bytes=await read('models/scenery/'+id+'.glb');
  const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer,'');
+ const islands=day.region==='springs'&&(await new GLTFLoader().parseAsync(new Uint8Array(
+  await read('models/scenery/court-springs.glb')).buffer,'')).scene;
  scene.updateMatrixWorld(true);
  let triangles=0;
  const edges=()=>[0,0,0,0];
@@ -69,9 +71,9 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
   const coast=new THREE.Group(),sea=new THREE.MeshStandardMaterial();
   sea.name='Water';
   coast.add(new THREE.Mesh(new THREE.BufferGeometry(),sea));
-  mountCourt(three,record,coast,traffic,null,scene);
+  mountCourt(three,record,islands||coast,traffic,null,scene);
   const harbour=root.getObjectByName(definition.en+' · court');
-  const addition=harbour.children[1];
+  const addition=harbour.children.find(child=>child.name===scene.name&&child.isGroup);
   assert.notEqual(addition,scene);
   assert.deepEqual(addedOrigin(addition),anchor);
   const finish=[];
@@ -93,6 +95,28 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
   assert.ok(joints.length && moving.length>=joints.length);
   assert.ok(moving.every(n=>!n.castShadow&&n.parent.name.startsWith('Joint ')));
   assert.equal(root.getObjectByName('Quay glow').material.uniforms.clock,record.scenicTime);
+  if(islands){
+   for(const name of ['Keeper','Bud'])assert.ok(harbour.getObjectByName('Joint '+name));
+   for(const name of ['Lift','Cloud']){
+    const parts=joints.filter(j=>j.name.startsWith('Joint '+name));
+    assert.equal(parts.length,6);
+    for(const joint of parts){
+     record.exhibit(1);
+     const pose=joint.position.clone();
+     record.exhibit(2);
+     assert.ok(!pose.equals(joint.position));
+    }
+   }
+   const stars=moving.filter(n=>n.material.name.endsWith(' Prism'));
+   assert.equal(stars.length,5);
+   for(const star of stars){
+    const color=star.geometry.attributes.color;
+    for(const axis of ['getX','getY','getZ']){
+     const channel=Array.from({length:color.count},(_,i)=>color[axis](i));
+     assert.ok(Math.max(...channel)>.7&&Math.min(...channel)<.08);
+    }
+   }
+  }
   const flock=root.getObjectByName('Thermal');
   if(flock)assert.equal(flock.children.length,3);
   const bounds=new THREE.Box3();

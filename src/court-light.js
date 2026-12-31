@@ -53,21 +53,31 @@ export const perspective=`
  #ifdef USE_FOG
   float extent=max(abs(shore.x),abs(shore.z));
   float beyond=smoothstep(18.5,35.,extent);
-  float ridge=smoothstep(31.,58.,length(shore.xz));
+  float radiusOfBank=length(shore.xz);
+  float ridge=smoothstep(32.,65.,radiusOfBank);
   float farSide=smoothstep(-12.,20.,-dot(shore.xz,normalize(cameraPosition.xz+vec2(.0001))));
   float mist=(.5+.5*sin(dot(shore.xz,vec2(.28,.164))+.082*tide+sin(.46*shore.z)));
   float valley=(1.-smoothstep(-6.9,-.34,shore.y+.89*mist))*(.043+.114*mist);
   float layers=smoothstep(22.,30.,extent)*(1.-smoothstep(32.,43.,extent));
   float pools=layers*(1.-smoothstep(-5.3,1.67,shore.y+1.23*mist));
-  float opticalDepth=clamp(ridge*.64+beyond*(.067+.103*farSide)+.13*pools+
-     valley*smoothstep(11.,24.,extent),0.,.89);
-  float warm=pow(max(0.,dot(normalize(shore-cameraPosition),hazeSun)),3.);
-  vec3 air=mix(fogColor,skyTint,.093+.29*warm+.088*mist);
-  air*=.87+.16*ridge+.09*warm;
+  // Separate low-lying spray from long paths through the dry upper air.
+  // Keep the near bank clear and let the high summits break through.
+  float pass=sin(shore.x*.127+shore.z*.096+mist*.83+.028*tide);
+  float wetAir=1.-smoothstep(-2.,8.,shore.y+2.35*pass+2.12*mist);
+  float foothills=smoothstep(25.,44.,radiusOfBank);
+  float opticalDepth=clamp(ridge*.55+beyond*(.045+.09*farSide)+.1*pools+
+     valley*smoothstep(13.,25.,extent)+wetAir*foothills*.23,0.,.87);
+  vec3 sight=normalize(shore-cameraPosition);
+  float forward=max(0.,dot(sight,hazeSun));
+  float warm=forward*forward*forward;
+  float horizon=1.-smoothstep(.0,.68,abs(sight.y));
+  vec3 air=mix(fogColor,skyTint,.17+.25*warm+.077*pass);
+  air=mix(air,daylight,.22*warm+.067*horizon*wetAir);
+  air*=.84+.19*ridge+.09*warm+.079*horizon;
   // A cool half-tone behind the sunlit roofs preserves separation at noon.
   float backdrop=smoothstep(21.,33.,extent)*(1.-smoothstep(36.,49.,extent));
-  outgoingLight*=mix(vec3(1.),vec3(.63,.74,.91),backdrop);
-  air*=1.-.33*backdrop;
+  outgoingLight*=mix(vec3(1.),vec3(.67,.78,.92),backdrop);
+  air*=1.-.24*backdrop;
   outgoingLight=mix(outgoingLight,air,opticalDepth);
   outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
  #endif`;
@@ -76,11 +86,14 @@ export const foliage=`
  vec3 axis=normal*mat3(viewMatrix);
  float rim=pow(1.-clamp(dot(axis,normalize(cameraPosition-shore)),0.,1.),2.);
  float through=max(dot(-axis,hazeSun),0.);
- float crown=.5+.5*sin(shore.x*3.4+shore.z*2.7+sin(shore.y*4.3));
+ float crown=.5+.5*sin(shore.x*3.4+shore.z*2.7+sin(shore.y*4.3)+1.4*axis.y);
  float sunward=max(0.,dot(axis,hazeSun));
- float scatter=.56+.44*crown;
- outgoingLight*=.66+.21*crown+.24*smoothstep(-4.6,-.4,shore.y)+.21*sunward;
- outgoingLight+=diffuseColor.rgb*scatter*(vec3(.51,.56,.27)*through+.42*rim*daylight);
+ float scatter=.42+.58*crown;
+ float skyView=smoothstep(-.65,.86,axis.y);
+ float backlit=max(0.,dot(hazeSun,normalize(shore-cameraPosition)));
+ outgoingLight*=.55+.21*crown+.19*smoothstep(-4.6,-.4,shore.y)+.2*sunward+.13*skyView;
+ outgoingLight+=diffuseColor.rgb*scatter*(daylight*vec3(.48,.63,.24)*through*(.67+backlit)
+    +.39*rim*daylight+.13*skyTint*skyView);
 `;
 
 // Stagger the joints of dressed blocks in local world metres. Do not

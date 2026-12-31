@@ -168,7 +168,7 @@ or uniqueness.
 
 </details>
 
-### Challenge environments in 0.2.74
+### Challenge environments in 0.2.75
 
 Expert, Paradox and Coupling use eight Blender dioramas. Each
 has a daylight and a dusk view. The camera, key light, mist, workbench
@@ -179,21 +179,33 @@ animated materials use the same reduced-motion clock as the board.
 
 | Region | Landmarks | Base landscape triangles | Full optics kit |
 | --- | --- | ---: | ---: |
-| japan | Lanterns, swept eaves, hillside cherries and torii | 94,364 | 24,224 |
-| greece | Olive trees, split limestone, terraced homes and domes | 89,589 | 29,128 |
-| rome | Aqueducts, fountains, hillside arcades and cypresses | 94,279 | 25,990 |
-| nordic | Snowy firs, timber lodges and a rigged, embroidered sail | 73,572 | 23,520 |
-| cyber | Neon docks, planted roofs and an elevated railway | 66,814 | 19,920 |
-| steam | Turning flywheels, condensers and reed beds | 66,060 | 34,046 |
-| springs | Windmills, cascades and sandstone orchards | 95,056 | 26,492 |
-| ink | Outside stairs, conservatories and a cel-shaded skyline | 72,452 | 27,916 |
+| japan | Lanterns, swept eaves, hillside cherries and torii | 94,068 | 24,224 |
+| greece | Olive trees, split limestone, terraced homes and domes | 89,629 | 29,128 |
+| rome | Aqueducts, fountains, hillside arcades and cypresses | 89,971 | 25,990 |
+| nordic | Snowy firs, timber lodges and a rigged, embroidered sail | 77,316 | 23,520 |
+| cyber | Neon docks, planted roofs and an elevated railway | 70,030 | 19,920 |
+| steam | Turning flywheels, condensers and reed beds | 69,276 | 34,046 |
+| springs | Lotus tortoises, giant mushrooms, a windmill and cascades | 92,060 | 26,492 |
+| ink | Outside stairs, conservatories and a cel-shaded skyline | 75,668 | 27,916 |
 
 The two landscape scripts share the folded leaves, garden beds and
 headlands in `tools/blender/assets/court_gardens.py`. Each base landscape
 stays within 96,000 triangles, including the distant shores. Only the
 plant surfaces use the foliage shader and its reduced-motion clock.
 
-`tools/blender/assets/court_coasts.py` builds the inhabited shores.
+`tools/blender/assets/court_coasts.py` builds the inhabited shores and
+two continuous watersheds. Each region has its own valley spacing, height,
+crest material and seed. Model the gullies and talus in the same angular
+frame so the cliffs stay connected when the camera rotates. The shader in
+`src/court-light.js` scatters light according to altitude and distance.
+The low passes fill with mist before the upper slopes.
+
+The Spring Isles use `tools/blender/assets/court_islands.py` in both the
+base and the district export. Moving heads, lifts, prisms and clouds use
+the pivots in `src/court-workshops.js`. Keep the head bearings aligned
+with the necks when moving the animals. The spectral colours live in the
+mesh. The floating trail is scenery and does not change any light paths.
+
 The Nordic and Greek villages are part of the base landscape. Their
 timber jetties and stone walkways belong to the second mesh, so rebuild
 both when moving a village. The shared Strata material adds fine bedding
@@ -213,7 +225,7 @@ reflection bake. Each region uses its own approach to the workshops.
 | Nordic | Working crane, shields and a stepped landing with mooring posts | Paired boathouses below snow ridges |
 | Cyber | Koi projection, platform shelters and vents | Elevated links between antenna towers |
 | Steam | Power press, valve chests and feeder pipes | Trussed pipe crossings |
-| Springs | Ferris wheel, ticket booths and stepping stones | Banded arches and cascades |
+| Springs | Ferris wheel, enamel pipes and tortoise gardens | Floating platforms, rainbow stars, clouds and cascades |
 | Ink | Newspaper office, revolving globe and kiosks | Suspension bridges with stepped towers |
 
 `court-districts.py` imports `court_workshops.py`. The latter exports the

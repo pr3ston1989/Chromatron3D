@@ -3,6 +3,93 @@ from math import cos, sin, tau, pi
 from random import Random
 
 
+def watershed(kit):
+    """Two watersheds with continuous ridgelines and a common drainage pattern.
+    Distances include a rear slope, so the high camera can see over each pass.
+    Keep the outer shore behind existing villages, factories and rail viaducts.
+    """
+    region=kit.style
+    # First crest, relief, frequency of valleys, upper slopes.
+    distance,height,n,cover={
+        'japan':(43,18,5,'Foliage'), 'greece':(47,15,4,'Moss'),
+        'rome':(44,14,6,'Moss'), 'nordic':(48,24,7,'Snow'),
+        'cyber':(49,20,5,'Basalt'), 'steam':(43,16,6,'Strata'),
+        'ink':(47,17,4,'Basalt'), 'springs':(51,19,5,'Leaves')
+    }[region]
+    m,c=kit.mesh,kit.colors
+    rng=Random('watershed/'+region)
+    grove=Random('uplands/'+region)
+    sharp={'nordic':1.,'steam':.78,'ink':.68,'cyber':.6,'japan':.48,
+           'greece':.32,'rome':.39,'springs':.14}[region]
+    for far in (0,1):
+        steps=144 if far else 196
+        phase=[rng.random()*tau for _ in range(6)]
+        rows=[]
+        for i in range(steps):
+            a=tau*i/steps
+            saddle=sin(n*a+phase[0]+.81*sin(3*a+phase[1]))
+            fold=sin((2*n+1)*a+phase[2])+.6*sin(23*a+phase[3])
+            flute=sin(39*a+phase[4]+1.6*fold)
+            shoulder=.69+.24*saddle+.092*fold+sharp*(.071*flute+rng.uniform(-.056,.056))
+            if region=='greece' and not far:
+                # Downfaulted limestone benches, interrupted at the two headlands.
+                shoulder-=.039*sin(24*shoulder)
+            if region in ('nordic','greece'):
+                shoulder*=1.-(.55-.18*far)*max(0.,-sin(a))**4
+            h=max(3.2,(height+far*8)*shoulder)
+            r=distance+far*17+2.35*sin(5*a+phase[5])-1.45*fold
+            gully=1.6*flute+rng.uniform(-.83,.83)
+            # Low interlocking fans, a steep inner face, a ragged snow or
+            # tree line. Displace the crest sideways relative to its talus.
+            if far:
+                section=[(-8,2),(-3+gully,5+h*.58),(0,5+h),(7,2)]
+                bands=['Basalt','Strata','Basalt']
+            else:
+                section=[(-11+gully,2),(-7+.82*gully,5+h*.29),(-4.9+.68*gully,5+h*.39),
+                         (-2.8+.49*gully,5+h*(.81+.05*flute+rng.uniform(-.068,.068))),
+                         (0,5+h),(2.6,5+.91*h),(7,2)]
+                bands=['Basalt','Strata','Strata',cover if h>height*.58 else 'Strata',cover,'Basalt']
+            start=len(m.vertices)
+            for dr,z in section:
+                b=a+dr*.0028*sin(4*a+phase[1])
+                m.vertices.append(((r+dr)*cos(b),(r+dr)*sin(b),z))
+            rows.append((start,bands))
+            # Place clumps on the actual shoulder vertices rather than
+            # sampling a different height function that could leave gaps.
+            if not far and region in ('japan','greece','rome','nordic'):
+                if cos(11*a+phase[2])+.73*sin(23*a+phase[4])>.78:
+                    u,v,t=m.vertices[start+1]
+                    size=grove.uniform(.68,1.42)
+                    if region=='nordic':
+                        for k in (-1,0,1):
+                            x,y=u-k*.83*sin(a),v+k*.83*cos(a)
+                            s=size*grove.uniform(.74,1.34)
+                            kit.post(x,y,[(t-2,.67*s),(t+.42*s,.77*s),(t+2.94*s,.033)],
+                                     'Foliage',5)
+                    else:
+                        spray(kit,u,v,t-.09,2.1*size,1.74*size,1.88*size,a+fold,
+                              tip='Frond' if region=='japan' else 'Leaves',n=6)
+        for i,(start,bands) in enumerate(rows):
+            prev=rows[i-1][0]
+            for j,mat in enumerate(bands):
+                m.face((prev+j,prev+j+1,start+j+1,start+j),c[mat])
+
+
+def spray(kit,x,y,z,w,d,h,phase,shade='Foliage',tip='Leaves',n=8):
+    """An off-centre crown with long drooping lobes, shaded underneath."""
+    rings=[]
+    for level,(width,rise) in enumerate(((.53,-.57),(1,.02),(.51,.68))):
+        ring=[]
+        for j in range(n):
+            a=phase+j*tau/n+.27*level
+            reach=sin(3*a+phase)+.48*cos(5*a)
+            r=width*(1+.19*reach)
+            t=rise+.12*sin(2*a)-.13*reach+.1*cos(a)
+            ring.append((x+w*(r*cos(a)+.11*level),y+d*(r*sin(a)-.07*level),z+h*t))
+        rings.append(ring)
+    kit.mesh.loft(rings,kit.colors[shade],[kit.colors[shade],kit.colors[tip]])
+
+
 def ledge(kit,rng,x,y,z,w,d,h,cap,lean=.19,n=8):
     """Split blocks along a common inclined bedding plane. Irregular broken lip."""
     phase=rng.random()*tau
@@ -75,14 +162,14 @@ def needles(kit,rng,x,y,z,s,near=False):
         peak=z+min(1.,.51+.73*u)*height
         rings=[[],[],[]]
         for i in range(n):
-            a=tau*i/n+phase
+            a=tau*i/n+phase+.083*sin(3*i+x+j)
             r=radius*rng.uniform(.88,1.13)*(1 if i%2 else .61)
             dx,dy=r*cos(a),r*sin(a)
             drop=rng.uniform(.18,.47)*r
             snow=rng.uniform(.36,.79) if j+1<count else rng.uniform(.53,.91)
             rings[0].append((cx+dx,y+dy,base-drop))
-            rings[1].append((cx+snow*dx,y+snow*dy,base+.24*s-drop*.84+.34*(1-snow)*s))
-            rings[2].append((cx+.055*dx+lean*.17,y+.055*dy,peak+.034*dy))
+            rings[1].append((cx+snow*dx,y+snow*dy,base+.24*s-drop*.91+.34*(1-snow)*s))
+            rings[2].append((cx+.055*dx+lean*.27,y+.055*dy+.08*radius,peak+.034*dy))
         m.loft(rings,c['Foliage'],[c['Frond' if j%2 else 'Foliage'],c['Snow']])
 
 
@@ -201,8 +288,7 @@ def fan_tree(kit,garden,rng,x,y,z,s):
             u,v=r*cos(a),r*sin(a)
             t=1.36+.32*j
             kit.pole([(.11,.07,.87),(u*.76,v*.76,t-.36),(u,v,t)],.077,'Cedar',4)
-            kit.mesh.lathe([(u,v,t-.28,.47,.42),(u,v,t,.84,.83),(u+.12,v,t+.62,.41,.42)],
-                           kit.colors['Foliage'],6,bands=[kit.colors['Foliage'],kit.colors['Leaves']])
+            spray(kit,u,v,t,.87,.79,.87,a+s+x,n=6)
             for i in range(6):
                 b=i*2.4+.62*j
                 garden.leaf(kit.mesh,kit.colors['Bud' if i%2 else 'Frond'],
@@ -223,9 +309,7 @@ def orchard(kit,garden,x,y,h):
     for i in range(3):
         u=x-2.6+i*2.63
         v=y-1.42-.58*(i%2)
-        kit.mesh.lathe([(u,v,h+.25,.82,.79),(u,v,h+1.31,1.65,1.49),
-                        (u-.16,v,h+rng.uniform(1.95,2.86),.76,.69)],
-                       kit.colors['Moss'],8,bands=[kit.colors['Foliage'],kit.colors['Bud']])
+        spray(kit,u,v,h+1.19,1.71,1.53,rng.uniform(1.71,2.35),x+i,tip='Bud')
 
 
 def roof_garden(kit,garden,tier,h):
@@ -460,8 +544,6 @@ def park_ridge(kit,garden,k):
             a=2.4*i
             u,v=x-1.6+cos(a)*3.3,y+.55+sin(a)*2.88
             z=h+rng.uniform(-1,.8)
-            kit.mesh.lathe([(u,v,z-3.61,1.95,1.72),(u,v,z,2.77,2.43),
-                            (u,v,z+2.42,1.49,1.23)],
-                           kit.colors['Foliage'],6,bands=[kit.colors['Foliage'],kit.colors['Leaves']])
+            spray(kit,u,v,z-.38,2.94,2.56,4.14,a+x)
         if j==2+k%3:
             fan_tree(kit,garden,rng,x-1,y+.91,h-.55,1.66)

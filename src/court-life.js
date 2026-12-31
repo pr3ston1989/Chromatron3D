@@ -124,8 +124,8 @@ export function mountCourtLife(THREE,record,source,coat){
    const balloon=use('balloon',population,0,0,0,sign<0?1:.73);
    ticks.push(t=>{
     const a=t*.22+phase;
-    balloon.position.set(sign*(14.84+2.36*Math.cos(a)),.52+.95*Math.sin(2*a),
-     11.41+1.59*Math.sin(a));
+    balloon.position.set(sign*(20.68+1.37*Math.cos(a)),1.28+1.31*Math.sin(2*a),
+     14.29+1.52*Math.sin(a));
     balloon.rotation.set(.073*Math.cos(a*4),.37*t+.2*sign,.051*Math.sin(a*4));
    });
   }

@@ -123,18 +123,10 @@ def chip(x,y,z,w,d,h,mat,cap=None,n=7):
 def crown(x,y,z,r,rose):
     """Overlapping sprays with a darker underside and a sunlit outer edge."""
     shade,tip=('Flowers','Petals') if rose else ('Foliage','Leaves')
-    rings=[]
-    for h,size in ((-.62,.39),(-.21,.94),(.28,.91),(.61,.42)):
-        ring=[]
-        for j in range(7):
-            a=j*tau/7+.42*h
-            b=size*r*(.77+.43*rand())
-            ring.append((x+b*cos(a),y+b*.92*sin(a),z+r*(h+.16*rand())))
-        rings.append(ring)
-    mesh.loft(rings,colors[shade],[colors[shade],colors[shade],colors[tip]])
+    coast.spray(kit,x,y,z,r,.9*r,.92*r,rand()*tau,shade,tip)
     for i in range(9 if style!='greece' else 16):
-        a=i*2.4
-        b=r*(.52+.45*rand())
+        a=i*2.4+.68*x+.96*y
+        b=r*(.5+.56*rand())
         t=z+r*(.14+rand()*.36)-.36*(b-.73*r)
         u,v=x+b*cos(a),y+b*sin(a)
         # Tufts of overlapping leaves catch the rim light along the silhouette.
@@ -167,9 +159,15 @@ def tree(x,y,z,s):
             coast.needles(kit,trees,0,0,0,1,True)
         elif style in ('greece','rome') and rand()>(.28 if style=='greece' else .43):
             post(0,0,[(-.2,.18),(1,.11)],'Cedar',6)
-            mesh.lathe([(0,0,h,r,r) for h,r in ((.42,.24),(.64,.52),(1.6,.66),
-                        (2.1,.5),(2.3,.57),(3.8,.31),(4.57,.046))],
-                       colors['Foliage'],10,5,.14,[colors['Foliage']]*4+[colors['Leaves']]*2)
+            layers=[]
+            for h,r in ((.42,.24),(.64,.52),(1.6,.66),(2.1,.5),(2.3,.57),(3.8,.31),(4.57,.046)):
+                ring=[]
+                for i in range(10):
+                    a=i*tau/10+.28*h
+                    width=r*(1+.19*sin(4*a+x)+.11*sin(3*a+y+h))
+                    ring.append((width*cos(a)+.008*h*h,width*sin(a),h+r*.21*cos(3*a)))
+                layers.append(ring)
+            mesh.loft(layers,colors['Foliage'],[colors['Foliage']]*4+[colors['Leaves']]*2)
             for i in range(26):
                 a=i*2.4
                 r=.49-.013*i
@@ -212,23 +210,7 @@ def quays():
     box(0,0,0,154,154,SEA,'Water')
     nord=style=='nordic'
     top='Snow' if nord else 'Moss'
-    for ring in range(2):
-        for i in range(39):
-            a=tau*(i+rand()*.36)/39
-            r=40+ring*17+rand()*8
-            h=(9+rand()*17+ring*8)*(1 if nord else .76)
-            if nord and sin(a)<-.58:
-                h*=.38 if not ring else .61
-            if style=='greece':
-                # Sun-bleached escarpments, lower at the bay entrance, with
-                # a sightline from the stepped village to the offshore temple.
-                r+=5.8
-                height=h*(.65 if sin(a)<-.58 else 1)
-                coast.ledge(kit,trees,r*cos(a),r*sin(a),3,6+rand()*5,
-                            5+rand()*4,height,'Moss' if i%3 else 'Strata',.42,7)
-                continue
-            chip(r*cos(a),r*sin(a),3,5+rand()*6,6+rand()*3,h,
-                 'Basalt',top if nord or rand()>.52 else 'Masonry',5)
+    coast.watershed(kit)
     # Terraced base using four continuous, inset landings beneath the deck.
     for i,(w,h,t,col) in enumerate(((23.8,4,2.98,'Basalt'),(23.4,6.98,.45,'Masonry'),
                                    (23,7.43,.22,'Cornice'),(20.8,7.65,.42,'Masonry'),
@@ -271,7 +253,12 @@ def quays():
                          'Basalt',top if i%3 else 'Masonry',5)
                 for side in (-1,1):
                     for j in range(3):
-                        tree(side*(4.96+.48*rand()),-2.85+2.55*j,7.53,.61+rand()*.49)
+                        # The two arched bridges have hanging lamps just
+                        # beyond the east and west groves. Keep their swing clear.
+                        bridge=style=='japan' and k in (1,3)
+                        reach=4.96+.48*rand()-(.62 if bridge else 0)
+                        size=(.61+rand()*.49)*(.86 if bridge else 1)
+                        tree(side*reach,-2.85+2.55*j,7.53,size)
                 for j in range(6):
                     box(0,-5.58+.52*j,7.51,3.18,.5,.24,'Terrace',.036)
             for i in (-1,1):

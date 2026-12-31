@@ -451,6 +451,7 @@ def build(name):
         town.pigment('Light','19defa',.07,.2,1.32)
         town.pigment('Sign','fe309b',0,.22,1.15)
     if name=='springs':
+        town.islands.palette(town)
         town.pigment('Runoff','4cc9ed',.13,.26)
     if name=='ink':
         town.pigment('Ink','0c0820')
@@ -460,8 +461,11 @@ def build(name):
             approach(name,k)
             builders[name](k)
     court_workshops.build(name)
+    if name=='springs':
+        town.islands.sky_route(kit,town)
     obj=kit.mesh.object('district-'+name)
     kit.finish_surface(obj,reach=.78)
+    if name=='springs':town.islands.dye(obj,kit)
     folder=kit.MODELS/'scenery'
     kit.export_model(obj,32000,folder)
     bpy.context.preferences.filepaths.save_version=0

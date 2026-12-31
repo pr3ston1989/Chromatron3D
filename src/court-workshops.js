@@ -35,13 +35,17 @@ export const shafts=`
   float slit=cos(phase+.48*ripple);
   float beam=pow(max(0.,slit),6.)+.54*pow(max(0.,ripple),9.);
   float airPath=1./(1.+3.*abs(dot(sunPlane,rayToEye)));
-  float facing=max(0.,dot(normal*mat3(viewMatrix),hazeSun));
+  vec3 bankAxis=normal*mat3(viewMatrix);
+  float facing=clamp(.24+.76*dot(bankAxis,hazeSun),0.,1.);
   // Warm edges of silhouettes facing the sun, with cool skylight in the
   // recesses. Restrict the air scatter to the middle and distant banks.
   vec3 cold=mix(vec3(.52,.63,.77),vec3(1.03),facing);
   float lip=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   float shoreBounce=1.-smoothstep(-6.7,-2.5,shore.y);
-  outgoingLight*=mix(cold,vec3(1.22,1.14,1.06),.14+.45*beam);
+  float aperture=smoothstep(.04,1.52,beam);
+  outgoingLight*=mix(cold,vec3(1.17,1.12,1.04),.12+.46*aperture);
+  vec3 skylight=mix(skyTint,daylight,.22);
+  outgoingLight+=diffuseColor.rgb*skylight*(1.-facing)*(.095+.084*bankAxis.y);
   outgoingLight+=diffuseColor.rgb*(daylight*.64*lip*lip*facing+vec3(.05,.13,.16)*shoreBounce);
   outgoingLight+=daylight*(.008+.062*airPath)*beam*smoothstep(13.,24.,length(shore.xz));
  #endif`;
@@ -85,6 +89,16 @@ export function mountWorkshop(THREE,group){
  const press=pivot('Press',17.92,9.85,0);
  const world=pivot('World',17.92,14.23,0);
  const wheel=pivot('Fair',17.92,12.14,0,-.46);
+ // The neck bearings are in the same frame as the two pond landings.
+ // Neck centre in court_islands.keeper, transformed by each landing.
+ function neck(id,x,z,scale,yaw){
+  return pivot(id,x+1.89*scale*Math.sin(yaw),7.78+1.29*scale,z+1.89*scale*Math.cos(yaw),yaw);
+ }
+ const keeper=neck('Keeper',-18.07,0,1.27,.38);
+ const bud=neck('Bud',-.16,17.24,.81,Math.PI+2.79);
+ const route=wheel&&Array.from({length:6},(_,i)=>({
+  lift:pivot('Lift'+i,0,0,0),cloud:pivot('Cloud'+i,0,0,0)
+ }));
  const pods=wheel&&Array.from({length:10},(_,i)=>pivot('Pod'+i,17.92,12.14,0,-.46));
  return t=>{
   if(mill)mill.rotation.z=.51*t;
@@ -101,6 +115,13 @@ export function mountWorkshop(THREE,group){
   }
   if(press)press.position.y=1.41*Math.pow(.5-.5*Math.cos(t*2.15),.53);
   if(world)world.rotation.y=.53*t;
+  if(keeper)keeper.rotation.set(.11*Math.sin(t*.96),.23*Math.sin(t*.61),.043*Math.cos(t*.69));
+  if(bud)bud.rotation.set(.15*Math.cos(t*1.35),.29*Math.sin(t*.83),.09*Math.sin(t*.91));
+  if(route)for(let i=0;i<route.length;i++){
+   const {lift,cloud}=route[i];
+   if(lift)lift.position.y=.43*Math.sin(1.19*t-i*.93);
+   if(cloud)cloud.position.set(1.41*Math.sin(.28*t+i),.29*Math.cos(.4*t+i),.39*Math.sin(.32*t+.7*i));
+  }
   if(wheel){
    const angle=t*.283;
    wheel.rotation.z=angle;

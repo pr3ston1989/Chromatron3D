@@ -29,7 +29,7 @@ and matching tray portraits. Follow the piers from the Nordic boathouses
 to the snowy village or look for the stepped paths between whitewashed
 homes above the Aegean colonnade. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
-[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0274).
+[Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0275).
 
 ## Windows 10 / 11 x64 desktop
 

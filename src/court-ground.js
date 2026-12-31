@@ -75,7 +75,14 @@ export const ground=`
   float shear=smoothstep(.011,.29,grain.b+.68*patina.r+seam.g);
   vec3 mineral=mix(vec3(.46,.51,.63),vec3(1.37,1.31,1.17),smoothstep(-.28,.29,seam.r+grain.g*.65));
   float crack=fissure*(1.-smoothstep(.14,.46,fwidth(band)));
-  diffuseColor.rgb*=mineral*(1.-.35*shear-.44*crack);
+  // Wind and run-off follow the slope. Let the individual fractures fade
+  // into large deposits of scree before they shrink to subpixel stripes.
+  float exposure=smoothstep(21.,43.,length(shore.xz));
+  float colluvium=smoothstep(.18,.8,bankNormal.y+.31*seam.g+.22*patina.b);
+  float wash=smoothstep(-.18,.34,patina.r+.47*seam.b-.41*grain.g);
+  float bed=1.-.35*shear-.44*crack;
+  vec3 sediment=mix(vec3(.57,.61,.68),vec3(1.17,1.12,.97),wash);
+  diffuseColor.rgb*=mix(mineral*bed,sediment,.19*colluvium+.53*exposure*colluvium);
   diffuseColor.rgb*=.72+.35*smoothstep(-6.51,-3.47,shore.y+patina.r);
  }else if(course>=4.){
   // Dressed limestone, narrow wooden boards and ribbed steel plates.

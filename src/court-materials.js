@@ -150,7 +150,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const cut=kind==='stone'&&material.name==='Masonry'&&probe.blocks;
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
- const bulb=material.name==='Radiant'||material.name==='Guidance';
+ const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism');
  const illuminate=probe.lit&&!bulb;
  const mapped=kind==='stone'||kind==='water';
  if(metal){
