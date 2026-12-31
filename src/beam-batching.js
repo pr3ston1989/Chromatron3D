@@ -1,10 +1,11 @@
 // A level owns a bounded set of wavelength/layer pairs. Keep their programs,
 // attributes and meshes through wheel turns, including a temporarily dark ray.
 export function createBeamBuffers(){
- const materials=new Map(),meshes=new Map(),effects=new Map();
+ const materials=new Map(),meshes=new Map(),effects=new Map(),lights=[];
  function detach(){
   for(const mesh of meshes.values())mesh.removeFromParent();
   for(const mesh of effects.values())mesh.removeFromParent();
+  for(const light of lights)light.removeFromParent();
  }
  function dispose(){
   detach();
@@ -15,10 +16,12 @@ export function createBeamBuffers(){
    mesh.material.dispose();
   }
   effects.clear();
+  for(const light of lights)light.dispose();
+  lights.length=0;
   materials.clear();
   meshes.clear();
  }
- return {materials,meshes,effects,detach,dispose};
+ return {materials,meshes,effects,lights,detach,dispose};
 }
 
 const corner=[0,1,2,0,2,3];

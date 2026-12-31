@@ -219,6 +219,20 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  // A handful of real point lights let surrounding metallic tiles respond to
  // the laser wavelength. Bound the cost for integrated laptop GPUs.
+ // Even an unshadowed Three point light owns a complete shadow camera.
+ // Reuse a bounded set across turns, restoring each fixture's range and
+ // colour when it changes from a laser to a crystal or perimeter light.
+ const lights=buffers?.lights??[],power=[];
+ function lamp(mask,watts,range,pos){
+  const i=power.length;
+  const light=lights[i]??=new THREE.PointLight();
+  light.color.set(palette[mask]);
+  light.distance=range;
+  light.position.copy(pos);
+  power.push(watts*(1-.35*crowding));
+  parent.add(light);
+  return light.position;
+ }
  const maxBeamLights=Math.max(0,Math.min(4,Number.isFinite(lightingProfile.maxBeamLights)?lightingProfile.maxBeamLights:4));
  const maxOpticLights=Math.max(0,Math.min(9,Number.isFinite(lightingProfile.maxOpticLights)?lightingProfile.maxOpticLights:9));
  // Route lights illuminate empty tiles. A lamp over an instrument is close
@@ -228,9 +242,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const stride=Math.max(1,Math.floor(lightPath.length/Math.max(1,glowLights)));
  for(let i=0;i<glowLights;i++){
   const s=lightPath[i*stride];
-  const l=new THREE.PointLight(new THREE.Color(palette[s.color]),s.color===7?5.5*Math.sqrt(whiteExposure):5.5,4.3,2);
-  l.position.copy(point(s.nx,s.ny,1.65));
-  parent.add(l);
+  lamp(s.color,s.color===7?5.5*Math.sqrt(whiteExposure):5.5,4.3,point(s.nx,s.ny,1.65));
  }
  let lightBudget=0;
  for(const piece of activePieces){
@@ -241,8 +253,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    flare(piece.x,piece.y,piece.color,.86,.69,muzzle);
    if(lightBudget<Math.min(5,maxOpticLights)){
     lightBudget++;
-    const light=new THREE.PointLight(new THREE.Color(palette[piece.color]),3.2,4,2);
-    light.position.copy(point(piece.x,piece.y,.85));parent.add(light);
+    lamp(piece.color,3.2,4,point(piece.x,piece.y,.85));
    }
   }
  }
@@ -258,8 +269,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   // Budget-limited point light per impact
   if(lightBudget<maxOpticLights){
    lightBudget++;
-   const l=new THREE.PointLight(new THREE.Color(palette[hit.color]),4,3.4,2);
-   l.position.copy(impactPos);parent.add(l);
+   lamp(hit.color,4,3.4,impactPos);
   }
  }
  // Wall-piece impacts get the same treatment
@@ -273,8 +283,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    flare(piece.x,piece.y,piece.color,1.65,.23,point(piece.x,piece.y,1.214));
    if(lightBudget<maxOpticLights){
     lightBudget++;
-    const l=new THREE.PointLight(new THREE.Color(palette[piece.color]),5.4,5,2);
-    l.position.copy(point(piece.x,piece.y,1));parent.add(l);
+    lamp(piece.color,5.4,5,point(piece.x,piece.y,1));
    }
   }else if(piece.type==='wall'){
    const key=[s.x,s.y,s.nx,s.ny].join(',');
@@ -295,8 +304,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   flare(nx,ny,color,1.82,.21,pos,key);
   if(lightBudget<maxOpticLights){
    lightBudget++;
-   const l=new THREE.PointLight(new THREE.Color(palette[color]),3.4,3.2,2);
-   l.position.copy(pos).addScaledVector(dir,-.23);l.position.y=1.13;parent.add(l);
+   lamp(color,3.4,3.2,pos).addScaledVector(dir,-.23).y=1.13;
   }
  }
  // ── GPU spark particle system for all impacts ──
@@ -370,7 +378,6 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  const glints=contactGlints(THREE,parent,buffers,flareTexture,flicker);
  const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,buffers);
  if(pool)laserGeometryStats.drawCalls++;
- const lamps=parent.children.filter(x=>x.isPointLight).map(light=>[light,light.intensity*(1-.35*crowding)]);
  let activePath=null,strip=null,legs=[],litRoute=[];
  const baseCalls=laserGeometryStats.drawCalls;
  function syncExposure(){
@@ -383,7 +390,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    mat.uniforms.uVisibility.value=inspecting?(key.endsWith(':filament')?.115:.045):1;
   }
   if(pool)pool.value=(1-.51*crowding)*(inspecting?.26:1);
-  for(const [light,base] of lamps)light.intensity=base*(inspecting?.27:1);
+  for(let i=0;i<power.length;i++)lights[i].intensity=power[i]*(inspecting?.27:1);
   if(photons)photons.visible=!activePath&&!inspecting;
   if(sparks)sparks.visible=!activePath&&!inspecting;
   glints?.expose(inspecting,activePath);
@@ -414,7 +421,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    beamBatcher.dimEdges(path?.dim);
    syncExposure();
   },
-  dynamicLightCount:parent.children.filter(x=>x.isPointLight).length,
+  dynamicLightCount:power.length,
   update(seconds){
    if(strip?.mesh.visible)strip.update(seconds);
    if(photons)photons.material.uniforms.uTime.value=seconds;

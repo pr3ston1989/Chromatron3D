@@ -48,13 +48,13 @@ import {createOrbitalBenchmark,orbitalArt} from './orbital-benchmark.js';
 import {createSkyMeteor} from './sky-meteor.js';
 import {campaignWorld, getCampaignWorld} from './campaign-worlds.js';
 import {opticDescription,opticExample} from './optic-help.js';
-import {renderSelectionGuides} from './beam-guides.js';
+import {createSelectionGuides} from './beam-guides.js';
 import {renderLaserFX} from './laser-vfx.js';
 import {createBeamBuffers} from './beam-batching.js';
 import {createOpticIllumination} from './optic-illumination.js';
 import {createCollectorField} from './collector-field.js';
 import {createVictoryFX} from './victory-vfx.js';
-import {mountRealMirror,disposeReflectionTargets} from './mirror-reflections.js';
+import {createMirrorRack,disposeReflectionTargets} from './mirror-reflections.js';
 import {createInstrumentPicker} from './instrument-picker.js';
 import {batchFixedOptics} from './fixed-optics.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
@@ -443,6 +443,7 @@ try{
 }catch{}
 let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
+const selectionGuides=createSelectionGuides(THREE,guideGroup,vec);
 const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealReceiver,
  (source,target,leg,choices,linked)=>laserVisuals?.inspect(source,target,leg,choices,linked));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
@@ -454,13 +455,7 @@ function pieceColor({type,color}){
 // One parked body per actual instrument, scoped to this board and quality.
 // The rack is detached from the scene and never holds reflection targets.
 const parkedBodies=new THREE.Group();
-function releaseMirror(head){
- const reflector=head?.children.find(c=>c.isReflector);
- if(!reflector)return;
- head.remove(reflector);
- reflector.dispose();
- reflector.geometry.dispose();
-}
+const mirrorRack=createMirrorRack(THREE,opticIllumination);
 function mountInstrument(p,deck,reflectingIds){
  const parked=parkedBodies.children.find(g=>g.userData.piece===p);
  if(parked){
@@ -484,7 +479,7 @@ function mountInstrument(p,deck,reflectingIds){
   head.position.y=.65;
   model.position.y=-(g.position.y+head.position.y);
   head.add(model);g.add(head);
-  if(reflectingIds?.has(p.id))mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
+  if(reflectingIds?.has(p.id))mirrorRack.mount(head,graphicsProfile.reflectionSize);
   if(p.type==='target')g.userData.receiverSignal=incident;
   model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.userData.piece=p;hitObjects.push(c)}});
  }else{
@@ -554,7 +549,7 @@ function syncInstruments(changed){
    for(let i=hitObjects.length-1;i>=0;i--)
     if(hitObjects[i].userData.piece===p)hitObjects.splice(i,1);
    if(head){
-    releaseMirror(head);
+    mirrorRack.release(head);
     parkedBodies.add(g);
    }else{
     // A temporary portrait must not replace the real model on its return.
@@ -591,6 +586,7 @@ function rebuildPieces(){
  opticTweens.length=0;
  const frameTime=performance.now();
  // Planar reflections own GPU render targets in addition to their meshes.
+ mirrorRack.dispose();
  disposeReflectionTargets(componentGroup);
  disposeGroupChildren(componentGroup);
  disposeGroupChildren(parkedBodies);
@@ -646,7 +642,10 @@ function lightContacts(result){
 function rebuildBeams(){
  const prior=currentResult;
  if(laserVisuals)laserVisuals.dispose();
- if(!prior)beamBuffers.dispose();
+ if(!prior){
+  beamBuffers.dispose();
+  selectionGuides.dispose();
+ }
  disposeGroupChildren(beamGroup);
  const links=new Map();
  currentResult=trace(pieces,links);
@@ -1196,11 +1195,11 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  return true;
 }
 function rebuildSelectionGuides(){
- disposeGroupChildren(guideGroup);
- renderSelectionGuides(THREE,guideGroup,selected,currentResult?.segments||[],vec,COLORS,T);
+ selectionGuides.show(selected,currentResult?.segments||[]);
 }
 function reconcileMirrorReflections(){
  const activeIds=new Set(reflectionCandidates(pieces,selected,graphicsProfile.reflectorCount).map(p=>p.id));
+ const waiting=[];
  for(const group of componentGroup.children){
   const piece=group.userData.piece;
   if(!piece||piece.type!=='mirror')continue;
@@ -1208,11 +1207,12 @@ function reconcileMirrorReflections(){
   if(!head)continue;
   const reflector=head.children.find(c=>c.isReflector);
   if(activeIds.has(piece.id)&&!reflector){
-   mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
+   waiting.push(head);
   }else if(!activeIds.has(piece.id)&&reflector){
-   releaseMirror(head);
+   mirrorRack.release(head);
   }
  }
+ for(const head of waiting)mirrorRack.mount(head,graphicsProfile.reflectionSize);
 }
 function refreshSelection(){
  // Never reconstruct the optics meshes and their GPU reflection targets just

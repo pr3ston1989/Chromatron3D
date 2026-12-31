@@ -111,3 +111,29 @@ test('one reusable glint draw preserves edge masks, light pools and particles ac
  assert.equal(destroyed,8);
  assert.equal(cache.effects.size,0);
 });
+
+test('a dark board parks its lamp cameras and a new wavelength restores their full power',()=>{
+ const group=new THREE.Group(),cache=createBeamBuffers();
+ const sample=(mask,limit)=>renderLaserFX(THREE,group,rows(1).map(s=>({...s,color:mask})),
+  [],new Map(),COLORS,point,{maxBeamLights:limit},[],null,cache);
+ const first=sample(1,4);
+ const [lamp]=cache.lights;
+ assert.equal(cache.lights.length,4);
+ const camera=lamp.shadow.camera;
+ const power=lamp.intensity;
+ first.dispose();
+ assert.ok(cache.lights.every(l=>l.parent===null));
+ const low=sample(2,0);
+ assert.equal(low.dynamicLightCount,0);
+ low.dispose();
+ const second=sample(4,1);
+ assert.equal(second.dynamicLightCount,1);
+ assert.equal(group.children.find(c=>c.isPointLight),lamp);
+ assert.equal(lamp.shadow.camera,camera);
+ assert.equal(lamp.color.getHexString(),COLORS[4].slice(1));
+ assert.equal(lamp.intensity,power);
+ assert.equal(lamp.distance,4.3);
+ assert.equal(lamp.decay,2);
+ cache.dispose();
+ assert.equal(cache.lights.length,0);
+});

@@ -1,4 +1,60 @@
 import {Reflector} from 'three/addons/objects/Reflector.js';
+const fittings=new WeakMap();
+
+// Mirrors from a single workshop share the same silver insert in head-local
+// coordinates. Transfer a render target when another mirror takes priority,
+// instead of destroying its MSAA attachments during a pointer event.
+export function createMirrorRack(THREE,illumination){
+ const parked=[];
+ function release(head){
+  const reflector=head?.children.find(c=>c.isReflector);
+  if(!reflector)return;
+  head.remove(reflector);
+  parked.push(reflector);
+ }
+ function mount(head,resolution){
+  if(parked.length){
+   const coating=aperture(head);
+   if(!coating)return null;
+   const local=relativePose(THREE,head,coating);
+   const slot=parked.findIndex(old=>old.getRenderTarget().width===resolution&&
+    fittings.get(old).aperture===coating.geometry&&fittings.get(old).pose.equals(local));
+   if(slot!==-1){
+    const [reflector]=parked.splice(slot,1);
+    head.add(reflector);
+    return reflector;
+   }
+   // A change of workshop, insert or output size cannot share this slot.
+   destroy(parked.pop());
+  }
+  return mountRealMirror(THREE,head,resolution,illumination);
+ }
+ function destroy(surface){
+  surface.dispose();
+  surface.geometry.dispose();
+ }
+ return {mount,release,dispose(){
+  for(const item of parked)destroy(item);
+  parked.length=0;
+ }};
+}
+
+function aperture(head){
+ let coating;
+ head.traverse(node=>{if(node.material?.name==='Silvered aperture')coating=node});
+ return coating;
+}
+
+function relativePose(THREE,head,coating){
+ // Compose only the insert's parents. The world inverse introduces small
+ // angle-dependent differences between copies of an identical GLB.
+ const transform=new THREE.Matrix4();
+ for(let node=coating;node!==head;node=node.parent){
+  if(node.matrixAutoUpdate)node.updateMatrix();
+  transform.premultiply(node.matrix);
+ }
+ return transform;
+}
 
 /**
  * True dynamic planar reflection of the actual Three.js scene.
@@ -10,11 +66,10 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
  *   rot 0 runs north-south (Z).
  */
 export function mountRealMirror(THREE,head,resolution=160,illumination){
- let coating;
- head.traverse(node=>{if(node.material?.name==='Silvered aperture')coating=node});
+ const coating=aperture(head);
  if(!coating)return null;
  head.updateWorldMatrix(true,true);
- const transform=head.matrixWorld.clone().invert().multiply(coating.matrixWorld);
+ const transform=relativePose(THREE,head,coating);
  const geometry=coating.geometry.clone().applyMatrix4(transform);
  geometry.computeBoundingBox();
  const center=geometry.boundingBox.getCenter(new THREE.Vector3());
@@ -31,6 +86,7 @@ export function mountRealMirror(THREE,head,resolution=160,illumination){
  reflector.position.copy(center).addScaledVector(normal,.002);
  reflector.quaternion.copy(orientation);
  reflector.userData.isOpticalReflection=true;
+ fittings.set(reflector,{aperture:coating.geometry,pose:transform});
  // Three calls this callback inside an already transformed frame. The
  // reflection uses a new camera but the very same world matrices, even
  // when a second mirror is visible in the first one.

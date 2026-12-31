@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createOpticIllumination} from '../src/optic-illumination.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
-import {mountRealMirror} from '../src/mirror-reflections.js';
+import {mountRealMirror,createMirrorRack} from '../src/mirror-reflections.js';
 import {COLORS,DX,DY,trace} from '../src/optics.js';
 import ports from '../src/optic-ports.json' with {type:'json'};
 
@@ -202,6 +202,40 @@ test('deck paint keeps optical and metal light separate while sharing the ray ma
  }
  assert.equal(returns.size,8);
  light.map.dispose();
+});
+
+test('the reflection target changes owners only for identical local coatings and resolution',()=>{
+ const rack=createMirrorRack(THREE);
+ const head=new THREE.Group(),paint=new THREE.MeshBasicMaterial();
+ paint.name='Silvered aperture';
+ head.add(new THREE.Mesh(new THREE.PlaneGeometry(1,1),paint));
+ head.rotation.y=.72;
+ const next=head.clone();
+ next.position.set(-2,.04,7);
+ next.rotation.y=-.83;
+ const first=rack.mount(head,512);
+ const buffer=first.getRenderTarget();
+ let disposed=0;
+ buffer.addEventListener('dispose',()=>disposed++);
+ rack.release(head);
+ assert.equal(head.children.length,1);
+ assert.equal(rack.mount(next,512),first);
+ assert.equal(first.parent,next);
+ assert.equal(first.getRenderTarget(),buffer);
+ assert.equal(disposed,0);
+ rack.release(next);
+ head.children[0].position.y=.22;
+ const shifted=rack.mount(head,512);
+ assert.notEqual(shifted,first);
+ assert.equal(disposed,1);
+ rack.release(head);
+ const smaller=rack.mount(head,160);
+ assert.equal(smaller.getRenderTarget().width,160);
+ smaller.getRenderTarget().addEventListener('dispose',()=>disposed++);
+ rack.release(head);
+ rack.dispose();
+ rack.dispose();
+ assert.equal(disposed,2);
 });
 
 test('the mirror reflection follows the front coating exported by Blender after selection changes',async()=>{

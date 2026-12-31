@@ -9,27 +9,50 @@ export function classifyMirrorSegments(selected,segments){
   outgoing:segments.filter(s=>s.x===selected.x && s.y===selected.y)
  };
 }
-export function renderSelectionGuides(THREE,group,selected,segments,point,palette,tileSize){
- if(!selected || selected.inTray || !['mirror','bender','splitter'].includes(selected.type))return;
- const streams=classifyMirrorSegments(selected,segments);
- const green=0x8cf8d4,orange=0xffcd86;
- // The precision corner reticle handles selection. No duplicate glowing ring
- // here: this overlay only communicates actual incoming/outgoing light.
- function arrow(seg,color,from=0.26){
-  const a=point(seg.x,seg.y,1.27),b=point(seg.nx,seg.ny,1.27);
-  const vec=b.clone().sub(a),len=vec.length();
-  if(len<.01)return;
-  const dir=vec.clone().normalize();
-  const origin=a.addScaledVector(dir,len*from);
-  const marker=new THREE.ArrowHelper(dir,origin,len*.36,color,len*.14,len*.065);
-  marker.line.material.transparent=true;
-  marker.line.material.opacity=.75;
-  marker.renderOrder=20;
-  group.add(marker);
+
+// Keep at most four markers per direction in the board's overlay. Repeated
+// wheel ticks update transforms without disposing Three's shared cone mesh.
+export function createSelectionGuides(THREE,group,point){
+ const markers=[];
+ function show(selected,segments){
+  const streams=classifyMirrorSegments(selected,segments);
+  let count=0;
+  function arrows(rays,color,from){
+   for(let i=0;i<Math.min(4,rays.length);i++){
+    const seg=rays[i];
+    const a=point(seg.x,seg.y,1.27),dir=point(seg.nx,seg.ny,1.27).sub(a);
+    const length=dir.length();
+    if(length<.01)continue;
+    dir.normalize();
+    let marker=markers[count++];
+    if(!marker){
+     marker=new THREE.ArrowHelper();
+     marker.line.material.transparent=true;
+     marker.line.material.opacity=.75;
+     marker.renderOrder=20;
+     markers.push(marker);
+    }
+    marker.setColor(color);
+    marker.setDirection(dir);
+    marker.setLength(length*.36,length*.14,length*.065);
+    marker.position.copy(a).addScaledVector(dir,length*from);
+    if(!marker.parent)group.add(marker);
+   }
+  }
+  arrows(streams.incoming,0x8cf8d4,.17);
+  arrows(streams.outgoing,0xffcd86,.15);
+  for(let i=count;i<markers.length;i++)markers[i].removeFromParent();
  }
- // Cyan arrows point into the optic, amber arrows leave the surface. Clear
- // direction cues without competing with the original beam's wavelength color.
- for(const seg of streams.incoming.slice(0,4))arrow(seg,green,.17);
- for(const seg of streams.outgoing.slice(0,4))arrow(seg,orange,.15);
- return streams;
+ function dispose(){
+  for(const arrow of markers){
+   arrow.removeFromParent();
+   arrow.line.material.dispose();
+   arrow.cone.material.dispose();
+  }
+  // The helpers use the same two BufferGeometry objects.
+  markers[0]?.line.geometry.dispose();
+  markers[0]?.cone.geometry.dispose();
+  markers.length=0;
+ }
+ return {show,dispose};
 }
