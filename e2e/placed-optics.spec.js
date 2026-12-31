@@ -14,6 +14,42 @@ async function frameAt(page,width,height){
  await page.evaluate(()=>window.__debug.renderStill());
 }
 
+test('tray selection keeps the original tooltip and stock at desktop scales',async({page})=>{
+ test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('chromatron-graphics-quality','performance'));
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>window.__debug&&document.querySelector('#startup-screen').hidden);
+ await page.evaluate(()=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.chromatron.loadLevels([{title:'Selection',startMovablesInTray:true,
+   pieces:[['laser',2,3,2,1],['target',12,10,0,1],['mirror',7,7,0,0],['prism',8,8,0,0]]}]);
+ });
+ await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready');
+ await page.waitForLoadState('networkidle');
+ const slot=type=>page.locator('#equipment-slots button[data-optic-type="'+type+'"]');
+ const tip=page.locator('#optic-tooltip');
+ for(const [w,h] of [[1093,614],[1280,720],[1366,768]]){
+  await frameAt(page,w,h);
+  await slot('mirror').hover();
+  await expect(tip).toBeVisible();
+  const prior=await tip.evaluateHandle(n=>n.firstChild);
+  const portrait=await slot('mirror').evaluateHandle(n=>n.querySelector('img'));
+  await slot('mirror').click();
+  await expect(slot('mirror')).toHaveAttribute('aria-pressed','true');
+  expect(await tip.evaluate((n,node)=>n.firstChild===node,prior)).toBe(true);
+  await page.mouse.move(10,110);
+  await slot('prism').focus();
+  await expect(tip).toHaveAttribute('data-optic','prism');
+  await page.keyboard.press('Enter');
+  await expect(slot('prism')).toHaveAttribute('aria-pressed','true');
+  await expect(slot('mirror')).toHaveAttribute('aria-pressed','false');
+  expect(await slot('mirror').evaluate((n,img)=>n.querySelector('img')===img,portrait)).toBe(true);
+  await prior.dispose();
+  await portrait.dispose();
+ }
+});
+
 test('temporary inspection keeps the pointer, drop and original framing on desktop',async({page})=>{
  test.setTimeout(150000);
  await page.emulateMedia({reducedMotion:'reduce'});

@@ -44,6 +44,7 @@ test('the point-light loop keeps shadow samplers and all other light types intac
  const compact=compactPointLights(chunk);
  assert.notEqual(compact,chunk);
  assert.ok(compact.includes('if(directLight.visible)'));
+ assert.match(compact,/if\(reach>0\.&&dot\(offsetToLamp,offsetToLamp\)>reach\*reach\*1\.00001\)continue;\s*getPointLightInfo/);
  assert.ok(compact.includes('getPointLightInfo(pointLight,geometryPosition,directLight)'));
  const start=chunk.indexOf('#pragma unroll_loop_start'),end=chunk.indexOf('#pragma unroll_loop_end')+'#pragma unroll_loop_end'.length;
  assert.ok(compact.includes(chunk.slice(start,end)));

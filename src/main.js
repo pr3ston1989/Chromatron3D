@@ -302,7 +302,7 @@ function applyLevelEnvironment(){
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
  const finish=art.finish??art.id;
- collectorField.setBiome(art.scene==='kepler'?'observatory':finish);
+ collectorField.setBiome(art.scene==='kepler'?'observatory':finish,art.region,art.dusk);
  scene.background.setHex(art.sky??art.fog);
  renderer.toneMapping=isKepler()?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=isKepler()?1.06:1.23;
@@ -1300,7 +1300,7 @@ function refreshSelection(){
  // to select or deselect a piece. This was the main source of interaction hitching.
  selectionReticle.setPiece(selected);
  reconcileMirrorReflections();
- rebuildSelectionGuides();renderInventory();updateCoach();syncTransformTools();
+ rebuildSelectionGuides();renderInventory({selectionOnly:true});updateCoach();syncTransformTools();
  placementPreview.visible=false;
  boardOverlayDirty=true;
  refreshOverheadLayout();
@@ -1310,7 +1310,7 @@ function update(changed){
  if(changed)syncInstruments(changed);
  else rebuildPieces();
  selectionReticle.setPiece(selected);
- rebuildSelectionGuides();renderInventory();renderAnalyzer();updateCoach();syncTransformTools();
+ rebuildSelectionGuides();renderInventory({selectionOnly:false});renderAnalyzer();updateCoach();syncTransformTools();
  placementPreview.visible=false;
  boardOverlayDirty=true;
  refreshHintGuide();
@@ -1342,7 +1342,13 @@ const desktopOptics=matchMedia('(min-width:961px) and (orientation:landscape)');
 const compactTrayLabels={multiFilter:'trayMultiFilter',dualReflector:'trayDualReflector',
  quadBender:'trayQuadBender',spectralSwitch:'traySpectralSwitch',primaryLogicGate:'trayPrimaryLogicGate'};
 let trayView=null,trayLayoutPending=false;
-function renderStock(){
+function markStockButton(item,candidates){
+ const pressed=candidates.includes(selected);
+ item.classList.toggle('selected',pressed);
+ if(item.getAttribute('aria-pressed')!==String(pressed))item.setAttribute('aria-pressed',String(pressed));
+ item.classList.toggle('coach-focus',isMirrorTutorial()&&!selected&&item.dataset.opticType==='mirror');
+}
+function renderStock(selectionOnly){
  const el=$('inventory'),desktop=desktopOptics.matches;
  if(trayView?.pieces!==pieces||trayView.language!==language||trayView.desktop!==desktop||
     trayView.region!==activeEnvironment?.region){
@@ -1351,6 +1357,14 @@ function renderStock(){
   slots.addEventListener('scroll',syncEquipmentScroll,{passive:true});
   el.replaceChildren(slots);
   trayView={pieces,language,desktop,region:activeEnvironment?.region,slots,items:new Map()};
+ }else if(selectionOnly){
+  // Selection changes neither stock nor its order. Avoid rebuilding the
+  // index for every piece and walking layout-dependent child collections.
+  for(const {item,candidates} of trayView.items.values()){
+   if(candidates.length)markStockButton(item,candidates);
+  }
+  syncPhoneInstruction();
+  return;
  }
  const {slots,items}=trayView;
  // Assign by level order including placed pieces. Taking the last mirror
@@ -1376,10 +1390,7 @@ function renderStock(){
   if(existing){
    const {item,candidates,count}=existing;
    candidates.splice(0,candidates.length,...stock);
-   const pressed=candidates.includes(selected);
-   item.classList.toggle('selected',pressed);
-   if(item.getAttribute('aria-pressed')!==String(pressed))item.setAttribute('aria-pressed',String(pressed));
-   item.classList.toggle('coach-focus',isMirrorTutorial()&&!selected&&item.dataset.opticType==='mirror');
+   markStockButton(item,candidates);
    const amount='×'+stock.length;
    if(count.textContent!==amount)count.textContent=amount;
    if(slots.children[position]!==item)slots.insertBefore(item,slots.children[position]??null);
@@ -1402,7 +1413,15 @@ function renderStock(){
   item.setAttribute('aria-description',opticDescription(type,language));
   item.addEventListener('mouseenter',e=>showInventoryMechanics(type,e.clientX,e.clientY));
   item.addEventListener('mouseleave',hideOpticTooltip);
-  item.addEventListener('focus',()=>{const b=item.getBoundingClientRect();showInventoryMechanics(type,b.left,b.top+b.height/2)});
+  item.addEventListener('focus',()=>{
+   // A desktop pointer click also focuses the hovered slot. Its tooltip
+   // is docked with CSS, so it needs neither new content nor a layout read.
+   if(desktopOptics.matches){
+    return showInventoryMechanics(type);
+   }
+   const b=item.getBoundingClientRect();
+   showInventoryMechanics(type,b.left,b.top+b.height/2);
+  });
   item.addEventListener('blur',hideOpticTooltip);
   item.setAttribute('aria-label',label);
   if(selected?.inTray&&candidates.includes(selected))item.classList.add('selected');
@@ -1443,9 +1462,11 @@ function renderStock(){
   }
  }
 }
-function renderInventory(){
- renderStock();
- hintControls.sync(selected,relocation,language);
+function renderInventory(update){
+ renderStock(update?.selectionOnly);
+ // Selection and placement also update the workbench, which syncs cues
+ // once the controls have their final visibility.
+ if(!update)hintControls.sync(selected,relocation,language);
  const details=$('optic-info');
  const note=$('phone-optic-note');
  const selectedId=String(selected?.id??'');
@@ -2330,7 +2351,10 @@ function showInventoryMechanics(type,x,y){
  const message=name+'\n'+opticDescription(type,language)+
   (opticExample(type,language)?'\n'+opticExample(type,language):'');
  const tip=$('optic-tooltip');
- tip.textContent=message;tip.dataset.optic=type;
+ // Blurring a different button can hide the tip between hover and focus.
+ // Restore its visibility without replacing the live region's text node.
+ if(tip.textContent!==message)tip.textContent=message;
+ if(tip.dataset.optic!==type)tip.dataset.optic=type;
  tip.classList.remove('hidden','blocked');
  positionOpticTooltip(x,y,desktopOptics.matches);
 }

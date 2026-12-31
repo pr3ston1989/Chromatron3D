@@ -8,6 +8,7 @@ import {createCollectorField} from '../src/collector-field.js';
 import {lightGallery} from '../src/gallery-light.js';
 import {volumeSwitch} from '../src/scenic-light.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
+import {COURTS} from '../src/heritage-courts.js';
 import {createOpticModelLoader} from '../src/optic-model-loader.js';
 import {CLASSIC_TYPE_NAMES} from '../src/classic-pieces.js';
 import {COLORS,trace} from '../src/optics.js';
@@ -36,6 +37,66 @@ test('the physical field intersects every outgoing edge ray, including corners',
  }
  field.updateHits([]);
  assert.equal(tex.image.data.filter((v,i)=>i%4!==3&&v!==0).length,0);
+});
+
+test('challenge mechanisms follow the region independently of the borrowed deck and light rig',async()=>{
+ const file=new URL('../assets/models/scenery/collector-kit.glb',import.meta.url);
+ const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(readFileSync(file)).buffer,'');
+ const field=createCollectorField(THREE,new THREE.Group(),{cells:15,tileSize:1.3,palette:COLORS});
+ field.setRail(scene);
+ const view=new Set(),profiles=new Set(),hues=new Set();
+ const modes={japan:3,greece:1,rome:8,nordic:8,cyber:3,steam:1,springs:1,ink:3};
+ for(const {finish,region} of COURTS.filter(c=>!c.dusk)){
+  field.setBiome(finish,region,false);
+  const bay=field.group.getObjectByName('collector-bays');
+  view.add(bay);
+  const geo=bay.geometry;
+  const {position:p,coupling,finish:paint}=geo.attributes;
+  profiles.add(p.array.join(','));
+  assert.ok(geo.index.count<=1600*3);
+  assert.equal(bay.count,8);
+  const surfaces=new Set(),motion=new Set();
+  for(let i=0;i<p.count;i++){
+   const mode=coupling.getX(i);
+   motion.add(mode);
+   surfaces.add(paint.getX(i));
+   // Mode 3 has a 36 mm oscillation plus a 46 mm pressure stroke.
+   assert.ok(p.getY(i)+(mode===3?.082:0)<1.87,region+' intrudes above the rail');
+   assert.ok(p.getZ(i)<=0);
+   if(mode){
+    assert.ok(p.getY(i)>1.3);
+    if(mode===1||mode===8){
+     const y=mode===8?1.073:1.082;
+     assert.ok(Math.hypot(p.getX(i),p.getZ(i)+y)<y-.3);
+    }
+   }
+  }
+  assert.deepEqual(motion,new Set([0,modes[region]]));
+  assert.equal(surfaces.size,5);
+  for(let i=0;i<8;i++){
+   const matrix=new THREE.Matrix4();
+   bay.getMatrixAt(i,matrix);
+   const b=new THREE.Box3().setFromBufferAttribute(p).applyMatrix4(matrix);
+   assert.ok(Math.max(b.min.x,-b.max.x,b.min.z,-b.max.z)>=9.75);
+   assert.ok(b.max.y<.45&&b.min.y<=0&&b.max.y>0);
+  }
+  const shader={...THREE.ShaderLib.standard,uniforms:{}};
+  bay.material.onBeforeCompile(shader);
+  const {crestLight,samplesRGB}=shader.uniforms;
+  hues.add(samplesRGB.value[1].getHex());
+  const day=crestLight.value.r;
+  field.setBiome(finish,region,true);
+  assert.equal(bay.geometry,geo);
+  assert.ok(crestLight.value.r>day);
+  field.setBiome(finish);
+  assert.notEqual(bay.geometry,geo);
+  assert.equal(crestLight.value.getHex(),0);
+  field.setBiome(finish,region);
+  assert.equal(bay.geometry,geo);
+ }
+ assert.equal(view.size,1);
+ assert.equal(profiles.size,8);
+ assert.equal(hues.size,8);
 });
 
 test('all eight collector housings are outboard, share one contact map and reuse their buffers',async()=>{

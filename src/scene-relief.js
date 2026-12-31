@@ -51,6 +51,9 @@ const gather=`
    // Screen edges do not repeat or mirror silhouettes.
    vec2 edge=min(q,1.-q);
    weight*=smoothstep(0.,.008,min(edge.x,edge.y));
+   // Keep the entire depth spiral and its normalisation. Only fetch HDR
+   // radiance for neighbours that actually contribute to the integral.
+   if(weight==0.)continue;
    vec3 lit=textureLod(radiance,q,0.).rgb;
    vec3 bounce=lit/(lit+.55);
    shade+=weight*(vec3(1.,.98,.93)-.77*bounce);

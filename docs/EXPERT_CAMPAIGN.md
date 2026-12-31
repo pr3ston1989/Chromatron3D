@@ -581,3 +581,27 @@ and Ink keep the smaller set. Planar mirrors skip only the duplicate depth
 meshes since the colour pass already writes depth inside the scissor.
 Keep moving parts, decals, transparency and instanced doors out of that pass.
 Use the full-buffer test above when changing this selection.
+
+### Regional collector mechanisms (0.2.97)
+
+The eight challenge districts share their rail dimensions with the original
+decks. Each district selects its own outboard mechanism in `src/collector-trim.js`.
+A fan, compass, laurel clasp, shield, accelerator, flywheel, flower and flash
+fit on the same pair of bearings. Blender marks moving vertices in UV1.
+`src/collector-drive.js` drives them from actual edge contacts. The idle
+glow follows the district and dusk setting. Glazing carries the incoming
+colour while the metal catches a softer reflection. The three batches still
+contain 60 rail sections, four corners and eight mechanisms.
+
+Rebuild with `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/collector-kit.py`.
+The script imports `collector_courts.py` and writes the editable Blender file
+and GLB to `assets/models/scenery/`. Run `node --test tests/collector-field.test.js`
+to check all poses, including pressure travel, clearance and buffer reuse.
+
+The point light loop now rejects fragments beyond a finite light's range
+before evaluating the lighting model. Infinite lights, point shadow samplers
+and the cutoff boundary retain the Three.js path. The contact pass keeps
+all depth samples and skips the HDR lookup only for a zero weight. For a GPU
+comparison, freeze animation, switch both conditions off and on with the
+same scene and compare the entire RGBA buffer. Use a single laptop power
+profile. Measure mouse selection separately from static rendering.

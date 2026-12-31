@@ -16,6 +16,19 @@ const finishes={
  sanctuary:  [0x382334,0x784c50,0xeda873,0x297979,0xffd68d]
 };
 
+// The original deck still sets the rail profile. A challenge district
+// replaces the intake, metals and local lantern colour independently.
+const crests={
+ japan:  [0x291327,0x522231,0xffc36d,0xc93228,0xffb751],
+ greece: [0x183961,0x236f96,0xffdb94,0xde9534,0x98faff],
+ rome:   [0x401b25,0x953025,0xffcb65,0xaf3519,0xffdf7c],
+ nordic: [0x142436,0x255074,0xd1e8f4,0xc88448,0x50eaff],
+ cyber:  [0x0d102c,0x303d72,0x759cdf,0xe931a8,0x27edff],
+ steam:  [0x281b23,0x17606a,0xffb95a,0xb65a26,0xff8224],
+ springs:[0x163850,0x189978,0xffdf84,0xff5264,0xffec6b],
+ ink:    [0x100e23,0x1e4282,0xf4b52f,0xe3263a,0xffdb53]
+};
+
 // Travel is measured along the rail, then down into the exchange. A stopped
 // clock preserves the steady light without leaving a frozen bright packet.
 const railWave=`
@@ -149,6 +162,7 @@ function collectorPaint(THREE,uniforms){
    uniform vec4 links[8];
    uniform vec3 cornerRGB[4];
    uniform vec3 address;
+   uniform vec3 crestLight;
    vec3 incidence(float u,float channel,float at){
     float delta=(at-u)*pitch;
     return texture2D(contacts,vec2((u+.5)/slots,(channel+.5)/4.)).rgb*exp(-8.*delta*delta);
@@ -191,8 +205,22 @@ function collectorPaint(THREE,uniforms){
      float window=response.z*(1.-smoothstep(.32,.43,offset));
      float receiver=smoothstep(.35,.52,offset)*exp(-1.45*alongBay*alongBay);
      float transfer=railWave(linkTime,route+max(0.,offset-.35)+max(0.,-bezel.y)*.45);
+     // Raking sky reflection and local light from the boss on the metal
+     // shoulders. Fade the local lamp as the actual signal takes over.
+     bool crest=offset>.36&&abs(alongBay)<1.42&&bezel.y>-.51&&crestLight.r>0.;
+     if(crest){
+      vec3 r=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+      float strip=max(0.,1.-abs(r.y-.43)*2.65);
+      float radial=1.-smoothstep(.15,.98,length(vec2(alongBay,offset-1.08)));
+      float idle=1.-step(.001,dot(link.rgb,link.rgb));
+      outgoingLight+=crestLight*(response.y*strip*strip*.38+
+       idle*(radial*(.042+.16*coating)+.21*response.z));
+     }
      float pipe=response.z*smoothstep(.78,1.36,offset)*(1.-smoothstep(-.65,-.48,bezel.y));
      vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z+.41*transfer));
+     // Keep a white strike legible on a gilt wheel. Concentrate the
+     // bright core in the glazing instead of bleaching opaque metal.
+     if(crest)signal*=mix(.24,1.,min(1.,response.z));
      outgoingLight*=1.-.86*pipe*step(.01,dot(link.rgb,link.rgb));
      signal+=link.rgb*pipe*(.58+transfer);
      outgoingLight+=signal;
@@ -225,7 +253,8 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const station={value:stationSlot*uniforms.pitch.value},linkTime={value:-1};
  const links={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
  const corners={value:Array.from({length:4},()=>new THREE.Color(0))};
- const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge,cornerRGB:corners});
+ const crestLight={value:new THREE.Color(0)};
+ const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge,cornerRGB:corners,crestLight});
  const half=cells*tileSize/2;
  const pose=new THREE.Object3D();
  const batch=(geometry,count,name,arrange)=>{
@@ -243,15 +272,15 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   group.add(mesh);
   return mesh;
  };
- let world,kit,bays,ruler,mitres;
+ let world,district,dusk,kit,bays,ruler,mitres;
  const forms=new Map();
  function intake(){
   if(!kit||!world)return;
-  if(!forms.has(world)){
-   const mesh=name=>casting(THREE,kit.getObjectByName(name+'_'+world));
-   forms.set(world,{rail:mesh('ruler'),corner:mesh('mitre'),intake:mesh('intake')});
+  function form(name){
+   if(!forms.has(name))forms.set(name,casting(THREE,kit.getObjectByName(name)));
+   return forms.get(name);
   }
-  const {rail,corner,intake:geo}=forms.get(world);
+  const rail=form('ruler_'+world),corner=form('mitre_'+world),geo=form('intake_'+(district??world));
   if(!bays){
    ruler=batch(rail,4*cells,'collector-cassettes',i=>{
     const a=Math.floor(i/cells)*Math.PI/2;
@@ -280,10 +309,14 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   kit=source;
   intake();
  }
- function setBiome(id){
-  if(id===world)return;
+ function setBiome(id,region,evening=false){
+  const next=Object.hasOwn(crests,region)?region:undefined;
+  if(id===world&&next===district&&dusk===evening)return;
   world=id;
-  finishes[id].forEach((value,i)=>samplesRGB.value[i].setHex(value));
+  district=next;
+  dusk=evening;
+  (crests[district]??finishes[id]).forEach((value,i)=>samplesRGB.value[i].setHex(value));
+  crestLight.value.copy(bayTint.value).multiplyScalar(district?(dusk?1.32:.78):0);
   intake();
  }
  // Scan the four 31-texel rows only when the simulated path changes.

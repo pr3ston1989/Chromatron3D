@@ -8,6 +8,8 @@ test('contact shading uses a single reusable depth attachment only at high quali
  const camera=new PerspectiveCamera(35,1093/614,.1,220);
  const grade=new ShaderPass({uniforms:{},vertexShader:'void main(){}',fragmentShader:'void main(){}'});
  const relief=new SceneRelief(camera,grade);
+ const gather=relief.quad.material.fragmentShader;
+ assert.match(gather,/weight\*=smoothstep[\s\S]+if\(weight==0\.\)continue;\s*vec3 lit=textureLod\(radiance/);
  const target=new WebGLRenderTarget(1093,615);
  const composer={readBuffer:null,renderTarget2:target,swaps:0,swapBuffers(){this.readBuffer=target;this.swaps++}};
  relief.setQuality('performance',target);

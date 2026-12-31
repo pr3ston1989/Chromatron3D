@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, reset_scene, make_material
 from tools.blender.orbital_finish import finish_surface
 from tools.style import clipped_rectangle, export
+from tools.blender.assets import collector_courts
 
 reset_scene()
 coats = [make_material("Collector " + name, color, metal, rough, emit)
@@ -372,6 +373,7 @@ for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto
     model.exchange()
     getattr(model,key)()
     model.export_part("intake_"+key,1600)
+collector_courts.build(Receiver,coats)
 folder=MODELS/'scenery'
 export("collector-kit",parts,folder)
 # In the editable file spread variants out, keeping their object origins at the heel.
