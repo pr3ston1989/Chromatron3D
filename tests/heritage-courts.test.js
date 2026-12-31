@@ -77,7 +77,8 @@ test('all eight bearing walls meet the quay, stay under the board and use three 
    band.material.onBeforeCompile(shader);
    assert.equal(shader.uniforms.tide,record.scenicTime);
    assert.equal(shader.fragmentShader.includes('float breath='),band.material.name==='Radiant');
-   const mobile={greece:{Inlay:6},rome:{Radiant:8,Inlay:8},springs:{Housing:6},steam:{Radiant:6}};
+   // Two central bays now lead to the steps. All remaining dials turn.
+   const mobile={greece:{Inlay:4},rome:{Radiant:6,Inlay:6},springs:{Housing:4},steam:{Radiant:4}};
    const count=mobile[region]?.[band.material.name]??0;
    assert.equal(shader.vertexShader.includes('mat2 axle='),count>0);
    const {position,uv1}=band.geometry.attributes;

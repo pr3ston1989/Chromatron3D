@@ -561,3 +561,23 @@ eight ordinary campaign levels at 1366 × 768 with the Ultra preset. It checks
 the entire colour buffer in both poses and reports the upper median of
 18 timed draws per variant, including a one-pixel GPU readback. The reported
 times describe rendering on the local device and are never CI pass criteria.
+
+### Entrances under the optical deck (0.2.96)
+
+Each of the eight districts has a separate doorway at the end of its paths.
+The four landings share one instanced mesh, between 1,208 and 2,436 triangles
+per instance. The first UV pair carries roughness and metalness. The second
+stores lit glass and local lamp falloff. In `src/court-entries.js` the same
+scenery clock drives the glazing and a projected pool on the steps and paving.
+The latter is an approximation, with no additional shadow cameras.
+
+Run `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-foundations.py`
+from the repository root. This imports `court_entries.py` and rebuilds
+`assets/models/scenery/court-foundations.blend` and its GLB. Then run
+`node --test tests/court-entries.test.js tests/mirror-window.test.js`.
+
+The extended depth pass covers rigid, opaque trim in six districts. Springs
+and Ink keep the smaller set. Planar mirrors skip only the duplicate depth
+meshes since the colour pass already writes depth inside the scissor.
+Keep moving parts, decals, transparency and instanced doors out of that pass.
+Use the full-buffer test above when changing this selection.

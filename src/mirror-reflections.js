@@ -11,12 +11,16 @@ function makeWindowCull(THREE){
  function consider(node){
   if(!node.isMesh||!node.frustumCulled||node.isReflector||node.isSkinnedMesh||
      node.morphTargetInfluences||!node.layers.mask)return;
-  const source=node.boundingSphere===undefined?node.geometry:node;
-  // Let Three compute fresh bounds on first use or after invalidation.
-  if(!source.boundingSphere)return;
-  ball.copy(source.boundingSphere).applyMatrix4(node.matrixWorld);
-  ball.radius+=.35; // sail and foliage displacement, in world metres
-  if(frustum.intersectsSphere(ball))return;
+  // The small sampled rectangle barely benefits from early depth. Its
+  // opaque colour draw still writes the very same depth in each mirror.
+  if(!node.userData.shoreDepth){
+   const source=node.boundingSphere===undefined?node.geometry:node;
+   // Let Three compute fresh bounds on first use or after invalidation.
+   if(!source.boundingSphere)return;
+   ball.copy(source.boundingSphere).applyMatrix4(node.matrixWorld);
+   ball.radius+=.35; // sail and foliage displacement, in world metres
+   if(frustum.intersectsSphere(ball))return;
+  }
   hidden.push(node);
   masks.push(node.layers.mask);
   node.layers.disableAll(); // children retain their own visibility

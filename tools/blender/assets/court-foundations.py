@@ -13,6 +13,7 @@ import bpy
 sys.path.insert(0,str(Path(__file__).parent))
 lamps=import_module('court-beacons')
 import court_corners
+import court_entries
 kit=lamps.kit
 place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
 disk=lamps.disk
@@ -68,14 +69,20 @@ def jamb(x,stone,trim):
         box(x,.16,z+.072,.602,.413,.041,stone)
 
 
+# Two centre bays open onto the stairs. Keep the four populated bays and
+# the posts at each side of the door. The Roman arcade has a shorter pitch.
+bays=(0,1,4,5)
+posts=(-3,-2,-1,1,2,3)
+
+
 def japan():
     # Shoji screens, paired lattice muntins and a gilded rising sun.
     frame('Dark','Brass','Cinnabar')
-    for i in range(-3,4):
+    for i in posts:
         x=i*3
         jamb(x,'Cinnabar','Bronze')
         disk(x,.324,1.22,.112,.12,'Brass',8)
-    for i in range(6):
+    for i in bays:
         x=3*i-7.5
         box(x,.085,.51,2.39,.093,1.427,'Paper')
         for k in range(-2,3):
@@ -93,13 +100,13 @@ def japan():
 def greece():
     # Six metopes, meander frieze over a colonnade, flared capitals.
     frame('Delft','Gold','Ivory')
-    for j in range(7):
-        x=j*3-9
+    for j in posts:
+        x=j*3
         post(x,.106,[(.216,.36),(.407,.33),(.462,.244),(1.72,.195),
                         (1.87,.309),(1.96,.325)],'Cream',10)
         box(x,.124,1.937,.79,.576,.227,'Ivory',.061)
         post(x,.106,[(1.654,.221),(1.727,.226)],'Gold',10)
-    for j in range(6):
+    for j in bays:
         x=j*3-7.5
         for s in (-1,1):
             box(x+s*.887,.158,.33,.109,.15,1.27,'Ivory',.018)
@@ -120,11 +127,11 @@ def greece():
 def rome():
     # Recessed arcades. Each brick closes against a voussoir or keystone.
     frame('Wood','Gold','Bronze')
-    for i in range(-4,5):
+    for i in (-4,-3,-2,-1,1,2,3,4):
         x=i*2.235
         jamb(x,'Ivory','Copper')
         box(x,.295,.46,.165,.099,.96,'Cinnabar')
-    for j in range(8):
+    for j in (0,1,2,5,6,7):
         x=(j-3.5)*2.235
         for k in range(9):
             def arch(r,t):
@@ -149,14 +156,14 @@ def nordic():
     frame('Pine','Brass','Oak')
     for i in range(5):
         box(0,.09,.29+i*.37,18.11,.104,.325,'Wood' if i%2 else 'Oak',.026)
-    for i in range(7):
-        x=i*3-9
+    for i in posts:
+        x=i*3
         jamb(x,'Iron','Bronze')
         for side in (-1,1):
             if abs(x+side)>9:continue
             pole([(x+side*.08,.232,.36),(x+side*.37,.232,1.04),
                   (x+side*1.17,.232,2.09)],.101,'Pine',5)
-    for i in range(6):
+    for i in bays:
         x=i*3-7.5
         disk(x,.295,1.225,.832,.172,'Cinnabar' if i%2 else 'Delft',16)
         bead(x,1.225,.791,.791,.073,'Brass',16,.298)
@@ -172,12 +179,12 @@ def nordic():
 def cyber():
     # Vent slats draw across each heat exchanger towards the lit central bus.
     frame('Onyx','Ice','Indigo')
-    for i in range(-3,4):
+    for i in posts:
         x=i*3
         relief([(x-.217,.247),(x-.286,1.66),(x-.185,2.18),(x+.21,2.18),
                 (x+.285,.69),(x+.198,.247)],.417,.376,'Lead')
         box(x,.425,.812,.126,.038,1.014,'Ice')
-    for i in range(6):
+    for i in bays:
         x=3*i-7.5
         for k in range(7):
             a=x-1.159+k*.303
@@ -193,10 +200,10 @@ def steam():
     frame('Pine','Brass','Wood')
     for z in (.645,1.715):
         pole([(-9.18,.162,z),(9.18,.162,z)],.178,'Copper',10)
-        for j in range(7):
-            x=3*j-9
+        for j in posts:
+            x=j*3
             pole([(x-.154,.162,z),(x+.154,.162,z)],.246,'Brass',10)
-    for i in range(6):
+    for i in bays:
         x=i*3-7.5
         disk(x,.254,1.171,.785,.21,'Iron',14)
         disk(x,.312,1.171,.54,.161,'Aqua',14)
@@ -212,11 +219,11 @@ def steam():
 def springs():
     # Stems rooted at the pipe joints, cream five-lobed flowers at the span.
     frame('Aqua','Honey','Delft')
-    for j in range(7):
-        x=j*3-9
+    for j in posts:
+        x=j*3
         post(x,.102,[(.225,.263),(1.855,.268),(1.86,.36),(2.168,.361)],'Sage',10)
         post(x,.102,[(.415,.307),(.554,.307)],'Brass',10)
-    for j in range(6):
+    for j in bays:
         x=j*3-7.5
         for side in (-1,1):
             relief([(x+side*.364,.434),(x+side*.87,.452),(x+side*1.102,.854),
@@ -234,7 +241,7 @@ def springs():
 def ink():
     # A radio lightning emblem with offset black keylines and screen-print rays.
     frame('Indigo','Gold','Onyx')
-    for i in range(6):
+    for i in bays:
         x=i*3-7.5
         for k in range(3):
             box(x,.137,.711+k*.524,2.603,.095,.108,'Card')
@@ -244,8 +251,8 @@ def ink():
                 (-.354,.414),(-.084,1.089),(-.594,1.089)]
         for offset,depth,mat in ((.1,.301,'Onyx'),(0,.362,'Gold')):
             relief([(x+u+offset,v-offset) for u,v in points],depth,.06,mat)
-    for j in range(7):
-        x=3*j-9
+    for j in posts:
+        x=j*3
         box(x,.15,.23,.284,.39,1.94,'Onyx')
         for k in range(3):
             box(x,.367,.729+k*.406,.148,.106,.161,'Azure')
@@ -292,11 +299,14 @@ def export():
         parts.append(obj)
     finish=kit.paint('Corner',(1,1,1),.124,.58)
     parts.extend(court_corners.build(builder.__name__,finish) for builder in models)
+    parts.extend(court_entries.entries(kit.paint('Entry',(1,1,1),.124,.58)))
     folder=kit.MODELS/'scenery'
     lamps.life.export('court-foundations',parts,folder)
     for i,part in enumerate(parts):
         part.location.y=(i%len(models))*3
-        if i>=len(models):
+        if i>=2*len(models):
+            part.location.x=-13
+        elif i>=len(models):
             part.location.x=12
             part.location.z=3.7
     bpy.context.preferences.filepaths.save_version=0

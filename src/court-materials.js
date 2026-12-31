@@ -1,3 +1,4 @@
+import {doorLight,thresholdLight,lightEntry} from './court-entries.js';
 import {mountCourtLife} from './court-life.js';
 import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
@@ -164,10 +165,11 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
- const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy'||kind==='corner'||kind==='hall';
+ const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy'||kind==='corner'||kind==='hall'||kind==='entry';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const byCorner=kind==='corner'||(kind==='sill'&&!bulb);
+ const atEntry=kind==='entry'||kind==='sill'&&!bulb||kind==='stone'&&['Terrace','Masonry','Moss'].includes(material.name);
  const mapped=kind==='stone'||kind==='water';
  if(metal){
   material.roughness=material.name==='Gold'?.26:.37;
@@ -177,9 +179,10 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const holo=material.name==='Moving Koi Holo';
  const roof=material.name==='Roof';
  const finish=kind==='sill'?probe.region+'-'+material.name:'';
- material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows,finish].join(':');
+ material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows,atEntry,finish].join(':');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
+  if(atEntry)shader.uniforms.doorTint=probe.doorTint;
   if(byCorner)shader.uniforms.quayLight=probe.quayLight;
   shader.uniforms.coastSample=relief;
   shader.uniforms.skyTint=probe.skyTint;
@@ -224,6 +227,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    uniform sampler2D coastSample;
    uniform vec3 skyTint,hazeSun,daylight,stageTint;
    uniform vec4 stage;
+   ${atEntry?'uniform vec3 doorTint;':''}
    ${byCorner?'uniform vec4 quayLight;':''}
    ${bulb?'':storeys}
    ${roof?'uniform vec2 roofPitch; uniform vec3 roofProfile;':''}
@@ -260,6 +264,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${bulb?'':bouncedLight}
    ${illuminate?lampLight:''}
    ${byCorner?penumbra:''}
+   ${atEntry?thresholdLight:''}
    ${shafts}
    ${holo?'outgoingLight*=.79+.41*sin(shore.y*31.-tide*3.);':''}
    ${ink?printed:''}
@@ -272,6 +277,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
   if(kind==='canopy')animateCanopy(shader);
+  if(kind==='entry')lightEntry(shader);
   if(kind==='hall')lightHall(shader);
   if(kind==='corner')lightCorner(shader);
  };
@@ -293,6 +299,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   roofPitch:{value:new THREE.Vector2(width,length)},
   roofProfile:{value:new THREE.Vector3(depth,rib,stagger)}
  };
+ probe.doorTint=doorLight(THREE,definition.region);
  probe.terrain=groundField(THREE,definition.region);
  probe.radiance=courtRadiance(THREE,definition.region,definition.dusk);
  probe.skyTint={value:new THREE.Color(definition.haze)};
@@ -352,7 +359,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   if(ink&&['Ink','Lacquer','Gold','Roof','Masonry','Cornice'].includes(mat.name))outline(THREE,part);
   dress(mat,kind,scenicTime,relief,probe,ink);
  });
- primeShore(THREE,group,clearance);
+ primeShore(THREE,group,clearance,definition.region);
  if(definition.region==='steam'){
   // Two chimney flues per boiler, expressed in the same local quay frame.
   const scale=1.84,mouths=[];
@@ -386,14 +393,12 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   mountCorners(THREE,record,bearings,mat=>dress(mat,'corner',scenicTime,relief,probe,definition.region==='ink'));
   // The foot rests on the same 8.30 m ledge as the bottom step.
   // All four sides use a single set of Blender buffers and baked cavities.
-  wall.updateMatrixWorld(true);
   const pose=new THREE.Matrix4();
-  wall.traverse(part=>{
-   if(!part.isMesh)return;
+  function install(part,kind){
    const mat=part.material.clone();
-   dress(mat,'sill',scenicTime,relief,probe,definition.region==='ink');
+   dress(mat,kind,scenicTime,relief,probe,definition.region==='ink');
    const band=new THREE.InstancedMesh(part.geometry,mat,4);
-   band.name=wall.name+' · '+mat.name;
+   band.name=kind==='entry'?part.name:wall.name+' · '+mat.name;
    band.castShadow=mat.name!=='Radiant';
    band.receiveShadow=true;
    for(let i=0;i<4;i++){
@@ -402,7 +407,14 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
     band.setMatrixAt(i,pose.multiply(part.matrixWorld));
    }
    root.add(band);
-  });
+  }
+  wall.updateMatrixWorld(true);
+  wall.traverse(part=>{if(part.isMesh)install(part,'sill')});
+  const entry=bearings.getObjectByName('Entry_'+definition.region);
+  if(entry?.isMesh){
+   entry.updateMatrixWorld(true);
+   install(entry,'entry');
+  }
  }
  if(actors)flight(THREE,record,actors,mat=>dress(mat,'detail',scenicTime,relief,probe,false));
  if(district)wisps(THREE,record,clearance);

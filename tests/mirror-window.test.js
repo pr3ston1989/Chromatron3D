@@ -29,6 +29,10 @@ for(const size of [160,320,512]){
   world.add(off);
   child.position.set(-6,0,0);
   off.add(child);
+  const depth=child.clone(false);
+  depth.userData.shoreDepth=true;
+  depth.layers.enable(5);
+  off.add(depth);
   const drifting=off.clone(false);
   drifting.frustumCulled=false;
   world.add(drifting);
@@ -57,6 +61,7 @@ for(const size of [160,320,512]){
     if(m===main){
      assert.equal(off.layers.mask,0);
      assert.equal(child.layers.mask,1);
+     assert.equal(depth.layers.mask,0);
      assert.equal(drifting.layers.mask,33);
      outside.onBeforeRender(this,scene,eye);
      inside.onBeforeRender(this,scene,eye);
@@ -74,6 +79,7 @@ for(const size of [160,320,512]){
   assert.equal(world.onBeforeRender,original);
   assert.equal(world.matrixWorldAutoUpdate,true);
   assert.equal(off.layers.mask,33);
+  assert.equal(depth.layers.mask,33);
   renderer.render=function(scene,eye){
    scene.onBeforeRender(this,scene,eye,target);
    assert.equal(off.layers.mask,0);
@@ -81,6 +87,7 @@ for(const size of [160,320,512]){
   };
   assert.throws(()=>main.onBeforeRender(renderer,world,camera),/interrupted pass/);
   assert.equal(off.layers.mask,33);
+  assert.equal(depth.layers.mask,33);
   assert.equal(world.onBeforeRender,original);
   for(const m of [main,inside,outside]){
    assert.equal(m.getRenderTarget().scissorTest,false);

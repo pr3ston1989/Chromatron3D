@@ -22,12 +22,17 @@ export function frameBank(vertex){
  `);
 }
 
-export function primeShore(THREE,group,clearance){
+// The heavy, mostly opaque masonry and trim are worth priming in the
+// historic and industrial harbours. Keep the sparse toy and ink façades
+// on the smaller pass, including the offset comic outlines.
+const trim=new Set(['Gold','Light','Silk','Lacquer','Sign','Landmark','Framework','Skyline','Shadow','Windows']);
+export function primeShore(THREE,group,clearance,region){
+ const deep=region&&region!=='ink'&&region!=='springs';
  const materials=new Map(),parts=[];
  group.traverse(part=>{
   if(!part.isMesh||part.isInstancedMesh||part.isSkinnedMesh||part.morphTargetInfluences)return;
   const mat=part.material;
-  if(!solid.has(mat.name)||mat.transparent||mat.alphaTest||mat.alphaHash||mat.polygonOffset||
+  if(!(solid.has(mat.name)||deep&&trim.has(mat.name))||mat.transparent||mat.alphaTest||mat.alphaHash||mat.polygonOffset||
      mat.displacementMap||!mat.depthWrite||!mat.depthTest||mat.depthFunc!==THREE.LessEqualDepth)return;
   parts.push(part);
  });
@@ -53,6 +58,7 @@ export function primeShore(THREE,group,clearance){
   const cover=new THREE.Mesh(parent.geometry,depth);
   cover.name='Depth · '+parent.material.name;
   cover.renderOrder=-80;
+  cover.userData.shoreDepth=true;
   cover.matrixAutoUpdate=false;
   cover.raycast=()=>{};
   parent.add(cover);
