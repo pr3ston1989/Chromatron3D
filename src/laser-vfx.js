@@ -1,4 +1,5 @@
 import {createIncidentStrip,incidentChain,tracePath,linkedLegs} from './incident-light.js';
+import {laserBatch,contactGlints} from './laser-effects.js';
 import {lightField} from './analysis.js';
 import {createBeamBatcher} from './beam-batching.js';
 import {boardContrast} from './board-contrast.js';
@@ -10,23 +11,13 @@ const flareTextureCache=new WeakMap();
 
 // A pool of refracted light below each live crystal. Batch all wavelengths
 // in one transparent pass, even when the point-light budget is zero.
-function receiverPools(THREE,parent,targets,palette,point,crowding){
+const corners=[-1,-1,-1,1,1,1,-1,-1,1,1,1,-1];
+function receiverPools(THREE,parent,targets,palette,point,cache){
  if(!targets.length)return;
- const vertices=[],uv=[],colors=[];
- for(const {x,y,color} of targets){
-  const c=new THREE.Color(palette[color]),p=point(x,y,.032);
-  for(const [u,v] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){
-   vertices.push(p.x+u*1.14,p.y,p.z+v*1.14);
-   uv.push(u,v);
-   colors.push(c.r,c.g,c.b);
-  }
- }
- const geometry=new THREE.BufferGeometry();
- for(const [name,array,size] of [['position',vertices,3],['uv',uv,2],['spectrum',colors,3]])
-  geometry.setAttribute(name,new THREE.Float32BufferAttribute(array,size));
- const material=new THREE.ShaderMaterial({
+ const mesh=laserBatch(THREE,parent,cache,'receiver-caustics',targets.length*6,
+  {position:3,uv:2,spectrum:3},6,()=>new THREE.ShaderMaterial({
   depthWrite:false,transparent:true,toneMapped:false,blending:THREE.AdditiveBlending,
-  uniforms:{uPool:{value:1-.51*crowding}},
+  uniforms:{uPool:{value:1}},
   vertexShader:`
    attribute vec3 spectrum;
    varying vec3 hue;
@@ -54,10 +45,21 @@ function receiverPools(THREE,parent,targets,palette,point,crowding){
     vec3 caustic=hue*(.46*halo+.46*rim+.25*ray)+vec3(.16)*rim*facet;
     gl_FragColor=vec4(caustic,uPool*(1.-smoothstep(.76,1.,r)));
    }`
- });
- const mesh=new THREE.Mesh(geometry,material);
- mesh.name='receiver-caustics';mesh.renderOrder=6;parent.add(mesh);
- return material.uniforms.uPool;
+ }));
+ const {position,uv,spectrum}=mesh.geometry.attributes;
+ const c=new THREE.Color();
+ let i=0;
+ for(const {x,y,color} of targets){
+  const p=point(x,y,.032);
+  c.set(palette[color]);
+  for(let j=0;j<corners.length;j+=2){
+   const u=corners[j],v=corners[j+1];
+   position.setXYZ(i,p.x+u*1.14,p.y,p.z+v*1.14);
+   uv.setXY(i,u,v);
+   spectrum.setXYZ(i++,c.r,c.g,c.b);
+  }
+ }
+ return mesh.material.uniforms.uPool;
 }
 
 /**
@@ -120,15 +122,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  }
  const flareTexture=getLaserFlareTexture(THREE);
  function flare(x,y,color,scale,opacity=.48,at=point(x,y,.78),impact=null){
-  const m=new THREE.SpriteMaterial({
-   map:flareTexture,color:new THREE.Color(palette[color]),transparent:true,
-   depthWrite:false,depthTest:true,toneMapped:false,opacity,blending:THREE.AdditiveBlending
-  });
-  const sprite=new THREE.Sprite(m);
-  sprite.position.copy(at);
-  sprite.scale.setScalar(scale);sprite.renderOrder=12;parent.add(sprite);
-  flicker.push({sprite,scale,impact,opacity:opacity*(1-.38*crowding)});
-  m.opacity=opacity*(1-.38*crowding);
+  flicker.push({at,color:new THREE.Color(palette[color]),scale,impact,opacity:opacity*(1-.38*crowding)});
  }
  // Shader ribbons are assembled in shared GPU buffers instead of
  // allocating one mesh per ray segment. Color/layer still define materials.
@@ -172,29 +166,11 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
 
  // Directional moving photons reveal how the light travels, especially with
  // several mirrors. A single GPU points draw call handles the entire board.
- const photonStarts=[],photonEnds=[],photonColors=[],photonPhases=[],photonSizes=[];
  const usedSegments=beamSpans(drawnSegments,positions,true).slice(0,120);
- for(let i=0;i<usedSegments.length;i++){
-  const seg=usedSegments[i];
-  const [a,b]=ends(seg);
-  for(let n=0;n<2;n++){
-   photonStarts.push(...a.toArray());
-   photonEnds.push(...b.toArray());
-   const c=new THREE.Color(palette[seg.color]);
-   photonColors.push(c.r,c.g,c.b);
-   photonPhases.push(((i*0.61803398875+n*.47)%1+1)%1);
-   photonSizes.push(n===0?2.8:1.8);
-  }
- }
  let photons=null;
- if(photonPhases.length){
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(photonStarts,3));
-  geo.setAttribute('aDestination',new THREE.Float32BufferAttribute(photonEnds,3));
-  geo.setAttribute('aColor',new THREE.Float32BufferAttribute(photonColors,3));
-  geo.setAttribute('aPhase',new THREE.Float32BufferAttribute(photonPhases,1));
-  geo.setAttribute('aSize',new THREE.Float32BufferAttribute(photonSizes,1));
-  const mat=new THREE.ShaderMaterial({
+ if(usedSegments.length){
+  photons=laserBatch(THREE,parent,buffers,'laser-photons',usedSegments.length*2,
+   {position:3,aDestination:3,aColor:3,aPhase:1,aSize:1},11,()=>new THREE.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
    blending:THREE.AdditiveBlending,
    uniforms:{uTime:{value:0}},
@@ -224,11 +200,22 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
      gl_FragColor=vec4(vColor*(.61*hot+.29*haze)+vec3(.035)*hot,alpha);
     }
    `
-  });
-  photons=new THREE.Points(geo,mat);
-  photons.renderOrder=11;
-  photons.frustumCulled=false;
-  parent.add(photons);
+  }),'points');
+  const {position,aDestination,aColor,aPhase,aSize}=photons.geometry.attributes;
+  const c=new THREE.Color();
+  for(let i=0;i<usedSegments.length;i++){
+   const seg=usedSegments[i];
+   const [a,b]=ends(seg);
+   c.set(palette[seg.color]);
+   for(let n=0;n<2;n++){
+    const j=i*2+n;
+    position.setXYZ(j,a.x,a.y,a.z);
+    aDestination.setXYZ(j,b.x,b.y,b.z);
+    aColor.setXYZ(j,c.r,c.g,c.b);
+    aPhase.setX(j,((i*0.61803398875+n*.47)%1+1)%1);
+    aSize.setX(j,n===0?2.8:1.8);
+   }
+  }
  }
  // A handful of real point lights let surrounding metallic tiles respond to
  // the laser wavelength. Bound the cost for integrated laptop GPUs.
@@ -317,43 +304,8 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  if(impactPoints.length){
   const SPARKS_PER_IMPACT=20;
   const totalSparks=impactPoints.length*SPARKS_PER_IMPACT;
-  const sparkOrigins=new Float32Array(totalSparks*3);
-  const sparkVelocities=new Float32Array(totalSparks*3);
-  const sparkColors=new Float32Array(totalSparks*3);
-  const sparkPhases=new Float32Array(totalSparks);
-  const sparkLifetimes=new Float32Array(totalSparks);
-  let si=0;
-  for(const imp of impactPoints){
-   const c=new THREE.Color(palette[imp.color]);
-   // Reflect direction: sparks fly back from the wall
-   const reflect=imp.dir.clone().negate();
-   for(let n=0;n<SPARKS_PER_IMPACT;n++){
-    const idx=si*3;
-    sparkOrigins[idx]=imp.pos.x;
-    sparkOrigins[idx+1]=imp.pos.y;
-    sparkOrigins[idx+2]=imp.pos.z;
-    // Random spray around reflected direction
-    const spread=0.7+Math.random()*1.3;
-    const angle=(Math.random()-.5)*Math.PI*.85;
-    const upKick=0.5+Math.random()*2.0;
-    sparkVelocities[idx]=reflect.x*spread+Math.sin(angle)*0.9;
-    sparkVelocities[idx+1]=upKick;
-    sparkVelocities[idx+2]=reflect.z*spread+Math.cos(angle)*0.9;
-    sparkColors[si*3]=c.r;
-    sparkColors[si*3+1]=c.g;
-    sparkColors[si*3+2]=c.b;
-    sparkPhases[si]=Math.random();
-    sparkLifetimes[si]=0.35+Math.random()*0.55;
-    si++;
-   }
-  }
-  const sparkGeo=new THREE.BufferGeometry();
-  sparkGeo.setAttribute('position',new THREE.Float32BufferAttribute(sparkOrigins,3));
-  sparkGeo.setAttribute('aVelocity',new THREE.Float32BufferAttribute(sparkVelocities,3));
-  sparkGeo.setAttribute('aColor',new THREE.Float32BufferAttribute(sparkColors,3));
-  sparkGeo.setAttribute('aPhase',new THREE.Float32BufferAttribute(sparkPhases,1));
-  sparkGeo.setAttribute('aLifetime',new THREE.Float32BufferAttribute(sparkLifetimes,1));
-  const sparkMat=new THREE.ShaderMaterial({
+  sparks=laserBatch(THREE,parent,buffers,'laser-sparks',totalSparks,
+   {position:3,aVelocity:3,aColor:3,aPhase:1,aLifetime:1},13,()=>new THREE.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
    blending:THREE.AdditiveBlending,
    uniforms:{uTime:{value:0}},
@@ -396,13 +348,27 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
      gl_FragColor=vec4(vColor*(2.2*core+0.7*glow),alpha);
     }
    `
-  });
-  sparks=new THREE.Points(sparkGeo,sparkMat);
-  sparks.renderOrder=13;
-  sparks.frustumCulled=false;
-  parent.add(sparks);
+  }),'points');
+  const {position,aVelocity,aColor,aPhase,aLifetime}=sparks.geometry.attributes;
+  let si=0;
+  for(const imp of impactPoints){
+   const c=new THREE.Color(palette[imp.color]);
+   // Reflect direction: sparks fly back from the wall
+   for(let n=0;n<SPARKS_PER_IMPACT;n++){
+    position.setXYZ(si,imp.pos.x,imp.pos.y,imp.pos.z);
+    const spread=0.7+Math.random()*1.3;
+    const angle=(Math.random()-.5)*Math.PI*.85;
+    const upKick=0.5+Math.random()*2.0;
+    aVelocity.setXYZ(si,-imp.dir.x*spread+Math.sin(angle)*.9,upKick,-imp.dir.z*spread+Math.cos(angle)*.9);
+    aColor.setXYZ(si,c.r,c.g,c.b);
+    aPhase.setX(si,Math.random());
+    aLifetime.setX(si,0.35+Math.random()*0.55);
+    si++;
+   }
+  }
  }
- const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,crowding);
+ const glints=contactGlints(THREE,parent,buffers,flareTexture,flicker);
+ const pool=receiverPools(THREE,parent,activePieces.filter(p=>p.type==='target'&&litTargets.has(p.id)),palette,point,buffers);
  if(pool)laserGeometryStats.drawCalls++;
  const lamps=parent.children.filter(x=>x.isPointLight).map(light=>[light,light.intensity*(1-.35*crowding)]);
  let activePath=null,strip=null,legs=[],litRoute=[];
@@ -420,10 +386,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   for(const [light,base] of lamps)light.intensity=base*(inspecting?.27:1);
   if(photons)photons.visible=!activePath&&!inspecting;
   if(sparks)sparks.visible=!activePath&&!inspecting;
-  for(const {sprite,opacity,impact} of flicker){
-   sprite.material.opacity=opacity*(inspecting?.19:1);
-   if(impact!==null)sprite.visible=!activePath?.dim.has(impact);
-  }
+  glints?.expose(inspecting,activePath);
  }
  syncExposure();
  return {
@@ -456,13 +419,10 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    if(strip?.mesh.visible)strip.update(seconds);
    if(photons)photons.material.uniforms.uTime.value=seconds;
    if(sparks)sparks.material.uniforms.uTime.value=seconds;
-   for(const f of flicker){
-    const pulse=1+.055*Math.sin(seconds*7+f.sprite.position.x*.4);
-    f.sprite.scale.setScalar(f.scale*pulse);
-   }
+   glints?.update(seconds);
   },
   dispose(){
-   // The parent disposes transient effects. Ribbons live until level exit.
+   // The parent disposes transient effects. Cached effects live until level exit.
    buffers?.detach();
   }
  };

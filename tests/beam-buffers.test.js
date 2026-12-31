@@ -69,3 +69,45 @@ test('growing the range retires only the small buffers and exiting releases all 
  assert.equal(cache.meshes.size,0);
  assert.equal(group.getObjectByName('batched-laser-ribbon'),undefined);
 });
+
+test('one reusable glint draw preserves edge masks, light pools and particles across moves',()=>{
+ const group=new THREE.Group(),cache=createBeamBuffers();
+ const make=n=>{
+  const beams=rows(n);
+  const targets=Array.from({length:n},(_,y)=>({type:'target',id:y,x:14,y,color:7}));
+  const received=new Map(targets.map(({id})=>[id,7]));
+  const hits=targets.map(({y})=>({x:14,y,nx:14.5,ny:y,color:7}));
+  return renderLaserFX(THREE,group,beams,targets,received,COLORS,point,{},hits,null,cache);
+ };
+ let fx=make(5);
+ const glints=group.getObjectByName('laser-glints');
+ assert.equal(glints.geometry.instanceCount,10);
+ assert.equal(cache.effects.size,4);
+ const snapshot=Array.from(cache.effects.values(),m=>[m,m.geometry,m.material]);
+ const signal=glints.geometry.attributes.signal;
+ fx.update(.8);
+ fx.preview({dim:new Set([edgeId(14,0,14.5,0)])});
+ assert.equal(signal.getW(0),0);
+ assert.ok(signal.getW(1)>0&&signal.getW(5)>0);
+ fx.dispose();
+ disposeGroupChildren(group);
+ assert.ok(snapshot.every(([m])=>!m.parent));
+ fx=make(1);
+ assert.equal(glints.geometry.instanceCount,2);
+ assert.ok(signal.getW(0)>0);
+ assert.equal(glints.material.uniforms.pulse.value,0);
+ assert.equal(group.getObjectByName('receiver-caustics').geometry.drawRange.count,6);
+ // Two photons on either side of the crystal, including the half-cell to the rim.
+ assert.equal(group.getObjectByName('laser-photons').geometry.drawRange.count,4);
+ assert.equal(group.getObjectByName('laser-sparks').geometry.drawRange.count,20);
+ let destroyed=0;
+ for(const [m,g,mat] of snapshot){
+  assert.ok(m.visible&&m.parent===group&&m.geometry===g&&m.material===mat);
+  g.addEventListener('dispose',()=>destroyed++);
+  mat.addEventListener('dispose',()=>destroyed++);
+ }
+ cache.dispose();
+ cache.dispose();
+ assert.equal(destroyed,8);
+ assert.equal(cache.effects.size,0);
+});

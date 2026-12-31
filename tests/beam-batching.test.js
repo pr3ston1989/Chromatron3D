@@ -11,6 +11,17 @@ import {COLORS,trace} from '../src/optics.js';
 import ports from '../src/optic-ports.json' with {type:'json'};
 import {measurePorts} from '../tools/measure-optic-ports.mjs';
 
+function flashes(group){
+ const {geometry,material}=group.getObjectByName('laser-glints');
+ const {origin,signal,diameter}=geometry.attributes;
+ return Array.from({length:geometry.instanceCount},(_,i)=>({
+  position:new THREE.Vector3().fromBufferAttribute(origin,i),
+  color:new THREE.Color().fromBufferAttribute(signal,i),
+  opacity:signal.getW(i)*material.uniforms.uVisibility.value,
+  scale:diameter.getX(i)
+ }));
+}
+
 test('contact offsets match the exported glass on every heading',async()=>{
  assert.deepEqual(ports,await measurePorts(),'refresh with node tools/measure-optic-ports.mjs after changing a GLB');
  for(const type of ['mirror','splitter','bender','filter','prism']){
@@ -36,9 +47,9 @@ test('a rotated prism lights each glass face at its measured distance without ex
   {opticScale:1.05,maxBeamLights:0,maxOpticLights:0},[{x:7,y:14,nx:7,ny:14.5,color:4}]);
  assert.equal(fx.geometryStats.drawCalls,12);
  assert.equal(fx.dynamicLightCount,0);
- const sprites=scene.children.filter(p=>p.isSprite);
- assert.equal(sprites.length,1,'only the boundary impact uses a sprite');
- assert.ok(sprites[0].position.equals(point(7,14.5,.78)));
+ const sprites=flashes(scene);
+ assert.equal(sprites.length,1,'only the boundary impact emits a glint');
+ assert.ok(sprites[0].position.distanceTo(point(7,14.5,.78))<1e-5);
  const halos=scene.children.filter(n=>n.renderOrder===8);
  assert.equal(halos.length,4);
  for(const [mask,dir,startsHere] of [[7,6,false],[1,4,false],[2,3,false],[4,2,true]]){
@@ -142,7 +153,7 @@ test('wall flashes and sparks share the actual struck face and merge coincident 
  const fx=renderLaserFX(THREE,group,segments,pieces,new Map(),COLORS,point,
   {maxBeamLights:0,maxOpticLights:0});
  assert.equal(fx.dynamicLightCount,0);
- const impacts=group.children.filter(n=>n.isSprite&&n.scale.x<1);
+ const impacts=flashes(group).filter(n=>n.scale<1);
  const sparks=group.children.find(n=>n.geometry?.attributes.aVelocity);
  assert.equal(impacts.length,ports.length);
  assert.equal(segments[0].color,1);
@@ -160,7 +171,7 @@ test('wall flashes and sparks share the actual struck face and merge coincident 
   const expected=impacts[i].position;
   const offset=expected.clone().sub(point(4,4,0)).sub(face.point);
   assert.ok(offset.dot(outward)>0&&offset.length()<.02,'impact must clear the actual GLB face by less than 2 cm');
-  assert.equal(impacts[i].material.color.getHexString(),COLORS[color].slice(1));
+  assert.equal(impacts[i].color.getHexString(),COLORS[color].slice(1));
   assert.ok(new THREE.Vector3().fromBufferAttribute(start,i*start.count/ports.length).distanceTo(expected)<1e-5);
  }
 });
@@ -178,9 +189,9 @@ test('receiver flares use the matched target color and skip the wrong wavelength
   {x:6,y:5,nx:7,ny:5,color:2}
  ];
  renderLaserFX(THREE,scene,segments,pieces,new Map([[1,3],[2,2]]),COLORS,point);
- const flares=scene.children.filter(obj=>obj.isSprite);
+ const flares=flashes(scene);
  assert.equal(flares.length,1);
- assert.equal(flares[0].material.color.getHexString(),COLORS[3].slice(1));
+ assert.equal(flares[0].color.getHexString(),COLORS[3].slice(1));
  const pool=scene.getObjectByName('receiver-caustics');
  assert.equal(pool.geometry.attributes.position.count,6);
  const both=new THREE.Group();
@@ -217,7 +228,8 @@ test('isolating an input reuses one strip, respects move previews and restores t
  ]).flat();
  const fx=renderLaserFX(THREE,scene,edges,[a,b,target],new Map([[1,5]]),COLORS,point);
  const draws=fx.geometryStats.drawCalls;
- const energy=()=>scene.children.filter(n=>n.isPointLight||n.isSprite).map(n=>n.isSprite?n.material.opacity:n.intensity);
+ const energy=()=>[...scene.children.filter(n=>n.isPointLight).map(n=>n.intensity),
+  ...flashes(scene).map(n=>n.opacity)];
  const bright=energy();
  assert.equal(scene.getObjectByName('incident-spectrum'),undefined);
  fx.inspect(a,target);
@@ -263,7 +275,7 @@ test('a west-facing source is trimmed to its lens after canonicalising the span'
  const positions=scene.children.find(obj=>obj.renderOrder===9).geometry.getAttribute('position');
  assert.ok(Math.abs(positions.getX(2)-(3-.427))<1e-5);
  assert.equal(positions.getY(2),Math.fround(.78));
- const muzzle=scene.children.find(obj=>obj.isSprite);
+ const [muzzle]=flashes(scene);
  assert.ok(Math.abs(muzzle.position.x-(3-.515))<1e-5);
 });
 

@@ -505,7 +505,10 @@ Chromium UI screenshots cover compact laptops, scaled desktops, and fullscreen.
 - The program no longer rebuilds every mesh and planar mirror when selecting a piece. It updates the reticle and, when needed, moves the limited reflection render targets to whichever mirror is being inspected.
 - **Mouse wheel** rotates selected optics; **Shift + wheel** zooms. Trackpad sub-detents accumulate to one step, while ordinary ~100px wheel detents remain exactly one 45° step (no unintentional extra fourth-step rotation).
 - Physical mirror models smoothly continue from their current angular pose when several steps arrive together or direction reverses. The deterministic optical solver still resolves instantly.
-- Lens flare sprites reuse one cached GPU texture, reducing stutter during repeated turns.
+- Lens flares use one instanced draw with a shared texture. Impacts, source
+  glints and crystal highlights keep their own intensity and preview mask.
+  Photons, sparks and crystal caustics reuse per-board buffers across turns.
+  Larger routes grow their own storage and level changes release it.
 - `tests/wheel-rotation.test.js`, `tests/selection-reticle.test.js` and Chromium browser tests protect these behaviors.
 
 ## Precision 3D asset production
