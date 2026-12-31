@@ -43,8 +43,22 @@ export function mountVideoSettings($,{read,change}){
  note.before(status);
  status.append(panel.querySelector('strong'),adapter);
  note.id='video-tip';
- let lang=0,full=false,tip=null;
+ let lang=0,full=false,tip=null,defaultTip='';
+ const keys=new Map();
+ function describeTip(key){
+  tip=key;
+  note.textContent=key==='auto'?autoButton.title:tips[key]?.[lang]??defaultTip;
+ }
+ function describe(control,key){
+  keys.set(control,key);
+  control.setAttribute('aria-describedby',note.id);
+  control.onfocus=control.onpointerenter=()=>describeTip(key);
+  control.onblur=control.onpointerleave=()=>{
+   if(tip===key)describeTip(keys.get(document.activeElement)??null);
+  };
+ }
  function select(video){
+  tip=null;
   general.hidden=video;
   panel.hidden=!video;
   $('tab-general').setAttribute('aria-pressed',String(!video));
@@ -54,10 +68,20 @@ export function mountVideoSettings($,{read,change}){
  $('tab-general').onclick=()=>select(false);
  $('tab-video').onclick=()=>select(true);
  const autoButton=$('video-auto');
- autoButton.setAttribute('aria-describedby',note.id);
+ describe(autoButton,'auto');
  autoButton.onclick=()=>change(read().canRestore?'restore':'auto');
- autoButton.onfocus=autoButton.onpointerenter=()=>{tip='auto';refresh()};
- autoButton.onblur=autoButton.onpointerleave=()=>{tip=null;refresh()};
+ // Include the auto/undo action in the same keyboard loop as the settings.
+ panel.onkeydown=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const buttons=[...panel.querySelectorAll('button:enabled')];
+  const index=buttons.indexOf(e.target);
+  if(index<0)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:
+   (index+(e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length;
+  buttons[next].focus();
+ };
  nav.onkeydown=e=>{
   if(e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();
@@ -71,9 +95,7 @@ export function mountVideoSettings($,{read,change}){
   grid.append(row);
   const control=row.lastChild;
   control.id='video-'+key;
-  control.setAttribute('aria-describedby',note.id);
-  control.onfocus=control.onpointerenter=()=>{tip=key;note.textContent=tips[key][lang]};
-  control.onblur=control.onpointerleave=()=>{tip=null;refresh()};
+  describe(control,key);
   function advance(step){
    if(key==='mode')return $('settings-fullscreen').click();
    const values=key==='quality'?[...quality.options].map(o=>o.value):displayChoices[key];
@@ -82,12 +104,9 @@ export function mountVideoSettings($,{read,change}){
   }
   control.onclick=e=>advance(e.clientX&&e.clientX<control.getBoundingClientRect().left+control.offsetWidth*.30?-1:1);
   control.onkeydown=e=>{
-   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
    e.preventDefault();
-   if(e.repeat)return;
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight')return advance(e.key==='ArrowLeft'?-1:1);
-   const buttons=[...panel.querySelectorAll('button')];
-   buttons[(buttons.indexOf(control)+(e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length].focus();
+   if(!e.repeat)advance(e.key==='ArrowLeft'?-1:1);
   };
   return ({options:opts,profile,size})=>{
    const value=key==='mode'?(full?'fullscreen':'window'):opts[key];
@@ -124,7 +143,8 @@ export function mountVideoSettings($,{read,change}){
    ['Przywróć poprzedni profil i efekty. Ręczna zmiana grafiki usunie tę możliwość.','Restore the previous preset and effects. Editing graphics clears this option.']:
    ['Włącz Auto i przywróć domyślne opcje obrazu.','Enable Auto and reset video options to their defaults.'];
   autoButton.title=action[lang];
-  note.textContent=(tip==='auto'?action:tips[tip]??info)[lang];
+  defaultTip=info[lang];
+  describeTip(tip);
  }
  return {
   resetTab(){select(false)},
