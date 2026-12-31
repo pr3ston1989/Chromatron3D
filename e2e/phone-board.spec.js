@@ -138,7 +138,8 @@ test('the phone atlas keeps the next puzzle visible across a campaign sector bou
  await expect(current).toBeFocused();
  const fullyVisible=async()=>{
   const tabs=await atlas.getByRole('tab').all();
-  expect(tabs).toHaveLength(7);
+  const expected=['demo','paradox','coupling','master','classic1','classic2','classic3','classic4'];
+  expect((await Promise.all(tabs.map(tab=>tab.getAttribute('data-campaign')))).sort()).toEqual(expected.sort());
   for(const button of [current,next,close,atlas.locator('#atlas-import'),...tabs]){
    await expect(button).toBeInViewport({ratio:.98});
    const box=await button.boundingBox();
