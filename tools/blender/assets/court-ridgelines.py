@@ -11,6 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0,str(Path(__file__).parent))
 life=import_module('court-life')
+import court_finials
 kit=life.kit
 place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
 plate=life.plate
@@ -245,20 +246,21 @@ def build(region):
     for name,color in zip(('Shadow','Branch','Leaf','Bloom','Tip','Trunk'),(*hues,'543730')):
         life.towns.pigment(name,color)
     count=plant(region,sample)
+    court_finials.finish(region,kit,life.towns.pigment)
     if count<6:raise ValueError(f'Too few sites in {region}')
     obj=kit.mesh.object('ridge-'+region)
     kit.finish_surface(obj,reach=.51)
     data=obj.data
     tint=data.color_attributes['Baked cavity']
     # Share a single material for every tree crown or tower façade.
-    base=kit.paint('Skyline' if urban else 'Bark',(1,1,1),.29 if urban else .012,.73)
+    base=kit.paint('Skyline' if urban else 'Framework',(1,1,1),.29 if urban else .012,.73)
     live=kit.paint('Windows' if urban else 'Sprays',(1,1,1),0,.76,1 if urban else 0)
     data.materials.append(base)
     data.materials.append(live)
     for poly in data.polygons:
         if poly.area<1e-8:raise ValueError(f'{region}: collapsed face {poly.index}')
         src=data.materials[poly.material_index]
-        bright=src.name in ('Bloom','Tip') if urban else src.name!='Trunk'
+        bright=src.name in ('Bloom','Tip') if urban else not src.name.startswith(('Trunk','Fitting'))
         for j in poly.loop_indices:
             shade=1 if urban and bright else tint.data[j].color[0]
             tint.data[j].color=(*(shade*c for c in src.diffuse_color[:3]),1)

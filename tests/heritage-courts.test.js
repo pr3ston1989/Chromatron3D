@@ -185,8 +185,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
     assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>10.25);
    }
   });
-  // The spring court has bell-shaped shrubs without a separate trunk.
-  assert.equal(draws,name==='springs'?1:2);
+  assert.equal(draws,2);
   assert.ok(faces>0&&faces<=18000);
   mountCourt(fake,record,scene,null,null,null,null,ridge);
   const pieces=new Map();
@@ -201,7 +200,7 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    assert.ok(shader.fragmentShader.includes('textureLod(depths'));
    return shader;
   }
-  if(name!=='springs')assert.equal(pieces.get(urban?'Skyline':'Bark').castShadow,!urban);
+  assert.equal(pieces.get(urban?'Skyline':'Framework').castShadow,!urban);
   const live=compile(pieces.get(urban?'Windows':'Sprays').material);
   assert.equal(live.uniforms.tide,record.scenicTime);
   if(urban)assert.ok(live.fragmentShader.includes('float floorKey'));

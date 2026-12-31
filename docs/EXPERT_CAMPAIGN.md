@@ -476,6 +476,10 @@ existing ground by ray casting and writes editable scenes and paired GLBs
 under `assets/models/scenery/`. The game loads just the current region.
 Each ridgeline uses at most two draws and 18,000 triangles. Tree motion and
 window lighting share the court clock, including its reduced motion setting.
+The upper trim in `tools/blender/assets/court_finials.py` follows the local
+origins and rotations of the eight districts. It shares the static framework
+and city window batches so the trim never sways with leaves or creates
+an additional material for every building.
 
 After exporting the GLBs, run `node tools/bake-scenic-probes.mjs --courts`
 to refresh the eight terrain maps and sixteen water reflections. The offline
