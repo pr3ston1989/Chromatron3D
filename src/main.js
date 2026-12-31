@@ -50,11 +50,13 @@ import {campaignWorld, getCampaignWorld} from './campaign-worlds.js';
 import {opticDescription,opticExample} from './optic-help.js';
 import {renderSelectionGuides} from './beam-guides.js';
 import {renderLaserFX} from './laser-vfx.js';
+import {createBeamBuffers} from './beam-batching.js';
 import {createOpticIllumination} from './optic-illumination.js';
 import {createCollectorField} from './collector-field.js';
 import {createVictoryFX} from './victory-vfx.js';
 import {mountRealMirror,disposeReflectionTargets} from './mirror-reflections.js';
 import {createInstrumentPicker} from './instrument-picker.js';
+import {batchFixedOptics} from './fixed-optics.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
 import {createCinematicPass} from './cinematic-pass.js';
 import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
@@ -312,6 +314,7 @@ const componentGroup=new THREE.Group();world.add(componentGroup);
 const deckReflection=createDeckReflection(THREE,componentGroup,opticIllumination.map);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 const picker=createInstrumentPicker(THREE);
+let fixedOptics;
 let componentRebuilds=0,deckMembership=0;
 const opticTweens=[];
 const systemMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -333,6 +336,7 @@ $('menu-still').onchange=event=>{
  syncMotion();
 };
 const beamGroup=new THREE.Group();world.add(beamGroup);
+const beamBuffers=createBeamBuffers();
 const hintMarker=mesh(new THREE.TorusGeometry(.49,.05,8,36),new THREE.MeshBasicMaterial({
  color:0xc992ff,transparent:true,opacity:.9,depthWrite:false,depthTest:false
 }));
@@ -606,6 +610,7 @@ function rebuildPieces(){
  // Input may arrive between loading/rebuilding a mesh and the next draw.
  // Raycasters must already see the new board positions in that interval.
  componentGroup.updateWorldMatrix(true,true);
+ fixedOptics=batchFixedOptics(THREE,componentGroup,movable,opticTweens.length>0);
  if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
 }
 let laserVisuals=null,victoryFX=null,victorySince=0;
@@ -641,6 +646,7 @@ function lightContacts(result){
 function rebuildBeams(){
  const prior=currentResult;
  if(laserVisuals)laserVisuals.dispose();
+ if(!prior)beamBuffers.dispose();
  disposeGroupChildren(beamGroup);
  const links=new Map();
  currentResult=trace(pieces,links);
@@ -654,7 +660,7 @@ function rebuildBeams(){
  soundscape.updateBoard(pieces,prior,currentResult,vec);
  lightContacts(currentResult);
  const lighting=activeEnvironment?.deck?{...graphicsProfile,opticScale:1.05,surfaceGlow:activeEnvironment.glow??.26,biome:activeEnvironment.id}:graphicsProfile;
- laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits,links);
+ laserVisuals=renderLaserFX(THREE,beamGroup,currentResult.segments,pieces,currentResult.received,COLORS,vec,lighting,currentResult.boundaryHits,links,beamBuffers);
  $('counter').textContent=currentResult.active+' / '+currentResult.total;
  const channels=$('archive-channels');
  channels.hidden=!longArchive();
@@ -1632,6 +1638,7 @@ function animateRotationTo(piece,previousRotation,dir){
   to:newTarget,start:performance.now(),duration:Math.min(490,155+degrees*68)},setTimeout);
 }
 function syncTargetGlow(){
+ let retinted=false;
  for(const group of componentGroup.children){
   const piece=group.userData.piece;
   if(piece?.type!=='target'||group.userData.receiverSignal===undefined)continue;
@@ -1640,7 +1647,12 @@ function syncTargetGlow(){
   if(group.userData.receiverSignal!==incident){
    opticModels.tint(group,new THREE.Color(COLORS[piece.color]),active,piece.type,incident);
    group.userData.receiverSignal=incident;
+   retinted=true;
   }
+ }
+ if(retinted&&fixedOptics){
+  fixedOptics.arrange();
+  deckMembership++;
  }
 }
 function rotate(dir){
@@ -3522,6 +3534,7 @@ function renderFrame(time){
   }
  }
  if(debugEnabled)renderer.info.reset();
+ fixedOptics?.settle(opticTweens.length>0);
  deckReflection.prepare(renderer,camera,deckMembership,currentResult,opticTweens.length>0,
   pieces,laserVisuals?.highlightedRoute,laserVisuals?.contrast);
  relief.prepare(composer);

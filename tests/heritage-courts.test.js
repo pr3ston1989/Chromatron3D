@@ -53,6 +53,49 @@ test('all three original challenges visit eight regions in daylight and at dusk'
  }
 });
 
+test('all eight bearing walls meet the quay, stay under the board and use three instanced finishes',async()=>{
+ const file=new URL('../assets/models/scenery/court-foundations.glb',import.meta.url);
+ const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(readFileSync(file)).buffer,'');
+ const fake={...THREE,TextureLoader:class{
+  load(url,ok){ok(new THREE.Texture())}
+  async loadAsync(){return new THREE.Texture()}
+ }};
+ const bounds=new THREE.Box3(),pose=new THREE.Matrix4();
+ for(const region of regions){
+  const record={definition:getCampaignWorld(region),scenicTime:{value:0},root:new THREE.Group()};
+  mountCourt(fake,record,new THREE.Group(),null,null,null,scene);
+  const walls=record.root.children.filter(n=>n.name.startsWith('Sill_'+region+' · '));
+  const feet=[Infinity,Infinity,Infinity,Infinity];
+  assert.equal(walls.length,3);
+  assert.deepEqual(new Set(walls.map(n=>n.material.name)),new Set(['Inlay','Housing','Radiant']));
+  let triangles=0;
+  for(const band of walls){
+   assert.equal(band.count,4);
+   assert.ok(band.geometry.attributes.color);
+   triangles+=band.geometry.index.count/3;
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   band.material.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.tide,record.scenicTime);
+   assert.equal(shader.fragmentShader.includes('float breath='),band.material.name==='Radiant');
+   band.geometry.computeBoundingBox();
+   for(let i=0;i<4;i++){
+    band.getMatrixAt(i,pose);
+    bounds.copy(band.geometry.boundingBox).applyMatrix4(pose);
+    assert.ok(bounds.max.y< -1.2&&bounds.min.y>=-3.701);
+    feet[i]=Math.min(feet[i],bounds.min.y);
+    const axis=i%2?'x':'z';
+    // The corner pier turns inward to overlap the next side. Only the
+    // outer trim can reach beyond the radius of the mechanical frame.
+    const near=i<2?-bounds.max[axis]:bounds.min[axis];
+    const far=i<2?-bounds.min[axis]:bounds.max[axis];
+    assert.ok(near>9.1&&far<11&&far>10.42);
+   }
+  }
+  assert.ok(feet.every(h=>Math.abs(h+3.7)<.001));
+  assert.ok(triangles>=1000&&triangles<4800);
+ }
+});
+
 test('each court has localized stage labels, a compatible workbench and an independent key light',()=>{
  for(const court of COURTS){
   assert.ok(workshopPaint[court.deck]);

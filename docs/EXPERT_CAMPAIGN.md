@@ -177,6 +177,14 @@ The material pass in `src/court-materials.js` uses each scene’s baked
 height and colour field to soften reflections near the shoreline. The
 animated materials use the same reduced-motion clock as the board.
 
+The four bearing walls around each challenge board are instances of one
+Blender model. Their foot aligns with the quay at world Y = −3.70 m. Each
+clocked light strip belongs to the lower wall, below the laser collectors.
+Run `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-foundations.py`
+to rebuild `assets/models/scenery/court-foundations.{blend,glb}`. The GLB
+holds all eight walls, each using three shared finishes and 1,376 to 3,388
+triangles per side. Counts in the table cover the base landscape separately.
+
 | Region | Landmarks | Base landscape triangles | Full optics kit |
 | --- | --- | ---: | ---: |
 | japan | Lanterns, swept eaves, hillside cherries and torii | 94,068 | 24,224 |

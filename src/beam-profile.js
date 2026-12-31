@@ -5,14 +5,17 @@ export function beamSpans(segments, positions, directed=false){
  for(const s of segments){
   let {x,y,nx,ny,color}=s;
   if(!directed&&(nx<x||(nx===x&&ny<y)))[x,y,nx,ny]=[nx,ny,x,y];
-  const key=[x,y,nx,ny,directed?color:0].join(',');
+  // Four signed half-cell coordinates in [-.5,14.5] and one RGB mask.
+  // Two opposite directed rays must still be distinct for the photon pass.
+  const key=((((2*x+1)*32+2*y+1)*32+2*nx+1)*32+2*ny+1)*8+(directed?color:0);
   if(edges.has(key))edges.get(key).color|=color;
   else edges.set(key,{x,y,nx,ny,color});
  }
  const lines=new Map();
  for(const edge of edges.values()){
   const dx=Math.sign(edge.nx-edge.x),dy=Math.sign(edge.ny-edge.y);
-  const key=[dx,dy,edge.color,edge.y*dx-edge.x*dy].join(',');
+  const direction=3*(dx+1)+(dy+1);
+  const key=(direction*8+edge.color)*128+2*(edge.y*dx-edge.x*dy);
   if(!lines.has(key))lines.set(key,[]);
   lines.get(key).push(edge);
  }
@@ -149,20 +152,32 @@ const scatter=`
   #endif
  }`;
 
-export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1,crowding=0,snowLight=false){
+export function beamMaterial(THREE,color,layer,surfaceGlow,exposure=1,crowding=0,snowLight=false,cache=null){
  const core=layer==='filament',floor=layer==='floor';
- const spectrum=new THREE.Color(color);
+ const key=color+':'+layer+(snowLight?':snow':'');
+ const cached=cache?.get(key);
+ const spectrum=cached?.uniforms.uColor.value??new THREE.Color(color);
  // White carries substantially more luminance than a single primary.
  // Keep its halo from swallowing adjacent optics on a mixed-light bench.
  const luminance=.2126*spectrum.r+.7152*spectrum.g+.0722*spectrum.b;
  const scatterPower=(floor?surfaceGlow*1.16:.71)/(1.+.96*luminance);
  const spill=snowLight?(floor?.34:.53):1;
- return new THREE.ShaderMaterial({
+ const strength=scatterPower*spill*exposure*(1.-.49*crowding);
+ if(cached){
+  cached.uniforms.uStrength.value=strength;
+  cached.uniforms.uHighlight.value=exposure;
+  cached.uniforms.uCrowding.value=crowding;
+  cached.uniforms.uVisibility.value=1;
+  return cached;
+ }
+ const shader=new THREE.ShaderMaterial({
   defines:floor?{DECK_LIGHT:1}:core&&snowLight?{ICE_WHITE:1}:{},
-  uniforms:{uColor:{value:spectrum},uStrength:{value:scatterPower*spill*exposure*(1.-.49*crowding)},
+  uniforms:{uColor:{value:spectrum},uStrength:{value:strength},
    uHighlight:{value:exposure},uVisibility:{value:1},uCrowding:{value:crowding}},
   vertexShader:floor?flatVertex:facingVertex,fragmentShader:core?filament:scatter,
   transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
   blending:core?THREE.NormalBlending:THREE.AdditiveBlending
  });
+ cache?.set(key,shader);
+ return shader;
 }

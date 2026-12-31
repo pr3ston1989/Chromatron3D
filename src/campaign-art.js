@@ -481,9 +481,10 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    // The districts share the coast's datum and the baked reflection survey.
    const actors=load(urlFor(scenery,'scenery/court-life')).catch(()=>null);
    const beacons=load(urlFor(scenery,'scenery/court-beacons')).catch(()=>null);
-   const [base,fittings,coast,traffic,lamps,district]=await Promise.all([deck,kit,props[0],actors,beacons,props[1]]);
+   const walls=load(urlFor(scenery,'scenery/court-foundations')).catch(()=>null);
+   const [base,fittings,coast,traffic,lamps,district,bearings]=await Promise.all([deck,kit,props[0],actors,beacons,props[1],walls]);
    mountPlatform(record,base,fittings);
-   mountCourt(THREE,record,coast,traffic,lamps,district);
+   mountCourt(THREE,record,coast,traffic,lamps,district,bearings);
    mountDust(record);
    record.props=[];
    record.acoustics={seconds:0};

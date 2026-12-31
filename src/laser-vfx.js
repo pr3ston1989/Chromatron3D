@@ -92,12 +92,12 @@ export function getLaserFlareTexture(THREE){
  * separate the beam from its environment. Glows at interactions
  * and carefully budgeted dynamic point lights connect the beam to the world.
  */
-export function renderLaserFX(THREE, parent, segments, pieces, received, palette, point, lightingProfile={}, boundaryHits=[], links=null) {
+export function renderLaserFX(THREE, parent, segments, pieces, received, palette, point, lightingProfile={}, boundaryHits=[], links=null, buffers=null) {
  let read;
  const drawnSegments=boundaryHits.length?segments.concat(boundaryHits):segments;
  const materials=new Map(), flicker=[];
  const snowLight=mask=>mask===7&&lightingProfile.biome==='frost';
- const beamBatcher=createBeamBatcher(THREE,parent);
+ const beamBatcher=createBeamBatcher(THREE,parent,buffers);
  const activePieces=pieces.filter(p=>!p.inTray);
  const positions=new Map(activePieces.map(p=>[p.x+','+p.y,p]));
  const spans=beamSpans(drawnSegments,positions);
@@ -115,7 +115,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
  function material(mask,layer){
   const key=mask+':'+layer;
   if(!materials.has(key))materials.set(key,beamMaterial(THREE,palette[mask],layer,
-   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1,crowding,snowLight(mask)));
+   lightingProfile.surfaceGlow??.22,mask===7?whiteExposure:1,crowding,snowLight(mask),buffers?.materials));
   return materials.get(key);
  }
  const flareTexture=getLaserFlareTexture(THREE);
@@ -462,8 +462,8 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    }
   },
   dispose(){
-   // The small flare DataTexture is intentionally reused between wheel turns.
-   // Temporary materials and geometries are owned/disposed by the beam group.
+   // The parent disposes transient effects. Ribbons live until level exit.
+   buffers?.detach();
   }
  };
 }

@@ -229,6 +229,11 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    ${bulb?'totalEmissiveRadiance*=diffuseColor.rgb;':''}
+   ${kind==='sill'&&bulb?`
+    float along=abs(shore.x)>abs(shore.z)?shore.z:shore.x;
+    float breath=.5+.5*sin(tide*1.52+along*1.056);
+    totalEmissiveRadiance*=.32+.41*breath*breath;
+   `:''}
   `).replace('#include <opaque_fragment>',`
    ${kind==='water'?reflection:''}
    ${kind==='leaves'?foliage:''}
@@ -243,7 +248,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  };
 }
 
-export function mountCourt(THREE,record,source,actors,beacons,district){
+export function mountCourt(THREE,record,source,actors,beacons,district,bearings){
  const {root,definition,scenicTime}=record;
  const group=source.clone(true);
  if(district)group.add(district.clone(true));
@@ -319,6 +324,28 @@ export function mountCourt(THREE,record,source,actors,beacons,district){
   dress(mat,wind?'cloth':'detail',scenicTime,relief,probe,definition.region==='ink',wind));
  if(beacons)probe.lamps=mountBeacons(THREE,record,beacons,
   mat=>dress(mat,'detail',scenicTime,relief,probe,definition.region==='ink'),clearance);
+ const wall=bearings?.getObjectByName('Sill_'+definition.region);
+ if(wall){
+  // The foot rests on the same 8.30 m ledge as the bottom step.
+  // All four sides use a single set of Blender buffers and baked cavities.
+  wall.updateMatrixWorld(true);
+  const pose=new THREE.Matrix4();
+  wall.traverse(part=>{
+   if(!part.isMesh)return;
+   const mat=part.material.clone();
+   dress(mat,'sill',scenicTime,relief,probe,definition.region==='ink');
+   const band=new THREE.InstancedMesh(part.geometry,mat,4);
+   band.name=wall.name+' · '+mat.name;
+   band.castShadow=mat.name!=='Radiant';
+   band.receiveShadow=true;
+   for(let i=0;i<4;i++){
+    const yaw=i*Math.PI/2;
+    pose.makeRotationY(yaw).setPosition(-10.405*Math.sin(yaw),-3.70,-10.405*Math.cos(yaw));
+    band.setMatrixAt(i,pose.multiply(part.matrixWorld));
+   }
+   root.add(band);
+  });
+ }
  if(actors)flight(THREE,record,actors,mat=>dress(mat,'detail',scenicTime,relief,probe,false));
  if(district)wisps(THREE,record,clearance);
 }

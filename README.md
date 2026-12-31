@@ -43,6 +43,9 @@ Pointer tests first check cached bounds, then the actual triangles. During
 movement they follow the live geometry. Mirrors reuse the scene transforms
 from the current frame. The deck refreshes its reflection list when an
 instrument enters or leaves the board.
+Matching opaque fittings on fixed devices share instanced draws. The original
+meshes remain available for picking. The beam renderer keeps its colour and
+layer buffers through rotations, then releases them on level change.
 
 ## Windows 10 / 11 x64 desktop
 
