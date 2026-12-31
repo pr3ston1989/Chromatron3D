@@ -57,7 +57,7 @@ The Windows app starts in full screen on first launch. **Alt+Enter**, **F11** an
 
 **Settings → Video & effects** controls the display mode, 3D resolution, frame limit, model detail, shadows, reflections, anti-aliasing, bloom and post-processing. Choose a preset or override individual effects. The labels show the values inherited from the active preset. Changes apply when you close Settings. Resolution follows the window aspect ratio up to the UHD pixel budget. The desktop resolution and interface scale stay independent of the 3D buffer.
 
-**Auto-detect quality** clears video overrides, starts at Balanced and measures sustained frame rate during play. It can select Performance or Cinematic. Menus and still frames do not count. A tier that runs too slowly stays disabled until you restart or change video settings. Ultra remains a manual choice.
+**Auto-detect quality** clears video overrides, starts at Balanced and measures sustained frame rate during play. It can select Performance or Cinematic. The game applies that choice when loading a board so shader compilation cannot interrupt an ongoing move. Manual changes take precedence. Menus and still frames do not count. A tier that runs too slowly stays disabled until you restart or change video settings. Ultra remains a manual choice.
 
 On desktop, **Settings → Game & audio → Reduce 3D motion** keeps a still image while you think. The board updates on input, previews, model loads and camera changes. The system preference for reduced motion takes precedence. You can use this with any graphics quality.
 
@@ -462,6 +462,11 @@ screenshots go to `test-results/full-regression/`. These outputs stay local.
 - **Adaptive optical light budgets:** the Performance, Balanced, Cinematic and Ultra
   presets now scale real dynamic point lights as well as pixel ratio, bloom
   and genuine planar mirror reflections.
+- **First placement and rotation** use a fixed number of light slots for each preset.
+  Dark slots contribute no light. Loading prepares tray materials, mirror inserts,
+  placement guides and receiver effects with the same lighting as the board.
+  The regression test in `e2e/cold-optics.spec.js` checks the first draw after each
+  move for new program links and synchronous driver queries.
 - **Contact lighting:** Cinematic and Ultra use the scene depth at half resolution
   for soft contact shadows and local colour bleed (16 and 28 samples respectively).
   Performance and Balanced skip this pass and release its extra buffers.

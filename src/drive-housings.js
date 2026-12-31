@@ -41,7 +41,7 @@ function enamel(shader){
 export function createHousings(THREE,loader,onReady,illumination){
  let kit,pending;
  const coats=new Map();
- return (type,deck,paint)=>{
+ return (type,deck,paint,preload=false)=>{
   if(!paint||!kinds.has(type)||!loader.loadAsync)return;
   if(!pending){
    pending=new Set();
@@ -53,6 +53,7 @@ export function createHousings(THREE,loader,onReady,illumination){
     },()=>{kit=null;pending.clear()});
   }
   if(kit===undefined)pending.add(type);
+  if(preload)return;
   const part=kit?.getObjectByName('Drive_'+type);
   if(!part?.isMesh)return;
   if(!coats.has(deck)){

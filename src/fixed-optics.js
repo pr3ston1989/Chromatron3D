@@ -74,6 +74,20 @@ export function batchFixedOptics(THREE,group,movable,settling=false){
  arrange();
  return {
   arrange,
+  // Two identical receivers can share a draw until one lights up. Compile
+  // both layouts without changing the visible instances or their hit meshes.
+  prepareReceivers(samples){
+   for(const {parts,byPaint} of layouts.values()){
+    const source=parts.find(m=>m.userData.piece.type==='target');
+    if(!source)continue;
+    const {geometry,material}=source;
+    if(!material.userData.seatReturn&&!['Receiver lock','Incident meter','glow'].includes(material.name))continue;
+    if(parts.every(part=>!part.visible))samples.add(new THREE.Mesh(geometry,material));
+    if(![...byPaint.values()].some(item=>item.draw)){
+     samples.add(new THREE.InstancedMesh(geometry,material,1));
+    }
+   }
+  },
   // Fixed optics can move only during the entrance animation. Their
   // matrices stay on the GPU throughout all subsequent player moves.
   settle(moving){

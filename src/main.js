@@ -87,6 +87,7 @@ import './orbital-benchmark.css';
 import './phone-board.css';
 import {mountDesktop} from './desktop-game.js';
 import {trackLaunch} from './launch-progress.js';
+import {compactPointLights} from './point-light-loop.js';
 import {createPhoneOverview,fitPhoneOrbit,mountPhoneControls} from './phone-controls.js';
 const $=id=>document.getElementById(id);
 const GRID=15, HALF=7, T=1.3;
@@ -136,11 +137,13 @@ let inspectionPointer=null;
 const activeView=()=>cameraTop?desktopViews.top:desktopViews.orbit;
 let boardFocus=false;
 try{boardFocus=gameStorage().getItem('chromatron-board-focus')==='yes'}catch{}
-let graphicsMode='auto',autoLevel='balanced';
+let graphicsMode='auto',autoLevel='balanced',nextBoardQuality=null;
 try{graphicsMode=normalizeQuality(gameStorage().getItem('chromatron-graphics-quality'))}catch{}
 let video=displayOptions(),tune=autoTuner(),pendingVideo=false;
 if(desktopGame)try{video=displayOptions(JSON.parse(gameStorage().getItem('chromatron-video')))}catch{}
 let graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
+// Install before creating any lighting programs, including those for the studio.
+THREE.ShaderChunk.lights_fragment_begin=compactPointLights(THREE.ShaderChunk.lights_fragment_begin);
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
 catch(error){
@@ -225,7 +228,7 @@ const shipyard=createShipyard(THREE,scene,world,{
 });
 sceneryLoader.load(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url).href,
  ({scene:rail})=>{collectorField.setRail(rail);invalidateScene()});
-let modelRefresh=0;
+let modelRefresh=0,trayProgramsPending=false,trayBindingsPending=false;
 const detailModels=import.meta.glob('../assets/models/precision/*.glb',{eager:true,import:'default',query:'?url'});
 const benchModels=import.meta.glob('../assets/models/optical-bench/*.glb',{eager:true,import:'default',query:'?url'});
 const courtPortraits=import.meta.glob('../assets/models/workshops/portraits/*.webp',{eager:true,import:'default',query:'?url&no-inline'});
@@ -237,6 +240,7 @@ const opticModels=createOpticModelLoader(THREE,{
  modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames({...benchPortraits,...courtPortraits}),illumination:opticIllumination,
  onReady(type){
   invalidateScene();
+  if(pieces.some(p=>p.inTray&&p.type===type))trayProgramsPending=true;
   if(guidedStage===3)refreshHintGuide();
   if(previewPiece?.type===type){
    if(placementPreview.visible)previewInstrument(previewPiece);
@@ -336,7 +340,7 @@ $('menu-still').onchange=event=>{
  syncMotion();
 };
 const beamGroup=new THREE.Group();world.add(beamGroup);
-const beamBuffers=createBeamBuffers();
+const beamBuffers=createBeamBuffers({fixedLightSlots:true});
 const hintMarker=mesh(new THREE.TorusGeometry(.49,.05,8,36),new THREE.MeshBasicMaterial({
  color:0xc992ff,transparent:true,opacity:.9,depthWrite:false,depthTest:false
 }));
@@ -456,6 +460,47 @@ function pieceColor({type,color}){
 // The rack is detached from the scene and never holds reflection targets.
 const parkedBodies=new THREE.Group();
 const mirrorRack=createMirrorRack(THREE,opticIllumination);
+// The tray isn't part of the 3D scene. Queue its actual finishes against the
+// board's lights and the composer's linear target before accepting a cold draw.
+// The loader shares geometry and materials. Do not mount or dispose these copies.
+function prepareTrayPrograms(){
+ trayProgramsPending=false;
+ trayBindingsPending=true;
+ const deck=activeEnvironment?.region??activeEnvironment?.deck;
+ const samples=new THREE.Group(),types=new Set();
+ fixedOptics?.prepareReceivers(samples);
+ for(const effect of beamBuffers.effects.values())if(!effect.parent)samples.add(effect);
+ let mirror;
+ for(const p of pieces){
+  if(!p.inTray||types.has(p.type))continue;
+  types.add(p.type);
+  const model=opticModels.cloneOptic(p.type,pieceColor(p),{deck});
+  if(!model)continue;
+  if(p.type==='mirror'&&graphicsProfile.reflectorCount&&!pieces.some(p=>!p.inTray&&p.type==='mirror')){
+   // Match the insert's transform on the real head. Keep this reflector in
+   // the rack for the first placement rather than allocating its MSAA target twice.
+   mirror=new THREE.Group();
+   model.position.y=-(.24+.65);
+   mirror.add(model);
+   mirrorRack.mount(mirror,graphicsProfile.reflectionSize);
+   samples.add(mirror);
+  }else samples.add(model);
+ }
+ const previous=renderer.getRenderTarget();
+ try{
+  renderer.setRenderTarget(composer.readBuffer);
+  renderer.compile(samples,camera,scene);
+  renderer.compile(placementLayer,camera,scene);
+  renderer.compile(selectionReticle.root,camera,scene);
+  if(pieces.some(p=>['mirror','bender','splitter'].includes(p.type))){
+   renderer.compile(selectionGuides.sample(),camera,scene);
+  }
+ }finally{
+  if(mirror)mirrorRack.release(mirror);
+  samples.clear();
+  renderer.setRenderTarget(previous);
+ }
+}
 function mountInstrument(p,deck,reflectingIds){
  const parked=parkedBodies.children.find(g=>g.userData.piece===p);
  if(parked){
@@ -570,6 +615,7 @@ function syncInstruments(changed){
  if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
 }
 function rebuildPieces(){
+ trayProgramsPending=true;
  invalidateScene();
  picker.invalidate();
  deckMembership++;
@@ -1146,6 +1192,15 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  levelIndex=requested;
  closePhoneGoal();
  closeReceiver();
+ // Changing the shadow or point-light budget invalidates programs across
+ // the entire scene. Commit automatic choices only between puzzles.
+ if(nextBoardQuality){
+  autoLevel=nextBoardQuality;
+  nextBoardQuality=null;
+  applyGraphicsQuality({entering:true});
+  if(desktopGame)launch.beginBoard();
+ }
+ fpsFrames=fpsMark=0;
  applyLevelEnvironment();
  const newBiome=activeEnvironment?.id;
  if(prevBiome&&prevBiome!==newBiome&&!reducedMotion.matches){
@@ -2052,7 +2107,7 @@ function resize(){
 function sceneryQuality(){
  return graphicsMode==='ultra'?'cinematic':graphicsMode==='auto'?autoLevel:graphicsMode;
 }
-function applyGraphicsQuality(){
+function applyGraphicsQuality({entering=false}={}){
  pendingVideo=false;
  graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
  opticModels.setPrecision(graphicsProfile.models);
@@ -2067,7 +2122,7 @@ function applyGraphicsQuality(){
  fxaaPass.enabled=graphicsProfile.antialias==='fxaa';
  smaaPass.enabled=graphicsProfile.antialias==='smaa';
  resize();
- if(pieces.length){
+ if(!entering&&pieces.length){
   // Performance presets limit both the expensive mirror reflections AND
   // the number of real point lights along the laser's route.
   rebuildBeams();
@@ -2141,12 +2196,14 @@ function nearbyTouchPiece(clientX,clientY){
  }
  return null;
 }
-const placementGuide=createPlacementGuide(THREE,world,GRID,T);
-const portals=createPortalGuide(THREE,world,GRID,T);
+const placementLayer=new THREE.Group();
+world.add(placementLayer);
+const placementGuide=createPlacementGuide(THREE,placementLayer,GRID,T);
+const portals=createPortalGuide(THREE,placementLayer,GRID,T);
 let pointedPortal=null;
 const previewMove=createMovePreview();
-const showProjectedPath=createForecastRibbons(world,vec,COLORS);
-const showReceiverBadges=createReceiverBadges(world,vec,T);
+const showProjectedPath=createForecastRibbons(placementLayer,vec,COLORS);
+const showReceiverBadges=createReceiverBadges(placementLayer,vec,T);
 let placementForecast=null,keyboardForecast=null,guideForecast=null,previewCell=null;
 const activeForecast=()=>controlForecast??(placementPreview.visible?placementForecast:
  keyboardCursor.visible&&placingByCell()?keyboardForecast:guideForecast);
@@ -3357,6 +3414,7 @@ function videoState(){
  return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter};
 }
 function changeVideo(key,value){
+ nextBoardQuality=null;
  if(key==='auto')video=displayOptions();
  else if(key!=='quality')video=displayOptions({...video,[key]:value});
  if(key==='auto'||key==='quality'){
@@ -3384,7 +3442,7 @@ function trackFrameRate(time){
  measuredFps=fps;
  $('graphics-fps').textContent=fps+' FPS';
  $('graphics-fps').classList.toggle('low',fps<42);
- if(graphicsMode==='auto'&&!document.hidden){
+ if(graphicsMode==='auto'&&!nextBoardQuality&&!document.hidden){
   // Only sustained low frame rate degrades quality; recovery is deliberately
   // much slower so the render target does not flap on individual frames.
   if(fps<42){slowWindows++;fastWindows=0}
@@ -3392,8 +3450,7 @@ function trackFrameRate(time){
   else {slowWindows=0;fastWindows=0}
   const next=desktopGame?tune(autoLevel,fps,video.fps):nextAutoProfile(autoLevel,slowWindows,fastWindows);
   if(next!==autoLevel){
-   autoLevel=next;slowWindows=0;fastWindows=0;
-   applyGraphicsQuality();
+   nextBoardQuality=next;slowWindows=0;fastWindows=0;
   }
  }
  fpsFrames=0;fpsMark=time;
@@ -3424,8 +3481,17 @@ function renderFrame(time){
   if(time<nextPlayFrame-1)return;
   nextPlayFrame=(time-nextPlayFrame>=period?time:nextPlayFrame)+period;
  }
+ if(trayProgramsPending&&usesNewArt())prepareTrayPrograms();
  if(desktopGame&&$('scene').hasAttribute('data-pending')&&usesNewArt()&&
     launch.preparing(renderer,scene,camera,composer.readBuffer))return;
+ // Three links in compile() but defers driver log and attribute/uniform
+ // queries until the first draw. Resolve them before queuing scene frames,
+ // otherwise first use waits for the entire outstanding GPU command queue.
+ if(trayBindingsPending){
+  trayBindingsPending=false;
+  for(const program of renderer.info.programs)program.getUniforms();
+  fpsFrames=fpsMark=0;
+ }
  // Use the player's existing scene as the backdrop. The menu never counts
  // towards automatic quality decisions and idles when unfocused.
  if(menu){
@@ -3701,7 +3767,7 @@ if(!startsInGame)openMainMenu();
 window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
- getVisualStats:()=>({reducedMotion:reducedMotion.matches,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
+ getVisualStats:()=>({reducedMotion:reducedMotion.matches,nextBoardQuality,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
   canvasWidth,canvasHeight,
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,

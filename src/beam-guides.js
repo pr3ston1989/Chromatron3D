@@ -14,6 +14,16 @@ export function classifyMirrorSegments(selected,segments){
 // wheel ticks update transforms without disposing Three's shared cone mesh.
 export function createSelectionGuides(THREE,group,point){
  const markers=[];
+ function markerAt(index){
+  if(!markers[index]){
+   const marker=new THREE.ArrowHelper();
+   marker.line.material.transparent=true;
+   marker.line.material.opacity=.75;
+   marker.renderOrder=20;
+   markers[index]=marker;
+  }
+  return markers[index];
+ }
  function show(selected,segments){
   const streams=classifyMirrorSegments(selected,segments);
   let count=0;
@@ -24,14 +34,7 @@ export function createSelectionGuides(THREE,group,point){
     const length=dir.length();
     if(length<.01)continue;
     dir.normalize();
-    let marker=markers[count++];
-    if(!marker){
-     marker=new THREE.ArrowHelper();
-     marker.line.material.transparent=true;
-     marker.line.material.opacity=.75;
-     marker.renderOrder=20;
-     markers.push(marker);
-    }
+    const marker=markerAt(count++);
     marker.setColor(color);
     marker.setDirection(dir);
     marker.setLength(length*.36,length*.14,length*.065);
@@ -54,5 +57,5 @@ export function createSelectionGuides(THREE,group,point){
   markers[0]?.cone.geometry.dispose();
   markers.length=0;
  }
- return {show,dispose};
+ return {show,dispose,sample:()=>markerAt(0)};
 }

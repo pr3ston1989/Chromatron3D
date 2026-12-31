@@ -13,7 +13,7 @@ const flareTextureCache=new WeakMap();
 // in one transparent pass, even when the point-light budget is zero.
 const corners=[-1,-1,-1,1,1,1,-1,-1,1,1,1,-1];
 function receiverPools(THREE,parent,targets,palette,point,cache){
- if(!targets.length)return;
+ if(!targets.length&&(!cache?.fixedLightSlots||cache.effects.has('receiver-caustics')))return;
  const mesh=laserBatch(THREE,parent,cache,'receiver-caustics',targets.length*6,
   {position:3,uv:2,spectrum:3},6,()=>new THREE.ShaderMaterial({
   depthWrite:false,transparent:true,toneMapped:false,blending:THREE.AdditiveBlending,
@@ -46,6 +46,7 @@ function receiverPools(THREE,parent,targets,palette,point,cache){
     gl_FragColor=vec4(caustic,uPool*(1.-smoothstep(.76,1.,r)));
    }`
  }));
+ if(!targets.length)return;
  const {position,uv,spectrum}=mesh.geometry.attributes;
  const c=new THREE.Color();
  let i=0;
@@ -307,9 +308,19 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
    lamp(color,3.4,3.2,pos).addScaledVector(dir,-.23).y=1.13;
   }
  }
+ // Three bakes NUM_POINT_LIGHTS into the program key for the whole scene.
+ // Keep the profile's slots attached even when a mirror cuts off the ray.
+ // Invisible lights would be excluded from this count, so mute them instead.
+ if(buffers?.fixedLightSlots){
+  for(let i=power.length;i<maxBeamLights+maxOpticLights;i++){
+   const light=lights[i]??=new THREE.PointLight();
+   light.intensity=0;
+   parent.add(light);
+  }
+ }
  // ── GPU spark particle system for all impacts ──
  let sparks=null;
- if(impactPoints.length){
+ if(impactPoints.length||(buffers?.fixedLightSlots&&!buffers.effects.has('laser-sparks'))){
   const SPARKS_PER_IMPACT=20;
   const totalSparks=impactPoints.length*SPARKS_PER_IMPACT;
   sparks=laserBatch(THREE,parent,buffers,'laser-sparks',totalSparks,

@@ -581,6 +581,13 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
  }
  function load(type,deck){
   if(type!=='spectralSwitch'&&!CLASSIC_TYPE_NAMES.includes(type))return;
+  // Tray-only parts would otherwise start a second GLB request during
+  // shader preparation, sometimes completing just as the first move lands.
+  if(modelUrls[type]&&!Object.hasOwn(courtPaint,deck)){
+   driveFor(type,deck,housings[deck],true);
+   if(deck==='drydock')toolFor(type);
+   else fittingFor(deck,type);
+  }
   if(Object.hasOwn(courtPaint,deck)&&loader.loadAsync){
    const part=requestCourt(deck,type);
    if(complete.has(type)&&(part||courts.get(deck).pending))return;

@@ -113,7 +113,7 @@ export function mountVideoSettings($,{read,change}){
   panel.querySelector('strong').textContent=size.width+' × '+size.height+'   /   '+(auto?'Auto · ':'')+preset+
    (fps===null||still?'':'   /   '+fps+' FPS');
   const info=auto?still?['Pomiar płynności ruszy po włączeniu animacji 3D.','Resume 3D motion to measure performance.']:
-   ['Profil dopasowuje się do płynności gry. Ręczne ustawienia mają pierwszeństwo.','The preset adapts to frame rate during play. Manual settings take priority.']:
+   ['Auto mierzy płynność gry i zmienia profil przy ładowaniu planszy. Ręczne ustawienia mają pierwszeństwo.','Auto measures frame rate and switches presets when a board loads. Manual settings take priority.']:
    ['Rozdzielczość 3D zachowuje proporcje okna. Interfejs pozostaje ostry.','3D resolution follows the window aspect ratio. Menus stay sharp.'];
   note.textContent=(tips[tip]??info)[lang];
  }
@@ -124,7 +124,7 @@ export function mountVideoSettings($,{read,change}){
    $('tab-general').textContent=pl?'Gra i dźwięk':'Game & audio';
    $('tab-video').textContent=pl?'Obraz i efekty':'Video & effects';
    $('video-auto').textContent=pl?'Dopasuj do sprzętu':'Auto-detect quality';
-   $('video-auto').title=pl?'Przywróć ustawienia obrazu z profilu i dobieraj jakość podczas gry.':'Reset video overrides and adapt quality during play.';
+   $('video-auto').title=pl?'Przywróć ustawienia profilu i dopasowuj jakość między planszami.':'Reset video overrides and adapt quality between boards.';
    refresh();
   },refresh
  };

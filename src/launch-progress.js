@@ -82,6 +82,17 @@ export function trackLaunch(manager,desktop,invalidate){
   // A web tab can open its static title page before the GLBs arrive.
   // The installed game has the live scene in the title page itself.
   menuReady(){if(!desktop)ready()},
+  // A cached biome can still need a new set of shaders after Auto selects
+  // another quality. In that case the loader won't issue an asset event.
+  beginBoard(){
+   lighting=null;
+   if(boot)return;
+   amount=0;
+   byId('scene').dataset.pending='loading';
+   byId('scene-message').textContent=labels[2]+'…';
+   byId('scene-retry').hidden=true;
+   progress(36,2);
+  },
   preparing(renderer,scene,camera,target){
    if(loading||!fontsReady)return true;
    lighting??=queueLighting(renderer,scene,camera,target);

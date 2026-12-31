@@ -42,6 +42,9 @@ export function laserBatch(THREE,parent,cache,name,count,fields,order,makeMateri
   }
   mesh.visible=true;
  }
+ // A zero-length batch is a parked shader sample. It has no scene parent,
+ // draw call or upload until a laser actually produces the effect.
+ if(!count)return mesh;
  const g=mesh.geometry;
  if(instances)g.instanceCount=count;
  else g.setDrawRange(0,count);
