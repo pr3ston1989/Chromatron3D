@@ -77,6 +77,19 @@ test('all eight bearing walls meet the quay, stay under the board and use three 
    band.material.onBeforeCompile(shader);
    assert.equal(shader.uniforms.tide,record.scenicTime);
    assert.equal(shader.fragmentShader.includes('float breath='),band.material.name==='Radiant');
+   const mobile={greece:{Inlay:6},rome:{Radiant:8,Inlay:8},springs:{Housing:6},steam:{Radiant:6}};
+   const count=mobile[region]?.[band.material.name]??0;
+   assert.equal(shader.vertexShader.includes('mat2 axle='),count>0);
+   const {position,uv1}=band.geometry.attributes;
+   const joints=new Set();
+   for(let j=0;j<(uv1?.count??0);j++){
+    const x=uv1.getX(j),y=uv1.getY(j);
+    if(y===0){assert.equal(x,0);continue}
+    assert.ok(y>.98&&y<1.78);
+    assert.ok(Math.hypot(position.getX(j)-x,position.getY(j)-y)<.91);
+    joints.add(x);
+   }
+   assert.equal(joints.size,count);
    band.geometry.computeBoundingBox();
    for(let i=0;i<4;i++){
     band.getMatrixAt(i,pose);

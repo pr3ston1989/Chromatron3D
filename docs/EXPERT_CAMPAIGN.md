@@ -493,3 +493,8 @@ The market, carp streamers, air taxis and helicopters retain their animation
 rigs. `src/court-life.js` submits repeated parts together by geometry and
 finish. Market stalls and poles keep static matrices while cloth and rotors
 update once per animation time, including when a mirror sees the quay.
+
+The second UV layer of the bearing walls stores hinge centres in metres.
+Keep the first UV layer when exporting. Zero in the second coordinate marks
+fixed trim. The solar rays, lamps, gauge needles and petals are animated in
+`src/court-dials.js` using the existing clock and the same three wall draws.

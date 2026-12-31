@@ -1,4 +1,5 @@
 import {mountCourtLife} from './court-life.js';
+import {turnDial,sillGlow} from './court-dials.js';
 import {roofCut,roofing} from './court-roofs.js';
 import {mountBeacons} from './court-beacons.js';
 import {mountWorkshop,stageLight,shafts} from './court-workshops.js';
@@ -169,7 +170,8 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  if(bulb)material.emissiveIntensity=probe.dusk?2.16:1.04;
  const holo=material.name==='Moving Koi Holo';
  const roof=material.name==='Roof';
- material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows].join(':');
+ const finish=kind==='sill'?probe.region+'-'+material.name:'';
+ material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows,finish].join(':');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
@@ -208,6 +210,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
     transformed.x+=.052*breeze+.018*sin(shore.y*3.+tide*2.17);
     transformed.z+=.029*sin(shore.x*2.1+tide*.92);`:''}
   `);
+  if(kind==='sill')turnDial(shader,probe.region,material.name);
   shader.fragmentShader=header+`
    uniform sampler2D coastSample;
    uniform vec3 skyTint,hazeSun,daylight,stageTint;
@@ -237,11 +240,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
     float lit=sin(.36*tide+floorKey*5.6+dot(shore.xz,vec2(.042,.073)));
     totalEmissiveRadiance*=.13+.84*smoothstep(-.76,.08,lit);
    `:''}
-   ${kind==='sill'&&bulb?`
-    float along=abs(shore.x)>abs(shore.z)?shore.z:shore.x;
-    float breath=.5+.5*sin(tide*1.52+along*1.056);
-    totalEmissiveRadiance*=.32+.41*breath*breath;
-   `:''}
+   ${kind==='sill'&&bulb?sillGlow(probe.region):''}
   `).replace('#include <opaque_fragment>',`
    ${kind==='water'?reflection:''}
    ${kind==='leaves'?foliage:''}

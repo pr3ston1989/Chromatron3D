@@ -21,6 +21,13 @@ colors={**lamps.colors,'Ivory':'dbc594','Onyx':'121328','Cinnabar':'a12b20',
         'Paper':'ffc26a','Honey':'ffad21','Azure':'97f9ff','Teal':'8ffdd6'}
 shine={'Paper','Honey','Azure','Teal','Rose','Ice','Lamp'}
 
+# These are mechanical joints in the wall plane. Preserve their local
+# centres on the actual vertices so moving a bay in Blender needs no JS edit.
+hinges={}
+def axle(start,x,z):
+    for i in range(start,len(kit.mesh.vertices)):
+        hinges[i]=(x,z)
+
 
 def relief(outline,y,depth,mat):
     kit.mesh.loft([[(x,v,z) for x,z in outline] for v in (y-depth,y)],kit.colors[mat])
@@ -99,11 +106,13 @@ def greece():
             box(x+s*.511,.172,1.17,.102,.107,.301,'Ivory')
         box(x,.159,1.811,2.67,.126,.118,'Cream')
         disk(x,.2,1.03,.375,.104,'Brass',12)
+        start=len(kit.mesh.vertices)
         for k in range(8):
             a=k*pi/4
             def tip(r,angle):
                 return (x+cos(angle)*r,1.03+sin(angle)*r)
             relief([tip(.236,a-.25),tip(.626,a),tip(.236,a+.25)],.264,.078,'Gold')
+        axle(start,x,1.03)
         disk(x,.292,1.03,.21,.103,'Azure',10)
 
 
@@ -128,8 +137,10 @@ def rome():
             box(x+.799*side,.2,.972,.402,.262,.111,'Gold')
         box(x,.119,.296,1.37,.078,.164,'Aqua')
         box(x,.17,.323,1.19,.048,.052,'Teal')
+        start=len(kit.mesh.vertices)
         pole([(x,.14,1.73),(x,.14,1.252)],.033,'Bronze',5)
         post(x,.154,[(.842,.08),(.997,.18),(1.209,.151),(1.303,.042)],'Honey',6)
+        axle(start,x,1.73)
 
 
 def nordic():
@@ -191,7 +202,9 @@ def steam():
         bead(x,1.171,.584,.584,.091,'Gold',14,.334)
         for s in (-1,1):
             disk(x+s*.711,.362,1.171,.073,.135,'Brass',6)
-        pole([(x,.36,1.165),(x+.28*cos(i),.36,1.165+.428*sin(i+1))],.049,'Lamp',5)
+        start=len(kit.mesh.vertices)
+        pole([(x,.36,1.171),(x+.392*cos(i),.36,1.171+.392*sin(i))],.049,'Lamp',5)
+        axle(start,x,1.171)
         disk(x,.413,1.171,.131,.109,'Copper',8)
 
 
@@ -207,10 +220,12 @@ def springs():
         for side in (-1,1):
             relief([(x+side*.364,.434),(x+side*.87,.452),(x+side*1.102,.854),
                     (x+.71*side,.797)],.208,.112,'Sage')
+        start=len(kit.mesh.vertices)
         for k in range(5):
             a=k*tau/5
             disk(x+.395*sin(a),.265,1.302+.395*cos(a),.281,.148,
                  'Cream' if j%2 else 'Cherry',9)
+        axle(start,x,1.302)
         disk(x,.398,1.302,.342,.18,'Gold',12)
         disk(x,.431,1.302,.175,.1,'Honey',10)
 
@@ -245,11 +260,18 @@ def export():
     parts=[]
     for builder in (japan,greece,rome,nordic,cyber,steam,springs,ink):
         kit.mesh=kit.Sculpture()
+        hinges.clear()
         builder()
         obj=kit.mesh.object('Sill_'+builder.__name__)
         kit.finish_surface(obj,reach=.38)
         data=obj.data
         channel=data.color_attributes['Baked cavity']
+        if hinges:
+            pivots=data.uv_layers.new(name='Local axle')
+            for corner in data.loops:
+                # Blender converts V to 1-V on glTF export.
+                x,z=hinges.get(corner.vertex_index,(0,0))
+                pivots.data[corner.index].uv=(x,1-z)
         for target in finishes:
             data.materials.append(target)
         for poly in data.polygons:
