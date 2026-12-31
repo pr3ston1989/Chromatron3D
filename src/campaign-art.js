@@ -287,6 +287,8 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   record.pierAtmosphere=mountPierAtmosphere(THREE,root,definition.id,record.scenicTime);
   record.pool=definition.id==='grotto'?createGrottoPool(THREE,probe.uniforms):createBiomeBasin(THREE,definition.id);
   if(record.pool)root.add(record.pool);
+  // Fixtures share their own finishes and glass pass, separate from the board.
+  const materials=new Map();
   record.props=fixtures.map((source,i)=>{
    const [id,anchor,scale,yaw,role]=definition.models[i];
    const mesh=source.clone(true);

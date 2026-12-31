@@ -274,9 +274,16 @@ test(`scenery keeps all playable cells visible in worlds ${levels.join(', ')}`,a
  await page.evaluate(()=>window.__debug.switchCampaign('demo'));
  for(const level of levels){
   await page.evaluate(n=>{window.__debug.loadLevel(n);window.__debug.freezeAnimations(true,{onDemand:true})},level);
-  await expect.poll(()=>page.evaluate(()=>window.__debug.getLevelState().pilotStatus)).toBe('ready');
-  if(level===1)expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
   const biome=campaignWorld('demo',level-1).id;
+  // Loading the board mesh alone doesn't guarantee that prop materials
+  // and decorations finished mounting. Report a failed scene immediately.
+  await page.waitForFunction(id=>{
+   const env=window.chromatron.getVisualStats().environment;
+   return env.biome===id&&['ready','error'].includes(env.status);
+  },biome,{timeout:process.env.CI?60000:30000});
+  expect(await page.evaluate(()=>window.chromatron.getVisualStats().environment))
+   .toEqual({biome,status:'ready',visible:true});
+  if(level===1)expect(await page.evaluate(()=>window.__debug.getLevelState().artScene)).toBe('kepler');
   const model=exhibits[biome].model;
   const centre=await page.evaluate(name=>window.landmarkCentre(name),model);
   if(level===1||level===8){

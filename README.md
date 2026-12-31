@@ -400,15 +400,15 @@ A fair, completely offline hint wallet has been added:
   clue gives a verified tile and rotation. Each supported solution has two
   additional Polish coaching notes in `src/classic-lessons.js` for the
   middle and closing phases. They are keyed to both level and solution.
-- After each move, `src/route-coach.js` checks the current ray, projected
-  result and winning path. It can keep equivalent rotations or relocated
-  tools after verifying the whole plan. The bounded check does not try
-  every alternative solution. The guide never moves an optic for you.
+- An open guide compares the current beam with the route chosen by
+  `src/hint-book.js` and updates the next instruction. It can preview the
+  suggested move without changing the board. Reopen hints to compare
+  against the other prepared variants available for that puzzle.
 - Run `node --test tests/classic-retail.test.js` with the four local files
   to walk the routes and check both languages, preview, incident beams
   and targets. These cases are skipped without the private files.
-- Custom puzzles without a known solution use live diagnostics and bounded
-  search in a Web Worker.
+- Custom puzzles without a verified route can show beam diagnostics.
+  Exact moves stay unavailable and cost no credits.
 
 Textures and edges are improved with deterministic offline **PBR micro-maps**
 for brushed and polished metal. The composer now includes **FXAA** in
