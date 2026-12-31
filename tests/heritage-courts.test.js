@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mountCourt} from '../src/court-materials.js';
 import {COURTS} from '../src/heritage-courts.js';
+import {createScenicDrift} from '../src/scenic-drift.js';
 import {getCampaignWorld,campaignWorld,CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {lightBench} from '../src/bench-light.js';
 import {stagePresentation} from '../src/stage-presentation.js';
@@ -13,6 +14,23 @@ import {workshopPaint} from '../src/optical-workshops.js';
 
 const regions=["japan","greece","rome","nordic","cyber","steam","springs","ink"];
 const ids=COURTS.map(c=>c.id);
+
+test('the eight shores share the scene clock and keep animated particles clear of the board',()=>{
+ const time={value:0},shaders=new Set();
+ for(const {region,currents} of COURTS){
+  assert.equal(currents.length,2);
+  for(const current of currents){
+   assert.equal(current.region,region);
+   const {material,geometry}=createScenicDrift(THREE,time,current);
+   assert.equal(material.uniforms.seconds,time);
+   assert.equal(geometry.instanceCount,current.count);
+   assert.match(material.fragmentShader,/abs\(deck\.x\).*discard/);
+   assert.doesNotMatch(material.fragmentShader,/undefined/);
+   shaders.add(material.fragmentShader);
+  }
+ }
+ assert.equal(shaders.size,8);
+});
 
 test('all three original challenges visit eight regions in daylight and at dusk',()=>{
  assert.equal(ids.length,16);

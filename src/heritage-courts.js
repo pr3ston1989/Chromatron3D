@@ -47,7 +47,7 @@ export const COURTS=Object.freeze(Object.entries(light).map(([id,values])=>{
  const dusk=Boolean(evening);
  const [dust,size,length,dy]=drift;
  const currents=[-1,1].map(side=>({
-  count:region==='greece'?23:65,origin:[side*17,dy<0?-.3:-4.3,1],
+  region,count:region==='greece'?23:65,origin:[side*17,dy<0?-.3:-4.3,1],
   spread:[6.5,2.6,17],travel:[region==='nordic'?3:1.55,dy,.86],
   tint:dust,size,length,opacity:.73,rate:region==='rome'?.22:.108
  }));

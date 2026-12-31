@@ -31,6 +31,16 @@ export function mountRealMirror(THREE,head,resolution=160,illumination){
  reflector.position.copy(center).addScaledVector(normal,.002);
  reflector.quaternion.copy(orientation);
  reflector.userData.isOpticalReflection=true;
+ // Three calls this callback inside an already transformed frame. The
+ // reflection uses a new camera but the very same world matrices, even
+ // when a second mirror is visible in the first one.
+ const reflect=reflector.onBeforeRender;
+ reflector.onBeforeRender=function(renderer,scene){
+  const auto=scene.matrixWorldAutoUpdate;
+  scene.matrixWorldAutoUpdate=false;
+  try{return reflect.apply(this,arguments)}
+  finally{scene.matrixWorldAutoUpdate=auto}
+ };
  illumination?.apply(reflector.material);
  head.add(reflector);
  return reflector;

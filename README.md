@@ -30,6 +30,8 @@ to the snowy village or look for the stepped paths between whitewashed
 homes above the Aegean colonnade. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
 Roof ridges, joints and shingles follow each slope. Details fade with distance.
+The two shoreline particle batches use the scene clock to carry cherry petals,
+olive leaves, spray, snow, neon rain, sparks, rainbow glints or ink marks.
 [Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0275).
 
 Only the current environment participates in the scene graph. The game
@@ -37,6 +39,10 @@ keeps previously loaded scenery available for a return visit. During play,
 moving an instrument, putting it away and undoing a move preserve the other
 models and the wall batches. Parked instruments release their reflection
 targets and leave the picking list until you place them again.
+Pointer tests first check cached bounds, then the actual triangles. During
+movement they follow the live geometry. Mirrors reuse the scene transforms
+from the current frame. The deck refreshes its reflection list when an
+instrument enters or leaves the board.
 
 ## Windows 10 / 11 x64 desktop
 

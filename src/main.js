@@ -54,6 +54,7 @@ import {createOpticIllumination} from './optic-illumination.js';
 import {createCollectorField} from './collector-field.js';
 import {createVictoryFX} from './victory-vfx.js';
 import {mountRealMirror,disposeReflectionTargets} from './mirror-reflections.js';
+import {createInstrumentPicker} from './instrument-picker.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
 import {createCinematicPass} from './cinematic-pass.js';
 import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
@@ -310,7 +311,8 @@ $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
 const deckReflection=createDeckReflection(THREE,componentGroup,opticIllumination.map);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
-let componentRebuilds=0;
+const picker=createInstrumentPicker(THREE);
+let componentRebuilds=0,deckMembership=0;
 const opticTweens=[];
 const systemMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let pauseAnimation=false;
@@ -523,6 +525,7 @@ function settleInstrument(g,old,frameTime){
 // targets of the entire level. Keep the pick list in sync before the next frame.
 function syncInstruments(changed){
  invalidateScene();
+ picker.invalidate();
  opticShadows.update(pieces);
  const now=performance.now();
  const deck=activeEnvironment?.region??activeEnvironment?.deck;
@@ -530,6 +533,7 @@ function syncInstruments(changed){
   const g=componentGroup.children.find(obj=>obj.userData.piece===p);
   if(!g){
    if(!p.inTray){
+    deckMembership++;
     const mounted=mountInstrument(p,deck);
     settleInstrument(mounted,null,now);
     mounted.updateWorldMatrix(true,true);
@@ -542,6 +546,7 @@ function syncInstruments(changed){
    if(target===g||target===head)opticTweens.splice(i,1);
   }
   if(p.inTray){
+   deckMembership++;
    for(let i=hitObjects.length-1;i>=0;i--)
     if(hitObjects[i].userData.piece===p)hitObjects.splice(i,1);
    if(head){
@@ -567,6 +572,8 @@ function syncInstruments(changed){
 }
 function rebuildPieces(){
  invalidateScene();
+ picker.invalidate();
+ deckMembership++;
  opticShadows.update(pieces);
  componentRebuilds++;
  // Capture current *visual* poses before rebuilding so interaction remains
@@ -1600,6 +1607,7 @@ function select(p){
  selected=p;placementMode=Boolean(p.inTray);relocation=false;wheelRotation.reset();refreshSelection();playCue('select',p.type)
 }
 function animateRotationTo(piece,previousRotation,dir){
+ picker.invalidate();
  const group=componentGroup.children.find(g=>g.userData.piece?.id===piece.id);
  const head=group?.children.find(c=>c.userData.motionHead);
  if(!head)return;
@@ -1614,6 +1622,7 @@ function animateRotationTo(piece,previousRotation,dir){
   if(opticTweens[i].kind==='rotate'&&opticTweens[i].object===head)opticTweens.splice(i,1);
  if(reducedMotion.matches){
   head.rotation.y=newTarget;if(footprint)footprint.rotation.y=newTarget;
+  group.updateWorldMatrix(true,true);
   return;
  }
  // Longer bursts are eased in one continuous motion, without destroying the
@@ -2089,10 +2098,7 @@ function laserLine(source){
  return (language==='pl'?'Na drodze wiązki · ':'First in path · ')+name+' ('+cellAddress(next)+')';
 }
 function frontPiece(){
- const front=ray.intersectObjects(hitObjects,false)[0];
- if(!front)return null;
- const {object,instanceId}=front;
- return object.userData.instances?.[instanceId]||object.userData.piece;
+ return picker.pick(ray,hitObjects,opticTweens.length>0);
 }
 function hit(clientX,clientY){
  const cell=cellAt(clientX,clientY);
@@ -2555,8 +2561,9 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerType!=='touch')inspectionPointer={x:e.clientX,y:e.clientY};
   if(keyboardCursor.visible)setKeyboardCursor(false);
   updatePlacementPreview(e);
-  const hovered=hit(e.clientX,e.clientY);
-  renderer.domElement.style.cursor=placingByCell()?'crosshair':hovered?.piece&&movable.has(hovered.piece.type)?'grab':'default';
+  const placing=placingByCell();
+  const hovered=placing?null:hit(e.clientX,e.clientY);
+  renderer.domElement.style.cursor=placing?'crosshair':hovered?.piece&&movable.has(hovered.piece.type)?'grab':'default';
   setHoverGlow(hovered?.piece&&movable.has(hovered.piece.type)?hovered.piece:null);
   showOpticTooltip(e,hovered);
   return;
@@ -3515,7 +3522,7 @@ function renderFrame(time){
   }
  }
  if(debugEnabled)renderer.info.reset();
- deckReflection.prepare(renderer,camera,componentRebuilds,currentResult,opticTweens.length>0,
+ deckReflection.prepare(renderer,camera,deckMembership,currentResult,opticTweens.length>0,
   pieces,laserVisuals?.highlightedRoute,laserVisuals?.contrast);
  relief.prepare(composer);
  composer.render();
