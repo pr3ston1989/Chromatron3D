@@ -138,6 +138,7 @@ test('placed optics cycle in grid order and follow nudges at laptop zoom',async(
  await check(original);
  await page.keyboard.press('Control+y');
  await check(moved);
+ expect(await builds()).toBe(count);
  await page.keyboard.press('Space');
  await page.keyboard.press('BracketRight');
  await check(moved);

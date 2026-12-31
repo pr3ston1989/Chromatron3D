@@ -1,4 +1,5 @@
 import {mountCourtLife} from './court-life.js';
+import {roofCut,roofing} from './court-roofs.js';
 import {mountBeacons} from './court-beacons.js';
 import {mountWorkshop,stageLight,shafts} from './court-workshops.js';
 import {flight,wisps} from './court-weather.js';
@@ -14,7 +15,7 @@ const water=`
  vec2 flow=shore.xz*vec2(.068,.102);
  vec2 chop=relief(flow+vec2(.012,-.014)*tide).rg-.5;
  vec2 wave=relief(flow*2.7+chop*.22+vec2(.019,.024)*tide).rg-.5;
- vec2 slope=chop*.28+wave*.14;
+ vec2 slope=chop*.24+wave*.105;
  vec2 coast=shore.xz/96.+.5;
  float shoal=0.;
  for(int i=0;i<4;i++){
@@ -22,7 +23,8 @@ const water=`
   float floorY=texture2D(scenicProbe,coast+stepUV+slope*.023).a*31.875-27.;
   shoal+=.25*smoothstep(-6.67,-6.11,floorY)*probeReady;
  }
- float foam=shoal*(.29+smoothstep(.06,.32,wave.r));
+ float curl=sin(dot(shore.xz,vec2(2.4,-3.3))+wave.y*3.1+tide*1.41);
+ float foam=shoal*(.21+smoothstep(.09,.32,wave.r+.085*curl));
  diffuseColor.rgb*=clamp(.84+chop.r*.83+wave.g*.55,.39,1.52);
  float wash=sin(shore.x*3.1+shore.z*5.7+wave.g*5.+tide*1.6);
  diffuseColor.rgb+=vec3(.27,.47,.44)*foam*(.83+.39*wash);
@@ -53,7 +55,13 @@ const reflection=`
  vec3 eye=normalize(cameraPosition-shore);
  vec3 ray=reflect(-eye,normalize(vec3(slope.x,1.,slope.y)));
  vec3 reflected=localReflection(shore+vec3(0.,.21,0.),ray,fogColor*.45);
- outgoingLight=mix(outgoingLight,reflected,probeReady*(.32+.34*pow(1.-abs(eye.y),2.)));
+ float fresnel=1.-clamp(abs(eye.y),0.,1.);
+ outgoingLight=mix(outgoingLight,reflected,probeReady*(.43+.34*fresnel*fresnel));
+ // A long broken path toward the sun rather than uniformly bright glitter.
+ vec3 halfSun=normalize(eye+hazeSun);
+ float facet=clamp(dot(halfSun,normalize(vec3(slope.x,1.,slope.y))),0.,1.);
+ float sheen=pow(facet,32.)*(.12+.76*smoothstep(.02,.25,chop.r+.5*wave.y));
+ outgoingLight+=daylight*sheen*(.3+.38*glint)*(1.-.63*shoal);
  #endif`;
 
 // The spill channels are several metres ABOVE sea level. Do not sample
@@ -159,7 +167,8 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  }
  if(bulb)material.emissiveIntensity=probe.dusk?2.16:1.04;
  const holo=material.name==='Moving Koi Holo';
- material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo].join(':');
+ const roof=material.name==='Roof';
+ material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,!!roof].join(':');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
@@ -168,6 +177,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   shader.uniforms.stage=probe.stage;
   shader.uniforms.stageTint=probe.stageTint;
   shader.uniforms.daylight=probe.daylight;
+  if(roof)Object.assign(shader.uniforms,probe.roof);
   if(illuminate)Object.assign(shader.uniforms,probe.lamps);
   if(mapped){
    Object.assign(shader.uniforms,probe.terrain);
@@ -201,6 +211,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    uniform sampler2D coastSample;
    uniform vec3 skyTint,hazeSun,daylight,stageTint;
    uniform vec4 stage;
+   ${roof?'uniform vec2 roofPitch; uniform vec3 roofProfile;':''}
    ${mapped?shoreField:''}
    ${illuminate?'uniform vec4 lampSite[4]; uniform vec3 lampTint;':''}
    vec4 relief(vec2 st){
@@ -213,6 +224,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    #include <color_fragment>
    ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||kind==='cloth'?'':weathering)}
    ${cut?ashlar:wood?timber:''}
+   ${roof?roofing:''}
    ${kind==='stone'?ground:kind==='water'?shallows:''}
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
@@ -239,6 +251,11 @@ export function mountCourt(THREE,record,source,actors,beacons,district){
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
  probe.region=definition.region;
+ const [width,length,depth,rib,stagger]=roofCut(probe.region);
+ probe.roof={
+  roofPitch:{value:new THREE.Vector2(width,length)},
+  roofProfile:{value:new THREE.Vector3(depth,rib,stagger)}
+ };
  probe.terrain=groundField(THREE,definition.region);
  probe.skyTint={value:new THREE.Color(definition.haze)};
  probe.hazeSun={value:new THREE.Vector3(...definition.rig.sun).normalize()};

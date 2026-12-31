@@ -23,13 +23,20 @@ classic campaigns keep their eight original locations. Expert, Paradox
 and Coupling each visit eight additional regions, by day and at dusk.
 The first four Expert puzzles visit Shogun’s Garden, the Aegean Acropolis,
 the Aqueduct Forum and Jarl’s Landing. Puzzles 5–8 take you to the trains
-of Neon Junction, the clockwork Steamworks, the windmills of Spring Isles
+of Neon Junction, the clockwork Steamworks, the lotus tortoises of Spring Isles
 and the halftone skyline of Ink City. Each region has its own instruments
 and matching tray portraits. Follow the piers from the Nordic boathouses
 to the snowy village or look for the stepped paths between whitewashed
 homes above the Aegean colonnade. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
+Roof ridges, joints and shingles follow each slope. Details fade with distance.
 [Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0275).
+
+Only the current environment participates in the scene graph. The game
+keeps previously loaded scenery available for a return visit. During play,
+moving an instrument, putting it away and undoing a move preserve the other
+models and the wall batches. Parked instruments release their reflection
+targets and leave the picking list until you place them again.
 
 ## Windows 10 / 11 x64 desktop
 
@@ -304,6 +311,11 @@ Opening a clue compares the placed instruments with saved routes. A pinned
 clue follows the chosen route across turns, moves and undo. Reopen the card
 to choose again. The game traces the live lasers and previews the suggested
 action. It never searches for a solution while you play.
+
+Run `node scripts/measure-hint-times.mjs` to measure an individual exact
+hint on partial boards, then its pinned update after a placement. It reports
+latency percentiles in milliseconds. These timings exclude display work
+and the beam trace already computed by the game.
 
 Expert, Paradox and Coupling have 150 reference routes and 418 additional
 verified variants across 123 stages. Rebuild the public variants offline

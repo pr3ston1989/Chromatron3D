@@ -160,11 +160,17 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   return sources.get(url);
  };
  function sync(){
-  for(const record of cache.values())record.root.visible=false;
+  // Invisible children still participate in Three's matrix traversal on
+  // every render (including reflections). Keep inactive roots off the scene.
+  if(active&&active!==requested){
+   active.root.visible=false;
+   world.remove(active.root);
+  }
   active=requested?.status==='ready'?requested:null;
   sky.visible=Boolean(active);
   if(!active)return;
   const {definition,root}=active;
+  if(root.parent!==world)world.add(root);
   root.visible=true;
   // The aurora sits at clip-space far depth. Draw it after the opaque deck
   // and ice so their depth lets the GPU skip those sky pixels.
@@ -498,7 +504,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   requested=null;
   if(definition){
    if(!cache.has(definition.id)){
-    const root=new THREE.Group();root.name=definition.en;root.visible=false;world.add(root);
+    const root=new THREE.Group();root.name=definition.en;root.visible=false;
     const record={root,definition,status:'loading'};
     cache.set(definition.id,record);
     loadStage(record).then(()=>{

@@ -445,6 +445,126 @@ function pieceColor({type,color}){
  return new THREE.Color(COLORS[type==='target'||type==='filter'?color:color||7]);
 }
 // Original premium optic meshes: luminous emitters, crystal targets and readable reflective mirrors.
+// One parked body per actual instrument, scoped to this board and quality.
+// The rack is detached from the scene and never holds reflection targets.
+const parkedBodies=new THREE.Group();
+function releaseMirror(head){
+ const reflector=head?.children.find(c=>c.isReflector);
+ if(!reflector)return;
+ head.remove(reflector);
+ reflector.dispose();
+ reflector.geometry.dispose();
+}
+function mountInstrument(p,deck,reflectingIds){
+ const parked=parkedBodies.children.find(g=>g.userData.piece===p);
+ if(parked){
+  componentGroup.add(parked);
+  parked.position.copy(vec(p.x,p.y,.24));
+  parked.scale.setScalar(1);
+  const head=parked.children.find(c=>c.userData.motionHead);
+  head.rotation.y=-p.rot*Math.PI/4;
+  head.traverse(node=>{if(node.userData.piece===p)hitObjects.push(node)});
+  return parked;
+ }
+ const g=new THREE.Group();g.position.copy(vec(p.x,p.y,.24));g.userData.piece=p;componentGroup.add(g);
+ const color=pieceColor(p);
+ const incident=p.type==='target'?currentResult?.received.get(p.id)||0:0;
+ const energized=p.type==='target'&&incident===p.color;
+ const model=opticModels.cloneOptic(p.type,color,{energized,deck,incident});
+ if(model){
+  const head=new THREE.Group();
+  head.userData.motionHead=true;
+  head.rotation.y=-p.rot*Math.PI/4;
+  head.position.y=.65;
+  model.position.y=-(g.position.y+head.position.y);
+  head.add(model);g.add(head);
+  if(reflectingIds?.has(p.id))mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
+  if(p.type==='target')g.userData.receiverSignal=incident;
+  model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.userData.piece=p;hitObjects.push(c)}});
+ }else{
+  // Keep the exact silhouette visible and selectable while the mesh arrives.
+  // Slow or interrupted downloads use the matching Blender portrait.
+  const portrait=opticModels.portrait(p.type,p.color,deck);
+  portrait.position.y=.49;g.add(portrait);
+  portrait.userData.piece=p;hitObjects.push(portrait);
+ }
+ return g;
+}
+function settleInstrument(g,old,frameTime){
+ // Animate the model, not its logical placement. The ray tracer resolves
+ // instantly; the optical hardware settles with an unobtrusive ease-out.
+ if(!reducedMotion.matches){
+  if(old){
+   const target=g.position.clone(),distance=old.position.distanceTo(target);
+   if(distance>.002){
+    g.position.copy(old.position);
+    enqueueOpticTween(opticTweens,{object:g,kind:'move',from:old.position,to:target,
+      start:frameTime,duration:travelDuration(distance/T)},setTimeout);
+   }
+   const rotHead=g.children.find(c=>c.userData.motionHead);
+   if(rotHead&&Number.isFinite(old.rotation)){
+    const final=rotHead.rotation.y,delta=shortestAngle(old.rotation,final);
+    if(Math.abs(delta)>.001){
+     rotHead.rotation.y=old.rotation;
+     const footprint=g.children.find(c=>c.userData.motionFootprint);
+     if(footprint)footprint.rotation.y=old.rotation;
+     enqueueOpticTween(opticTweens,{object:rotHead,footprint,kind:'rotate',from:old.rotation,
+       to:old.rotation+delta,start:frameTime,duration:225},setTimeout);
+    }
+   }
+  }else{
+   g.position.y-=.18;g.scale.setScalar(.62);
+   enqueueOpticTween(opticTweens,{object:g,kind:'appear',start:frameTime,duration:245,
+     toY:g.position.y+.18},setTimeout);
+  }
+ }
+}
+// Ordinary moves must not dispose the optics, instance buffers or mirror
+// targets of the entire level. Keep the pick list in sync before the next frame.
+function syncInstruments(changed){
+ invalidateScene();
+ opticShadows.update(pieces);
+ const now=performance.now();
+ const deck=activeEnvironment?.region??activeEnvironment?.deck;
+ for(const p of changed){
+  const g=componentGroup.children.find(obj=>obj.userData.piece===p);
+  if(!g){
+   if(!p.inTray){
+    const mounted=mountInstrument(p,deck);
+    settleInstrument(mounted,null,now);
+    mounted.updateWorldMatrix(true,true);
+   }
+   continue;
+  }
+  const head=g.children.find(c=>c.userData.motionHead);
+  for(let i=opticTweens.length-1;i>=0;i--){
+   const target=opticTweens[i].object;
+   if(target===g||target===head)opticTweens.splice(i,1);
+  }
+  if(p.inTray){
+   for(let i=hitObjects.length-1;i>=0;i--)
+    if(hitObjects[i].userData.piece===p)hitObjects.splice(i,1);
+   if(head){
+    releaseMirror(head);
+    parkedBodies.add(g);
+   }else{
+    // A temporary portrait must not replace the real model on its return.
+    disposeGroupChildren(g);
+    componentGroup.remove(g);
+   }
+   continue;
+  }
+  const old={position:g.position.clone(),rotation:head?.rotation.y};
+  g.position.copy(vec(p.x,p.y,.24));
+  g.scale.setScalar(1);
+  if(head)head.rotation.y=-p.rot*Math.PI/4;
+  settleInstrument(g,old,now);
+  g.updateWorldMatrix(true,true);
+ }
+ syncTargetGlow();
+ reconcileMirrorReflections();
+ if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+}
 function rebuildPieces(){
  invalidateScene();
  opticShadows.update(pieces);
@@ -462,6 +582,7 @@ function rebuildPieces(){
  // Planar reflections own GPU render targets in addition to their meshes.
  disposeReflectionTargets(componentGroup);
  disposeGroupChildren(componentGroup);
+ disposeGroupChildren(parkedBodies);
  hitObjects.length=0;
  const reflectingIds=new Set(reflectionCandidates(pieces,selected,graphicsProfile.reflectorCount).map(p=>p.id));
  const walls=pieces.filter(p=>p.type==='wall'&&!p.inTray);
@@ -472,57 +593,8 @@ function rebuildPieces(){
  for(const p of pieces){
   if(p.inTray)continue;
   if(wallBatch&&p.type==='wall')continue;
-  const g=new THREE.Group();g.position.copy(vec(p.x,p.y,.24));g.userData.piece=p;componentGroup.add(g);
-  const color=pieceColor(p);
-  const incident=p.type==='target'?currentResult?.received.get(p.id)||0:0;
-  const energized=p.type==='target'&&incident===p.color;
-  const model=opticModels.cloneOptic(p.type,color,{energized,deck,incident});
-  if(model){
-   const head=new THREE.Group();
-   head.userData.motionHead=true;
-   head.rotation.y=-p.rot*Math.PI/4;
-   head.position.y=.65;
-   model.position.y=-(g.position.y+head.position.y);
-   head.add(model);g.add(head);
-   if(reflectingIds.has(p.id))mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
-   if(p.type==='target')g.userData.receiverSignal=incident;
-   model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.userData.piece=p;hitObjects.push(c)}});
-  }else{
-   // Keep the exact silhouette visible and selectable while the mesh arrives.
-   // Slow or interrupted downloads use the matching Blender portrait.
-   const portrait=opticModels.portrait(p.type,p.color,deck);
-   portrait.position.y=.49;g.add(portrait);
-   portrait.userData.piece=p;hitObjects.push(portrait);
-  }
-  // Precise four-corner reticle is shared by all optics, never rebuilt.
-  // Animate the model, not its logical placement. The ray tracer resolves
-  // instantly; the optical hardware settles with an unobtrusive ease-out.
-  if(!reducedMotion.matches){
-   const old=previous.get(p.id);
-   if(old){
-    const target=g.position.clone(),distance=old.position.distanceTo(target);
-    if(distance>.002){
-     g.position.copy(old.position);
-     enqueueOpticTween(opticTweens,{object:g,kind:'move',from:old.position,to:target,
-       start:frameTime,duration:travelDuration(distance/T)},setTimeout);
-    }
-    const rotHead=g.children.find(c=>c.userData.motionHead);
-    if(rotHead&&Number.isFinite(old.rotation)){
-     const final=rotHead.rotation.y,delta=shortestAngle(old.rotation,final);
-     if(Math.abs(delta)>.001){
-      rotHead.rotation.y=old.rotation;
-      const footprint=g.children.find(c=>c.userData.motionFootprint);
-      if(footprint)footprint.rotation.y=old.rotation;
-      enqueueOpticTween(opticTweens,{object:rotHead,footprint,kind:'rotate',from:old.rotation,
-        to:old.rotation+delta,start:frameTime,duration:225},setTimeout);
-     }
-    }
-   }else{
-    g.position.y-=.18;g.scale.setScalar(.62);
-    enqueueOpticTween(opticTweens,{object:g,kind:'appear',start:frameTime,duration:245,
-      toY:g.position.y+.18},setTimeout);
-   }
-  }
+  const g=mountInstrument(p,deck,reflectingIds);
+  settleInstrument(g,previous.get(p.id),frameTime);
  }
  // Input may arrive between loading/rebuilding a mesh and the next draw.
  // Raycasters must already see the new board positions in that interval.
@@ -1125,9 +1197,7 @@ function reconcileMirrorReflections(){
   if(activeIds.has(piece.id)&&!reflector){
    mountRealMirror(THREE,head,graphicsProfile.reflectionSize,opticIllumination);
   }else if(!activeIds.has(piece.id)&&reflector){
-   reflector.getRenderTarget()?.dispose();
-   head.remove(reflector);
-   reflector.geometry.dispose();reflector.material.dispose();
+   releaseMirror(head);
   }
  }
 }
@@ -1141,8 +1211,10 @@ function refreshSelection(){
  boardOverlayDirty=true;
  refreshOverheadLayout();
 }
-function update(){
- rebuildBeams();rebuildPieces();
+function update(changed){
+ rebuildBeams();
+ if(changed)syncInstruments(changed);
+ else rebuildPieces();
  selectionReticle.setPiece(selected);
  rebuildSelectionGuides();renderInventory();renderAnalyzer();updateCoach();syncTransformTools();
  placementPreview.visible=false;
@@ -1175,16 +1247,18 @@ new ResizeObserver(syncEquipmentScroll).observe($('inventory'));
 const desktopOptics=matchMedia('(min-width:961px) and (orientation:landscape)');
 const compactTrayLabels={multiFilter:'trayMultiFilter',dualReflector:'trayDualReflector',
  quadBender:'trayQuadBender',spectralSwitch:'traySpectralSwitch',primaryLogicGate:'trayPrimaryLogicGate'};
-function renderInventory(){
- const el=$('inventory'),scroll=el.scrollTop;
- const scrollAcross=el.querySelector('.equipment-slots')?.scrollLeft??0;
- const active=document.activeElement;
- const focused=active?.matches(':focus-visible')&&el.contains(active)?active.dataset.slot:null;
- el.replaceChildren();
- const slots=document.createElement('div');
- slots.id='equipment-slots';slots.className='equipment-slots';
- slots.addEventListener('scroll',syncEquipmentScroll,{passive:true});
- el.append(slots);
+let trayView=null,trayLayoutPending=false;
+function renderStock(){
+ const el=$('inventory'),desktop=desktopOptics.matches;
+ if(trayView?.pieces!==pieces||trayView.language!==language||trayView.desktop!==desktop||
+    trayView.region!==activeEnvironment?.region){
+  const slots=document.createElement('div');
+  slots.id='equipment-slots';slots.className='equipment-slots';
+  slots.addEventListener('scroll',syncEquipmentScroll,{passive:true});
+  el.replaceChildren(slots);
+  trayView={pieces,language,desktop,region:activeEnvironment?.region,slots,items:new Map()};
+ }
+ const {slots,items}=trayView;
  // Assign by level order including placed pieces. Taking the last mirror
  // must not change the shortcut for the filter next to it.
  const groups=new Map(),shortcuts=new Map();
@@ -1196,7 +1270,29 @@ function renderInventory(){
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(piece);
  }
- for(const candidates of groups.values()){
+ // Keep buttons and images alive when a piece moves. A button's callbacks
+ // always see the current list, even after undo changes the next tray item.
+ for(const [key,entry] of items)if(!groups.has(key)){
+  entry.candidates.length=0;
+  entry.item.remove();
+ }
+ let position=0;
+ for(const [key,stock] of groups){
+  const existing=items.get(key);
+  if(existing){
+   const {item,candidates,count}=existing;
+   candidates.splice(0,candidates.length,...stock);
+   const pressed=candidates.includes(selected);
+   item.classList.toggle('selected',pressed);
+   if(item.getAttribute('aria-pressed')!==String(pressed))item.setAttribute('aria-pressed',String(pressed));
+   item.classList.toggle('coach-focus',isMirrorTutorial()&&!selected&&item.dataset.opticType==='mirror');
+   const amount='×'+stock.length;
+   if(count.textContent!==amount)count.textContent=amount;
+   if(slots.children[position]!==item)slots.insertBefore(item,slots.children[position]??null);
+   position++;
+   continue;
+  }
+  const candidates=stock;
   const {type,color}=candidates[0];
   const typeLabel=t(language,'type'+type[0].toUpperCase()+type.slice(1));
   const label=type==='filter'?typeLabel+' · '+colorName(color,language):typeLabel;
@@ -1239,14 +1335,22 @@ function renderInventory(){
   name.textContent=compactTrayLabels[type]?t(language,compactTrayLabels[type]):label;
   const count=document.createElement('strong');
   count.textContent='×'+candidates.length;
-  item.append(icon,name,count);slots.appendChild(item);
+  item.append(icon,name,count);
+  items.set(key,{item,candidates,count});
+  slots.insertBefore(item,slots.children[position++]??null);
  }
  syncPhoneInstruction();
- el.closest('.game-dock').style.setProperty('--stock-types',slots.childElementCount);
- slots.scrollLeft=scrollAcross;
- el.scrollTop=scroll;
- if(focused)el.querySelector(`[data-slot="${focused}"]`)?.focus({preventScroll:true});
- syncEquipmentScroll();
+ if(trayView.size!==groups.size){
+  trayView.size=groups.size;
+  el.closest('.game-dock').style.setProperty('--stock-types',groups.size);
+  if(!trayLayoutPending){
+   trayLayoutPending=true;
+   requestAnimationFrame(()=>{trayLayoutPending=false;syncEquipmentScroll()});
+  }
+ }
+}
+function renderInventory(){
+ renderStock();
  hintControls.sync(selected,relocation,language);
  const details=$('optic-info');
  const note=$('phone-optic-note');
@@ -1454,8 +1558,22 @@ function saveHistory(){history.push(snapshot());if(history.length>100)history.sh
 function restoreHistory(source,destination,cue){
  if(!source.length)return;
  wheelRotation.reset();
- const previous=selected;
- destination.push(snapshot());pieces=source.pop();
+ const previous=selected&&{...selected};
+ destination.push(snapshot());
+ const next=source.pop();
+ // Keep references held by pick meshes and wall instances. History stores
+ // snapshots, so editing the live pieces cannot mutate the undo stack.
+ let changed;
+ if(next.length===pieces.length&&next.every((p,i)=>p.id===pieces[i].id)){
+  changed=[];
+  next.forEach((state,i)=>{
+   const p=pieces[i];
+   if(p.x!==state.x||p.y!==state.y||p.rot!==state.rot||p.inTray!==state.inTray){
+    Object.assign(p,state);
+    changed.push(p);
+   }
+  });
+ }else pieces=next;
  selected=pieces.find(p=>p.id===previous?.id)||null;
  placementMode=Boolean(selected?.inTray);
  relocation=false;
@@ -1465,7 +1583,7 @@ function restoreHistory(source,destination,cue){
  if(restoredPosition&&desktopOptics.matches&&keyboardCursor.visible&&
     (previous.inTray||(keyboardCell.x===previous.x&&keyboardCell.y===previous.y)))
   keyboardCell={x:selected.x,y:selected.y};
- update();
+ update(changed);
  if(restoredPosition&&!keyboardCursor.visible)revealBoardCell(selected);
  if(restoredPosition&&phoneBoard.matches&&cameraTop&&inspectedReceiver===null&&!guidedFocus)
   refreshOverheadLayout(selected);
@@ -1557,14 +1675,15 @@ function move(x,y,reposition=false,rotation=selected?.rot){
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  const cue=selected.inTray?'place':'move',type=selected.type;
  saveHistory();selected.x=x;selected.y=y;selected.rot=rotation;selected.inTray=false;
- placementMode=false;relocation=false;draggedPiece=null;update();playCue(cue,type);
+ placementMode=false;relocation=false;draggedPiece=null;update([selected]);playCue(cue,type);
  return true;
 }
 function returnToTray(){
  if(!selected||selected.coupling||selected.inTray||!movable.has(selected.type))return;
  wheelRotation.reset();
  const {type,x,y}=selected;
- saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update();playCue('stow',type,1,{x,y});
+ const returned=selected;
+ saveHistory();selected.inTray=true;placementMode=false;relocation=false;selected=null;update([returned]);playCue('stow',type,1,{x,y});
 }
 let toastTimeout;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2600)}

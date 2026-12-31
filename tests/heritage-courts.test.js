@@ -122,6 +122,13 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    return shader;
   }
   const stone=compile(pieces.get('Masonry').material);
+  const roof=compile(pieces.get('Roof').material);
+  const water=compile(pieces.get('Water').material);
+  assert.ok(roof.uniforms.roofPitch.value.toArray().every(n=>Number.isFinite(n)&&n>0));
+  assert.ok(roof.fragmentShader.includes('fwidth(tile)'));
+  assert.ok(!stone.uniforms.roofPitch);
+  assert.ok(water.fragmentShader.includes('float sheen='));
+  assert.equal(water.uniforms.tide,record.scenicTime);
   const cliff=compile(pieces.get('Strata').material);
   assert.equal(cliff.uniforms.course.value,7);
   assert.notEqual(stone.uniforms.course.value,7);

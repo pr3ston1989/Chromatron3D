@@ -86,12 +86,17 @@ export const foliage=`
  vec3 axis=normal*mat3(viewMatrix);
  float rim=pow(1.-clamp(dot(axis,normalize(cameraPosition-shore)),0.,1.),2.);
  float through=max(dot(-axis,hazeSun),0.);
- float crown=.5+.5*sin(shore.x*3.4+shore.z*2.7+sin(shore.y*4.3)+1.4*axis.y);
+ // Let the same leaf clusters darken the inner crown and catch light on
+ // its outer lobes. Use the existing grain and relief, without new maps.
+ float clusters=.5+.5*sin(shore.x*2.4+shore.z*2.7+sin(shore.y*4.3)+1.4*axis.y);
+ float crown=smoothstep(.04,.91,clusters*.72+.16+patina.g*.95+grain.b*.6);
  float sunward=max(0.,dot(axis,hazeSun));
  float scatter=.42+.58*crown;
  float skyView=smoothstep(-.65,.86,axis.y);
  float backlit=max(0.,dot(hazeSun,normalize(shore-cameraPosition)));
- outgoingLight*=.55+.21*crown+.19*smoothstep(-4.6,-.4,shore.y)+.2*sunward+.13*skyView;
+ float outerLeaf=smoothstep(.26,.9,skyView*.6+.34*sunward+.38*crown);
+ vec3 pigment=mix(vec3(.64,.77,.83),vec3(1.11,1.05,.94),outerLeaf);
+ outgoingLight*=pigment*(.47+.28*crown+.18*smoothstep(-4.6,-.4,shore.y)+.17*sunward+.19*skyView);
  outgoingLight+=diffuseColor.rgb*scatter*(daylight*vec3(.48,.63,.24)*through*(.67+backlit)
     +.39*rim*daylight+.13*skyTint*skyView);
 `;

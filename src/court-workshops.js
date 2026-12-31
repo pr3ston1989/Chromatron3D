@@ -43,6 +43,12 @@ export const shafts=`
   float lip=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   float shoreBounce=1.-smoothstep(-6.7,-2.5,shore.y);
   float aperture=smoothstep(.04,1.52,beam);
+  // Large patches of sun cross a roof and its quay together. Project
+  // along the key so the bright side of a cliff stays continuous.
+  vec2 layer=shore.xz-hazeSun.xz*(shore.y/max(.29,hazeSun.y));
+  float cover=sin(dot(layer,vec2(.13,.21))+.064*tide+.61*ripple);
+  float opening=smoothstep(-.49,.78,cover+.27*slit);
+  outgoingLight*=mix(vec3(.73,.81,.94),vec3(1.21,1.13,1.015),opening);
   outgoingLight*=mix(cold,vec3(1.17,1.12,1.04),.12+.46*aperture);
   vec3 skylight=mix(skyTint,daylight,.22);
   outgoingLight+=diffuseColor.rgb*skylight*(1.-facing)*(.095+.084*bankAxis.y);

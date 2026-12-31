@@ -204,14 +204,18 @@ const urls=import.meta.glob(['../assets/models/benchmark/kepler-service-dock.glb
 export function createOrbitalBenchmark(THREE,scene,world,loader,onReady,lightSupport){
  const root=new THREE.Group();
  root.name=orbitalArt.en;
- root.visible=false;world.add(root);
+ root.visible=false;
  const sky=createOrbitalSky(THREE,{dawn:true});
  sky.visible=false;scene.add(sky);
  const galleryClock={value:0};
  const acoustics={seconds:0,extra:{position:new THREE.Vector3()}};
  let tender,inspection,antenna;
  let wanted=false,status='idle',carriage,patrol,relayMotion,galleryMotion,dishMotion,pierAtmosphere,probe,elapsed=0;
- const sync=()=>{root.visible=sky.visible=wanted&&status==='ready'};
+ function sync(){
+  root.visible=sky.visible=wanted&&status==='ready';
+  if(root.visible&&root.parent!==world)world.add(root);
+  if(!root.visible&&root.parent===world)world.remove(root);
+ }
  function setLevel(enabled){
   if(!enabled)elapsed=0;
   wanted=enabled;sync();

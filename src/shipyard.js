@@ -37,7 +37,6 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
  root.name='Orbital Shipyard';
  root.userData.scenicOnly=true;
  root.visible=false;
- world.add(root);
  const sky=createOrbitalSky(THREE,{planet:[.62,-.762,-.54],sun:[.76,-.245,-.55],moon:[.411,-.245,-.881],dawn:true});
  sky.visible=false;
  scene.add(sky);
@@ -46,6 +45,8 @@ export function createShipyard(THREE,scene,world,{loader,assets,onReady,lightSup
  const torch={value:new THREE.Vector3()};
  function sync(){
   root.visible=sky.visible=wanted&&status==='ready';
+  if(root.visible&&root.parent!==world)world.add(root);
+  if(!root.visible&&root.parent===world)world.remove(root);
  }
  function startLoading(){
   status='loading';
