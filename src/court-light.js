@@ -47,6 +47,27 @@ export function softenCourtSun(fragment){
   .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#undef getShadow');
 }
 
+// The roof ridges catch a strip of sky. The baked exposure keeps it off
+// the undersides of porticoes and their eaves. Both times share the mesh.
+export function lightHall(shader){
+ const io='varying vec2 hallFinish;\n';
+ shader.vertexShader=io+`
+  #ifndef USE_UV1
+   attribute vec2 uv1;
+  #endif
+ `+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n hallFinish=uv1;');
+ shader.fragmentShader=io+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+  #include <emissivemap_fragment>
+  totalEmissiveRadiance+=diffuseColor.rgb*hallFinish.x;
+  vec3 facet=normal*mat3(viewMatrix);
+  float silver=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+  float bevel=silver*silver*(.26+.74*max(0.,facet.y));
+  float glitter=max(0.,dot(facet,hazeSun));
+  totalEmissiveRadiance+=hallFinish.y*(.15+.62*response.y)*
+   (bevel*(skyTint+.22)+daylight*glitter*glitter*.19);
+ `);
+}
+
 // Use distance from the quay and from the viewer separately. The far bank
 // fades first, then the foothills. Low mist stays down in the channels.
 export const perspective=`
@@ -78,6 +99,13 @@ export const perspective=`
   float backdrop=smoothstep(21.,33.,extent)*(1.-smoothstep(36.,49.,extent));
   outgoingLight*=mix(vec3(1.),vec3(.67,.78,.92),backdrop);
   air*=1.-.24*backdrop;
+  // A second bank of low cloud behind the viaducts, with breaks where
+  // peaks face the light. Leave clear air between here and the far quay.
+  float saddle=foothills*farSide*(1.-smoothstep(3.,16.,shore.y+pass*4.));
+  opticalDepth+=saddle*(1.-opticalDepth)*(.22+.16*mist);
+  air+=saddle*(.13*skyTint+.075*daylight*(.28+warm));
+  float crest=ridge*(1.-wetAir)*max(0.,dot(normal*mat3(viewMatrix),hazeSun));
+  outgoingLight+=daylight*(.067+.077*warm)*crest*crest;
   outgoingLight=mix(outgoingLight,air,opticalDepth);
   outgoingLight*=mix(.53,1.,smoothstep(9.4,11.3,extent));
  #endif`;

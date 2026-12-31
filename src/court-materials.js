@@ -1,6 +1,7 @@
 import {mountCourtLife} from './court-life.js';
 import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
+import {primeShore,frameBank} from './court-depth.js';
 import {mountCorners,cornerLight,lightCorner,penumbra,pulse} from './court-corners.js';
 import {animateCanopy} from './court-canopies.js';
 import {roofCut,roofing} from './court-roofs.js';
@@ -8,7 +9,7 @@ import {mountBeacons} from './court-beacons.js';
 import {mountWorkshop,stageLight,shafts} from './court-workshops.js';
 import {flight,wisps} from './court-weather.js';
 import {groundField,courses,ground,shoreField,shallows} from './court-ground.js';
-import {softenCourtSun,perspective,foliage,ashlar,timber,brushed,lampLight} from './court-light.js';
+import {softenCourtSun,perspective,foliage,ashlar,timber,brushed,lampLight,lightHall} from './court-light.js';
 import {createVentPlumes} from './landmark-surfaces.js';
 import {loadSurfaceSample} from './panel-surface.js';
 import {createScenicProbe,reflectedSurvey} from './scenic-probe.js';
@@ -136,7 +137,7 @@ function outline(THREE,part){
  }
  const ink=new THREE.LineBasicMaterial({color:0x100a25,transparent:true,opacity:.77,depthWrite:false});
  ink.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 shore;\n'+shader.vertexShader.replace(
+  shader.vertexShader='varying vec3 shore;\n'+frameBank(shader.vertexShader).replace(
    '#include <begin_vertex>','#include <begin_vertex>\n shore=(modelMatrix*vec4(transformed,1.)).xyz;');
   shader.fragmentShader='varying vec3 shore;\n'+shader.fragmentShader.replace(
    '#include <opaque_fragment>',clearance+'\n#include <opaque_fragment>');
@@ -163,7 +164,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
- const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy'||kind==='corner';
+ const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy'||kind==='corner'||kind==='hall';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const byCorner=kind==='corner'||(kind==='sill'&&!bulb);
@@ -199,7 +200,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    if(boats)shader.uniforms.moorings=boats;
   }
   const header='uniform float tide; varying vec3 shore;\n'+(enamel?'varying vec2 response;\n':'');
-  shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=header+frameBank(shader.vertexShader).replace('#include <begin_vertex>',`
    #include <begin_vertex>
    ${enamel?'response=uv;':''}
    ${wind}
@@ -271,16 +272,18 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
   if(kind==='canopy')animateCanopy(shader);
+  if(kind==='hall')lightHall(shader);
   if(kind==='corner')lightCorner(shader);
  };
 }
 
-export function mountCourt(THREE,record,source,actors,beacons,district,bearings,ridge,canopy){
+export function mountCourt(THREE,record,source,actors,beacons,district,bearings,ridge,canopy,hall){
  const {root,definition,scenicTime}=record;
  const group=source.clone(true);
  if(district)group.add(district.clone(true));
  if(ridge)group.add(ridge.clone(true));
  if(canopy)group.add(canopy.clone(true));
+ if(hall)group.add(hall.clone(true));
  group.name=definition.en+' · court';
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
@@ -312,6 +315,11 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
  group.traverse(part=>{
   if(!part.isMesh)return;
   const mat=part.material=part.material.clone();
+  if(mat.name==='Landmark'){
+   part.castShadow=part.receiveShadow=true;
+   dress(mat,'hall',scenicTime,relief,probe,definition.region==='ink');
+   return;
+  }
   if(mat.name==='Canopy'){
    // The textile panels and the moving machinery share a single draw.
    // Use their baked cavities, as the cached shadows stay fixed at rest.
@@ -344,6 +352,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   if(ink&&['Ink','Lacquer','Gold','Roof','Masonry','Cornice'].includes(mat.name))outline(THREE,part);
   dress(mat,kind,scenicTime,relief,probe,ink);
  });
+ primeShore(THREE,group,clearance);
  if(definition.region==='steam'){
   // Two chimney flues per boiler, expressed in the same local quay frame.
   const scale=1.84,mouths=[];

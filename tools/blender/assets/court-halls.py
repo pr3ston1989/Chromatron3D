@@ -1,0 +1,358 @@
+"""Modular waterfront landmarks. Build with Blender -b -P tools/blender/assets/court-halls.py.
+All placements fit the existing spans, stairs and roofs in court-districts.py.
+Z=12 is the optical deck, +Y faces the far bank. One batch per landscape.
+"""
+from importlib import import_module
+from math import cos, sin, tau, pi
+from pathlib import Path
+import sys
+import bpy
+
+sys.path.insert(0,str(Path(__file__).parent))
+canopies=import_module('court-canopies')
+kit=canopies.kit
+place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
+plate,ring,disk=canopies.plate,canopies.ring,canopies.disk
+palette={**canopies.paint,'Pewter':'40516c','Porcelain':'eee1bd','Oxide':'3d292b',
+         'Glacier':'d1eaf2','Brick':'ac5532','Vine':'5bd664','Sea':'1662a5',
+         'Citrus':'fff54e','Brace':'192546','Flame':'ff7632','Verde':'0a948d'}
+lamps={**canopies.lights,'Flame':1.39}
+gilt={'Gold','Bronze','Brass','Copper','Patina','Pewter','Iron'}
+
+
+def path(x,y,h,r,a,b,count):
+    return [(x+r*cos(a+(b-a)*i/count),y,h+r*sin(a+(b-a)*i/count)) for i in range(count+1)]
+
+
+def arc(x,y,h,r,width,start,end,depth,c,n=16):
+    inner=path(x,y,h,r,start,end,n)
+    outer=path(x,y,h,r+width,start,end,n)
+    kit.mesh.loft([[(xx,y+off,z) for (xx,_,z),off in
+                    ((p,0),(q,0),(q,depth),(p,depth))] for p,q in zip(inner,outer)],kit.colors[c])
+
+
+def cap(rows,mat,trim):
+    # A folded hipped roof, with raised corners and a continuous chased drip.
+    def course(w,d,z,lift):
+        return [(w*x,d*y,z+lift*abs(x*y)) for x,y in
+                ((1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1),(1,0))]
+    rings=[course(*row) for row in rows]
+    kit.mesh.loft(rings,kit.colors[mat],[kit.colors[trim]]+[kit.colors[mat]]*(len(rows)-2))
+    for j in range(0,8,2):
+        pole([r[j] for r in rings[1:]],.088,trim,5)
+
+
+def japan():
+    # A covered crossing over each existing vermilion footbridge. Raised
+    # centreline follows the crown of the bridge, with a clear walk below.
+    for k in (0,2):
+        with place(0,0,0,k*pi/2):
+            with place(16.72,10.36,8.42,pi/2):
+                for s in (-1,1):
+                    for i in (-1,0,1):
+                        x=i*2.63
+                        post(x,s*1.04,[(-.39,.182),(.26,.182),(.41,.146),(2.71,.14)],'Vermilion',8)
+                        box(x,s*1.04,2.38,.71,.65,.26,'Tar')
+                        box(x,s*1.04,2.61,.91,.75,.19,'Gold')
+                        post(x,s*1.43,[(1.48,.126),(1.71,.295),(2.11,.287),(2.24,.104)],'Lantern',8)
+                        post(x,s*1.43,[(2.13,.205),(2.26,.209),(2.52,.045)],'Tar',6)
+                    box(0,s*1.08,2.73,6.91,.46,.34,'Garnet',.073)
+                    for i in range(-4,5):
+                        box(i*.68,s*1.334,2.836,.292,.112,.132,'Rice')
+                cap([(3.81,1.94,2.91,.42),(3.86,1.97,3.072,.42),
+                     (2.99,1.28,3.51,.18),(2.28,.116,4.76,.0)],'Obsidian','Gold')
+                pole([(-2.87,0,5.08),(-2.23,0,4.8),(2.23,0,4.8),(2.87,0,5.08)],.171,'Iron',7)
+            # Five-bay gate spanning the arched stone crossing on the far bank.
+            with place(-.8,25.44,8.34):
+                for s in (-1,1):
+                    for y in (-.81,.81):
+                        post(s*2.26,y,[(-.51,.219),(.27,.238),(.41,.171),(3.56,.171)],'Garnet',8)
+                        box(s*2.26,y,3.03,1.094,.85,.39,'Vermilion')
+                box(0,0,3.328,5.6,2.16,.33,'Tar')
+                box(0,0,3.59,4.85,1.96,2.14,'Vermilion')
+                for i in range(-2,3):
+                    box(i*.89,-.992,3.84,.706,.146,1.61,'Lantern')
+                    for z in (4.38,4.91):
+                        box(i*.89,-1.082,z,.754,.06,.076,'Tar')
+                for z in (3.54,5.68):
+                    cap([(3.69,1.91,z,.44),(3.69,1.91,z+.132,.44),
+                         (2.32,1.02,z+.77,.17),(1.64,.13,z+1.54,0)],'Iron','Brass')
+                pole([(-2.04,0,7.23),(2.04,0,7.23)],.12,'Gold',7)
+
+
+def greece():
+    # A tholos around the original beacon. Its flame and the stair remain
+    # in the open centre. The roof ribs terminate in a bronze finial.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            with place(16.52,16.3,6.827):
+                for i in range(8):
+                    with place(0,0,0,(i+.5)*tau/8):
+                        post(0,1.376,[(-.061,.288),(.198,.28),(.314,.191),
+                                     (4.162,.154),(4.352,.282)],'Porcelain',8)
+                        post(0,1.376,[(3.93,.19),(4.052,.199)],'Gold',8)
+                        box(0,1.376,4.34,.514,.571,.214,'Ivory')
+                post(0,0,[(4.51,1.89),(4.63,2.06),(5,2.054),(5.14,2.161)],'Sea',16)
+                for z in (4.59,5.075):
+                    post(0,0,[(z,2.108),(z+.091,2.17)],'Gold',16)
+                dome=[(5.14,2.053),(5.89,1.77),(6.433,1.17),(6.809,.586),(6.88,.182)]
+                post(0,0,dome,'Indigo',16)
+                for i in range(8):
+                    with place(0,0,0,tau*i/8):
+                        pole([(0,r,z+.041) for z,r in dome],.065,'Gold',5)
+                        box(0,2.048,4.747,.37,.127,.158,'Ivory')
+                post(0,0,[(6.71,.33),(6.97,.41),(7.13,.197),(7.76,.044)],'Brass',8)
+    # Triangular relief over the axial bay of the two outer galleries.
+    for k in (0,2):
+        with place(0,0,0,k*pi/2):
+            with place(0,26.8,10.88,.08*(k-2)):
+                for w,z,c,y in ((4.66,0,'Porcelain',-1.409),(4.1,.168,'Sea',-1.472)):
+                    kit.mesh.loft([[(-w,v,z),(w,v,z),(0,v,z+w*.461)] for v in (y,y+.461)],kit.colors[c])
+                for s in (-1,1):
+                    pole([(s*4.74,-1.47,.011),(0,-1.47,2.184)],.134,'Gold',6)
+                disk(0,-1.49,.798,.44,.121,'Gold',12)
+                for i in range(7):
+                    a=i*pi/6
+                    pole([(r*cos(a),-1.52,.798+r*sin(a)) for r in (.52,.879)],.065,'Ivory',5)
+
+
+def rome():
+    # A castellum aquae straddles the conduit. Both galleries have a
+    # different water level. The vaulted distributor follows their coping.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            with place(0,26.1,14.48 if k%2==0 else 10.15,.07*(k-1)):
+                for s in (-1,1):
+                    x=s*2.52
+                    box(x,0,.131,1.79,1.851,3.82,'Brick',.097)
+                    for h in (.18,2.53,3.82):
+                        box(x,0,h,2.13,2.09,.339,'Ivory',.083)
+                    for u in (-.613,.613):
+                        post(x+u,-.937,[(.514,.212),(.68,.206),(.794,.142),(2.302,.131),(2.56,.231)],'Porcelain',7)
+                    box(x,-.949,.827,.682,.17,1.46,'Garnet')
+                    disk(x,-1.032,1.784,.242,.134,'Gold',8)
+                for i in range(13):
+                    arc(0,-.967,2.159,1.544,.575 if i==6 else .431,i*pi/13+.004,(i+1)*pi/13-.004,
+                        1.934,'Porcelain' if i%2 else 'Ivory',1)
+                box(0,0,4.017,7.35,2.23,.385,'Porcelain',.08)
+                box(0,0,4.38,6.839,2.072,.82,'Brick')
+                box(0,-1.062,4.49,4.12,.129,.591,'Garnet')
+                for j in range(-3,4):
+                    box(j*.484,-1.153,4.601,.267,.098,.354,'Gold')
+                box(0,0,5.169,7.29,2.326,.207,'Ivory',.041)
+                cap([(3.82,1.38,5.36,0),(3.82,1.38,5.491,0),(2.52,.154,6.424,0)],'Garnet','Brass')
+    # The water channel stays uncovered between the service walkways.
+    for x in (-18.54,18.54):
+        with place(x,0,13.858,pi/2):
+            for s in (-1,1):
+                for y in (-.71,.71):
+                    for i in range(6):
+                        box(s*(3.76+i*1.23),y,-.028,.24,.286,.756,'Ivory',.04)
+                    box(s*6.831,y,.669,6.454,.244,.173,'Brick',.035)
+
+
+def nordic():
+    # Stave bell towers straddle the ridges of the existing longhouses.
+    # Gable boards hide the lower cut, twin snow skirts follow the roof.
+    for x,y,a,s in ((-17,0,.06,.94),(0,17,0,.81),(0,-17,pi,.52)):
+        with place(x,y,7.65,a,s):
+            box(0,0,4.67,3.12,2.81,3.642,'Oxide')
+            for i in range(4):
+                with place(0,0,0,i*pi/2):
+                    for j in range(-2,3):
+                        box(j*.567,-1.482,5.71,.164,.297,2.51,'Maple')
+                    box(0,-1.51,7.199,2.74,.318,.554,'Tar')
+                    for j in (-1,0,1):
+                        box(j*.68,-1.694,7.251,.311,.117,.423,'Lantern')
+            for z,w,h in ((7.97,2.37,2.1),(10.126,1.66,1.695),(11.978,1.08,2.556)):
+                cap([(w,w,z,.251),(w,w,z+.18,.251),(w*.63,w*.63,z+.733,.116),
+                     (w*.197,w*.197,z+h,0)],'Pewter','Maple')
+                for j in range(4):
+                    with place(0,0,0,j*pi/2):
+                        for side in (-1,1):
+                            pole([(side*w*.91,-w,z+.426),(side*w*.612,-w*.632,z+.894),
+                                  (side*w*.137,-w*.199,z+h+.032)],.122,'Glacier',5)
+                if z<11:
+                    box(0,0,z+1.208,w*1.03,w*1.03,1.069,'Maple')
+                    for j in range(4):
+                        with place(0,0,0,j*pi/2):
+                            for u in (-1,0,1):
+                                box(.26*u*w,-.52*w,z+1.537,w*.14,.131,.461,'Lantern')
+            post(0,0,[(14.433,.312),(14.658,.435),(15.682,.063)],'Brass',7)
+    for k in (0,2):
+        with place(0,0,0,k*pi/2):
+            with place(-1.64,25.55,0,.065*k):
+                # Timber footway along the twin boat sheds.
+                for s in (-1,1):
+                    post(s*4.71,-3.77,[(5.96,.171),(8.716,.152),(9.32,.08)],'Maple',7)
+                    pole([(s*4.71,-3.77,8.827),(s*3.35,-3.77,9.672)],.13,'Glacier',5)
+                    box(s*3.357,-3.773,8.831,.154,.165,.93,'Wood')
+                box(0,-3.69,8.641,9.57,.25,.24,'Maple')
+                for u in range(-4,5):
+                    post(u,-3.69,[(7.906,.034),(8.562,.133),(8.77,.093)],'Glacier',5)
+
+
+def cyber():
+    # A tubular interchange over each elevated line. Open clerestory down
+    # the axis, staggered outriggers clamping the underside of the viaduct.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            h=13+1.08*(k%2)
+            with place(0,25.31,h,pi/2):
+                for i in range(-2,3):
+                    a=i*2.64
+                    arc(0,a-.15,1.14,2.24,.35,-.18,pi+.18,.3,'Pewter',12)
+                    for s in (-1,1):
+                        pole([(2.38*s,a,.75),(1.17*s,a,-.25),(.48*s,a,-.25)],.215,'Obsidian',5)
+                        box(s*2.59,a,.94,.18,.27,1.04,'Signal' if i%2 else 'Arc')
+                for i in range(2):
+                    angle=.46+1.57*i
+                    arc(0,-5.27,1.14,2.29,.125,angle,angle+.66,10.54,'Obsidian',5)
+                    arc(0,-5.45,1.14,2.5,.105,angle,angle+.082,10.9,'Arc',2)
+                for s in (-1,1):
+                    box(2.07*s,0,1.04,.42,11.86,.37,'Indigo')
+                    box(2.32*s,0,1.2,.12,11.96,.135,'Signal')
+                box(0,0,3.54,.81,12.58,.26,'Pewter')
+            for side in (-1,1):
+                with place(14.77*side,25.31,0):
+                    for i in (-1,1):
+                        x=i*1.35
+                        z=17.86+(side*i+1)*1.58
+                        plate(x,0,15.92,1.07,3.12,z-15.92,.23,'Obsidian')
+                        box(x,-1.59,16.25,.42,.13,z-16.5,'Arc')
+                        box(x,-1.6,z-.25,1.07,.18,.17,'Strip')
+                    for j in range(3):
+                        box(0,-2.36,10.03+j*1.72,3.62,.39,.45,'Pewter')
+                        box(.51*side,-2.58,10.11+j*1.72,1.95,.11,.21,'Ultraviolet' if j==1 else 'Signal')
+
+
+def steam():
+    # Each pipe runs behind a gauge. A cast cradle, two rolled stacks,
+    # an enamelled dial and copper elbows tied into the actual main.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            with place(0,25.31,11+1.08*(k%2)):
+                plate(0,0,.32,5.1,2.66,1.77,.35,'Oxide')
+                box(0,0,1.95,5.52,2.93,.31,'Brass')
+                for s in (-1,1):
+                    x=3.36*s
+                    t=6.9+1.39*s*(-1 if k%2 else 1)
+                    post(x,0,[(.41,.94),(2.14,.86),(2.6,.57),(t,.46),(t+.57,.71)],'Bronze',10)
+                    post(x,0,[(t+.54,.73),(t+.76,.73),(t+.76,.51)],'Brass',10)
+                    post(x,0,[(t+.69,.55),(t+.77,.52)],'Tar',10)
+                    for i in (2.21,3.24,t-.58):
+                        post(x,0,[(i,.69),(i+.23,.68)],'Patina',8)
+                    pole([(x+s*1.65,-.57,.85),(x+s*1.65,-.57,2.34),
+                          (x+s*1.04,-.57,3.1),(x,-.21,3.1)],.283,'Brass',7)
+                    box(s*1.57,0,2.17,.53,1.41,1.19,'Patina')
+                disk(0,.82,4.2,2.32,1.66,'Bronze',20)
+                disk(0,-.8,4.2,1.96,.11,'Ivory',20)
+                arc(0,-1.,4.2,1.96,.29,0,tau,.26,'Brass',24)
+                arc(0,-1.,4.2,1.62,.19,.28,.97,.06,'Garnet',6)
+                for j in range(12):
+                    a=j*tau/12
+                    pole([(cos(a)*r,-1.02,4.2+sin(a)*r) for r in (1.43,1.85)],.082,'Oxide',4)
+                pole([(-.32,-1.13,3.81),(.83*(-1 if k%2 else 1),-1.13,5.28)],.151,'Tar',5)
+                disk(0,-1.14,4.2,.32,.16,'Vermilion',8)
+
+
+def springs():
+    # The orchard carries a high rainbow in a second plane behind the
+    # fruit trees. Miniature tent spires and gilt rosettes mark the ends.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            with place(0,25.15,0,.052*(k-2)):
+                for s in (-1,1):
+                    x=s*6.98
+                    post(x,1.18,[(9.93,.99),(10.43,1.08),(10.52,.84),(13.86,.8)],'Rice',10)
+                    post(x,1.18,[(13.74,.81),(14.26,1.17),(14.51,1.17)],'Ocean',10)
+                    post(x,1.18,[(14.41,1.46),(14.73,1.46),(15.6,.69),(17.16,.114)],'Garnet' if k%2 else 'Vermilion',10)
+                    post(x,1.18,[(16.86,.094),(17.42,.293),(17.78,.042)],'Citrus',8)
+                    disk(x,.19,14.07,.52,.18,'Lantern',10)
+                    for i in (-1,0,1):
+                        box(x+i*.46,.43,12.41,.25,.25,.95,'Indigo')
+                for j,c in enumerate(('Sea','Verde','Vine','Citrus','Flame','Signal')):
+                    arc(0,.94,13.28,5.99+j*.34,.351,.08,pi-.08,.68,c,19)
+                for i in (-1,0,1):
+                    a=pi*.5+i*.63
+                    x=6.97*cos(a)
+                    z=13.28+6.97*sin(a)
+                    for j in range(8):
+                        t=j*tau/8
+                        pole([(x,.75,z),(x+1.24*cos(t),.75,z+1.24*sin(t))],.152,'Gold',4)
+                    disk(x,.82,z,.839,.36,'Citrus',10)
+                    disk(x,.45,z,.594,.13,'Spark',10)
+
+
+def ink():
+    # The twin broadcast pylons rise out of the bridge piers. Each crown
+    # terminates in an open, lightning-shaped fan and an enamel roundel.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            for s in (-1,1):
+                with place(s*13,25.07,0):
+                    plate(0,0,17.42,1.69,1.66,3.17,.32,'Brace')
+                    post(0,0,[(20.43,.39),(21.22,.21),(23.73,.095)],'Pewter',6)
+                    post(0,0,[(23.52,.16),(23.9,.26),(24.17,.073)],'Signal',6)
+                    for i in range(-2,3):
+                        x=i*1.23
+                        top=21.53-abs(i)*.83
+                        pole([(i*.51,-.72,16.14),(x,-.72,top)],.415,'Obsidian',5)
+                        pole([(i*.56,-1.04,16.66),(x,-1.04,top-.24)],.216,'Gold' if i%2 else 'Ocean',5)
+                    disk(0,-1.08,17.52,1.63,.69,'Obsidian',14)
+                    disk(0,-1.74,17.52,1.412,.18,'Garnet',14)
+                    bolt=[(.35,-2,18.79),(-.49,-2,17.45),(.37,-2,17.56),(-.38,-2,16.33)]
+                    pole(bolt,.237,'Citrus',5)
+                    for i in (-1,1):
+                        x=i*1.29
+                        box(x,-2.,5.42,.43,.42,9.25,'Obsidian')
+                        box(x,-2.25,8.48,.21,.17,5.68,'Ocean')
+                    for i in (0,1,2):
+                        box(0,-2.08,12.63+i*.51,2.21-.48*i,.18,.24,'Strip' if i==0 else 'Gold')
+
+
+def build(model):
+    kit.reset_scene()
+    kit.mesh=kit.Sculpture()
+    kit.colors={}
+    for name,color in palette.items():
+        canopies.life.towns.pigment(name,color)
+    model()
+    name='hall-'+model.__name__
+    obj=kit.mesh.object(name)
+    kit.finish_surface(obj,reach=.713)
+    data=obj.data
+    tint=data.color_attributes['Baked cavity']
+    finish=data.uv_layers.active
+    finish.name='Roughness and metalness'
+    control=data.uv_layers.new(name='Emission and sky exposure')
+    surface=kit.paint('Landmark',(1,1,1),.124,.58)
+    data.materials.append(surface)
+    for poly in data.polygons:
+        if poly.area<1e-8:raise ValueError(f'{name}: collapsed face {poly.index}')
+        src=data.materials[poly.material_index]
+        glow=lamps.get(src.name,0)
+        rough,metal=canopies.life.finish(model,src.name)
+        if src.name in gilt:rough,metal=.317,.553
+        if src.name in ('Porcelain','Maple','Oxide','Brick','Tar'):rough,metal=.727,.012
+        for j in poly.loop_indices:
+            value=tint.data[j].color[0]
+            shade=1 if glow else value
+            tint.data[j].color=(*(shade*c for c in src.diffuse_color[:3]),1)
+            finish.data[j].uv=(rough,1-metal)
+            control.data[j].uv=(glow,1-value)
+        poly.material_index=data.materials.find(surface.name)
+    data.calc_loop_triangles()
+    total=len(data.loop_triangles)
+    print(f'HALL {name} {total} triangles',flush=True)
+    if total>8500:raise ValueError(f'{name} has {total} triangles')
+    folder=kit.MODELS/'scenery'
+    canopies.life.export(name,[obj],folder)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+'.blend')),compress=True)
+
+
+if __name__=='__main__':
+    regions={f.__name__:f for f in (japan,greece,rome,nordic,cyber,steam,springs,ink)}
+    for region in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []) or regions:
+        build(regions[region])

@@ -22,7 +22,7 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    ...[0,1,2,3].map(i=>['scenery/'+worldId+'-gallery',[0,galleryBase(worldId),0],1,i*Math.PI/2])
   ]),
   ...world.models.map(([id,...placement])=>['scenery/'+id,...placement]),
-  ...(world.region?[['scenery/ridge-'+world.region,world.models[0][1]]]:[])
+  ...(world.region?['ridge-','hall-'].map(prefix=>['scenery/'+prefix+world.region,world.models[0][1]]):[])
  ];
 
  function raster(target,a,b,c,material,tint){

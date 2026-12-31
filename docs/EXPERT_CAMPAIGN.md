@@ -527,3 +527,37 @@ test before Three collects the virtual camera's draw list. Each nested
 reflection starts with the original layer masks. Effects with disabled
 frustum culling bypass this test. Check nested and interrupted renders at
 160, 320 and 512 pixels with `node --test tests/mirror-window.test.js`.
+
+## 0.2.95 · Architecture along the second bank
+
+Each of the eight challenge environments now has one stationary `hall-<region>.glb`
+alongside its editable Blender file in `assets/models/scenery/`. The bridge
+and roof seats use the same metre grid as the court and district. For example,
+the pressure gauges sit on the pipe bridge supports, and the station vaults
+span the elevated track. The optical deck is 12 metres above the export origin.
+Each landmark uses one vertex-coloured mesh under 8,500 triangles. UV0 stores
+roughness and metalness. UV1 stores emission and sky exposure.
+
+To rebuild from the repository root, run these steps in order.
+
+1. `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-halls.py`
+2. `node tools/bake-court-radiance.mjs`
+3. `node tools/bake-scenic-probes.mjs japan japan-dusk greece greece-dusk rome rome-dusk nordic nordic-dusk cyber cyber-dusk steam steam-dusk springs springs-dusk ink ink-dusk`
+4. `node --test tests/court-halls.test.js`
+
+The colour, depth and ink passes use the same low camera projection in
+`src/court-depth.js`. It lowers the viewer's outer bank as the camera approaches
+the waterline. The optical platform and the opposite skyline stay in place.
+For heavily overlapping static surfaces, the depth pass reuses the visible
+mesh's geometry and the field cut in `src/court-materials.js`. Keep animated,
+cutout, transparent and polygon-offset surfaces out of this pass. When
+changing the list, compare fixed-clock frames with the `Quay depth` children
+visible and hidden at the same camera pose, including the low orbit.
+
+For the optional WebGL 2 comparison on a desktop GPU, set
+`CHROMATRON_PROFILE_SHORE=1` and run
+`npm run test:e2e -- e2e/court-depth.spec.js --workers=1`. The test renders
+eight ordinary campaign levels at 1366 × 768 with the Ultra preset. It checks
+the entire colour buffer in both poses and reports the upper median of
+18 timed draws per variant, including a one-pixel GPU readback. The reported
+times describe rendering on the local device and are never CI pass criteria.

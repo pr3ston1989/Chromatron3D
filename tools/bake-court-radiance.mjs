@@ -16,7 +16,8 @@ async function survey(world){
  const solid=field(),lamps=[field(),field(),field()];
  const ab=new Vector3(),ac=new Vector3(),cross=new Vector3();
  const points=[new Vector3(),new Vector3(),new Vector3()];
- for(const [name,anchor] of [...world.models,['ridge-'+world.region,world.models[0][1]]]){
+ const skyline=['ridge-','hall-'].map(prefix=>[prefix+world.region,world.models[0][1]]);
+ for(const [name,anchor] of [...world.models,...skyline]){
   const raw=readFileSync(new URL('../assets/models/scenery/'+name+'.glb',import.meta.url));
   const {scene}=await loader.parseAsync(new Uint8Array(raw).buffer,'');
   scene.position.fromArray(anchor);
@@ -26,12 +27,16 @@ async function survey(world){
    const mat=node.material;
    // No ghosts of passing trains, moving displays or rotating machinery.
    if(/^(Moving |Train|Water$|Surf$|Runoff$|(Wing|Rib|Flywheel|Axle) )/.test(mat.name))return;
-   const power={Light:1,Sign:1.3,Windows:.67,Fire:1.9,Pollen:.6,'Azure ice':.42}[mat.name]??0;
+   const base={Light:1,Sign:1.3,Windows:.67,Fire:1.9,Pollen:.6,'Azure ice':.42}[mat.name]??0;
+   const landmark=mat.name==='Landmark';
    const cover=/^(Foliage|Sprays|Petals|Flowers|Leaves|Moss)$/.test(mat.name)?.31:1;
    const rgb=mat.emissive.toArray();
-   const {attributes:{position,color},index}=node.geometry;
+   const {attributes:{position,color,uv1},index}=node.geometry;
    const weights=[0,0,0];
    for(let i=0;i<index.count;i+=3){
+    // Landmark emissive power is constant across each face. Its linear
+    // colour already lives in COLOR_0, independent of the PBR material.
+    const power=landmark?uv1.getX(index.getX(i)):base;
     for(let j=0;j<3;j++)points[j].fromBufferAttribute(position,index.getX(i+j)).applyMatrix4(node.matrixWorld);
     const [a,b,c]=points;
     ab.subVectors(b,a);ac.subVectors(c,a);
@@ -42,11 +47,11 @@ async function survey(world){
     const area=cross.crossVectors(ab,ac).length()/(steps*(steps+1));
     if(power)for(let k=0;k<3;k++){
      let tint=1;
-     if(mat.name==='Windows'&&color){
+     if((landmark||mat.name==='Windows')&&color){
       tint=0;
       for(let j=0;j<3;j++)tint+=color.getComponent(index.getX(i+j),k)/3;
      }
-     weights[k]=power*area*rgb[k]*tint;
+     weights[k]=power*area*(landmark?1:rgb[k])*tint;
     }
     for(let u=0;u<steps;u++)for(let v=0;v<steps-u;v++){
      const x=(u+1/3)/steps,y=(v+1/3)/steps;
