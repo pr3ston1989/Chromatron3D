@@ -12,6 +12,7 @@ import bpy
 
 sys.path.insert(0,str(Path(__file__).parent))
 lamps=import_module('court-beacons')
+import court_corners
 kit=lamps.kit
 place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
 disk=lamps.disk
@@ -258,7 +259,8 @@ def export():
     finishes=[kit.paint('Housing',(1,1,1),.072,.62),kit.paint('Inlay',(1,1,1),.62,.29),
               kit.paint('Radiant',(1,1,1),0,.41,.81)]
     parts=[]
-    for builder in (japan,greece,rome,nordic,cyber,steam,springs,ink):
+    models=(japan,greece,rome,nordic,cyber,steam,springs,ink)
+    for builder in models:
         kit.mesh=kit.Sculpture()
         hinges.clear()
         builder()
@@ -288,10 +290,15 @@ def export():
         print(f'COURSE {obj.name} {count}')
         if count>4800:raise ValueError('Bearing wall too dense')
         parts.append(obj)
+    finish=kit.paint('Corner',(1,1,1),.124,.58)
+    parts.extend(court_corners.build(builder.__name__,finish) for builder in models)
     folder=kit.MODELS/'scenery'
     lamps.life.export('court-foundations',parts,folder)
     for i,part in enumerate(parts):
-        part.location.y=i*3
+        part.location.y=(i%len(models))*3
+        if i>=len(models):
+            part.location.x=12
+            part.location.z=3.7
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/'court-foundations.blend'),compress=True)
 

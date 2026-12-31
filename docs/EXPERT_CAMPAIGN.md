@@ -510,3 +510,20 @@ The second UV layer of the bearing walls stores hinge centres in metres.
 Keep the first UV layer when exporting. Zero in the second coordinate marks
 fixed trim. The solar rays, lamps, gauge needles and petals are animated in
 `src/court-dials.js` using the existing clock and the same three wall draws.
+
+The same Blender export includes one `Crown_<region>` mesh per shore.
+Run `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-foundations.py`
+from the repository root to rebuild both the GLB and the inspection scene.
+`court_corners.py` models the socket, load-bearing cheeks and lamp in metres.
+UV0 holds the two surface coefficients. UV1 carries emission and the movable
+tips of the Roman fire. The four corners share one instanced draw, including
+the landing pads for the Greek orreries and Nordic fire baskets. If moving
+these piers, check the sockets in `src/court-beacons.js` and run the ray
+contact tests in `tests/court-beacons.test.js`.
+
+Planar mirrors keep their full render targets. `src/mirror-reflections.js`
+uses the padded sampling rectangle for a separate, conservative sphere
+test before Three collects the virtual camera's draw list. Each nested
+reflection starts with the original layer masks. Effects with disabled
+frustum culling bypass this test. Check nested and interrupted renders at
+160, 320 and 512 pixels with `node --test tests/mirror-window.test.js`.

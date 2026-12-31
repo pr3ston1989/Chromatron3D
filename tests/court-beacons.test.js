@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {COURTS} from '../src/heritage-courts.js';
 import {mountBeacons} from '../src/court-beacons.js';
 import {mountCourt} from '../src/court-materials.js';
+import {mountCorners} from '../src/court-corners.js';
 
 const bytes=await readFile(new URL('../assets/models/scenery/court-beacons.glb',import.meta.url));
 const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer,'');
@@ -92,6 +93,8 @@ for(const definition of COURTS)test(definition.id+' attaches four lights outside
 });
 
 test('all 32 fixtures actually meet the exported quay, bridge or waterline',async()=>{
+ const lib=await readFile(new URL('../assets/models/scenery/court-foundations.glb',import.meta.url));
+ const {scene:bearings}=await new GLTFLoader().parseAsync(new Uint8Array(lib).buffer,'');
  for(const definition of COURTS.filter(d=>!d.dusk)){
   const file=definition.models[0][0];
   const data=await readFile(new URL('../assets/models/scenery/'+file+'.glb',import.meta.url));
@@ -99,6 +102,8 @@ test('all 32 fixtures actually meet the exported quay, bridge or waterline',asyn
   coast.position.fromArray(definition.models[0][1]);
   coast.updateMatrixWorld(true);
   const root=new THREE.Group(),mat=new THREE.Matrix4();
+  mountCorners(THREE,{definition,root},bearings,()=>{});
+  const bracket=root.getObjectByName('Crown_'+definition.region);
   mountBeacons(THREE,{definition,root},scene,()=>{},'');
   const base=root.getObjectByName('Shore lights').children[0];
   for(let i=0;i<4;i++){
@@ -109,7 +114,11 @@ test('all 32 fixtures actually meet the exported quay, bridge or waterline',asyn
    }
    const axis=new THREE.Vector3().setFromMatrixPosition(mat);
    const ray=new THREE.Raycaster(new THREE.Vector3(axis.x,10,axis.z),new THREE.Vector3(0,-1,0));
-   const hit=ray.intersectObject(coast,true)[0];
+   const hit=ray.intersectObjects([coast,bracket],true)[0];
+   if(definition.region==='greece'||definition.region==='nordic'){
+    assert.equal(hit?.object,bracket);
+    assert.ok(Math.abs(hit.point.y-axis.y)<.002);
+   }
    assert.ok(hit && hit.point.y>=bottom-.01 && hit.point.y<axis.y+1.3,definition.id+' site '+i);
   }
  }

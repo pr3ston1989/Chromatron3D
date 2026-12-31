@@ -1,6 +1,41 @@
 import {Reflector} from 'three/addons/objects/Reflector.js';
 const fittings=new WeakMap();
-const apertures=new WeakSet();
+const apertures=new WeakMap();
+
+// Scissoring rejects fragments, but still submits every vertex in the
+// virtual camera's full field of view. Narrow just the CPU visibility test
+// to the sampled rectangle. Never touch the oblique projection sent to GL.
+function makeWindowCull(THREE){
+ const crop=new THREE.Matrix4(),frustum=new THREE.Frustum(),ball=new THREE.Sphere();
+ const hidden=[],masks=[];
+ function consider(node){
+  if(!node.isMesh||!node.frustumCulled||node.isReflector||node.isSkinnedMesh||
+     node.morphTargetInfluences||!node.layers.mask)return;
+  const source=node.boundingSphere===undefined?node.geometry:node;
+  // Let Three compute fresh bounds on first use or after invalidation.
+  if(!source.boundingSphere)return;
+  ball.copy(source.boundingSphere).applyMatrix4(node.matrixWorld);
+  ball.radius+=.35; // sail and foliage displacement, in world metres
+  if(frustum.intersectsSphere(ball))return;
+  hidden.push(node);
+  masks.push(node.layers.mask);
+  node.layers.disableAll(); // children retain their own visibility
+ }
+ return {
+  begin(scene,camera,target){
+   const {x,y,z:w,w:h}=target.scissor;
+   const W=target.width,H=target.height;
+   if(w<=0||h<=0||w*h>=W*H)return;
+   crop.set(W/w,0,0,(W-2*x-w)/w, 0,H/h,0,(H-2*y-h)/h, 0,0,1,0, 0,0,0,1);
+   crop.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+   frustum.setFromProjectionMatrix(crop,THREE.WebGLCoordinateSystem,camera.reversedDepth);
+   scene.traverseVisible(consider);
+  },
+  restore(){
+   while(hidden.length)hidden.pop().layers.mask=masks.pop();
+  }
+ };
+}
 
 // Bound every sample of texture2DProj, including the filter footprint, the
 // MSAA edge and floating point roundoff. Project the box instead of a pair
@@ -25,7 +60,8 @@ function restrictReflection(THREE,reflector){
  const bounds=reflector.geometry.boundingBox;
  const corner=new THREE.Vector4(),projected=new THREE.Vector4(),matrix=new THREE.Matrix4();
  const toUV=new THREE.Matrix4().set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1);
- apertures.add(target);
+ const cull=makeWindowCull(THREE);
+ apertures.set(target,cull);
  let before;
  // Reflector has computed the precise texture transform at this point.
  // Keep the viewport, projection, oblique clip plane and pixel density intact.
@@ -36,22 +72,28 @@ function restrictReflection(THREE,reflector){
   sampleWindow(bounds,reflector.material.uniforms.textureMatrix.value,target.width,target.height,target.scissor,corner);
   target.scissorTest=true;
   renderer.setRenderTarget(target);
+  cull.begin(scene,camera,target);
  }
  reflector.onBeforeRender=function(renderer,scene,camera){
   const parent=renderer.getRenderTarget();
-  if(apertures.has(parent)&&parent.scissorTest&&!this.forceUpdate){
+  const outer=apertures.get(parent);
+  if(outer&&parent.scissorTest&&!this.forceUpdate){
    // A reflection in another mirror only contributes where its glass
    // actually intersects the other insert's footprint in that camera.
    matrix.copy(toUV).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(this.matrixWorld);
    const a=sampleWindow(bounds,matrix,parent.width,parent.height,projected,corner),b=parent.scissor;
    if(a.x+a.z<=b.x||b.x+b.z<=a.x||a.y+a.w<=b.y||b.y+b.w<=a.y)return;
   }
+  // Three has already collected the parent's render list. A nested
+  // camera can see objects outside its parent insert, so start unmasked.
+  outer?.restore();
   const auto=scene.matrixWorldAutoUpdate;
   before=scene.onBeforeRender;
   scene.matrixWorldAutoUpdate=false;
   scene.onBeforeRender=limit;
   try{return reflect.apply(this,arguments)}
   finally{
+   cull.restore();
    scene.onBeforeRender=before;
    scene.matrixWorldAutoUpdate=auto;
    target.scissorTest=false;

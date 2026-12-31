@@ -1,6 +1,7 @@
 import {mountCourtLife} from './court-life.js';
 import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
+import {mountCorners,cornerLight,lightCorner,penumbra,pulse} from './court-corners.js';
 import {animateCanopy} from './court-canopies.js';
 import {roofCut,roofing} from './court-roofs.js';
 import {mountBeacons} from './court-beacons.js';
@@ -162,9 +163,10 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
- const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy';
+ const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy'||kind==='corner';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
+ const byCorner=kind==='corner'||(kind==='sill'&&!bulb);
  const mapped=kind==='stone'||kind==='water';
  if(metal){
   material.roughness=material.name==='Gold'?.26:.37;
@@ -177,6 +179,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows,finish].join(':');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
+  if(byCorner)shader.uniforms.quayLight=probe.quayLight;
   shader.uniforms.coastSample=relief;
   shader.uniforms.skyTint=probe.skyTint;
   shader.uniforms.hazeSun=probe.hazeSun;
@@ -220,6 +223,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    uniform sampler2D coastSample;
    uniform vec3 skyTint,hazeSun,daylight,stageTint;
    uniform vec4 stage;
+   ${byCorner?'uniform vec4 quayLight;':''}
    ${bulb?'':storeys}
    ${roof?'uniform vec2 roofPitch; uniform vec3 roofProfile;':''}
    ${mapped?shoreField:''}
@@ -232,6 +236,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${boats?'uniform vec4 moorings[2];':''}
   `+softenCourtSun(shader.fragmentShader).replace('#include <color_fragment>',`
    #include <color_fragment>
+   ${byCorner?pulse:''}
    ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||enamel?'':weathering)}
    ${cut?ashlar:wood?timber:''}
    ${roof?roofing:''}
@@ -253,6 +258,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${metal?brushed:''}
    ${bulb?'':bouncedLight}
    ${illuminate?lampLight:''}
+   ${byCorner?penumbra:''}
    ${shafts}
    ${holo?'outgoingLight*=.79+.41*sin(shore.y*31.-tide*3.);':''}
    ${ink?printed:''}
@@ -265,6 +271,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
   if(kind==='canopy')animateCanopy(shader);
+  if(kind==='corner')lightCorner(shader);
  };
 }
 
@@ -366,6 +373,8 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   mat=>dress(mat,'fixture',scenicTime,relief,probe,definition.region==='ink'),clearance);
  const wall=bearings?.getObjectByName('Sill_'+definition.region);
  if(wall){
+  probe.quayLight=cornerLight(THREE,probe);
+  mountCorners(THREE,record,bearings,mat=>dress(mat,'corner',scenicTime,relief,probe,definition.region==='ink'));
   // The foot rests on the same 8.30 m ledge as the bottom step.
   // All four sides use a single set of Blender buffers and baked cavities.
   wall.updateMatrixWorld(true);

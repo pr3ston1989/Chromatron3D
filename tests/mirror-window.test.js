@@ -21,6 +21,17 @@ for(const size of [160,320,512]){
    return mountRealMirror(THREE,head,size);
   }
   const main=mirror(0,0,0),inside=mirror(0,1.3,Math.PI),outside=mirror(6,1.3,Math.PI);
+  const marker=new THREE.BoxGeometry(.15,.15,.15);
+  marker.computeBoundingSphere();
+  const off=new THREE.Mesh(marker,surface),child=new THREE.Mesh(marker,surface);
+  off.position.set(6,0,2);
+  off.layers.enable(5);
+  world.add(off);
+  child.position.set(-6,0,0);
+  off.add(child);
+  const drifting=off.clone(false);
+  drifting.frustumCulled=false;
+  world.add(drifting);
   world.updateMatrixWorld();
   const original=world.onBeforeRender,passes=[];
   let target=null;
@@ -44,6 +55,9 @@ for(const size of [160,320,512]){
      assert.ok(uv.y>=box.y+2&&uv.y<=box.y+box.w-2);
     }
     if(m===main){
+     assert.equal(off.layers.mask,0);
+     assert.equal(child.layers.mask,1);
+     assert.equal(drifting.layers.mask,33);
      outside.onBeforeRender(this,scene,eye);
      inside.onBeforeRender(this,scene,eye);
      assert.equal(target,main.getRenderTarget());
@@ -59,11 +73,20 @@ for(const size of [160,320,512]){
   assert.equal(passes.length,2);
   assert.equal(world.onBeforeRender,original);
   assert.equal(world.matrixWorldAutoUpdate,true);
+  assert.equal(off.layers.mask,33);
+  renderer.render=function(scene,eye){
+   scene.onBeforeRender(this,scene,eye,target);
+   assert.equal(off.layers.mask,0);
+   throw Error('interrupted pass');
+  };
+  assert.throws(()=>main.onBeforeRender(renderer,world,camera),/interrupted pass/);
+  assert.equal(off.layers.mask,33);
+  assert.equal(world.onBeforeRender,original);
   for(const m of [main,inside,outside]){
    assert.equal(m.getRenderTarget().scissorTest,false);
    assert.deepEqual(m.getRenderTarget().scissor.toArray(),[0,0,size,size]);
    m.dispose();m.geometry.dispose();
   }
-  insert.dispose();surface.dispose();
+  marker.dispose();insert.dispose();surface.dispose();
  });
 }

@@ -109,6 +109,43 @@ test('all eight bearing walls meet the quay, stay under the board and use three 
  }
 });
 
+test('four lit brackets share one mesh and stay outside the playable grid',async()=>{
+ const file=new URL('../assets/models/scenery/court-foundations.glb',import.meta.url);
+ const {scene:library}=await new GLTFLoader().parseAsync(new Uint8Array(readFileSync(file)).buffer,'');
+ const fake={...THREE,TextureLoader:class{
+  load(url,ok){ok(new THREE.Texture())}
+  async loadAsync(){return new THREE.Texture()}
+ }};
+ const pose=new THREE.Matrix4(),point=new THREE.Vector3();
+ for(const region of regions){
+  const record={definition:getCampaignWorld(region),scenicTime:{value:0},root:new THREE.Group()};
+  mountCourt(fake,record,new THREE.Group(),null,null,null,library);
+  const fixture=record.root.getObjectByName('Crown_'+region);
+  assert.ok(fixture?.isInstancedMesh&&fixture.count===4,region);
+  assert.equal(fixture.geometry,library.getObjectByName(fixture.name).geometry);
+  assert.ok(fixture.geometry.index.count/3<=1800);
+  const shader={...THREE.ShaderLib.standard,uniforms:{}};
+  fixture.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.tide,record.scenicTime);
+  assert.ok(shader.fragmentShader.includes('lantern*lampPulse'));
+  const {position,uv,uv1,color}=fixture.geometry.attributes;
+  for(const a of [uv,uv1,color])assert.equal(a.count,position.count);
+  assert.ok(uv1.array.some((value,j)=>j%2===0&&value===1));
+  assert.equal(uv1.array.some((value,j)=>j%2===1&&value>0),region==='rome');
+  const corners=new Set();
+  for(let i=0;i<4;i++){
+   fixture.getMatrixAt(i,pose);
+   point.setFromMatrixPosition(pose);
+   corners.add([Math.sign(point.x),Math.sign(point.z)].join());
+   for(let j=0;j<position.count;j++){
+    point.fromBufferAttribute(position,j).applyMatrix4(pose);
+    assert.ok(Math.max(Math.abs(point.x),Math.abs(point.z))>(point.y>=0?10.15:9.75),region);
+   }
+  }
+  assert.equal(corners.size,4);
+ }
+});
+
 test('each court has localized stage labels, a compatible workbench and an independent key light',()=>{
  for(const court of COURTS){
   assert.ok(workshopPaint[court.deck]);

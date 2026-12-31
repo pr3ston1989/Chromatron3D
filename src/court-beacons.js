@@ -14,9 +14,15 @@ const types={
 function socket(region,side,bank,dusk){
  switch(region){
   case 'japan':return [side*15.67,8.42-.022*3.72**2-12,-side*(10.36+3.72*bank),side>0?Math.PI:0,1.13];
-  case 'greece':return [side*10.77,-4.35,bank*10.77,dusk?.46:-.46,.92];
+  case 'greece':
+  case 'nordic':{
+   // The four capped piers modelled in court_corners.py alternate
+   // between the east/west and north/south walls.
+   const across=side===bank;
+   const yaw=(across?Math.PI/2:0)+(dusk?.12:-.12);
+   return [side*(across?12.40:8.91),-3.78,bank*(across?8.91:12.40),yaw,region==='greece'?.92:.87];
+  }
   case 'rome':return [side*15.32,-4.46,bank*11.28,bank>0?0:Math.PI,1.13];
-  case 'nordic':return [side*10.79,-4.35,bank*10.79,0,.87];
   case 'cyber':return [side*11.67,-3.89,bank*5.85,-side*Math.PI/2,.74];
   case 'steam':return [side*12.98,-4.3,bank*5.85,-side*.35,.87];
   case 'springs':return [side*11.67,-3.89,bank*8.15,side*.33,.97];
