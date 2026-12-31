@@ -64,7 +64,7 @@ import {batchFixedOptics} from './fixed-optics.js';
 import {createOpticModelLoader} from './optic-model-loader.js';
 import {createCinematicPass} from './cinematic-pass.js';
 import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
-import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile} from './display-options.js';
+import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile,videoUndo} from './display-options.js';
 import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
 import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
 import {opticShadowWindow} from './optic-shadow-window.js';
@@ -146,6 +146,9 @@ let graphicsMode='auto',autoLevel='balanced',nextBoardQuality=null;
 try{graphicsMode=normalizeQuality(gameStorage().getItem('chromatron-graphics-quality'))}catch{}
 let video=displayOptions(),tune=autoTuner(),pendingVideo=false;
 if(desktopGame)try{video=displayOptions(JSON.parse(gameStorage().getItem('chromatron-video')))}catch{}
+const undoVideoKey='chromatron-video-before-auto';
+let beforeAuto=null;
+if(desktopGame)try{beforeAuto=videoUndo(graphicsMode,video,JSON.parse(gameStorage().getItem(undoVideoKey)))}catch{}
 let graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
 // Install before creating any lighting programs, including those for the studio.
 THREE.ShaderChunk.lights_fragment_begin=compactPointLights(THREE.ShaderChunk.lights_fragment_begin);
@@ -3479,12 +3482,24 @@ $('menu-quality').replaceChildren(...[...$('graphics-quality').options].map(opti
 function videoState(){
  const level=graphicsMode==='auto'?autoLevel:graphicsMode;
  const profile=videoProfile(graphicsMode,autoLevel,video);
- return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter};
+ return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter,canRestore:Boolean(beforeAuto)};
 }
 function changeVideo(key,value){
  nextBoardQuality=null;
- if(key==='auto')video=displayOptions();
- else if(key!=='quality')video=displayOptions({...video,[key]:value});
+ if(key==='auto'){
+  const defaults=displayOptions();
+  beforeAuto=videoUndo('auto',defaults,{mode:graphicsMode,options:video});
+  video=defaults;
+ }else{
+  if(key==='restore'){
+   if(!beforeAuto)return;
+   video=beforeAuto.options;
+   value=beforeAuto.mode;
+   key='quality';
+  }else if(key!=='quality')video=displayOptions({...video,[key]:value});
+  beforeAuto=null;
+ }
+ if(desktopGame)store(undoVideoKey,JSON.stringify(beforeAuto));
  if(key==='auto'||key==='quality'){
   graphicsMode=normalizeQuality(value);autoLevel='balanced';
   store('chromatron-graphics-quality',graphicsMode);

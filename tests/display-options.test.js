@@ -2,8 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera,Vector3} from 'three';
 import windowZoom from '../desktop/scale.cjs';
-import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile} from '../src/display-options.js';
+import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile,videoUndo} from '../src/display-options.js';
 import {readAdapter,adapterCaption} from '../src/video-adapter.js';
+
+test('auto-detect preserves a single restart-safe preset, including Auto with overrides',()=>{
+ for(const mode of ['ultra','auto']){
+  const saved={mode,options:displayOptions({resolution:'1080',fps:'60',bloom:'off',antialias:'smaa'})};
+  const snapshot=videoUndo('auto',displayOptions(),saved);
+  assert.deepEqual(videoUndo('auto',displayOptions(),JSON.parse(JSON.stringify(snapshot))),saved);
+  assert.equal(videoUndo('auto',displayOptions({fps:'30'}),snapshot),null);
+  assert.equal(videoUndo('balanced',displayOptions(),snapshot),null);
+ }
+});
+
+test('video undo rejects stale, invalid and no-op snapshots',()=>{
+ const defaults=displayOptions();
+ for(const saved of [null,{}, {mode:'bad',options:defaults},{mode:'auto',options:defaults}]){
+  assert.equal(videoUndo('auto',defaults,saved),null);
+ }
+ assert.deepEqual(videoUndo('auto',defaults,{mode:'ultra',options:{fps:'bad'}}),{mode:'ultra',options:defaults});
+});
 
 test('the video settings identify the active driver and distinguish a software renderer from an unknown one',()=>{
  const report=name=>readAdapter({

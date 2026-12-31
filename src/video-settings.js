@@ -53,7 +53,11 @@ export function mountVideoSettings($,{read,change}){
  }
  $('tab-general').onclick=()=>select(false);
  $('tab-video').onclick=()=>select(true);
- $('video-auto').onclick=()=>change('auto');
+ const autoButton=$('video-auto');
+ autoButton.setAttribute('aria-describedby',note.id);
+ autoButton.onclick=()=>change(read().canRestore?'restore':'auto');
+ autoButton.onfocus=autoButton.onpointerenter=()=>{tip='auto';refresh()};
+ autoButton.onblur=autoButton.onpointerleave=()=>{tip=null;refresh()};
  nav.onkeydown=e=>{
   if(e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();
@@ -115,7 +119,12 @@ export function mountVideoSettings($,{read,change}){
   const info=auto?still?['Pomiar płynności ruszy po włączeniu animacji 3D.','Resume 3D motion to measure performance.']:
    ['Auto mierzy płynność gry i zmienia profil przy ładowaniu planszy. Ręczne ustawienia mają pierwszeństwo.','Auto measures frame rate and switches presets when a board loads. Manual settings take priority.']:
    ['Rozdzielczość 3D zachowuje proporcje okna. Interfejs pozostaje ostry.','3D resolution follows the window aspect ratio. Menus stay sharp.'];
-  note.textContent=(tips[tip]??info)[lang];
+  autoButton.textContent=(state.canRestore?['Cofnij dopasowanie','Undo auto-detect']:['Dopasuj do sprzętu','Auto-detect quality'])[lang];
+  const action=state.canRestore?
+   ['Przywróć poprzedni profil i efekty. Ręczna zmiana grafiki usunie tę możliwość.','Restore the previous preset and effects. Editing graphics clears this option.']:
+   ['Włącz Auto i przywróć domyślne opcje obrazu.','Enable Auto and reset video options to their defaults.'];
+  autoButton.title=action[lang];
+  note.textContent=(tip==='auto'?action:tips[tip]??info)[lang];
  }
  return {
   resetTab(){select(false)},
@@ -123,8 +132,6 @@ export function mountVideoSettings($,{read,change}){
    lang=pl?0:1;full=fullscreen;
    $('tab-general').textContent=pl?'Gra i dźwięk':'Game & audio';
    $('tab-video').textContent=pl?'Obraz i efekty':'Video & effects';
-   $('video-auto').textContent=pl?'Dopasuj do sprzętu':'Auto-detect quality';
-   $('video-auto').title=pl?'Przywróć ustawienia profilu i dopasowuj jakość między planszami.':'Reset video overrides and adapt quality between boards.';
    refresh();
   },refresh
  };

@@ -1,4 +1,4 @@
-import {profileFor,rasterScale} from './visual-quality.js';
+import {profileFor,rasterScale,QUALITY_MODES} from './visual-quality.js';
 
 const switchValues=['profile','on','off'];
 export const displayChoices={
@@ -10,6 +10,15 @@ export const displayChoices={
 export function displayOptions(raw){
  return Object.fromEntries(Object.entries(displayChoices).map(([key,values])=>
   [key,values.includes(raw?.[key])?raw[key]:values[0]]));
+}
+
+// Keep one undo point only while the automatic configuration is untouched.
+export function videoUndo(mode,options,saved){
+ const defaults=displayOptions();
+ const automatic=(m,o)=>m==='auto'&&Object.keys(defaults).every(k=>o[k]===defaults[k]);
+ if(!automatic(mode,options)||!QUALITY_MODES.includes(saved?.mode)||!saved.options)return null;
+ const previous=displayOptions(saved.options);
+ return automatic(saved.mode,previous)?null:{mode:saved.mode,options:previous};
 }
 
 export function videoProfile(mode,auto,options){
