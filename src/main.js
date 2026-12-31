@@ -13,6 +13,7 @@ import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createVisitors} from './visitors.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {COUPLED_LEVELS} from './coupling.js';
@@ -214,6 +215,9 @@ const launch=trackLaunch(THREE.DefaultLoadingManager,desktopGame,invalidateScene
 document.addEventListener('visibilitychange',invalidateScene);
 renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
+const visitors=createVisitors(THREE,scene,GRID*T/2);
+sceneryLoader.load(new URL('../assets/models/scenery/visitors.glb',import.meta.url).href,
+ ({scene:model})=>{visitors.setSource(model);invalidateScene()});
 const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
 const {lightSupport}=collectorField;
 const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation,lightSupport);
@@ -301,6 +305,7 @@ function applyLevelEnvironment(){
  const art=artForLevel(levelIndex);
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
+ visitors.setWorld(art);
  const finish=art.finish??art.id;
  collectorField.setBiome(art.scene==='kepler'?'observatory':finish,art.region,art.dusk);
  scene.background.setHex(art.sky??art.fog);
@@ -3617,6 +3622,7 @@ function renderFrame(time){
  placementGuide.setCell(portals.count?null:alignment);
  const staticLighting=still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance';
  collectorField.align(alignment,staticLighting?-1:time*.001);
+ visitors.update(sceneryDelta,camera.position,staticLighting||menu);
  opticIllumination.setTime(staticLighting?0:time*.001);
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
@@ -3828,7 +3834,7 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,nextBoardQuality,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
-  canvasWidth,canvasHeight,
+  canvasWidth,canvasHeight,visitors:visitors.stats(),
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,

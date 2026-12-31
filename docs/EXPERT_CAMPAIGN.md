@@ -605,3 +605,26 @@ all depth samples and skips the HDR lookup only for a zero weight. For a GPU
 comparison, freeze animation, switch both conditions off and on with the
 same scene and compare the entire RGBA buffer. Use a single laptop power
 profile. Measure mouse selection separately from static rendering.
+
+### Wildlife and service flights (0.2.98)
+
+The eight campaign environments and the eight challenge districts have
+separate visitors. Dusk variants retain the local species or airframe.
+The formation banks around the landscape or follows the orbital docking
+lanes in world space. There is a quiet interval
+between passes. The second pass reverses the circuit. No visitor participates
+in optical ray tracing, picking or shadow casting.
+
+Rebuild with `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/visitors.py`.
+The editable paint slots live in `assets/models/scenery/visitors.blend`.
+The GLB bakes paint and cavity into vertex colours. Its second UV channel
+stores the joint and lamp weights for `src/visitors.js`. The two wings,
+tail, propellers, bearings and exhaust move in the vertex shader.
+The renderer reuses a single instanced mesh for up to three travellers.
+Performance mode and reduced motion park the entire formation.
+
+Run `node --test tests/visitors.test.js` to validate all profiles and
+clearance during camera movement. Check real frames at the standard orbit
+and overhead, including the first five seconds of play. A visitor must
+clear the optical volume in projection as well as physically. The safety
+margin includes the wing sweep and the change in exhaust length.
