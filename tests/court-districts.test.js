@@ -52,14 +52,19 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
  assert.ok(backdrop.every(n=>n>20),JSON.stringify(backdrop));
  const field=PNG.sync.read(await read('materials/'+day.region+'-terrain.png'));
  assert.deepEqual([field.width,field.height],[512,512]);
- let shelter=0,partial=0,water=0;
+ let shelter=0,partial=0,water=0,shaded=0,open=0,high=0;
  for(let i=0;i<field.data.length;i+=4){
   if(field.data[i+1]>45)shelter++;
   const land=field.data[i+2];
   if(land>20&&land<220)partial++;
   if(land===0)water++;
+  if(field.data[i+3]<204)shaded++;
+  if(field.data[i+3]===255)open++;
+  // The new height range includes buildings taller than the old 4.875 m ceiling.
+  if(field.data[i]>119)high++;
  }
  assert.ok(shelter>1000&&partial>100&&water>100);
+ assert.ok(shaded>500&&open>500&&high>20,JSON.stringify({shaded,open,high}));
  const count=loaded;
  const shared=groundField(three,day.region);
  assert.equal(shared,groundField(three,dusk.region));
@@ -83,6 +88,11 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
     n.material.onBeforeCompile(shader);
     assert.equal(shader.uniforms.survey,shared.survey);
     assert.equal(shader.uniforms.course.value,courses(day.region,n.material.name));
+    if(n.material.name!=='Water'){
+     assert.ok(shader.fragmentShader.includes('land.r*31.875-10.-shore.y'));
+     assert.ok(shader.fragmentShader.includes('1.-land.a'));
+     assert.equal(shader.uniforms.tide,record.scenicTime);
+    }
     finish.push(n.material.name);
    }
   });

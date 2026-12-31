@@ -1,5 +1,5 @@
 // Both light rigs of a region share one terrain survey. It contains the
-// elevation, shelter and land coverage of the actual static Blender models.
+// elevation, shelter, land coverage and open sky below overhangs.
 const terrain=new Map();
 export function groundField(THREE,region){
  if(!terrain.has(region)){
@@ -36,20 +36,33 @@ export const shoreField=`
 
 export const shallows=`
  // Land coverage also captures the narrow channels between columns.
- vec3 bank=texture2D(survey,coast+slope*.0025).rgb;
+ vec4 bank=texture2D(survey,coast+slope*.0025);
  float nearBank=smoothstep(.04,.55,bank.b)*surveyReady;
- diffuseColor.rgb*=1.-.56*bank.g*surveyReady;
+ diffuseColor.rgb*=1.-(.56*bank.g+.44*(1.-bank.a))*surveyReady;
  diffuseColor.rgb+=vec3(.048,.22,.21)*nearBank*(.86+.44*wash);
 `;
 
 export const ground=`
- vec3 land=texture2D(survey,shore.xz/96.+.5).rgb;
+ {
+ vec4 land=texture2D(survey,shore.xz/96.+.5);
  float mapped=surveyReady*(1.-smoothstep(41.,47.,max(abs(shore.x),abs(shore.z))));
- float shelter=land.g*mapped*(1.-smoothstep(.15,.83,abs(land.r*31.875-27.-shore.y)));
+ float clearanceY=land.r*31.875-10.-shore.y;
+ float shelter=land.g*mapped*(1.-smoothstep(.15,.83,abs(clearanceY)));
  vec3 bankNormal=abs(normalize(cross(dFdx(shore),dFdy(shore))));
  float cap=smoothstep(.67,.96,bankNormal.y);
  float wet=(1.-smoothstep(-6.71,-5.51,shore.y+patina.g*.62))*(1.-land.b)*mapped;
+ // The height comparison keeps sunlit roofs out of their own footprint.
+ // Cool indirect light fills the spaces below eaves, arches and trees.
+ float cover=mapped*(1.-land.a)*smoothstep(.15,1.22,clearanceY);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.29,.45,.67),cover*(.69+.31*cap));
  diffuseColor.rgb*=1.-.65*shelter-.32*wet;
+ // Short reflected bands run back up the quay, strongest at the waterline.
+ // Reuse the mineral relief and shared clock, with no animated light objects.
+ float tideZone=1.-smoothstep(.03,1.91,abs(shore.y+6.6));
+ float ripple=dot(shore.xz,vec2(1.73,2.1))+shore.y*6.7+grain.r*4.8;
+ float caustic=sin(ripple+tide*1.72)+sin(1.42*ripple+patina.g*8.6-tide*1.07);
+ float bounce=smoothstep(1.16,2.,caustic)*tideZone*(1.-cap)*(.24+.76*(1.-land.b))*mapped;
+ diffuseColor.rgb+=vec3(.035,.12,.145)*bounce;
  if(course==1.){
   float tuft=smoothstep(-.21,.19,patina.r+.78*grain.g+.063*sin(shore.x*6.+shore.z*3.+grain.r*9.));
   diffuseColor.rgb*=mix(vec3(.64,.77,.71),vec3(1.25,1.18,.92),tuft);
@@ -99,5 +112,6 @@ export const ground=`
   float tint=.17*(stone-.5)-.47*seam-.25*etch;
   if(course==5.)tint+=.084*sin(44.*uv.y+patina.b*7.)*(1.-smoothstep(.025,.088,fw.y));
   diffuseColor.rgb*=1.+mask*tint;
+ }
  }
 `;

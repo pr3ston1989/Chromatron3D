@@ -12,6 +12,8 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
  const world=getCampaignWorld(worldId);
  const field=()=>new Float32Array(size*size).fill(-40);
  const solar=field(),top=field(),soil=field();
+ const ground=world.region?field():null;
+ const paint=world.region&&capture?new Float32Array(size*size*3):null;
  const loader=new GLTFLoader();
  const meshes=[
   ['overhaul-platform-'+(world.platform??world.deck),[0,-3.768,0]],
@@ -19,10 +21,11 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    ['scenery/biome-deck-'+(world.masonry?'arcade':'truss'),[0,CAMPAIGN_FOOTING_Y,0]],
    ...[0,1,2,3].map(i=>['scenery/'+worldId+'-gallery',[0,galleryBase(worldId),0],1,i*Math.PI/2])
   ]),
-  ...world.models.map(([id,...placement])=>['scenery/'+id,...placement])
+  ...world.models.map(([id,...placement])=>['scenery/'+id,...placement]),
+  ...(world.region?[['scenery/ridge-'+world.region,world.models[0][1]]]:[])
  ];
 
- function raster(target,a,b,c,material){
+ function raster(target,a,b,c,material,tint){
   const loX=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
   const hiX=Math.min(size-1,Math.floor(Math.max(a.x,b.x,c.x)));
   const loZ=Math.max(0,Math.ceil(Math.min(a.z,b.z,c.z)));
@@ -37,7 +40,14 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    const elevation=a.y+u*(b.y-a.y)+v*(c.y-a.y);
    if(elevation<=target[i])continue;
    target[i]=elevation;
-   if(capture&&material)capture(i,material);
+   if(capture&&material){
+    capture(i,material);
+    // Sample the GLB's linear vertex colours at the winning fragment.
+    // Many of the landscape atlases use a white base material throughout.
+    if(paint)for(let k=0;k<3;k++){
+     paint[i*3+k]=tint?(1-u-v)*tint[k]+u*tint[3+k]+v*tint[6+k]:1;
+    }
+   }
   }
  }
 
@@ -76,14 +86,23 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    // The challenge landscapes batch animated geometry by material.
    // Leave no parked trains, sails of a windmill or gears in the reflection.
     if(world.region&&/^(Moving |Train( |$)|(Wing|Rib|Flywheel|Axle) \d$)/.test(node.material.name))return;
-   const {attributes:{position},index}=node.geometry;
+   const {attributes:{position,color},index}=node.geometry;
+   const tint=paint&&color&&node.material.vertexColors?new Float32Array(9):null;
+   const quay=ground&&/^(Strata|Moss|Basalt|Snow|Terrace|Water)$/.test(node.material.name);
    const points=[new Vector3(),new Vector3(),new Vector3()];
    for(let i=0;i<(index?.count??position.count);i+=3){
     for(let j=0;j<3;j++){
-     const p=points[j].fromBufferAttribute(position,index?index.getX(i+j):i+j).applyMatrix4(node.matrixWorld);
+     const v=index?index.getX(i+j):i+j;
+     const p=points[j].fromBufferAttribute(position,v).applyMatrix4(node.matrixWorld);
+     if(tint){
+      tint[j*3]=color.getX(v);
+      tint[j*3+1]=color.getY(v);
+      tint[j*3+2]=color.getZ(v);
+     }
      p.x=p.x*scale+(size-1)/2;p.z=p.z*scale+(size-1)/2;
     }
-    raster(top,...points,node.material);
+    raster(top,...points,node.material,tint);
+    if(quay)raster(ground,...points);
     emit?.(node.material.name,...points,raster,id);
     if(role==='ground')raster(soil,...points);
     // Parallel projection along the key light to y = -8 m.
@@ -119,7 +138,7 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
   }
   obscurance[i]=shelter;
  }
- return {solar,top,soil,obscurance};
+ return {solar,top,soil,obscurance,ground,paint};
 }
 
 export function blur(input,radius){

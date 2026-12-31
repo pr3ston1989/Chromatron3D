@@ -476,3 +476,11 @@ existing ground by ray casting and writes editable scenes and paired GLBs
 under `assets/models/scenery/`. The game loads just the current region.
 Each ridgeline uses at most two draws and 18,000 triangles. Tree motion and
 window lighting share the court clock, including its reduced motion setting.
+
+After exporting the GLBs, run `node tools/bake-scenic-probes.mjs --courts`
+to refresh the eight terrain maps and sixteen water reflections. The offline
+survey samples vertex colours and skips moving machinery. In each terrain map,
+red stores elevation in steps of 0.125 m from a datum of −10 m, green stores
+local shelter, blue stores land coverage and alpha stores the fraction of light
+retained beneath trees and structures. Water reflection probes keep their
+separate −27 m datum. Both passes reuse the textures already sampled in game.
