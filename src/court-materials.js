@@ -158,7 +158,8 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const cut=kind==='stone'&&material.name==='Masonry'&&probe.blocks;
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
- const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism');
+ const windows=material.name==='Windows';
+ const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const mapped=kind==='stone'||kind==='water';
  if(metal){
@@ -168,7 +169,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  if(bulb)material.emissiveIntensity=probe.dusk?2.16:1.04;
  const holo=material.name==='Moving Koi Holo';
  const roof=material.name==='Roof';
- material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,!!roof].join(':');
+ material.customProgramCacheKey=()=>['courtyard',kind,ink,!!boats,!!cut,metal,wood,bulb,illuminate,holo,roof,windows].join(':');
  material.onBeforeCompile=shader=>{
   shader.uniforms.tide=time;
   shader.uniforms.coastSample=relief;
@@ -229,6 +230,13 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    ${bulb?'totalEmissiveRadiance*=diffuseColor.rgb;':''}
+   ${windows?`
+    // One bank of windows brightens together. The clock continues to be
+    // the same one used by the quay. No independent timers or point lights.
+    float floorKey=floor(shore.y*0.67+0.28);
+    float lit=sin(.36*tide+floorKey*5.6+dot(shore.xz,vec2(.042,.073)));
+    totalEmissiveRadiance*=.13+.84*smoothstep(-.76,.08,lit);
+   `:''}
    ${kind==='sill'&&bulb?`
     float along=abs(shore.x)>abs(shore.z)?shore.z:shore.x;
     float breath=.5+.5*sin(tide*1.52+along*1.056);
@@ -248,10 +256,11 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  };
 }
 
-export function mountCourt(THREE,record,source,actors,beacons,district,bearings){
+export function mountCourt(THREE,record,source,actors,beacons,district,bearings,ridge){
  const {root,definition,scenicTime}=record;
  const group=source.clone(true);
  if(district)group.add(district.clone(true));
+ if(ridge)group.add(ridge.clone(true));
  group.name=definition.en+' · court';
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
@@ -282,11 +291,11 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings)
  group.traverse(part=>{
   if(!part.isMesh)return;
   const mat=part.material=part.material.clone();
-  const leaf=/^(Foliage|Leaves|Petals|Flowers|Frond|Bud|Blossom)$/.test(mat.name);
+  const leaf=/^(Foliage|Leaves|Petals|Flowers|Frond|Bud|Blossom|Sprays)$/.test(mat.name);
   const sea=mat.name==='Water';
   const stream=mat.name==='Surf'||mat.name==='Runoff';
   const sail=mat.name.startsWith('Sail ');
-  part.castShadow=!sea&&!stream&&mat.name!=='Light';
+  part.castShadow=!sea&&!stream&&!['Light','Skyline','Windows'].includes(mat.name);
   part.receiveShadow=true;
   // The roof aprons, snow and woven sail panels are single sheets.
   if(sail||leaf||['Roof','Silk','Snow','Lacquer'].includes(mat.name))mat.side=THREE.DoubleSide;

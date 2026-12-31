@@ -169,7 +169,26 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    async loadAsync(){return new THREE.Texture()}
   }};
   const record={definition:day,scenicTime:{value:0},root:new THREE.Group()};
-  mountCourt(fake,record,scene);
+  const skyline=new URL('../assets/models/scenery/ridge-'+name+'.glb',import.meta.url);
+  const {scene:ridge}=await new GLTFLoader().parseAsync(new Uint8Array(readFileSync(skyline)).buffer,'');
+  ridge.updateMatrixWorld(true);
+  let draws=0,faces=0;
+  const urban=['cyber','steam','ink'].includes(name);
+  ridge.traverse(node=>{
+   if(!node.isMesh)return;
+   draws++;
+   const {attributes,index}=node.geometry;
+   faces+=(index?.count??attributes.position.count)/3;
+   assert.ok(attributes.color);
+   for(let i=0;i<attributes.position.count;i++){
+    p.fromBufferAttribute(attributes.position,i).applyMatrix4(node.matrixWorld);
+    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>10.25);
+   }
+  });
+  // The spring court has bell-shaped shrubs without a separate trunk.
+  assert.equal(draws,name==='springs'?1:2);
+  assert.ok(faces>0&&faces<=18000);
+  mountCourt(fake,record,scene,null,null,null,null,ridge);
   const pieces=new Map();
   record.root.traverse(n=>{if(n.isMesh)pieces.set(n.material.name,n)});
   function compile(mat){
@@ -182,6 +201,11 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
    assert.ok(shader.fragmentShader.includes('textureLod(depths'));
    return shader;
   }
+  if(name!=='springs')assert.equal(pieces.get(urban?'Skyline':'Bark').castShadow,!urban);
+  const live=compile(pieces.get(urban?'Windows':'Sprays').material);
+  assert.equal(live.uniforms.tide,record.scenicTime);
+  if(urban)assert.ok(live.fragmentShader.includes('float floorKey'));
+  else assert.ok(live.vertexShader.includes('float breeze'));
   const stone=compile(pieces.get('Masonry').material);
   const roof=compile(pieces.get('Roof').material);
   const water=compile(pieces.get('Water').material);

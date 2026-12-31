@@ -482,9 +482,11 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
    const actors=load(urlFor(scenery,'scenery/court-life')).catch(()=>null);
    const beacons=load(urlFor(scenery,'scenery/court-beacons')).catch(()=>null);
    const walls=load(urlFor(scenery,'scenery/court-foundations')).catch(()=>null);
-   const [base,fittings,coast,traffic,lamps,district,bearings]=await Promise.all([deck,kit,props[0],actors,beacons,props[1],walls]);
+   const skyline=load(urlFor(scenery,'scenery/ridge-'+definition.region)).catch(()=>null);
+   const [base,fittings,coast,traffic,lamps,district,bearings,ridge]=
+    await Promise.all([deck,kit,props[0],actors,beacons,props[1],walls,skyline]);
    mountPlatform(record,base,fittings);
-   mountCourt(THREE,record,coast,traffic,lamps,district,bearings);
+   mountCourt(THREE,record,coast,traffic,lamps,district,bearings,ridge);
    mountDust(record);
    record.props=[];
    record.acoustics={seconds:0};

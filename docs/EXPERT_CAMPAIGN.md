@@ -464,3 +464,15 @@ shortcut gates pass.
 If a level cannot be generated, do not lower the gates to force it through.
 Change the family options (fewer turns, different colour, more walls) or move
 the idea to another family.
+
+## Challenge scenery
+
+The eight courts share a footing under the board and have individual ridgelines.
+In Blender, run `blender -b -P tools/blender/assets/court-foundations.py` for the
+footing kit. Rebuild the scenery after changing the coastal or district meshes
+with `blender -b -P tools/blender/assets/court-ridgelines.py`. Append
+`-- greece nordic` to rebuild only those regions. The script samples the
+existing ground by ray casting and writes editable scenes and paired GLBs
+under `assets/models/scenery/`. The game loads just the current region.
+Each ridgeline uses at most two draws and 18,000 triangles. Tree motion and
+window lighting share the court clock, including its reduced motion setting.
