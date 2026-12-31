@@ -33,6 +33,29 @@ const housings={
 const finishNames={'Anodized cobalt':'Naval enamel','Brushed titanium':'Titanium chamfers',
  'Copper ferrule':'Copper fittings','Satin porcelain':'Porcelain'};
 
+// One opaque casing per regional device. The UV pair is authored per
+// face in Blender, so the lacquer, porcelain and trim share one program.
+function courtMetal(shader){
+ lacquer.call(this,shader);
+ const response='varying vec2 casingFinish;\n';
+ shader.vertexShader=response+shader.vertexShader.replace(
+  '#include <begin_vertex>','#include <begin_vertex>\n casingFinish=uv;');
+ shader.fragmentShader=response+shader.fragmentShader
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=casingFinish.x;')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=casingFinish.y;')
+  .replace('#include <opaque_fragment>',`
+   // Keep the fill in unglazed recesses low. A broad reflected strip
+   // along polished edges separates adjacent tools at board distance.
+   float polish=1.-smoothstep(.21,.56,casingFinish.x);
+   float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+   float facingUp=dot(normal,vec3(viewMatrix[1]));
+   float ribbon=smoothstep(.15,.83,facingUp)*(.33+.67*grazing);
+   outgoingLight*=mix(.72,1.05,polish);
+   outgoingLight+=mix(skyTint,diffuseColor.rgb,casingFinish.y)*
+     (.29*ribbon+.16*grazing*grazing)*polish;
+   #include <opaque_fragment>`);
+}
+
 // A broad reflection from the local sky and a narrower return from the rail.
 // World-space directions keep both fixed in the scene when the camera orbits.
 function lacquer(shader){
@@ -420,7 +443,7 @@ export function createOpticModelLoader(THREE,{baseUrl,portraitUrl,modelUrls={},d
       mat.envMapIntensity=.46;
       mat.userData.skyTint=new THREE.Color(coat['Diamond cut edges']);
       mat.userData.sillTint=new THREE.Color(coat['Copper fittings']);
-      mat.onBeforeCompile=lacquer;
+      mat.onBeforeCompile=courtMetal;
       illumination?.apply(mat,{trim:true});
      });
      courts.set(id,{scene});

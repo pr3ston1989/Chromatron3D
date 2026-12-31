@@ -172,9 +172,9 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   const {definition,root}=active;
   if(root.parent!==world)world.add(root);
   root.visible=true;
-  // The aurora sits at clip-space far depth. Draw it after the opaque deck
-  // and ice so their depth lets the GPU skip those sky pixels.
-  sky.renderOrder=definition.air==='aurora'?100:-100;
+  // The dome sits at far depth. In the challenge harbours the solid
+  // shore and water can reject most sky fragments before shading.
+  sky.renderOrder=definition.region||definition.air==='aurora'?100:-100;
   const {dark,glow,kind}=sky.material.uniforms;
   dark.value.setHex(definition.sky);
   glow.value.setHex(definition.haze);

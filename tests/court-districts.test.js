@@ -104,7 +104,13 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
     assert.equal(shader.uniforms.floorsReady.value,1);
     assert.ok(shader.fragmentShader.includes('courtIrradiance(shore'));
     assert.equal(shader.uniforms.course.value,courses(day.region,n.material.name));
-    if(n.material.name!=='Water'){
+    if(n.material.name==='Water'){
+     assert.ok(n.renderOrder>0&&n.renderOrder<100);
+     assert.equal(n.material.depthFunc,THREE.LessDepth);
+     assert.ok(n.material.depthWrite&&n.material.depthTest&&!n.material.transparent);
+    }else{
+     assert.equal(n.renderOrder,0);
+     assert.equal(n.material.depthFunc,THREE.LessEqualDepth);
      assert.ok(shader.fragmentShader.includes('land.r*31.875-10.-shore.y'));
      assert.ok(shader.fragmentShader.includes('1.-land.a'));
      assert.equal(shader.uniforms.tide,record.scenicTime);

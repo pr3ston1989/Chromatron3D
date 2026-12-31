@@ -28,6 +28,15 @@ for(const deck of ["japan","greece","rome","nordic","cyber","steam","springs","i
    assert.ok(item,name);
    const metal=part(item,'Court metal');
    assert.ok(metal.geometry.attributes.color);
+   const {uv,position}=metal.geometry.attributes;
+   assert.equal(uv.count,position.count);
+   const finishes=new Set();
+   for(let j=0;j<uv.count;j++){
+    const r=uv.getX(j),m=uv.getY(j);
+    assert.ok(r>.15&&r<.8&&m>=0&&m<.9,name+' invalid metal finish');
+    finishes.add(r.toFixed(3)+'/'+m.toFixed(3));
+   }
+   assert.ok(finishes.size>=3&&finishes.size<=5,name+' lacks a trim or cavity');
    let count=0,radius=0;
    item.traverse(o=>{
     if(!o.isMesh)return;
@@ -81,6 +90,11 @@ test('one shared kit per court, independent lights and preserved optical cores',
    assert.equal(model.userData.court,deck);
    const metal=part(model,'Court metal');
    assert.equal(metal.geometry,part(create(),'Court metal').geometry);
+   const paint={...THREE.ShaderLib.standard,uniforms:{}};
+   metal.material.onBeforeCompile(paint);
+   assert.match(paint.vertexShader,/casingFinish=uv/);
+   assert.match(paint.fragmentShader,/float roughnessFactor=casingFinish.x/);
+   assert.match(paint.fragmentShader,/float metalnessFactor=casingFinish.y/);
    if(!full.includes(type)){
     assert.equal(model.children.length,parts[type].scene.children.length+1);
     assert.ok(model.getObjectByName('Court_'+type));

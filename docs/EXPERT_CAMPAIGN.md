@@ -296,6 +296,17 @@ Four light positions feed the local shading in `src/court-light.js`.
 The light pools and highlights follow the fixtures without additional
 shadow maps. The same shader adds wood grain and sky glints on metal.
 
+Each workshop in `assets/models/workshops/court-<region>.blend` has 23
+instruments. The metal casing stores cavity and albedo in vertex colour.
+Its first UV pair supplies roughness and metalness per face. The exported
+GLB and `courtMetal` shader must agree on this convention. The active
+glass, signal ports and the silvered mirror plane use separate materials.
+Run the portrait step after a change to the casing or its finish.
+
+The opaque sea renders after the shore and before the far sky. A strict
+depth comparison keeps the original tie-break at the waterline. This
+leaves the water samples and reflection resolution intact.
+
 Rebuild from the repository root with Blender 5.3 and Node.js.
 
 ```sh
@@ -304,6 +315,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/fantas
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-instruments.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-life.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-beacons.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-canopies.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-districts.py
 node tools/render-court-portraits.mjs
 node tools/bake-scenic-probes.mjs japan greece rome nordic japan-dusk greece-dusk rome-dusk nordic-dusk

@@ -317,6 +317,13 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   }
   const leaf=/^(Foliage|Leaves|Petals|Flowers|Frond|Bud|Blossom|Sprays)$/.test(mat.name);
   const sea=mat.name==='Water';
+  if(sea&&!mat.transparent&&mat.depthWrite){
+   // The sea is the first opaque finish exported by the court. Defer its
+   // reflection and foam until the board, quays and islands have depth.
+   // With equal depth the shore used to win, so keep that tie-break.
+   part.renderOrder=60;
+   mat.depthFunc=THREE.LessDepth;
+  }
   const stream=mat.name==='Surf'||mat.name==='Runoff';
   const sail=mat.name.startsWith('Sail ');
   part.castShadow=!sea&&!stream&&!['Light','Skyline','Windows'].includes(mat.name);

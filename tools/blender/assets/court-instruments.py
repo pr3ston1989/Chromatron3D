@@ -224,6 +224,76 @@ def jacket(name):
                     turn([(h,.046,dark),(h+.035,.048,lip),(h+.065,.027,pale)],6,center=(r,0,0))
 
 
+# Small facets, broad enamel and deep recesses have different specular lobes.
+# In palette order (oxide, enamel, secondary, edging, porcelain), store the
+# response directly in the existing UVs. There are no extra material groups.
+SURFACES={
+    'japan':[(.65,.18),(.248,.19),(.285,.14),(.222,.77),(.32,.08)],
+    'greece':[(.61,.17),(.314,.12),(.42,.27),(.246,.73),(.456,.039)],
+    'rome':[(.704,.19),(.314,.16),(.44,.55),(.244,.74),(.445,.08)],
+    'nordic':[(.62,.39),(.318,.44),(.618,.023),(.265,.64),(.372,.097)],
+    'cyber':[(.46,.32),(.274,.62),(.33,.51),(.193,.24),(.222,.27)],
+    'steam':[(.686,.56),(.38,.435),(.39,.71),(.228,.76),(.312,.25)],
+    'springs':[(.505,.1),(.266,.17),(.289,.138),(.211,.43),(.34,.04)],
+    'ink':[(.61,.06),(.351,.24),(.494,.1),(.258,.49),(.321,.09)]
+}
+
+
+def shoulder():
+    # The upper collet carries the local motif. Keep the 8 signal ports,
+    # lock and entire .78 m optical plane free even on the metal points.
+    if die=='japan':
+        # Fluted cups with split tips, matching the shrine eaves.
+        for sign in (-1,1):
+            with radial(sign*.139):
+                leaf([(.414,.394,.055,.063,shade),(.472,.469,.074,.078,main),
+                      (.491,.581,.04,.067,main),(.482,.599,.043,.058,lip),
+                      (.497,.675,.021,.011,lip)])
+        turn([(.489,.046,shade),(.557,.032,pale)],7,center=(.492,0,0))
+    elif die=='greece':
+        # Flared Ionic capital with twin volutes and a lapis centre.
+        turn([(.414,.070,pale),(.535,.060,pale),(.574,.085,lip),
+              (.588,.082,main)],8,center=(.419,0,0))
+        for sign in (-1,1):
+            turn([(.429,.04,main),(.514,.049,lip),(.531,.026,pale)],7,
+                 'X',(0,sign*.066,.591))
+    elif die=='rome':
+        leaf([(.425,.4,.047,.111,lip),(.455,.516,.046,.09,main),(.424,.635,.019,.016,lip)])
+        for sign in (-1,1):
+            strand([(.474,0,.427),(.493,.086*sign,.514),(.449,sign*.147,.56)],.027,lip,5)
+    elif die=='nordic':
+        # Two carved prongs form the prow of a small ship.
+        for sign in (-1,1):
+            strand([(.445,sign*.153,.436),(.497,sign*.09,.542),(.478,sign*.12,.629),
+                    (.432,sign*.072,.699)],.037,lip,5)
+        leaf([(.467,.435,.047,.093,shade),(.507,.534,.039,.113,main),
+              (.498,.563,.043,.091,pale),(.446,.699,.021,.011,pale)])
+    elif die=='cyber':
+        for k in (-1,1):
+            with radial(k*.183):
+                leaf([(.469,.395,.035,.063,shade),(.505,.49,.038,.057,main),
+                      (.493,.61,.039,.055,lip),(.45,.658,.014,.032,shade)])
+        strand([(.49,-.103,.495),(.533,0,.45),(.49,.103,.495)],.023,pale,4)
+    elif die=='steam':
+        # Pistons, seal and the rivet at the head of the piston.
+        turn([(.419,.078,shade),(.464,.083,lip),(.482,.064,dark),
+              (.551,.051,pale),(.593,.077,main),(.623,.055,lip)],8,center=(.441,0,0))
+        turn([(.488,.039,dark),(.532,.042,lip),(.546,.025,shade)],6,'X',(0,0,.47))
+    elif die=='springs':
+        # Two coloured windings of a miniature spring.
+        points=[(.436+.065*cos(a),.068*sin(a),.409+j*.0132) for j in range(17)
+                for a in (j*pi/4,)]
+        strand(points,.021,lip,4)
+        turn([(.39,.046,main),(.587,.041,dark),(.61,.089,shade),
+              (.651,.066,shade),(.676,.039,pale)],8,center=(.437,0,0))
+    else:
+        # A red fin emerges from a black ink line.
+        leaf([(.438,.4,.053,.11,dark),(.487,.527,.065,.126,dark),
+              (.429,.698,.016,.028,dark)])
+        leaf([(.481,.432,.034,.064,pale),(.522,.525,.046,.08,pale),
+              (.461,.65,.025,.02,lip)])
+
+
 def receiver():
     pedestal()
     # Read the ray in eight lower ports, keep the match signal above it.
@@ -236,16 +306,7 @@ def receiver():
             leaf([(.376,.354,.085,.115,main),(.423,.429,.073,.129,lip),
                   (.345,.536,.053,.103,shade),(.321,.658,.044,.061,trim),
                   (.344,.713,.026,.026,lip)])
-            if style=='japan':
-                leaf([(.406,.393,.061,.092,main),(.482,.493,.06,.105,main),
-                      (.493,.609,.013,.028,lip)])
-            if style=='greece':
-                turn([(.415,.065,pale),(.559,.064,pale),(.59,.051,trim)],8,center=(.415,0,0))
-            if style=='rome':
-                leaf([(.425,.4,.047,.111,lip),(.455,.516,.046,.09,main),(.424,.635,.019,.016,lip)])
-            if style=='nordic':
-                strand([(.42,-.104,.451),(.485,0,.621),(.42,.104,.451)],.043,pale,5)
-                turn([(.52,.037,trim),(.61,.041,lip),(.69,.021,lip)],6,center=(.461,0,0))
+            shoulder()
     for i in range(8):
         with radial(i*pi/4):
             leaf([(.483,.143,.044,.079,dark),(.533,.188,.047,.086,dark),
@@ -306,6 +367,10 @@ def mirror():
             arch(.418,.125,.724)
         turn([(k*.358,.128,main),(k*.479,.144,shade),(k*.532,.126,lip),
               (k*.546,.084,dark),(k*.561,.055,pale)],12,'Y',(0,0,.802))
+        # Recessed axle collars. The index line meets the actual pivot.
+        turn([(k*.535,.109,main),(k*.562,.124,lip),(k*.576,.107,shade),
+              (k*.582,.071,dark),(k*.587,.057,trim)],8,'Y',(0,0,.802))
+        strand([(-.031,k*.588,.804),(.032,k*.588,.804)],.013,dark,5)
     first=len(s.vertices)
     if die=='cyber':
         outline=[(-.424,-.27),(-.21,-.375),(.423,-.308),(.427,.149),(.22,.37),(-.425,.37)]
@@ -373,26 +438,94 @@ def lamp():
                .027 if n>14 else .038,trim if k%2 else lip,5)
     # A hood shaped after the local landmark, and an illuminated sight
     # pointing down the barrel so direction reads even in the plan view.
-    if style=='japan':
+    if die=='cyber':
+        for k in (-1,1):
+            s.loft([[(k*x,y,z) for x,z in ((u-.036,h-.17),(u+.044,h-.11),
+                     (u+.044,h-.022),(u+.028,h),(u-.045,h-.011))]
+                    for y,h,u in ((-.36,1.069,.212),(-.234,1.265,.27),
+                                  (.071,1.133,.239),(.183,1.011,.193))],main,[shade,main,lip])
+            strand([(k*.319,-.24,1.209),(k*.289,.039,1.096)],.024,pale,4)
+    elif die=='steam':
+        for k in (-1,1):
+            strand([(k*.251,.022,.885),(k*.247,.022,1.128),(k*.154,-.054,1.169),
+                    (k*.154,-.281,1.169),(k*.201,-.343,1.08),(k*.203,-.289,.914)],.051,lip,7)
+            turn([(1.039,.091,main),(1.144,.083,shade),(1.174,.074,lip),
+                  (1.19,.042,dark)],8,center=(k*.167,-.134,0))
+    elif die=='ink':
+        for k in (-1,1):
+            for j in range(3):
+                x=k*(.141+.097*j)
+                top=1.289-.069*j
+                s.loft([[(x+d,y,z) for y,z in ((-.292,.871),(.061,.938),
+                        (-.103,top-.097),(-.423,top))] for d in (-.033,.033)],pale,[dark,lip,dark])
+    elif die=='springs':
+        for k in (-1,1):
+            turn([(1.008,.078,main),(1.148,.104,lip),(1.195,.089,shade),
+                  (1.239,.044,pale)],10,center=(k*.164,-.217,0))
+            strand([(k*.155,-.309,.896),(k*.247,-.216,1.062),(k*.182,-.071,1.114),
+                    (k*.147,.115,.961)],.036,main,6)
+    elif style=='japan':
         for z,dx in ((1.046,.46),(1.132,.311)):
             s.loft([[(t*dx,y,z+.089*t**4+h) for y,h in ((-.398,0),(.049,0),(.024,.077),(-.36,.077))]
                     for t in (-1,-.66,-.28,0,.28,.66,1)],main)
             strand([(t*dx,.044,z+.089*t**4+.025) for t in (-1,-.62,0,.62,1)],.029,lip)
-    if style=='rome':
+    elif style=='rome':
         for i in range(-4,5):
             y=.056*i-.147
             turn([(1.028,.051,lip),(1.193-.006*i*i,.048,main),
                   (1.239-.006*i*i,.041,main)],7,center=(0,y,0))
-    if style=='greece':
+    elif style=='greece':
         for k in (-1,1):
             strand([(k*.24,.094,.938),(k*.321,-.084,1.039),(k*.239,-.36,1.114),
                     (k*.104,-.372,1.118),(k*.154,-.231,1.09)],.047,pale)
-    if style=='nordic':
+    elif style=='nordic':
         for k in (-1,1):
             strand([(k*.247,.132,.878),(k*.322,-.136,1.011),
                     (k*.249,-.327,1.184),(k*.119,-.405,1.184)],.066,trim,6)
     s.loft([[(-w,y,z-t),(w,y,z-t),(w,y,z),( -w,y,z)] for y,z,w,t in
            ((.076,1.082,.054,.096),(.282,1.059,.078,.073),(.453,1.032,.012,.048))],glow)
+
+
+def crest():
+    # A raised maker's seal on the blocker. Every seal keeps the four
+    # diagonal braces, with no coloured glass or illuminated surfaces.
+    hoop([(1.119,.389,dark),(1.159,.405,lip),(1.192,.373,lip),
+          (1.187,.334,shade),(1.116,.319,dark)],24)
+    if die=='steam':
+        hoop([(1.149,.215,shade),(1.204,.242,lip),(1.221,.199,lip),
+              (1.213,.157,main),(1.15,.137,shade)],16)
+        for j in range(10):
+            with radial(j*pi/5):
+                axis_plate(.256,0,1.159,.054,.047,.058,lip)
+    elif die=='springs':
+        s.loft([[(r*cos(a)*f,r*sin(a)*f,z) for j in range(10)
+                 for a,r in [(pi/2+j*pi/5,.15 if j%2 else .324)]]
+                for z,f in [(1.149,.88),(1.201,1),(1.232,.79)]],lip)
+    elif die=='ink':
+        outline=[(-.06,.29),(.166,.29),(.004,.069),(.186,.069),
+                 (-.126,-.292),(-.035,-.028),(-.192,-.028)]
+        s.loft([[(x,y,h) for x,y in outline] for h in (1.146,1.212)],lip)
+    elif die=='cyber':
+        for k in range(3):
+            with radial(k*tau/3):
+                strand([(.111,-.107,1.192),(.192,-.149,1.199),(.244,0,1.207),
+                        (.129,.166,1.203)],.041,lip,4)
+    elif die=='nordic':
+        for k in range(4):
+            with radial(k*pi/2):
+                strand([(0,0,1.198),(.173,-.084,1.189),(.31,0,1.213),(.17,.088,1.206),
+                        (0,0,1.198)],.031,lip,4)
+    else:
+        n={'japan':5,'greece':12,'rome':8}[die]
+        for j in range(n):
+            with radial(j*tau/n):
+                if die=='japan':
+                    turn([(1.139,.093,shade),(1.193,.118,main),(1.208,.09,pale)],8,center=(.185,0,0))
+                else:
+                    strand([(.101,0,1.192),(.222,.043 if die=='rome' else 0,1.205),
+                            (.308,0,1.19)],.026 if die=='greece' else .043,lip,4)
+    if die not in ('ink','springs'):
+        turn([(1.145,.093,dark),(1.21,.102,lip),(1.239,.066,shade)],10)
 
 
 def wall():
@@ -413,6 +546,7 @@ def wall():
     for i in range(4):
         with radial(i*pi/2+pi/4):
             strand([(.08,0,1.139),(.261,0,1.142)],.052,trim,5)
+    crest()
 
 
 def bake(name):
@@ -425,13 +559,17 @@ def bake(name):
     if casing.name not in data.materials:
         data.materials.append(casing)
     slot=data.materials.find(casing.name)
+    response=data.uv_layers.active
+    response.name='Roughness and metalness'
     for face in data.polygons:
         if face.area<1e-8:
             raise ValueError(f'{name}: collapsed face {face.index}')
         finish=data.materials[face.material_index]
         if finish not in paints:
             continue
+        rough,metal=SURFACES[die][paints.index(finish)]
         for i in face.loop_indices:
+            response.data[i].uv=(rough,1-metal)
             value=tint.data[i].color[0]
             tint.data[i].color=(*(value*c for c in finish.diffuse_color[:3]),1)
         face.material_index=slot

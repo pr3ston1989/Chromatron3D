@@ -42,7 +42,15 @@ export const bouncedLight=`
  {
   vec3 axis=normalize(normal*mat3(viewMatrix));
   vec4 incident=courtIrradiance(shore+.48*axis);
-  vec3 recess=vec3(.49,.57,.72)+.11*max(axis.y,0.);
+  vec3 recess=vec3(.37,.45,.61)+.15*max(axis.y,0.);
   outgoingLight*=mix(vec3(1.),recess,incident.a);
-  outgoingLight+=incident.rgb*(.18+1.23*diffuseColor.rgb)*eveningWash;
+  // Grazing surfaces just outside a window catch more of its warm light.
+  // Reuse the two sampled floors and the directional sky opening. Nothing
+  // here adds a dynamic light or affects the logic board or its optics.
+  float facing=clamp(dot(axis,normalize(cameraPosition-shore)),0.,1.);
+  float returnLight=(1.-facing)*(1.-facing);
+  vec3 wash=incident.rgb*(.19+1.28*diffuseColor.rgb);
+  outgoingLight+=wash*eveningWash*(1.11+.45*returnLight);
+  float silhouette=returnLight*(1.-incident.a)*max(0.,dot(axis,hazeSun));
+  outgoingLight+=daylight*silhouette*(.13+.47*diffuseColor.rgb);
  }`;
