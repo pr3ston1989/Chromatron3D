@@ -1,6 +1,7 @@
 import {mountCourtLife} from './court-life.js';
 import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
+import {animateCanopy} from './court-canopies.js';
 import {roofCut,roofing} from './court-roofs.js';
 import {mountBeacons} from './court-beacons.js';
 import {mountWorkshop,stageLight,shafts} from './court-workshops.js';
@@ -161,7 +162,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
- const enamel=kind==='actor'||kind==='cloth'||kind==='fixture';
+ const enamel=kind==='actor'||kind==='cloth'||kind==='fixture'||kind==='canopy';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const mapped=kind==='stone'||kind==='water';
@@ -263,14 +264,16 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   if(enamel)shader.fragmentShader=shader.fragmentShader
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
+  if(kind==='canopy')animateCanopy(shader);
  };
 }
 
-export function mountCourt(THREE,record,source,actors,beacons,district,bearings,ridge){
+export function mountCourt(THREE,record,source,actors,beacons,district,bearings,ridge,canopy){
  const {root,definition,scenicTime}=record;
  const group=source.clone(true);
  if(district)group.add(district.clone(true));
  if(ridge)group.add(ridge.clone(true));
+ if(canopy)group.add(canopy.clone(true));
  group.name=definition.en+' · court';
  group.position.set(...definition.models[0][1]);
  const probe=createScenicProbe(THREE,definition.id).uniforms;
@@ -302,6 +305,16 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
  group.traverse(part=>{
   if(!part.isMesh)return;
   const mat=part.material=part.material.clone();
+  if(mat.name==='Canopy'){
+   // The textile panels and the moving machinery share a single draw.
+   // Use their baked cavities, as the cached shadows stay fixed at rest.
+   mat.side=THREE.DoubleSide;
+   part.castShadow=false;
+   part.receiveShadow=true;
+   part.frustumCulled=false;
+   dress(mat,'canopy',scenicTime,relief,probe,definition.region==='ink');
+   return;
+  }
   const leaf=/^(Foliage|Leaves|Petals|Flowers|Frond|Bud|Blossom|Sprays)$/.test(mat.name);
   const sea=mat.name==='Water';
   const stream=mat.name==='Surf'||mat.name==='Runoff';

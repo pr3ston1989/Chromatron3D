@@ -1,9 +1,18 @@
 // Both light rigs of a region share one terrain survey. It contains the
 // elevation, shelter, land coverage and open sky below overhangs.
 const terrain=new Map();
+// Rock shelves pick up material from above. Linear RGB and minimum
+// upward slope. Lower thresholds let snow collect in steep gullies.
+const deposits={
+ japan:[.125,.205,.048,.61], greece:[.327,.351,.104,.57],
+ rome:[.39,.191,.078,.63], nordic:[.692,.809,.95,.45],
+ cyber:[.037,.091,.19,.68], steam:[.315,.114,.05,.6],
+ springs:[.312,.541,.058,.57], ink:[.12,.111,.279,.68]
+};
 export function groundField(THREE,region){
  if(!terrain.has(region)){
-  const state={survey:{value:null},surveyReady:{value:0}};
+  const state={survey:{value:null},surveyReady:{value:0},
+   ledgeTint:{value:new THREE.Vector4(...deposits[region])}};
   const url=new URL(`../assets/materials/${region}-terrain.png`,import.meta.url);
   terrain.set(region,state);
   new THREE.TextureLoader().load(url.href,tex=>{
@@ -32,6 +41,7 @@ export const shoreField=`
  uniform sampler2D survey;
  uniform float surveyReady;
  uniform float course;
+ uniform vec4 ledgeTint;
 `;
 
 export const shallows=`
@@ -48,7 +58,8 @@ export const ground=`
  float mapped=surveyReady*(1.-smoothstep(41.,47.,max(abs(shore.x),abs(shore.z))));
  float clearanceY=land.r*31.875-10.-shore.y;
  float shelter=land.g*mapped*(1.-smoothstep(.15,.83,abs(clearanceY)));
- vec3 bankNormal=abs(normalize(cross(dFdx(shore),dFdy(shore))));
+ vec3 face=normalize(cross(dFdx(shore),dFdy(shore)));
+ vec3 bankNormal=abs(face);
  float cap=smoothstep(.67,.96,bankNormal.y);
  float wet=(1.-smoothstep(-6.71,-5.51,shore.y+patina.g*.62))*(1.-land.b)*mapped;
  // The height comparison keeps sunlit roofs out of their own footprint.
@@ -97,6 +108,14 @@ export const ground=`
   vec3 sediment=mix(vec3(.57,.61,.68),vec3(1.17,1.12,.97),wash);
   diffuseColor.rgb*=mix(mineral*bed,sediment,.19*colluvium+.53*exposure*colluvium);
   diffuseColor.rgb*=.72+.35*smoothstep(-6.51,-3.47,shore.y+patina.r);
+  // Carry the cap down fractured ledges. Keep the undersides, wet foot
+  // and deep cracks exposed. Reuse the rock samples and the survey.
+  float lip=face.y-ledgeTint.w+.79*seam.g+.56*grain.g+.47*patina.r-.23*shear;
+  float spread=max(.105,.62*fwidth(lip));
+  float deposit=smoothstep(-spread,spread,lip)*smoothstep(-6.43,-4.24,shore.y+seam.r);
+  vec3 mantle=ledgeTint.rgb*(.62+.52*wash+.13*exposure)*bed;
+  mantle*=1.-.49*shelter-.32*cover;
+  diffuseColor.rgb=mix(diffuseColor.rgb,mantle,.78*deposit);
  }else if(course>=4.){
   // Dressed limestone, narrow wooden boards and ribbed steel plates.
   vec2 uv=abs(shore.z)>abs(shore.x)?shore.xz:shore.zx;

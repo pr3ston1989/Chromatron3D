@@ -45,6 +45,16 @@ Rebuild the 16 Blender parts with
 `blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-beacons.py`.
 The export bakes cavity into vertex colour and stores per-face roughness
 and metalness in the two channels of TEXCOORD_0.
+Each new campaign region also loads one `assets/models/scenery/canopy-<region>.glb`.
+The matching Blender scenes contain the shrine hangings, Greek drapery,
+Roman awnings, longship carving, aquarium arch, flywheel, bunting and orbital
+pen. Rebuild all eight with
+`blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-canopies.py`
+or append `-- nordic greece` for selected regions. Each uses one mesh with
+at most 4,800 triangles. TEXCOORD_1 stores lamp strength and motion
+(fixed, flexible, crank or orbit). The scenery clock drives both, including
+reduced motion. Rock shelves use slope and the existing relief samples to
+blend local deposits into the shore without another texture lookup.
 [Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0275).
 
 Only the current environment participates in the scene graph. The game
