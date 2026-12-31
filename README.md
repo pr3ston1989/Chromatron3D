@@ -84,7 +84,9 @@ layer buffers through rotations, then releases them on level change.
 
 Run **Chromatron-Reborn-Setup-x64.exe**, pick Polish or English and choose an installation folder. The last page offers a desktop shortcut. The installer is unsigned and Windows may show a warning. The app includes Electron, fonts and the WebGL game. It needs a WebGL 2 graphics driver. No Node installation, separate browser, local server or Internet connection is required to play. Desktop progress and local imports are separate from browser saves.
 
-**Windows graphics settings.** In **Video & effects**, move between controls with ↑ and ↓ or jump to the first and last with Home and End. Use ← and → to change a value. **Auto-detect quality** resets manual video options and switches to Auto. Use **Undo auto-detect** in the same place to restore the previous preset and effects, even after a restart. Changing any graphics option manually clears this undo point. Switching window mode leaves it intact.
+**Windows settings.** Use ← and → on a tab to switch pages. Press ↓ or ↑ to enter at the first or last control. On either page, move with ↑ and ↓ or jump with Home and End. On volume sliders, Home and End set the minimum and maximum. Use ← and → to change a value.
+
+**Video & effects.** **Auto-detect quality** resets manual video options and switches to Auto. Use **Undo auto-detect** in the same place to restore the previous preset and effects, even after a restart. Changing any graphics option manually clears this undo point. Switching window mode leaves it intact.
 
 **Personal offline copy.** After building the Windows app, place your four original Windows games in the local `original/` directory and run `node scripts/create-private-copy.mjs`. Copy the entire resulting `original/Chromatron-Reborn-<version>/` folder to your other PC. Start `Chromatron Reborn.exe` there. The app reads `Library/chromatron-private.json` beside the executable and validates all 212 puzzles locally. This private library enables free selection for those campaigns, Expert, Paradox and Coupling without adding wins. Sound defaults to on for a new private profile. Settings, drafts and progress remain per PC. Keep the data private. Neither the shared ZIP nor the installer contains it.
 
@@ -216,6 +218,8 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. For a production bundle: `npm run build`. No additional ChatGPT plugin is required.
+
+Vite starts its dependency scan at `index.html`. The development server ignores changes in local builds, private game folders, screenshot archives and Playwright reports. Restart it after replacing private campaign files. To check a cold start, run `npm run test:e2e -- e2e/video-settings.spec.js` with `DEBUG=pw:webserver,vite:deps` and an unused `CHROMATRON_TEST_PORT`. Check the first HTTP 200 and the scanned entry list in the log.
 
 The game opens on the title screen. **Play** starts the selected campaign, and
 **Continue** restores the latest board and any saved placements. Use the

@@ -70,10 +70,15 @@ export function mountVideoSettings($,{read,change}){
  const autoButton=$('video-auto');
  describe(autoButton,'auto');
  autoButton.onclick=()=>change(read().canRestore?'restore':'auto');
- // Include the auto/undo action in the same keyboard loop as the settings.
- panel.onkeydown=e=>{
+ // Both pages use the same keyboard loop. Never navigate to a hidden mixer.
+ function controls(page){
+  return [...page.querySelectorAll('button:enabled,input:enabled')].filter(el=>el.getClientRects().length);
+ }
+ function navigate(e){
   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
-  const buttons=[...panel.querySelectorAll('button:enabled')];
+  // Preserve native min/max on volume sliders.
+  if(e.target.type==='range'&&(e.key==='Home'||e.key==='End'))return;
+  const buttons=controls(e.currentTarget);
   const index=buttons.indexOf(e.target);
   if(index<0)return;
   e.preventDefault();
@@ -81,10 +86,17 @@ export function mountVideoSettings($,{read,change}){
   const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:
    (index+(e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length;
   buttons[next].focus();
- };
+ }
+ general.addEventListener('keydown',navigate);
+ panel.addEventListener('keydown',navigate);
  nav.onkeydown=e=>{
-  if(e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
+  if(e.repeat)return;
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+   controls(panel.hidden?general:panel).at(e.key==='ArrowUp'?-1:0)?.focus();
+   return;
+  }
   const next=panel.hidden?$('tab-video'):$('tab-general');
   next.click();next.focus();
  };

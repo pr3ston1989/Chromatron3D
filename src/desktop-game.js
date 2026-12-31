@@ -35,7 +35,6 @@ export function mountDesktop($,onDisplay,videoActions){
  quit.setAttribute('aria-labelledby','exit-title');
  quit.innerHTML='<h2 id="exit-title"></h2><div><button id="exit-back" type="button" autofocus></button><button id="exit-game" type="button"></button></div>';
  menu.append(quit);
- const settings=$('settings-content');
  const video=mountVideoSettings($,videoActions);
  // Keep one source of truth for quality, locale and persistence.
  const controls=['menu-language','menu-quality'].map(id=>{
@@ -63,14 +62,6 @@ export function mountDesktop($,onDisplay,videoActions){
    button.querySelector('b').textContent=value;
    button.setAttribute('aria-label',label.textContent+' · '+value);
   };
- });
- settings.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowUp','ArrowDown'].includes(e.key))return;
-  const rows=[...settings.querySelectorAll('button:enabled,input:enabled')].filter(o=>o.getClientRects().length);
-  const index=rows.indexOf(e.target);
-  if(index<0)return;
-  e.preventDefault();
-  rows[(index+rows.length+(e.key==='ArrowUp'?-1:1))%rows.length].focus();
  });
  let full=false,pl=true;
  function update(){
