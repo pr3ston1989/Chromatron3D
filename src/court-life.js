@@ -7,7 +7,7 @@ const wind=`
 
 // Keep the hierarchy for the animation rig (poles, cloth, rotors). Submit
 // the repeated meshes just once per finish, even in a mirror pass. These
-// four workshops have several identical actors with positive scales.
+// six workshops have several identical actors with positive scales.
 function batchTraffic(THREE,root,rig){
  const visible=new THREE.Group(),layers=new Map();
  visible.name=rig.name;
@@ -175,7 +175,7 @@ export function mountCourtLife(THREE,record,source,coat){
    });
   }
  }
- const upload=['japan','rome','cyber','ink'].includes(region)?batchTraffic(THREE,root,population):null;
+ const upload=['japan','greece','rome','cyber','ink','springs'].includes(region)?batchTraffic(THREE,root,population):null;
  if(!upload)root.add(population);
  const machinery=record.exhibit;
  let lastPose;

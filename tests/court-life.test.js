@@ -17,6 +17,12 @@ test('the moving parts have independent origins and share only two finishes',()=
   materials.add(o.material.name);
   triangles+=o.geometry.index.count/3;
   assert.ok(o.geometry.attributes.color);
+  const {uv}=o.geometry.attributes;
+  assert.equal(uv.count,o.geometry.attributes.position.count);
+  for(let i=0;i<uv.count;i++){
+   assert.ok(uv.getX(i)>.12&&uv.getX(i)<.82,o.name+' roughness');
+   assert.ok(uv.getY(i)>=0&&uv.getY(i)<.65,o.name+' metallic');
+  }
  });
  assert.deepEqual(materials,new Set(['Enamel','Guidance']));
  assert.ok(triangles<25000);
@@ -28,7 +34,7 @@ for(const definition of COURTS)test(definition.id+' actors keep clear of the boa
  mountCourtLife(THREE,record,scene,()=>{});
  const actors=root.getObjectByName('Local traffic');
  assert.ok(actors.children.length);
- const expected={japan:[2,6],rome:[2,16],ink:[2,6],cyber:[2,4]}[definition.region];
+ const expected={japan:[2,6],rome:[2,16],ink:[2,6],cyber:[2,4],greece:[1,2],springs:[1,2]}[definition.region];
  if(expected){
   assert.equal(actors.children.length,expected[0]);
   assert.equal(actors.children.reduce((sum,n)=>sum+n.count,0),expected[1]);

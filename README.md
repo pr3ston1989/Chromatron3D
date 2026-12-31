@@ -29,6 +29,12 @@ and matching tray portraits. Follow the piers from the Nordic boathouses
 to the snowy village or look for the stepped paths between whitewashed
 homes above the Aegean colonnade. Ultra softens cast
 shadows away from their contact points in these eight landscapes.
+Lanterns and windows cast coloured light on nearby walls. Run
+`node tools/bake-court-radiance.mjs` after rebuilding the stationary
+landscapes. It bakes 24 layers of skylight and indirect light per region,
+shared by the daytime and dusk variants. The moving miniatures in
+`court-life.glb` use the first UV channel for roughness and metalness.
+Rebuild them with `blender -b --factory-startup -P tools/blender/assets/court-life.py`.
 Roof ridges, joints and shingles follow each slope. Details fade with distance.
 The two shoreline particle batches use the scene clock to carry cherry petals,
 olive leaves, spray, snow, neon rain, sparks, rainbow glints or ink marks.
@@ -41,7 +47,12 @@ models and the wall batches. Parked instruments release their reflection
 targets and leave the picking list until you place them again.
 Pointer tests first check cached bounds, then the actual triangles. During
 movement they follow the live geometry. Mirrors reuse the scene transforms
-from the current frame. The deck refreshes its reflection list when an
+from the current frame. Each mirror shades its projected insert with a
+three-texel guard band. It skips nested reflections outside that window
+and keeps the original camera projection, resolution and MSAA settings.
+The loading step also prepares the PCF depth program for single-sided
+glass before the first prism or splitter casts a shadow.
+The deck refreshes its reflection list when an
 instrument enters or leaves the board.
 Matching opaque fittings on fixed devices share instanced draws. The original
 meshes remain available for picking. The beam renderer keeps its colour and

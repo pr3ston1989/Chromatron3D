@@ -1,4 +1,5 @@
 import {mountCourtLife} from './court-life.js';
+import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
 import {roofCut,roofing} from './court-roofs.js';
 import {mountBeacons} from './court-beacons.js';
@@ -160,6 +161,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
+ const enamel=kind==='actor'||kind==='cloth';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const mapped=kind==='stone'||kind==='water';
@@ -180,6 +182,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   shader.uniforms.stage=probe.stage;
   shader.uniforms.stageTint=probe.stageTint;
   shader.uniforms.daylight=probe.daylight;
+  if(!bulb)Object.assign(shader.uniforms,probe.radiance);
   if(roof)Object.assign(shader.uniforms,probe.roof);
   if(illuminate)Object.assign(shader.uniforms,probe.lamps);
   if(mapped){
@@ -191,9 +194,10 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    shader.uniforms.probeReady=probe.probeReady;
    if(boats)shader.uniforms.moorings=boats;
   }
-  const header='uniform float tide; varying vec3 shore;\n';
+  const header='uniform float tide; varying vec3 shore;\n'+(enamel?'varying vec2 response;\n':'');
   shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
+   ${enamel?'response=uv;':''}
    ${wind}
    #ifdef USE_INSTANCING
     shore=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
@@ -215,6 +219,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    uniform sampler2D coastSample;
    uniform vec3 skyTint,hazeSun,daylight,stageTint;
    uniform vec4 stage;
+   ${bulb?'':storeys}
    ${roof?'uniform vec2 roofPitch; uniform vec3 roofProfile;':''}
    ${mapped?shoreField:''}
    ${illuminate?'uniform vec4 lampSite[4]; uniform vec3 lampTint;':''}
@@ -226,7 +231,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${boats?'uniform vec4 moorings[2];':''}
   `+softenCourtSun(shader.fragmentShader).replace('#include <color_fragment>',`
    #include <color_fragment>
-   ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||kind==='cloth'?'':weathering)}
+   ${kind==='water'?water+(boats?wakes:''):clearance+(kind==='runoff'?runningWater:kind==='detail'||kind==='sail'||enamel?'':weathering)}
    ${cut?ashlar:wood?timber:''}
    ${roof?roofing:''}
    ${kind==='stone'?ground:kind==='water'?shallows:''}
@@ -245,6 +250,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${kind==='water'?reflection:''}
    ${kind==='leaves'?foliage:''}
    ${metal?brushed:''}
+   ${bulb?'':bouncedLight}
    ${illuminate?lampLight:''}
    ${shafts}
    ${holo?'outgoingLight*=.79+.41*sin(shore.y*31.-tide*3.);':''}
@@ -252,6 +258,11 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    ${perspective}
    #include <opaque_fragment>
   `);
+  // The moving miniatures carry per-face roughness and metalness in
+  // TEXCOORD_0. Keep one instanced draw across sailcloth and fittings.
+  if(enamel)shader.fragmentShader=shader.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
  };
 }
 
@@ -270,6 +281,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   roofProfile:{value:new THREE.Vector3(depth,rib,stagger)}
  };
  probe.terrain=groundField(THREE,definition.region);
+ probe.radiance=courtRadiance(THREE,definition.region,definition.dusk);
  probe.skyTint={value:new THREE.Color(definition.haze)};
  probe.hazeSun={value:new THREE.Vector3(...definition.rig.sun).normalize()};
  Object.assign(probe,stageLight(THREE,definition));
@@ -329,7 +341,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
  };
  root.add(group);
  if(actors)mountCourtLife(THREE,record,actors,(mat,wind)=>
-  dress(mat,wind?'cloth':'detail',scenicTime,relief,probe,definition.region==='ink',wind));
+  dress(mat,wind?'cloth':mat.name==='Enamel'?'actor':'detail',scenicTime,relief,probe,definition.region==='ink',wind));
  if(beacons)probe.lamps=mountBeacons(THREE,record,beacons,
   mat=>dress(mat,'detail',scenicTime,relief,probe,definition.region==='ink'),clearance);
  const wall=bearings?.getObjectByName('Sill_'+definition.region);

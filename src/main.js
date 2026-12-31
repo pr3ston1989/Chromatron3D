@@ -460,6 +460,10 @@ function pieceColor({type,color}){
 // The rack is detached from the scene and never holds reflection targets.
 const parkedBodies=new THREE.Group();
 const mirrorRack=createMirrorRack(THREE,opticIllumination);
+// The PCF pass draws the back of single-sided glass (prisms and splitters).
+// Its depth variant is absent when all mounted instruments are double-sided.
+// Keep one reference for the lifetime of the renderer, across tray rebuilds.
+const glassDepth=new THREE.MeshDepthMaterial({side:THREE.BackSide,depthPacking:THREE.RGBADepthPacking});
 // The tray isn't part of the 3D scene. Queue its actual finishes against the
 // board's lights and the composer's linear target before accepting a cold draw.
 // The loader shares geometry and materials. Do not mount or dispose these copies.
@@ -470,12 +474,15 @@ function prepareTrayPrograms(){
  const samples=new THREE.Group(),types=new Set();
  fixedOptics?.prepareReceivers(samples);
  for(const effect of beamBuffers.effects.values())if(!effect.parent)samples.add(effect);
- let mirror;
+ let mirror,glass;
  for(const p of pieces){
   if(!p.inTray||types.has(p.type))continue;
   types.add(p.type);
   const model=opticModels.cloneOptic(p.type,pieceColor(p),{deck});
   if(!model)continue;
+  if(!glass&&renderer.shadowMap.enabled)model.traverse(part=>{
+   if(part.isMesh&&part.material.side===THREE.FrontSide)glass=part;
+  });
   if(p.type==='mirror'&&graphicsProfile.reflectorCount&&!pieces.some(p=>!p.inTray&&p.type==='mirror')){
    // Match the insert's transform on the real head. Keep this reflector in
    // the rack for the first placement rather than allocating its MSAA target twice.
@@ -489,6 +496,15 @@ function prepareTrayPrograms(){
  const previous=renderer.getRenderTarget();
  try{
   renderer.setRenderTarget(composer.readBuffer);
+  if(glass){
+   // WebGLShadowMap uses the current lights but a fogless depth pass.
+   // A compile-only object shares geometry and never enters the scene.
+   const fog=scene.fog;
+   try{
+    scene.fog=null;
+    renderer.compile(new THREE.Mesh(glass.geometry,glassDepth),camera,scene);
+   }finally{scene.fog=fog}
+  }
   renderer.compile(samples,camera,scene);
   renderer.compile(placementLayer,camera,scene);
   renderer.compile(selectionReticle.root,camera,scene);

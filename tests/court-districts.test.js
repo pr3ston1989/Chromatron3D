@@ -70,6 +70,16 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
  assert.equal(shared,groundField(three,dusk.region));
  assert.equal(loaded,count+1);
  assert.equal(shared.survey.value.flipY,false);
+ const volume=PNG.sync.read(await read('materials/'+day.region+'-radiance.png'));
+ assert.deepEqual([volume.width,volume.height],[128*6,128*4]);
+ let lit=0,roofed=0,exposed=0;
+ for(let i=0;i<volume.data.length;i+=4){
+  if(Math.max(volume.data[i],volume.data[i+1],volume.data[i+2])>64)lit++;
+  if(volume.data[i+3]<165)roofed++;
+  if(volume.data[i+3]>245)exposed++;
+ }
+ assert.ok(lit>500&&roofed>40000&&exposed>200000,day.id+' indirect lighting');
+ let atlas;
  assert.equal(shared.surveyReady.value,1);
  for(const definition of [day,dusk]){
   const root=new THREE.Group(),record={root,definition,scenicTime:{value:0}};
@@ -87,6 +97,12 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
     const shader={...THREE.ShaderLib.standard,uniforms:{}};
     n.material.onBeforeCompile(shader);
     assert.equal(shader.uniforms.survey,shared.survey);
+    atlas??=shader.uniforms.lightFloors;
+    assert.ok(atlas.value?.isTexture);
+    assert.equal(shader.uniforms.lightFloors,atlas);
+    assert.equal(shader.uniforms.eveningWash.value,definition.dusk?1:.48);
+    assert.equal(shader.uniforms.floorsReady.value,1);
+    assert.ok(shader.fragmentShader.includes('courtIrradiance(shore'));
     assert.equal(shader.uniforms.course.value,courses(day.region,n.material.name));
     if(n.material.name!=='Water'){
      assert.ok(shader.fragmentShader.includes('land.r*31.875-10.-shore.y'));
@@ -97,6 +113,18 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.id+' links buildings to all 
    }
   });
   assert.ok(finish.includes('Water')&&finish.length>1);
+  const local=root.getObjectByName('Local traffic');
+  let enamel=0;
+  local.traverse(n=>{
+   if(n.material?.name!=='Enamel')return;
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   n.material.onBeforeCompile(shader);
+   assert.ok(shader.vertexShader.includes('response=uv;'));
+   assert.ok(shader.fragmentShader.includes('float roughnessFactor=response.x;'));
+   assert.ok(shader.fragmentShader.includes('float metalnessFactor=response.y;'));
+   enamel++;
+  });
+  assert.ok(enamel>0);
   const joints=[],moving=[];
   harbour.traverse(n=>{
    if(n.name.startsWith('Joint '))joints.push(n);

@@ -1,5 +1,64 @@
 import {Reflector} from 'three/addons/objects/Reflector.js';
 const fittings=new WeakMap();
+const apertures=new WeakSet();
+
+// Bound every sample of texture2DProj, including the filter footprint, the
+// MSAA edge and floating point roundoff. Project the box instead of a pair
+// of diagonal points: the insert can turn about both axes simultaneously.
+// Near the eye the projected bounds can be unbounded, so fail open.
+function sampleWindow(box,matrix,width,height,out,corner){
+ let l=width,r=0,b=height,t=0;
+ for(let i=0;i<8;i++){
+  corner.set((i&1?box.max:box.min).x,(i&2?box.max:box.min).y,(i&4?box.max:box.min).z,1)
+   .applyMatrix4(matrix);
+  if(!(corner.w>1e-5))return out.set(0,0,width,height);
+  const x=corner.x*width/corner.w,y=corner.y*height/corner.w;
+  l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y);
+ }
+ l=Math.max(0,Math.floor(l)-3);b=Math.max(0,Math.floor(b)-3);
+ r=Math.min(width,Math.ceil(r)+3);t=Math.min(height,Math.ceil(t)+3);
+ return out.set(l,b,r-l,t-b);
+}
+
+function restrictReflection(THREE,reflector){
+ const reflect=reflector.onBeforeRender,target=reflector.getRenderTarget();
+ const bounds=reflector.geometry.boundingBox;
+ const corner=new THREE.Vector4(),projected=new THREE.Vector4(),matrix=new THREE.Matrix4();
+ const toUV=new THREE.Matrix4().set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1);
+ apertures.add(target);
+ let before;
+ // Reflector has computed the precise texture transform at this point.
+ // Keep the viewport, projection, oblique clip plane and pixel density intact.
+ function limit(renderer,scene,camera,output){
+  scene.onBeforeRender=before;
+  before.apply(this,arguments);
+  if(output!==target||camera!==reflector.camera)return;
+  sampleWindow(bounds,reflector.material.uniforms.textureMatrix.value,target.width,target.height,target.scissor,corner);
+  target.scissorTest=true;
+  renderer.setRenderTarget(target);
+ }
+ reflector.onBeforeRender=function(renderer,scene,camera){
+  const parent=renderer.getRenderTarget();
+  if(apertures.has(parent)&&parent.scissorTest&&!this.forceUpdate){
+   // A reflection in another mirror only contributes where its glass
+   // actually intersects the other insert's footprint in that camera.
+   matrix.copy(toUV).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(this.matrixWorld);
+   const a=sampleWindow(bounds,matrix,parent.width,parent.height,projected,corner),b=parent.scissor;
+   if(a.x+a.z<=b.x||b.x+b.z<=a.x||a.y+a.w<=b.y||b.y+b.w<=a.y)return;
+  }
+  const auto=scene.matrixWorldAutoUpdate;
+  before=scene.onBeforeRender;
+  scene.matrixWorldAutoUpdate=false;
+  scene.onBeforeRender=limit;
+  try{return reflect.apply(this,arguments)}
+  finally{
+   scene.onBeforeRender=before;
+   scene.matrixWorldAutoUpdate=auto;
+   target.scissorTest=false;
+   target.scissor.set(0,0,target.width,target.height);
+  }
+ };
+}
 
 // Mirrors from a single workshop share the same silver insert in head-local
 // coordinates. Transfer a render target when another mirror takes priority,
@@ -90,13 +149,7 @@ export function mountRealMirror(THREE,head,resolution=160,illumination){
  // Three calls this callback inside an already transformed frame. The
  // reflection uses a new camera but the very same world matrices, even
  // when a second mirror is visible in the first one.
- const reflect=reflector.onBeforeRender;
- reflector.onBeforeRender=function(renderer,scene){
-  const auto=scene.matrixWorldAutoUpdate;
-  scene.matrixWorldAutoUpdate=false;
-  try{return reflect.apply(this,arguments)}
-  finally{scene.matrixWorldAutoUpdate=auto}
- };
+ restrictReflection(THREE,reflector);
  illumination?.apply(reflector.material);
  head.add(reflector);
  return reflector;
