@@ -38,6 +38,13 @@ Rebuild them with `blender -b --factory-startup -P tools/blender/assets/court-li
 Roof ridges, joints and shingles follow each slope. Details fade with distance.
 The two shoreline particle batches use the scene clock to carry cherry petals,
 olive leaves, spray, snow, neon rain, sparks, rainbow glints or ink marks.
+The four fixtures in each region share a single glow batch. The same draw
+now carries local details, including embers, water spray and steam timed
+to the piston. They follow the mechanical pivots and pause with the scene.
+Rebuild the 16 Blender parts with
+`blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/court-beacons.py`.
+The export bakes cavity into vertex colour and stores per-face roughness
+and metalness in the two channels of TEXCOORD_0.
 [Rebuild the scenes and optics](docs/EXPERT_CAMPAIGN.md#challenge-environments-in-0275).
 
 Only the current environment participates in the scene graph. The game
@@ -52,6 +59,11 @@ three-texel guard band. It skips nested reflections outside that window
 and keeps the original camera projection, resolution and MSAA settings.
 The loading step also prepares the PCF depth program for single-sided
 glass before the first prism or splitter casts a shadow.
+The desktop loading caption also exercises the frosted tray readout style.
+For local moves the directional shadow pass clears and writes the union
+of the old and new instrument bounds in light space. New rigs, models and
+resolution changes refresh the whole map. The map dimensions, PCF sampling
+and output resolution stay the same.
 The deck refreshes its reflection list when an
 instrument enters or leaves the board.
 Matching opaque fittings on fixed devices share instanced draws. The original

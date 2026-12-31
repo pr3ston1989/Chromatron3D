@@ -93,22 +93,110 @@ function batch(THREE,parent,source,coat,stationary){
  };
 }
 
-function halos(THREE,parent,uniforms,clearance){
+// Small, short-lived details originate on the moving model. Compile just
+// the local motion for this region. One billboard batch includes all four
+// halos and their trails, with no simulation or position uploads per mote.
+const wakes={
+ japan:`
+   // Fireflies among the lanterns. Separate slow orbits and flashes.
+   float a=seed*6.28+clock*(.43+.58*spin);
+   centerWorld+=vec3(cos(a)*1.24,.64*sin(clock+id)-.15,sin(a)*1.15);
+   strength*=.62+.58*sin(3.1*clock+phase*26.);
+   extent=vec2(.115+.062*spin);
+   hue=vec3(1.,.79,.21);`,
+ greece:`
+   // Sun glints on the actual rotating ecliptic band.
+   float a=id*6.2831853/12.;
+   centerWorld=(lampFrame[index]*vec4(.923*cos(a),.778*sin(a),-.496*sin(a),1.)).xyz;
+   strength*=pow(max(0.,cos(clock*1.41-a)),7.);
+   extent=vec2(.23,.115);
+   hue=vec3(1.,.81,.42);`,
+ rome:`
+   // Water released by the bottom bucket. Fall back into the millrace.
+   float f=fract(clock*1.37+phase);
+   vec3 hub=lampFrame[index][3].xyz;
+   centerWorld=hub+vec3((.46+.64*f)*sign(hub.x)*sign(hub.z),
+     -1.18+f*(1.93+spin-3.23*f),(seed-.5)*1.43);
+   extent=vec2(.092,.18);
+   strength*=sin(f*3.14159);
+   hue=vec3(.39,.8,1.);`,
+ nordic:`
+   float f=fract(clock*(.44+.23*spin)+phase);
+   centerWorld+=vec3(.49*sin(id*3.+f*5.)+.72*f*f,2.38*f-.13,.46*cos(id+f*4.));
+   strength*=1.3*(1.-f);
+   extent=vec2(.095,.205)*(1.-.53*f);
+   hue=mix(vec3(1.,.66,.08),vec3(1.,.07,.01),f);`,
+ cyber:`
+   // Packets climb the three exposed edges of the rotating display.
+   float a=2.0943951*floor(id/4.);
+   float f=fract(clock*.59+id*.25);
+   centerWorld=(lampFrame[index]*vec4(1.256*sin(a),mix(-1.48,1.53,f),1.256*cos(a),1.)).xyz;
+   extent=vec2(.117,.29);
+   strength*=sin(f*3.14159);
+   hue=mod(id,2.)<.5?vec3(.02,.85,1.):vec3(1.,.03,.47);`,
+ steam:`
+   // The pressure release coincides with the upstroke of the ram.
+   float side=mod(id,2.)*2.-1.;
+   float f=fract((clock*1.63+float(index)*1.72)/6.2831853-.18+floor(id*.5)*.032);
+   centerWorld=(lampFrame[index]*vec4(side*.431,5.67,0.,1.)).xyz;
+   centerWorld+=vec3(f*(1.14+seed),f*3.48,.5*f*sin(18.*f+id));
+   extent=vec2(.26+f*1.86);
+   strength*=.34*(1.-smoothstep(.0,.68,f));
+   hue=vec3(.62,.85,.98);`,
+ springs:`
+   // Flecks of pollen drift out of the turning wind rose.
+   float f=fract(clock*.35+phase);
+   float a=seed*6.28;
+   centerWorld+=vec3(cos(a)*(1.02+f)+.67*f,sin(a)+f*1.17,.54*sin(id+5.*f));
+   strength*=sin(3.14159*f);
+   extent=vec2(.13,.18);
+   hue=mix(vec3(1.,.19,.07),vec3(1.,.89,.16),spin);`,
+ ink:`
+   // Dust caught in the searchlight cone, following the lens tilt.
+   float f=fract(.18*clock+phase);
+   vec2 offset=vec2(sin(id*4.56),cos(id*1.72))*(.27+.79*f);
+   centerWorld=(lampFrame[index]*vec4(offset,1.48+6.34*f,1.)).xyz;
+   strength*=.82*(1.-f);
+   extent=vec2(.13,.09);
+   hue=vec3(.65,.94,1.);`
+};
+
+function halos(THREE,parent,uniforms,clearance,region){
  const geometry=new THREE.PlaneGeometry(1,1);
  const material=new THREE.ShaderMaterial({
   uniforms,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,
   vertexShader:`
    uniform vec4 lampSite[4];
+   uniform mat4 lampFrame[4];
+   uniform vec3 lampTint;
+   uniform float clock;
    varying vec2 disc;
    varying vec3 shore;
+   varying vec3 hue;
    varying float power;
    void main(){
-    vec4 light=lampSite[gl_InstanceID];
-    vec4 center=viewMatrix*vec4(light.xyz,1.);
+    int index=gl_InstanceID%4;
+    vec4 light=lampSite[index];
+    vec3 centerWorld=light.xyz;
+    hue=lampTint;
+    vec2 extent=vec2(3.45);
+    float strength=.58;
+    float bias=.52;
+    if(gl_InstanceID>=4){
+     float id=float(gl_InstanceID/4-1);
+     float phase=fract(.618034*id+float(index)*.275);
+     float seed=fract(id*.42831+phase*3.17);
+     float spin=fract(seed*7.33);
+     strength=1.48;
+     bias=.07;
+     ${wakes[region]}
+     strength=max(0.,strength);
+    }
+    vec4 center=viewMatrix*vec4(centerWorld,1.);
     disc=position.xy*2.;
-    power=light.w;
-    center.xy+=position.xy*3.45;
-    center.z+=.52;
+    power=light.w*strength;
+    center.xy+=position.xy*extent;
+    center.z+=bias;
     shore=cameraPosition+center.xyz*mat3(viewMatrix);
     gl_Position=projectionMatrix*center;
    }`,
@@ -116,17 +204,17 @@ function halos(THREE,parent,uniforms,clearance){
    varying vec3 shore;
    varying vec2 disc;
    varying float power;
-   uniform vec3 lampTint;
+   varying vec3 hue;
    void main(){
     ${clearance}
     float d=length(disc);
     float glow=pow(max(0.,1.-d),3.);
-    gl_FragColor=vec4(lampTint,glow*.58*power);
+    gl_FragColor=vec4(hue,glow*power);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  });
- const mesh=new THREE.InstancedMesh(geometry,material,4);
+ const mesh=new THREE.InstancedMesh(geometry,material,4*(1+12));
  mesh.name='Lamp diffusion';
  mesh.frustumCulled=false;
  parent.add(mesh);
@@ -198,13 +286,15 @@ export function mountBeacons(THREE,record,source,coat,clearance){
   points.push({head,side,bank});
  }
  feet(bases,true);
- halos(THREE,set,uniforms,clearance);
+ const clock={value:0};
+ halos(THREE,set,{...uniforms,clock,lampFrame:{value:region==='steam'?bases:moving}},clearance,region);
  const beams=region==='ink'?searchlights(THREE,set,uniforms,clearance):null;
  const prior=record.exhibit;
  let last;
  function update(t,initial){
   if(t===last)return;
   last=t;
+  clock.value=t;
   for(let i=0;i<4;i++){
    const {head,side,bank}=points[i];
    const power=pose(region,head,t,i,side,bank);

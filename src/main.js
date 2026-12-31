@@ -63,6 +63,7 @@ import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from 
 import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile} from './display-options.js';
 import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
 import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
+import {opticShadowWindow} from './optic-shadow-window.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
@@ -315,12 +316,19 @@ function applyLevelEnvironment(){
 }
 $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
+const opticDepth=opticShadowWindow(renderer,key,componentGroup);
 const deckReflection=createDeckReflection(THREE,componentGroup,opticIllumination.map);
 const opticShadows=createOpticContactShadows(THREE,world,{tileSize:T,half:HALF});
 const picker=createInstrumentPicker(THREE);
 let fixedOptics;
 let componentRebuilds=0,deckMembership=0;
 const opticTweens=[];
+function queueMotion(tween){
+ enqueueOpticTween(opticTweens,tween,setTimeout,finished=>{
+  opticDepth.settle(finished);
+  invalidateScene();
+ });
+}
 const systemMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let pauseAnimation=false;
 try{pauseAnimation=gameStorage().getItem('chromatron-still-board')==='on'}catch{}
@@ -560,8 +568,8 @@ function settleInstrument(g,old,frameTime){
    const target=g.position.clone(),distance=old.position.distanceTo(target);
    if(distance>.002){
     g.position.copy(old.position);
-    enqueueOpticTween(opticTweens,{object:g,kind:'move',from:old.position,to:target,
-      start:frameTime,duration:travelDuration(distance/T)},setTimeout);
+    queueMotion({object:g,kind:'move',from:old.position,to:target,
+      start:frameTime,duration:travelDuration(distance/T)});
    }
    const rotHead=g.children.find(c=>c.userData.motionHead);
    if(rotHead&&Number.isFinite(old.rotation)){
@@ -570,14 +578,14 @@ function settleInstrument(g,old,frameTime){
      rotHead.rotation.y=old.rotation;
      const footprint=g.children.find(c=>c.userData.motionFootprint);
      if(footprint)footprint.rotation.y=old.rotation;
-     enqueueOpticTween(opticTweens,{object:rotHead,footprint,kind:'rotate',from:old.rotation,
-       to:old.rotation+delta,start:frameTime,duration:225},setTimeout);
+     queueMotion({object:rotHead,footprint,kind:'rotate',from:old.rotation,
+       to:old.rotation+delta,start:frameTime,duration:225});
     }
    }
   }else{
    g.position.y-=.18;g.scale.setScalar(.62);
-   enqueueOpticTween(opticTweens,{object:g,kind:'appear',start:frameTime,duration:245,
-     toY:g.position.y+.18},setTimeout);
+   queueMotion({object:g,kind:'appear',start:frameTime,duration:245,
+     toY:g.position.y+.18});
   }
  }
 }
@@ -595,11 +603,13 @@ function syncInstruments(changed){
    if(!p.inTray){
     deckMembership++;
     const mounted=mountInstrument(p,deck);
+    opticDepth.touch(mounted);
     settleInstrument(mounted,null,now);
     mounted.updateWorldMatrix(true,true);
    }
    continue;
   }
+  opticDepth.touch(g);
   const head=g.children.find(c=>c.userData.motionHead);
   for(let i=opticTweens.length-1;i>=0;i--){
    const target=opticTweens[i].object;
@@ -628,7 +638,7 @@ function syncInstruments(changed){
  }
  syncTargetGlow();
  reconcileMirrorReflections();
- if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+ opticDepth.request();
 }
 function rebuildPieces(){
  trayProgramsPending=true;
@@ -1700,13 +1710,15 @@ function animateRotationTo(piece,previousRotation,dir){
  if(reducedMotion.matches){
   head.rotation.y=newTarget;if(footprint)footprint.rotation.y=newTarget;
   group.updateWorldMatrix(true,true);
+  opticDepth.touch(group);
+  opticDepth.request();
   return;
  }
  // Longer bursts are eased in one continuous motion, without destroying the
  // mirror mesh, allocating GPU reflector targets or restarting from a snapped angle.
  const degrees=Math.abs(newTarget-currentAngle)/(Math.PI/4);
- enqueueOpticTween(opticTweens,{object:head,footprint,kind:'rotate',from:currentAngle,
-  to:newTarget,start:performance.now(),duration:Math.min(490,155+degrees*68)},setTimeout);
+ queueMotion({object:head,footprint,kind:'rotate',from:currentAngle,
+  to:newTarget,start:performance.now(),duration:Math.min(490,155+degrees*68)});
 }
 function syncTargetGlow(){
  let retinted=false;
@@ -1716,6 +1728,7 @@ function syncTargetGlow(){
   const incident=currentResult?.received.get(piece.id)||0;
   const active=incident===piece.color;
   if(group.userData.receiverSignal!==incident){
+   opticDepth.touch(group);
    opticModels.tint(group,new THREE.Color(COLORS[piece.color]),active,piece.type,incident);
    group.userData.receiverSignal=incident;
    retinted=true;
@@ -3551,7 +3564,7 @@ function renderFrame(time){
   applyOpticTween(a,still?1:e);
   if(still||fraction===1){
    opticTweens.splice(i,1);
-   if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+   opticDepth.settle(a);
   }
  }
  if(cameraTween){
@@ -3620,7 +3633,14 @@ function renderFrame(time){
  deckReflection.prepare(renderer,camera,deckMembership,currentResult,opticTweens.length>0,
   pieces,laserVisuals?.highlightedRoute,laserVisuals?.contrast);
  relief.prepare(composer);
- composer.render();
+ const clippedDepth=opticDepth.prepare(opticTweens);
+ try{composer.render()}
+ finally{
+  if(clippedDepth){
+   clippedDepth.scissorTest=false;
+   clippedDepth.scissor.set(0,0,clippedDepth.width,clippedDepth.height);
+  }
+ }
  drawnStill=still;
  sceneDirty=false;
  drawnForecast=still?forecast:null;

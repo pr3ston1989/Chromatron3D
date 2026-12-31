@@ -161,7 +161,7 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
  const metal=probe.metals.has(material.name.replace(/^Moving \w+ /,''));
  const wood=material.name==='Cedar'&&!metal;
  const windows=material.name==='Windows';
- const enamel=kind==='actor'||kind==='cloth';
+ const enamel=kind==='actor'||kind==='cloth'||kind==='fixture';
  const bulb=material.name==='Radiant'||material.name==='Guidance'||material.name.endsWith(' Prism')||windows;
  const illuminate=probe.lit&&!bulb;
  const mapped=kind==='stone'||kind==='water';
@@ -343,7 +343,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
  if(actors)mountCourtLife(THREE,record,actors,(mat,wind)=>
   dress(mat,wind?'cloth':mat.name==='Enamel'?'actor':'detail',scenicTime,relief,probe,definition.region==='ink',wind));
  if(beacons)probe.lamps=mountBeacons(THREE,record,beacons,
-  mat=>dress(mat,'detail',scenicTime,relief,probe,definition.region==='ink'),clearance);
+  mat=>dress(mat,'fixture',scenicTime,relief,probe,definition.region==='ink'),clearance);
  const wall=bearings?.getObjectByName('Sill_'+definition.region);
  if(wall){
   // The foot rests on the same 8.30 m ledge as the bottom step.

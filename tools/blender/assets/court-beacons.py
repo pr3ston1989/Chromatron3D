@@ -52,6 +52,14 @@ def chochin():
             box(.556,0,-1.167,.04,.038,.61,'Bronze')
     post(0,0,[(-1.66,.08),(-1.55,.29),(-1.45,.31)],'Wood',10)
     post(0,0,[(-2.01,.14),(-1.78,.057),(-1.69,.105),(-1.61,.043)],'Scarlet',8)
+    # Six folded copper lozenges along the silk ribs and a gilt fringe.
+    for j in range(6):
+        with place(0,0,0,(j+.5)*tau/6):
+            kit.mesh.loft([[(x,y,-.929+dz) for y,dz in
+                            ((-.19,0),(0,-.28),(.19,0),(0,.28))]
+                           for x in (.524,.581)],kit.colors['Scarlet'])
+            pole([(.574,0,-.93),(.602,0,-.93)],.103,'Gold',4)
+            pole([(.04,0,-1.76),(.16,0,-2.07)],.03,'Gold',4)
 
 
 def meridian():
@@ -77,6 +85,11 @@ def orrery():
     for j in range(16):
         a=tau*j/16
         pole([(.79*cos(a),0,.79*sin(a)),(.9*cos(a),0,.9*sin(a))],.027,'Gold',4)
+    # A tilted ecliptic with opposing sapphire and amber indices.
+    pole([(.923*cos(a),.778*sin(a),.496*sin(a)) for a in
+          (j*tau/24 for j in range(25))],.039,'Gold',4)
+    for s in (-1,1):
+        disk(0,s*.778+.082,s*.496,.116,.164,'Cobalt' if s<0 else 'Lamp',6)
 
 
 def millrace():
@@ -103,9 +116,12 @@ def paddles():
             pole([(0,y,0),(1.06*cos(a),y,1.06*sin(a))],.054,'Brass',5)
     for i in range(12):
         a=tau*i/12
+        # Fold the outer edge into a water scoop. Bind the lip in bronze.
         kit.mesh.loft([[(r*cos(a)-u*sin(a),y,r*sin(a)+u*cos(a))
-                        for r,u in ((.93,-.03),(1.23,-.03),(1.23,.09),(.93,.09))]
+                        for r,u in ((.93,-.03),(1.23,-.03),(1.32,.19),
+                                    (1.24,.22),(1.16,.09),(.93,.09))]
                        for y in (.51,-.51)],kit.colors['Copper' if i%3==0 else 'Wood'])
+        disk(1.283*cos(a)-.205*sin(a),.532,1.283*sin(a)+.205*cos(a),.048,1.064,'Brass',4)
 
 
 def pyre():
@@ -119,6 +135,12 @@ def pyre():
             pole([(.47,0,1.27),(.51,.21,1.04),(.52,0,.84)],.031,'Ice',4)
     post(0,0,[(1.93,.61),(2.17,.88),(2.37,.91),(2.48,.74)],'Copper',12)
     post(0,0,[(2.44,.68),(2.52,.71)],'Ember',12)
+    # The six iron teeth wrap over the copper bowl.
+    for j in range(6):
+        with place(0,0,0,j*tau/6):
+            kit.mesh.lathe([(.76,0,2.14,.11,.14),(.91,0,2.49,.117,.24),
+                            (.881,0,2.76,.09,.158),(.691,0,3.027,.023,.02)],kit.colors['Iron'],5)
+            pole([(.92,0,2.49),(1.068,0,2.49)],.096,'Gold',4)
 
 
 def tongues():
@@ -155,6 +177,12 @@ def prism():
                 pole([(-.59,-.727,t-.21),(0,-.727,t+.17),(.59,-.727,t-.21)],.092,'Ice',6)
             for h in (-1.37,1.37):
                 box(0,-.696,h,1.54,.063,.071,'Silver')
+            # Raised LED ladders on the turning drum, separated by dark fins.
+            for s in (-1,1):
+                box(s*.77,-.659,1.404,.231,.306,.32,'Iron',.052)
+                for i in range(2):
+                    box(s*.77,-.83,1.465+i*.113,.159,.05,.058,'Ice')
+            pole([(-.72,-.61,-1.43),(0,-.41,-1.74),(.72,-.61,-1.43)],.062,'Gold',4)
 
 
 def engine():
@@ -173,6 +201,13 @@ def engine():
     plate(0,0,4.55,1.81,.86,.27,.12,'Iron')
     for j in range(5):
         box(0,0,4.84+.13*j,1.36-.16*j,.61,.087,'Brass',.026)
+    # Enamel pressure gauge and twin relief valves above the cylinder.
+    for y,r,t,m in ((-.59,.49,.282,'Brass'),(-.86,.405,.055,'Pearl')):
+        disk(0,y,1.49,r,t,m,12)
+    pole([(0,-.925,1.49),(.203,-.925,1.716)],.042,'Scarlet',4)
+    for s in (-1,1):
+        post(s*.431,0,[(4.84,.177),(5.43,.123),(5.56,.214),(5.65,.205)],'Copper',7)
+        post(s*.431,0,[(5.636,.149),(5.663,.147)],'Soot',6)
 
 
 def ram():
@@ -206,6 +241,13 @@ def petals():
                        for r,b,d in ((.1,.07,0),(.71,.34,-.14),(1.09,.34,-.026),(1.28,.14,.16))],
                       kit.colors[('Scarlet','Pearl','Pink')[i%3]])
     egg(0,0,0,.381,.295,.381,'Lamp')
+    # A second, cupped layer catches light as the wind rose turns.
+    for i in range(7):
+        a=tau*(i+.5)/7
+        kit.mesh.loft([[(r*cos(a)-w*sin(a),y+depth,r*sin(a)+w*cos(a))
+                        for w,depth in ((-b,0),(0,-.092),(b,0),(0,.092))]
+                       for r,b,y in ((.203,.107,-.17),(.457,.209,-.265),(.691,.051,-.32))],
+                      kit.colors['Gold' if i%2 else 'Pearl'])
 
 
 def fork():
@@ -225,6 +267,15 @@ def spotlight():
     for j in range(6):
         a=tau*j/6
         pole([(.6*cos(a),.96,.6*sin(a)),(.6*cos(a),.13,.6*sin(a))],.056,'Silver',5)
+    # Four individually hinged barn doors outside the search cone.
+    for j in range(4):
+        a=tau*j/4
+        kit.mesh.loft([[(r*cos(a)-w*sin(a),d,r*sin(a)+w*cos(a))
+                        for w,d in ((-b,y),(b,y),(b,y+.079),(-b,y+.079))]
+                       for r,b,y in ((.71,.32,-.79),(.95,.587,-1.116),(1.16,.50,-1.29))],
+                      kit.colors['Cobalt'])
+        pole([(.77*cos(a)-w*sin(a),-.84,.77*sin(a)+w*cos(a))
+              for w in (-.39,.39)],.077,'Gold',6)
 
 
 def export_parts():
@@ -244,6 +295,8 @@ def export_parts():
         kit.finish_surface(obj,reach=.47)
         data=obj.data
         channel=data.color_attributes['Baked cavity']
+        response=data.uv_layers.active
+        response.name='Roughness and metalness'
         for target in finishes:
             data.materials.append(target)
         for poly in data.polygons:
@@ -251,7 +304,13 @@ def export_parts():
                 raise ValueError(f'{obj.name}: collapsed face {poly.index}')
             src=data.materials[poly.material_index]
             lit=src.name in luminous
+            rough,metal=life.finish(model,src.name)
+            if src.name in ('Brass','Silver','Bronze'):
+                rough,metal={'Brass':(.28,.65),'Silver':(.21,.76),'Bronze':(.44,.55)}[src.name]
+            if lit:rough,metal=.28,0
+            if src.name=='Sage':rough,metal=.65,0
             for j in poly.loop_indices:
+                response.data[j].uv=(rough,1-metal)
                 scale=1 if lit else channel.data[j].color[0]
                 channel.data[j].color=(*(scale*c for c in src.diffuse_color[:3]),1)
             poly.material_index=data.materials.find(finishes[2 if lit else int(src.name in alloy)].name)
@@ -259,7 +318,7 @@ def export_parts():
         total+=len(data.loop_triangles)
         parts.append(obj)
         print(f'ANCHOR {obj.name} {len(data.loop_triangles)}')
-    if total>24000:
+    if total>=12000:
         raise ValueError(f'Budget exceeded: {total}')
     folder=kit.MODELS/'scenery'
     life.export('court-beacons',parts,folder)

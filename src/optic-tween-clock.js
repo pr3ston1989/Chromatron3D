@@ -17,7 +17,7 @@ export function applyOpticTween(tween,progress) {
   tween.object.scale.setScalar(.62+.38*amount);
  }
 }
-export function enqueueOpticTween(tweens,tween,schedule) {
+export function enqueueOpticTween(tweens,tween,schedule,onTimeout) {
  if(typeof schedule!=='function')throw new TypeError('A scheduler is required');
  tweens.push(tween);
  // At normal frame rates the RAF loop finishes and removes this tween first.
@@ -27,6 +27,7 @@ export function enqueueOpticTween(tweens,tween,schedule) {
   if(index===-1)return;
   applyOpticTween(tween,1);
   tweens.splice(index,1);
+  onTimeout?.(tween);
  },Math.max(0,tween.duration)+50);
  return tween;
 }

@@ -13,16 +13,25 @@ const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer,'')
 test('the eight fixtures share three finishes with baked colour and independent pivots',()=>{
  assert.equal(scene.children.length,16);
  const finishes=new Set();
+ const surfacePairs=new Set();
  let triangles=0;
  scene.traverse(n=>{
   if(!n.isMesh)return;
   assert.ok(n.geometry.attributes.color);
+  const {uv}=n.geometry.attributes;
+  assert.equal(uv.count,n.geometry.attributes.position.count);
+  for(let i=0;i<uv.count;i++){
+   const r=uv.getX(i),m=uv.getY(i);
+   assert.ok(r>.1&&r<1&&m>=0&&m<=1);
+   surfacePairs.add(r.toFixed(2)+'/'+m.toFixed(2));
+  }
   triangles+=n.geometry.index.count/3;
   finishes.add(n.material.name);
   if(n.material.name==='Radiant')assert.ok(n.material.emissive.r>0);
  });
  assert.deepEqual(finishes,new Set(['Housing','Inlay','Radiant']));
  assert.ok(triangles<12000);
+ assert.ok(surfacePairs.size>=8);
 });
 
 for(const definition of COURTS)test(definition.id+' attaches four lights outside the grid and rewinds them with the scenery',()=>{
@@ -33,6 +42,9 @@ for(const definition of COURTS)test(definition.id+' attaches four lights outside
  assert.equal(Boolean(beams),definition.region==='ink');
  assert.equal(halo.material.uniforms.lampSite,lights.lampSite);
  assert.equal(halo.material.depthWrite,false);
+ assert.equal(halo.count,52);
+ assert.equal(halo.material.uniforms.lampFrame.value.length,4);
+ assert.ok(!halo.material.vertexShader.includes('undefined'));
  assert.ok(stand.children.some(m=>m.castShadow));
  assert.ok(head.children.every(m=>!m.castShadow));
  assert.ok(stand.children.length+head.children.length<=6);
@@ -66,11 +78,13 @@ for(const definition of COURTS)test(definition.id+' attaches four lights outside
  for(const t of [.5,1.9,3.8,7.3,12,23.2]){
   record.exhibit(t);
   const frame=snapshot();
+  assert.equal(halo.material.uniforms.clock.value,t);
   assert.notDeepEqual(frame.poses,first.poses);
   assert.notDeepEqual(frame.lights,first.lights);
   assert.equal(clocks.at(-1),t);
  }
  record.exhibit(0);
+ assert.equal(halo.material.uniforms.clock.value,0);
  assert.deepEqual(snapshot(),first);
  const version=head.children[0].instanceMatrix.version;
  record.exhibit(0);
@@ -125,6 +139,7 @@ test('the terrain, moving head and glow share live lights only inside their own 
    assert.equal(sites,glow.material.uniforms.lampSite);
    const trim=record.root.getObjectByName('Shore lights').children[1].children.find(n=>n.material.name==='Inlay');
    assert.equal(compile(trim.material).uniforms.lampSite,sites);
+   assert.match(compile(trim.material).fragmentShader,/roughnessFactor=response.x/);
    const scale=sites.value[0].w;
    record.exhibit(1);
    assert.notEqual(sites.value[0].w,scale);
