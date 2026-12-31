@@ -273,6 +273,10 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
   `);
   // The moving miniatures carry per-face roughness and metalness in
   // TEXCOORD_0. Keep one instanced draw across sailcloth and fittings.
+  if(kind==='stone')shader.fragmentShader=shader.fragmentShader
+   .replace('#include <roughnessmap_fragment>',`
+    #include <roughnessmap_fragment>
+    roughnessFactor=mix(roughnessFactor,.31,min(.82,apronWear));`);
   if(enamel)shader.fragmentShader=shader.fragmentShader
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=response.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');

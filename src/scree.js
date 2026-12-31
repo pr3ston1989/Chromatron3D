@@ -14,8 +14,17 @@ const sediment={
  forge:[.109,.057,.046],abyss:[.086,.199,.179],sanctuary:[.167,.092,.098]
 };
 
-export function createGroundContact(THREE,world,flight){
+// The soil and the lowest vertices of the masonry need the same height
+// at the same time. Share the survey even if the rocks load before the GLB.
+const surveys=new WeakMap();
+export function groundSurvey(THREE,world){
+ if(!Object.hasOwn(sediment,world))return null;
+ if(!surveys.has(THREE))surveys.set(THREE,new Map());
+ const maps=surveys.get(THREE);
+ if(maps.has(world))return maps.get(world);
  const sheet={value:null},ready={value:0},deposit={value:new THREE.Vector3(...sediment[world])};
+ const field={sheet,ready,deposit};
+ maps.set(world,field);
  const url=new URL(`../assets/materials/${world}-contact.png`,import.meta.url);
  new THREE.TextureLoader().load(url.href,t=>{
   t.flipY=false;
@@ -23,7 +32,12 @@ export function createGroundContact(THREE,world,flight){
   t.minFilter=THREE.LinearFilter;
   sheet.value=t;
   ready.value=1;
- });
+ },undefined,()=>maps.delete(world));
+ return field;
+}
+
+export function createGroundContact(THREE,world,flight){
+ const {sheet,ready,deposit}=groundSurvey(THREE,world);
  return (material,id,role)=>{
   const ground=role==='ground';
   if(!ground&&!isBedrock(id,material.name)&&!id.endsWith('-scree'))return;

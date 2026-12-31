@@ -14,6 +14,9 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createVisitors} from './visitors.js';
+import {createAbutments} from './abutments.js';
+import {groundSurvey} from './scree.js';
+import {loadSurfaceSample} from './panel-surface.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PROTOTYPE_LEVELS,validateLevels} from './levels.js';
 import {COUPLED_LEVELS} from './coupling.js';
@@ -215,6 +218,12 @@ const launch=trackLaunch(THREE.DefaultLoadingManager,desktopGame,invalidateScene
 document.addEventListener('visibilitychange',invalidateScene);
 renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
+const abutments=createAbutments(THREE,scene,groundSurvey);
+Promise.all([sceneryLoader.loadAsync(new URL('../assets/models/scenery/abutments.glb',import.meta.url).href),
+ loadSurfaceSample(THREE,'slate')]).then(([model,sample])=>{
+ abutments.setSource(model.scene,sample);
+ invalidateScene();
+}).catch(error=>console.warn('Quay fittings unavailable',error));
 const visitors=createVisitors(THREE,scene,GRID*T/2);
 sceneryLoader.load(new URL('../assets/models/scenery/visitors.glb',import.meta.url).href,
  ({scene:model})=>{visitors.setSource(model);invalidateScene()});
@@ -306,6 +315,7 @@ function applyLevelEnvironment(){
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
  visitors.setWorld(art);
+ abutments.setWorld(art);
  const finish=art.finish??art.id;
  collectorField.setBiome(art.scene==='kepler'?'observatory':finish,art.region,art.dusk);
  scene.background.setHex(art.sky??art.fog);
@@ -317,7 +327,7 @@ function applyLevelEnvironment(){
  campaignArt.setLevel(isKepler()||art?.id==='shipyard'?null:art,currentPackId,levelIndex);
  syncBoardPresentation();
  soundscape.setBiome(isKepler()?'observatory':finish);
- cinematic.setBiome(isKepler()?orbitalArt.id:finish,art.rig?.sun);
+ cinematic.setBiome(isKepler()?orbitalArt.id:finish,art.rig?.sun,art.region,art.dusk);
 }
 $('scene-retry').onclick=()=>location.reload();
 const componentGroup=new THREE.Group();world.add(componentGroup);
@@ -3834,7 +3844,7 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,nextBoardQuality,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
-  canvasWidth,canvasHeight,visitors:visitors.stats(),
+  canvasWidth,canvasHeight,visitors:visitors.stats(),abutments:abutments.name(),
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,

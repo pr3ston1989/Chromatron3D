@@ -38,7 +38,17 @@ export function mountKeel(THREE,parent,model,world,clock){
       float edge=abs(dot(surface,radial));
       vec3 window=totalEmissiveRadiance*(.37+.95*sweep);
       float metal=.41+.28*edge+.23*max(0.,surface.y);
+      // Wide running tracks, scribed lips and polish from the bogies.
+      // Filter the narrow groove before it becomes subpixel at the far dock.
+      float lane=abs(axis.x);
+      float fw=max(.002,fwidth(lane));
+      float detail=1.-smoothstep(.05,.24,fw);
+      float groove=(1.-smoothstep(.019,.052+fw,abs(lane-.87)))*detail;
+      float track=(1.-smoothstep(.12,.23+fw,abs(lane-.55)))*max(0.,surface.y);
+      metal*=1.-.49*groove+.17*track;
+      float polish=pow(max(0.,dot(normalize(vViewPosition),normal)),6.)*track;
       outgoingLight=(outgoingLight-totalEmissiveRadiance)*metal+window;
+      outgoingLight+=light*(.045+.14*sweep)*polish;
       outgoingLight+=light*(.21+.53*sweep)*strip*(.49+.51*edge);
       outgoingLight+=vec3(.006,.018,.052)*smoothstep(6.6,10.,-local.y);
      }

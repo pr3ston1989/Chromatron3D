@@ -15,6 +15,21 @@
 import {volumeSwitch} from './scenic-light.js';
 import {lightDirection} from './bench-light.js';
 import {resolveRelief} from './scene-relief.js';
+import {bearingSeat} from './abutments.js';
+
+// Only the landscape receives these colours. The instrument grade still
+// follows the optical bench, independently of the masonry and its skydome.
+// Day air, dusk air, light from the sky in shadow and haze coefficients.
+const COURT_AIR={
+  japan:  [[.209,.119,.133],[.116,.053,.136],[.82,.73,.88],[.24,.24,.53]],
+  greece: [[.183,.286,.323],[.234,.137,.144],[.72,.87,.96],[.18,.19,.52]],
+  rome:   [[.238,.132,.083],[.185,.070,.057],[.85,.73,.82],[.19,.25,.58]],
+  nordic: [[.108,.193,.294],[.035,.112,.187],[.65,.84,.99],[.28,.22,.46]],
+  cyber:  [[.063,.065,.222],[.085,.024,.161],[.62,.65,1.0],[.15,.33,.79]],
+  steam:  [[.185,.093,.055],[.117,.044,.036],[.86,.72,.68],[.28,.26,.56]],
+  springs:[[.168,.282,.242],[.209,.105,.15],[.77,.87,.96],[.16,.19,.47]],
+  ink:    [[.088,.094,.216],[.073,.048,.161],[.68,.73,1.0],[.11,.26,.66]]
+};
 
 const BIOME_TINTS = {
   heliostat: {r: 1.055, g: 1.014, b: .971},
@@ -99,6 +114,7 @@ export function createCinematicPass(THREE, ShaderPass) {
       uHaze:        {value: new THREE.Vector3(...HAZE.observatory)},
       uAir:         {value: new THREE.Vector3(...AIR.observatory)},
       uBounce:      {value: new THREE.Vector3(...BOUNCE.observatory)},
+      uFoot:        {value: new THREE.Vector3(...bearingSeat('observatory'))},
       uTint:        {value: new THREE.Vector3(0.92, 0.95, 1.08)},
       uVignette:    {value: 0.38},
       uSaturation:  {value: 1.08},
@@ -133,8 +149,9 @@ export function createCinematicPass(THREE, ShaderPass) {
         vec3 color = texel.rgb;
         #ifdef SCENE_RELIEF
           float z = eyeDistance(vUv);
-          color = focusLandscape(tDiffuse, color, vUv, z);
-          color = shadeRecesses(color, vUv, z);
+          vec3 terrain;
+          color = focusLandscape(tDiffuse, color, vUv, z, terrain);
+          color = shadeRecesses(color, vUv, z, terrain);
         #endif
 
         // ── Exposure ──
@@ -178,14 +195,16 @@ export function createCinematicPass(THREE, ShaderPass) {
       !['orbital','verdant','polar','nebula'].includes(currentBiome) ? 0 : 0.035;
   };
 
-  function setBiome(biomeId,sun) {
+  function setBiome(biomeId,sun,region,dusk=false) {
     const id = biomeId || 'orbital';
     currentBiome = id;
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
     pass.uniforms.uSun.value.set(...(sun??lightDirection(id))).normalize();
-    pass.uniforms.uHaze.value.set(...(HAZE[id] || HAZE.observatory));
-    pass.uniforms.uAir.value.set(...(AIR[id] || AIR.observatory));
-    pass.uniforms.uBounce.value.set(...(BOUNCE[id] || BOUNCE.observatory));
+    const district=COURT_AIR[region];
+    pass.uniforms.uFoot.value.set(...bearingSeat(region??id));
+    pass.uniforms.uHaze.value.set(...(district?.[3] ?? HAZE[id] ?? HAZE.observatory));
+    pass.uniforms.uAir.value.set(...(district?.[dusk?1:0] ?? AIR[id] ?? AIR.observatory));
+    pass.uniforms.uBounce.value.set(...(district?.[2] ?? BOUNCE[id] ?? BOUNCE.observatory));
     pass.uniforms.uTint.value.set(tint.r, tint.g, tint.b);
     pass.uniforms.uVignette.value = BIOME_VIGNETTE[id] || 0.38;
     pass.uniforms.uSaturation.value = BIOME_SATURATION[id] || 1.08;

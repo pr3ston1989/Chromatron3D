@@ -628,3 +628,23 @@ clearance during camera movement. Check real frames at the standard orbit
 and overhead, including the first five seconds of play. A visitor must
 clear the optical volume in projection as well as physically. The safety
 margin includes the wing sweep and the change in exhaust length.
+### Grounded galleries and quays (0.2.99)
+
+The 16 shoulder models in `assets/models/scenery/abutments.blend` install
+in pairs on the four elevations. Rebuild the editable file and the GLB with
+`blender -b --factory-startup --python-exit-code 1 -P tools/blender/assets/abutments.py`.
+Each model has one primitive and at most 2,650 triangles. Blender bakes
+cavity colour, machining coordinates, roughness, metal and lamp flags.
+
+`src/abutments.js` seats the shoulders on gallery piers, docking racks or
+the court parapet. The six terrestrial galleries share their terrain height
+texture with the rock toes. Only the bottom 3.1 metres can stretch down.
+The paths, lamps, stairs and playable volume stay clear. The eight copies
+share one draw in the main view and add no shadow casters.
+
+The soil, paving and dock finishes use the existing material samples.
+Cinematic and Ultra use the existing depth resolve for contact shading.
+Day and dusk in the eight challenge districts now have their own air colours,
+independent of the optical bench. Run `node --test tests/abutments.test.js`
+to check footprints against the terrain surveys, late texture loads, bench
+colour stability and the 24 light settings.

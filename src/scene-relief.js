@@ -71,7 +71,7 @@ export const resolveRelief=`
  uniform sampler2D relief;
  uniform vec4 frustum;
  uniform mat4 cameraWorld;
- uniform vec3 uAir,uBounce,uSun,uHaze;
+ uniform vec3 uAir,uBounce,uSun,uHaze,uFoot;
  // Keep the entire work surface sharp even when the depth sample belongs
  // to the scenery behind a transparent beam, force field or placement ghost.
  vec3 landscapeLayers(vec2 uv,float z,out vec3 p){
@@ -90,9 +90,10 @@ export const resolveRelief=`
   return land*vec3(smoothstep(.15,12.,span),smoothstep(.0,3.8,span),
                    smoothstep(1.7,13.,-p.y));
  }
- vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z){
+ vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z,out vec3 terrain){
   vec3 p;
   vec3 layers=landscapeLayers(uv,z,p);
+  terrain=vec3(0.);
   if(layers.y<.002)return light;
   float farField=layers.x;
   vec2 size=vec2(textureSize(source,0));
@@ -125,6 +126,17 @@ export const resolveRelief=`
   vec2 opening=p.xz-uSun.xz*(p.y/uSun.y);
   float veil=sin(dot(opening,vec2(.34,-.16))+.74*sin(opening.y*.73));
   float shafts=smoothstep(-.44,1.,veil+.42*sin(dot(opening,vec2(.71,.34))));
+  // The sides of a pier cast a short soft footprint. The spread grows
+  // toward the toe, ending on its own level, never on a roof above.
+  vec2 quadrant=abs(p.xz);
+  vec2 seat=vec2(min(quadrant.x,quadrant.y),max(quadrant.x,quadrant.y))-uFoot.xy;
+  float height=p.y-uFoot.z;
+  vec2 edge=max(abs(seat)-vec2(.94,.63),vec2(0.));
+  float heel=(1.-smoothstep(.0,2.1,dot(edge,edge)))*(1.-smoothstep(.12,1.75,abs(height)));
+  float land=layers.y*(1.-smoothstep(27.,48.,max(quadrant.x,quadrant.y)));
+  float slip=sin(dot(p.xz,vec2(2.81,1.17))+veil*3.1+p.y*1.3);
+  terrain=vec3(land*smoothstep(.72,3.2,-p.y),heel*land,.5+.5*slip);
+  light*=1.+land*(.23*shafts-.095)*(1.-sparkle);
   float sunward=smoothstep(-13.,17.,dot(p,uSun));
   float haze=uHaze.x*(.36+.64*sunward)*(.24+.76*shafts);
   float fall=layers.y*(.23+.40*farField)+layers.z*.63;
@@ -138,7 +150,7 @@ export const resolveRelief=`
   float air=farField*(.099+.13*shade)+haze*(.41*layers.y+.59*farField);
   return mix(light,uAir,air*(1.-.74*sparkle)*(1.-.32*layers.z));
  }
- vec3 shadeRecesses(vec3 light,vec2 uv,float z){
+ vec3 shadeRecesses(vec3 light,vec2 uv,float z,vec3 terrain){
   float peak=max(light.r,max(light.g,light.b));
   if(z>106.||peak>=1.15)return light;
   vec2 size=vec2(textureSize(relief,0));
@@ -153,7 +165,15 @@ export const resolveRelief=`
    float weight=1./((1.+dot(d,d))*(1.+gap*gap));
    sum+=vec4(tap.rgb,1.)*weight;
   }
-  return light*(1.-sum.rgb/sum.a*(1.-smoothstep(.42,1.15,peak)));
+  vec3 recess=sum.rgb/sum.a;
+  float protect=1.-smoothstep(.42,1.15,peak);
+  // Carry the reflected colour of adjacent stone, foliage or metal into
+  // terrain seams. The bilateral resolve already rejected unrelated depths.
+  float joint=smoothstep(.035,.34,dot(recess,vec3(.3333)));
+  float shade=terrain.x*joint*(.27+.11*terrain.z)+.49*terrain.y;
+  vec3 soil=light*mix(vec3(.44),uBounce*.73,terrain.z)+.062*uAir;
+  light=mix(light,soil,shade*protect);
+  return light*(1.-recess*protect);
  }
  #endif
 `;

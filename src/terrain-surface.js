@@ -128,8 +128,21 @@ export function finishTerrain(THREE,material,world){
    diffuseColor.rgb=mix(diffuseColor.rgb,${sediment[world]},.34*chip+.17*bedEdge);
    diffuseColor.rgb*=mix(vec3(1.05,1.02,.98),vec3(.68,.76,.83),dampGround);
    diffuseColor.rgb*=1.+${grain.toFixed(2)}*(.56*(field-.5)+.47*(reliefSample.r-.5));
+   // The landslip spreads outwards from each pair of masonry feet.
+   // Break the edge with the same fault and chip fields as the hillside.
+   {
+   vec2 folded=abs(p);
+   vec2 away=vec2(min(folded.x,folded.y)-7.24,max(folded.x,folded.y)-11.35);
+   float fanWidth=1.48+.21*clamp(away.y,0.,4.);
+   float toeDistance=length(away/vec2(fanWidth,2.77))+.51*(field-.5)+.31*(reliefSample.b-.5);
+   float talus=1.-smoothstep(.41,1.71,toeDistance);
+   float gravel=smoothstep(.15,.83,field+.46*(reliefSample.r-.5));
+   vec3 toeTint=${sediment[world]}*(.61+.62*gravel);
+   diffuseColor.rgb=mix(diffuseColor.rgb,toeTint,talus*(.73-.24*dampGround));
+   diffuseColor.rgb*=1.-.39*(1.-smoothstep(.41,1.03,toeDistance));
    diffuseColor.rgb=mix(basePigment,diffuseColor.rgb,groundReady);
-   roughnessFactor=mix(roughnessFactor,clamp(.65+.37*reliefSample.g-.31*dampGround,.33,.99),groundReady*.73);
+   roughnessFactor=mix(roughnessFactor,clamp(.65+.37*reliefSample.g-.31*dampGround+.21*talus*(gravel-.54),.33,.99),groundReady*.73);
+   }
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    vec2 slope=(reliefSample.ba-.5)*sign(1.-mod(cut,2.));

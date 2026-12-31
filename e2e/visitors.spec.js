@@ -15,7 +15,7 @@ test('a flyby continues across laptop resizes and parks on reduced motion and pe
   window.__debug.setTheme('japan');
  });
  await page.waitForFunction(()=>window.__debug.getLevelState().pilotStatus==='ready'&&
-  window.chromatron.getVisualStats().visitors.ready);
+  window.chromatron.getVisualStats().visitors.ready&&window.chromatron.getVisualStats().abutments==='bank_japan');
  let tick=0;
  const step=()=>page.evaluate(t=>{
   window.__debug.renderPreviewAt(t);
@@ -27,6 +27,7 @@ test('a flyby continues across laptop resizes and parks on reduced motion and pe
  for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
   await page.setViewportSize({width,height});
   const pass=await step();
+  expect(await page.evaluate(()=>window.chromatron.getVisualStats().abutments)).toBe('bank_japan');
   expect(pass.visible).toBeGreaterThan(0);
   expect(pass.time).toBeGreaterThan(before.time);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);

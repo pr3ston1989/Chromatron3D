@@ -53,6 +53,7 @@ export const shallows=`
 `;
 
 export const ground=`
+ float apronWear=0.;
  {
  vec4 land=texture2D(survey,shore.xz/96.+.5);
  float mapped=surveyReady*(1.-smoothstep(41.,47.,max(abs(shore.x),abs(shore.z))));
@@ -74,6 +75,18 @@ export const ground=`
  float caustic=sin(ripple+tide*1.72)+sin(1.42*ripple+patina.g*8.6-tide*1.07);
  float bounce=smoothstep(1.16,2.,caustic)*tideZone*(1.-cap)*(.24+.76*(1.-land.b))*mapped;
  diffuseColor.rgb+=vec3(.035,.12,.145)*bounce;
+ // At the sheltered edge of the ledge, snow, fallen leaves or oxide
+ // break up the regular paving. Keep the central stair and door swept.
+ vec2 folded=abs(shore.xz);
+ vec2 seat=vec2(abs(min(folded.x,folded.y)-4.42),max(folded.x,folded.y)-11.47);
+ vec2 radial=max(abs(seat)-vec2(1.34,.66),vec2(0.));
+ float scatter=.68*patina.r+.43*grain.g;
+ float verge=(1.-smoothstep(.04,1.38,length(radial)+scatter))*
+             (1.-smoothstep(.2,1.93,abs(shore.y+4.38)));
+ float silt=verge*(.29+.48*smoothstep(-.19,.24,scatter));
+ diffuseColor.rgb=mix(diffuseColor.rgb,ledgeTint.rgb*(.65+.54*cap+.32*grain.r),silt);
+ diffuseColor.rgb*=1.-.34*verge;
+ apronWear=cap*smoothstep(-.25,.25,patina.r+.6*grain.g)*(.91*verge+.42*cover+.51*wet);
  if(course==1.){
   float tuft=smoothstep(-.21,.19,patina.r+.78*grain.g+.063*sin(shore.x*6.+shore.z*3.+grain.r*9.));
   diffuseColor.rgb*=mix(vec3(.64,.77,.71),vec3(1.25,1.18,.92),tuft);
