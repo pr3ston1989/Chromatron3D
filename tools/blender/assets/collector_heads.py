@@ -41,6 +41,116 @@ def bezel(m,c,key):
                 for d,z in [(1.52,.514),(1.72,.839),(1.796,1.034)]],c[1],[c[1],c[2]])
 
 
+# Outboard profiles follow the local architecture. All pieces join the
+# return beam at d=1.70 and remain below the actual laser termination plane.
+def apron(m,c,key):
+    dark,metal,rim,trim,lamp=c
+
+    def ribbon(s,path,paint,edges=None):
+        m.loft([[(s*x,d+w*u,h+v*t) for u,v in
+                 [(-1,-1),(.85,-1),(1,.19),(.73,.84),(-.32,1),(-1,.11)]]
+                for x,d,h,w,t in path],paint,edges)
+
+    for s in (-1,1):
+        if key in ('rome','greece','sanctuary','japan'):
+            if key=='japan':
+                # Swept cap following the upturned eaves above the garden.
+                rows=[(0,1.739,1.436,.154,.083),(.536,1.748,1.439,.15,.071),
+                      (.925,1.703,1.491,.15,.073),(1.182,1.595,1.613,.126,.109),
+                      (1.341,1.512,1.79,.069,.059)]
+            elif key=='greece':
+                # Pediment crest and a pair of fluted returns.
+                rows=[(0,1.865,1.664,.097,.083),(.183,1.831,1.635,.13,.076),
+                      (.716,1.807,1.456,.117,.081),(1.032,1.685,1.441,.127,.099),
+                      (1.174,1.593,1.473,.094,.084)]
+            elif key=='rome':
+                rows=[(0,1.841,1.474,.126,.088),(.261,1.801,1.478,.12,.099),
+                      (.846,1.716,1.439,.133,.067),(.964,1.623,1.514,.116,.13),
+                      (1.137,1.566,1.526,.09,.12)]
+            else:
+                rows=[(0,1.872,1.452,.141,.082),(.312,1.828,1.417,.128,.057),
+                      (.751,1.764,1.591,.12,.084),(.964,1.664,1.713,.087,.063),
+                      (1.067,1.593,1.783,.052,.044)]
+            ribbon(s,rows,dark,[trim,metal,trim,rim])
+            ribbon(s,[(x,d+.72*w,h+t*.72,w*.44,.027) for x,d,h,w,t in rows],
+                   rim,[rim,trim if key=='japan' else rim,rim,rim])
+            if key=='rome':
+                for i in range(3):
+                    x=.378+.156*i
+                    m.stack([(1.354,1.856,.058,.099,0),(1.511,1.842,.058,.072,2),
+                             (1.544,1.821,.042,.041,1)],s*x)
+            else:
+                for i in range(3):
+                    x=.327+.183*i
+                    m.pipe([(s*x,1.866-.089*i,1.34),(s*x,1.851-.083*i,1.447)],
+                           .046,rim if i!=1 else trim)
+        elif key in ('heliostat','springs','abyss','grotto'):
+            # Palm fronds, scallop shells, tentacles and crystal spurs.
+            if key=='abyss':
+                for k in range(2):
+                    x=.238+k*.614
+                    m.cable([(s*x,1.71,1.342,.094),(s*(x+.061),1.895,1.548,.076),
+                             (s*(x+.228),1.894,1.641,.065),(s*(x+.351),1.792,1.574,.052),
+                             (s*(x+.336),1.69,1.44,.076)],rim if k else trim,8)
+            else:
+                for j in range(3):
+                    x=.183+.313*j
+                    if key=='grotto':
+                        m.lathe([(s*x,1.76,1.316,.15,.165),(s*x,1.831,1.465,.139,.163),
+                                 (s*(x+.19),1.898,1.592+j*.063,.044,.036,.36)],
+                                dark,5,bands=[metal,trim if j==1 else rim])
+                    else:
+                        m.blade([(s*(x-.122),1.64,1.369,.074,.053),
+                                 (s*x,1.772,1.484,.162,.093),
+                                 (s*(x+.148),1.898,1.512+j*.044,.119,.063),
+                                 (s*(x+.342),1.816,1.654+j*.061,.012,.013)],
+                                trim if key=='heliostat' or j==1 else metal,rim)
+            ribbon(s,[(.838,1.69,1.392,.166,.12),(1.079,1.623,1.581,.117,.103),
+                      (1.291,1.471,1.635,.048,.036)],metal,[metal,rim])
+        elif key in ('nordic','ink'):
+            # Carved dragon keel or the swept fins of the printed emblem.
+            for j in range(3):
+                x=.15+.237*j
+                rise=.081*j
+                ribbon(s,[(x,1.753,1.412,.134,.067),(x+.218,1.823,1.482+rise,.139,.074),
+                          (x+.494,1.846-.04*j,1.539+rise,.091,.077),
+                          (x+.641,1.694,1.605+rise,.024,.021)],dark,
+                       [metal,trim if key=='nordic' else dark,rim])
+            if key=='nordic':
+                m.cable([(s*.153,1.743,1.417,.126),(s*.058,1.969,1.517,.109),
+                         (s*.212,2.035,1.707,.072),(s*.335,1.973,1.729,.028)],trim,7)
+            else:
+                ribbon(s,[(0,1.85,1.414,.102,.056),(.295,1.911,1.44,.097,.041),
+                          (1.165,1.833,1.594,.022,.021)],rim,[trim,rim])
+        elif key=='steam':
+            # Small steam drums with rolled rims and dark open throats.
+            for i in range(2):
+                x=.311+.554*i
+                m.dial(s*x,1.736,[(1.224,.139,0),(1.447,.161,3),
+                         (1.652-.082*i,.123,1),(1.698-.082*i,.172,2),
+                         (1.748-.082*i,.154,3),(1.754-.082*i,.107,0)],10)
+                m.pipe([(s*x,1.72,1.561-.081*i),(s*(x+.112),1.599,1.542),
+                        (s*(x+.164),1.511,1.405)],.056,rim)
+        elif key=='shipyard':
+            ribbon(s,[(.061,1.842,1.326,.112,.095),(.217,1.873,1.411,.093,.069),
+                      (.756,1.773,1.502,.092,.064),(.869,1.429,1.593,.107,.079)],
+                   dark,[trim,rim,metal])
+            m.pipe([(s*.232,1.932,1.385),(s*.714,1.85,1.486)],.032,dark)
+        else:
+            # Segmented ceramic lip, armour louvers, neon lead, or cooling fins.
+            sizes={'observatory':(2,.225,.084),'cyber':(4,.109,.163),
+                   'forge':(4,.102,.102),'frost':(3,.138,.091)}
+            count,width,lift=sizes[key]
+            for j in range(count):
+                x=(j+.55)/count
+                h=1.442+lift*(x if key in ('observatory','cyber') else 1-x)
+                d=1.833-.101*x
+                m.stack([(1.304,d-.099,width,.157,0),(h-.053,d,width,.119,1),
+                         (h,d-.023,width*.866,.104,3 if j%2 else 2)],s*x)
+                m.pipe([(s*(x-.62*width),d,h),(s*(x+.62*width),d,h)],.021,
+                       lamp if j==1 and key=='cyber' else dark)
+
+
 def scale(m,c,x,d,h,r,n,mode=0):
     # Chiselled index marks. The long cardinal ticks remain readable at distance.
     start=len(m.vertices)
@@ -175,6 +285,9 @@ def japan(m,c):
                          (r-.064,1.738,.029,.019),(r+.039,1.752,.021,.014)],
              c[2],[c[2],c[3],c[2]])
         m.couple(start,3,i*.43)
+    # The paper and the corresponding rib rotate together around the pin.
+    # Keep the underside fixed and leave a small stagger between folds.
+    m.couplings={i:(9,phase) for i,(_,phase) in m.couplings.items()}
     for s in (-1,1):
         m.pipe([(s*x,d,z) for x,d,z in [(.015,1.677,1.372),(.433,1.688,1.46),
                (.779,1.595,1.511),(.908,1.361,1.553)]],.057,c[3])
@@ -296,7 +409,7 @@ def pack(m,key,coats,carrier):
     mesh=obj.data
     mesh.calc_loop_triangles()
     count=len(mesh.loop_triangles)
-    assert 1400<count<=3200 and min(f.area for f in mesh.polygons)>1.e-8,(key,count)
+    assert 2000<count<=3200 and min(f.area for f in mesh.polygons)>1.e-8,(key,count)
     assert min(v.co.y for v in mesh.vertices)>=0,key
     motion=mesh.uv_layers.new(name='Bay coupling')
     finish=mesh.uv_layers[0]
@@ -311,6 +424,10 @@ def pack(m,key,coats,carrier):
         lights.insert(f.center,f.index)
     lights.balance()
     lit=0
+    # Store a per-corner patina. Exposed metal takes a narrow polished
+    # highlight. Deep tool marks and the back of the louvers stay satin.
+    from mathutils import Vector
+    direction=Vector((.21,-.47,.86)).normalized()
     for f in mesh.polygons:
         role=roles[f.index]
         joint,anchor=m.couplings.get(f.vertices[0],(0,0))
@@ -330,7 +447,16 @@ def pack(m,key,coats,carrier):
         for i in f.loop_indices:
             motion.data[i].uv=(joint,1-anchor)
             # UV0.x integer is the finish, fraction stores a half-range light.
-            finish.data[i].uv=(role+.5*min(1,spill),1-cavity.data[i].color[0])
+            # Keep the sun term on the fixed frame. Moving parts must not
+            # leave a permanent shadow on their surroundings.
+            occlusion=cavity.data[i].color[0]
+            if not joint and role!=4 and direction.dot(f.normal)>0:
+                v=vertices[mesh.loops[i].vertex_index]
+                origin=v.lerp(f.center,.06)+f.normal*.003
+                _,_,index,dist=tree.ray_cast(origin,direction,.44)
+                if index is not None and not m.couplings.get(mesh.polygons[index].vertices[0]):
+                    occlusion*=.7+.3*dist/.44
+            finish.data[i].uv=(role+.5*min(1,spill),1-occlusion)
     assert lit>0,key
     print('HEAD',key,count,'lit faces',lit)
     mesh.color_attributes.remove(cavity)
@@ -352,6 +478,7 @@ def build(receiver,c,worlds,folder):
         else:
             getattr(collector_courts,key)(m,c)
         bezel(m,c,key)
+        apron(m,c,key)
         detail(m,c)
         master,obj=pack(m,key,c,c[0])
         masters.append(master)

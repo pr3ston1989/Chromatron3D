@@ -59,6 +59,11 @@ export const collectorDrive=`
    pivot(p.xz,n.xz,vec2(phase,-1.09),sign(phase)*(.44+.59*stroke*sin(cycle+phase)+.56*pressure));
   }else if(mechanism==8){
    pivot(p.xz,n.xz,vec2(0.,-1.073),.79*stroke*sin(.73*cycle)+.48*pressure);
+  }else if(mechanism==9){
+   // The vermilion fan folds toward the middle, leaving its pin in place.
+   float fold=(.067+.053*sin(cycle))*(1.-.75*load);
+   pivot(p.xz,n.xz,vec2(0.,-.50),phase*fold);
+   p.y+=.014*abs(phase)*fold;
   }
   return 0.;
  }

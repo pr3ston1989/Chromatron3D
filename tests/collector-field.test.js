@@ -255,6 +255,8 @@ test('all 16 precision heads retain their baked glazing, clearance and bearings 
   assert.equal(bay.material,material);
   assert.equal(bay.count,8);
   assert.ok(g.index.count>original.index.count&&g.index.count<=3200*3,id);
+  const silhouette=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  assert.ok(silhouette.min.z< -1.88,id+' has an outboard return');
   const {position:p,coupling,finish}=g.attributes;
   assert.equal(coupling,g.attributes.uv1);
   assert.equal(finish,g.attributes.uv);
@@ -276,10 +278,20 @@ test('all 16 precision heads retain their baked glazing, clearance and bearings 
     assert.ok(Math.hypot(x,z+r)<r-.3,id+' stays outboard through a full turn');
    }
    if(mode===2)assert.ok(Math.hypot(h-1.25,z+1.09)<.58,id+' reel clears its housing');
+   if(mode===9){
+    const phase=coupling.getY(i);
+    assert.equal(id,'japan');
+    for(const fold of [0,.025,.05,.075,.10,.12]){
+     const a=phase*fold;
+     const y=x*Math.sin(a)+(z+.5)*Math.cos(a)-.5;
+     assert.ok(y<-.3&&h+.014*Math.abs(a)<1.87,'fan stays clear of the board');
+    }
+   }
   }
   assert.ok(lit>8,id+' has bounced light');
   assert.deepEqual(roles,new Set([0,1,2,3,4]),id);
   assert.equal(motion.size,2);
+  if(id==='japan')assert.ok(motion.has(9));
   assert.ok(motion.has(0));
   seen.add(g);
   field.setPrecision(false);

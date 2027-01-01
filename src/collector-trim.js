@@ -139,7 +139,7 @@ function collectorPaint(THREE,uniforms){
  const paint=new THREE.MeshStandardMaterial();
  paint.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
-  const header='varying vec3 coating, response, bezel; varying float lampBounce;\n';
+  const header='varying vec3 coating, response, bezel; varying vec2 relief;\n';
   shader.vertexShader=header+railWave+collectorDrive+'attribute vec2 finish; uniform vec3 samplesRGB[5];\n'+
    shader.vertexShader.replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
@@ -149,11 +149,13 @@ function collectorPaint(THREE,uniforms){
     #include <begin_vertex>
     transformed=partPosition;
     int layer=int(finish.x);
-    lampBounce=2.*fract(finish.x);
+    relief=vec2(2.*fract(finish.x),finish.y);
     coating=samplesRGB[layer]*finish.y;
     // roughness, metalness and internal light
     response=layer==4?vec3(.27,.09,1.):layer==3?vec3(.38,.29,0.):
      layer==2?vec3(.28,.53,0.):layer==1?vec3(.39,.43,0.):vec3(.62,.19,0.);
+    // Polish the outer fillet and keep the shaded recesses satin.
+    response.x+=.23*(1.-finish.y);
     response.z+=glow;
     bezel=(instanceMatrix*vec4(transformed,1.)).xyz;
    `);
@@ -212,17 +214,25 @@ function collectorPaint(THREE,uniforms){
      bool crest=offset>.36&&abs(alongBay)<1.42&&bezel.y>-.51;
      float powered=step(.001,dot(link.rgb,link.rgb));
      vec3 nearby=mix(crestLight,link.rgb*(.62+.42*transfer),powered);
-     outgoingLight+=nearby*lampBounce*(.25+.58*coating);
+     outgoingLight+=nearby*relief.x*(.25+.58*coating);
      if(crest){
       vec3 r=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
       float strip=max(0.,1.-abs(r.y-.43)*2.65);
       float radial=1.-smoothstep(.15,.98,length(vec2(alongBay,offset-1.08)));
       // Narrow sky reflection on the bevel and a broader lamp reflection
       // on the face. Both follow camera and moving normals.
-      float sheen=1.-smoothstep(.0,.155,abs(r.y-.61));
+      float sheen=1.-smoothstep(.0,.123,abs(r.y-.61));
+      float polish=relief.y*relief.y;
       float lobe=dot(axis,normalize(vec3(.48,.97,-.25)));
-      outgoingLight+=mix(crestLight,coating,.49)*response.y*(strip*strip*.41+sheen*.68);
-      outgoingLight+=nearby*(radial*(.027+.15*coating)*(.75+.25*lobe)+.18*response.z*(1.-powered));
+      // Roll off bright metal before adding the drive lights. One scalar
+      // preserves hue, including the blue tint of the glacier enamel.
+      float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+      float glass=min(1.,response.z);
+      float compress=max(0.,peak-.31)*mix(.91,.28,glass);
+      outgoingLight*=(.73+.24*polish)/(1.+compress);
+      vec3 sky=mix(vec3(.56,.73,1.),coating,.51);
+      outgoingLight+=sky*response.y*polish*(strip*strip*.23+sheen*.47);
+      outgoingLight+=nearby*(radial*(.018+.12*coating)*(.75+.25*lobe)+.13*glass*(1.-powered));
      }
      float pipe=response.z*smoothstep(.78,1.36,offset)*(1.-smoothstep(-.65,-.48,bezel.y));
      vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z+.41*transfer));

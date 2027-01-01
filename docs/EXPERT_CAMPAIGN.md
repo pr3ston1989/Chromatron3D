@@ -789,3 +789,14 @@ Check the unlit flywheel in Paradox 5 and the paired pressure gauges in
 Chromatron 4–9. Verify the return to stationary geometry with reduced
 motion and Performance. Run `node --test tests/collector-field.test.js`
 and `npm run test:e2e -- e2e/abutments.spec.js --workers=1` locally.
+
+### Outboard profiles and finish, 0.2.109
+
+The precision export now includes a distinct return profile on each
+collector and a short contact bake between fixed parts. The largest
+head is the Observatory relay at 3,044 triangles. In the fragment shader,
+compress metal highlights before adding the incident beam so the signal
+is legible on a bright surface. Check the frost exchanger and the Greek
+sunburst with the inspection lens. On Paradox 10, motion ID 9 folds the
+ribs and paper around the same pin. Base meshes still use the vertical
+stroke. The test samples the full folding range at the board edge.
