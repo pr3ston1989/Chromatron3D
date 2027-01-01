@@ -37,6 +37,21 @@ export function createDesktopFraming(distance,limit){
  return {orbit,top,clear(){orbit.clear();top.clear()}};
 }
 
+// Close orbits can put the eye inside the rooftop machinery. Move only
+// the near clip, leaving the pan anchor, perspective and aiming ray intact.
+// The third row of the *final* view matrix gives negative camera depth.
+// Take the closest corner of the entire deck envelope including the outer
+// collectors and room for a raised piece, even if the pivot is off centre.
+export function clearForeground(camera,zoom,rest,halfBoard){
+ const t=Math.max(0,Math.min(1,(rest-zoom)/(.32*rest)));
+ const m=camera.matrixWorldInverse.elements;
+ const front=-m[14]-(halfBoard+2.35)*(Math.abs(m[2])+Math.abs(m[10]))-2.5*Math.abs(m[6]);
+ const near=.1+t*t*(3-2*t)*Math.max(0,Math.min(7.4,front-1.1));
+ if(camera.near===near)return;
+ camera.near=near;
+ camera.updateProjectionMatrix();
+}
+
 // Keep OS/browser zoom and international keyboard layouts intact. A bare
 // equals key is convenient for laptop keyboards where + needs Shift.
 export function zoomDirection({key,code,ctrlKey,altKey,metaKey,isComposing}){

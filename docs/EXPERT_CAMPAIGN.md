@@ -800,3 +800,19 @@ is legible on a bright surface. Check the frost exchanger and the Greek
 sunburst with the inspection lens. On Paradox 10, motion ID 9 folds the
 ribs and paper around the same pin. Base meshes still use the vertical
 stroke. The test samples the full folding range at the board edge.
+
+### Keeping the close camera clear (0.2.110)
+
+The desktop orbit uses a variable near plane on approach. Its limit is the
+nearest camera-space depth of the deck, extended for all eight collectors,
+the support rim and raised optics. Resolve this after applying pan. Normal
+and overhead framing keep the original 0.1 m plane. This uses the same
+projection for architecture, moving parts, outlines and depth without an
+extra raycast or pass. For a regression check on Paradox 7, zoom toward
+the near left district tower and hold Z over the lightning emblem. The
+moving dishes must stay out of the close view. Home restores the full view.
+
+Run `node tools/check-close-view.mjs` to test the animated GLB landmarks
+at eight sampled poses, looking at three points on each collector. The
+offline check includes both sides of each face and omits the low-angle
+shader deformation. Pair it with captures of the actual Ultra scene.

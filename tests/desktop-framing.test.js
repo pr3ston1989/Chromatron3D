@@ -1,7 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera,Vector3} from 'three';
-import {createDesktopFraming,createInspection,zoomDirection,revealDestination} from '../src/desktop-framing.js';
+import {clearForeground,createDesktopFraming,createInspection,zoomDirection,revealDestination} from '../src/desktop-framing.js';
+
+test('a zoomed inspection cuts the foreground aerial without moving the collector or the pointer',()=>{
+ for(const [w,h] of [[1093,614],[1280,720],[1366,768],[1600,900],[3840,2160]]){
+  const c=new PerspectiveCamera(40,w/h,.1,200);
+  // Measured along the left edge in Ink City, Paradox 7. A moving
+  // broadcast dish was visible less than half a metre from the eye.
+  c.position.set(-12.8,10.63,26.10);
+  const rim=new Vector3(-6.5,.18,10.82);
+  c.lookAt(rim);c.updateMatrixWorld();
+  c.setViewOffset(w,h,.28*w,.21*h,w/1.85,h/1.85);
+  const before=c.projectionMatrix.clone(),point=rim.clone().project(c);
+  const ray=()=>new Vector3(point.x,point.y,.5).unproject(c).sub(c.position).normalize();
+  const aim=ray(),dish=new Vector3(-12.7,10.4,25.7);
+  assert.ok(dish.clone().project(c).z>-1);
+  clearForeground(c,22,44,9.75);
+  assert.ok(dish.clone().project(c).z< -1);
+  const after=rim.clone().project(c);
+  assert.ok(Math.abs(after.z)<1);
+  assert.ok(Math.hypot(after.x-point.x,after.y-point.y)<1e-12);
+  assert.ok(aim.distanceTo(ray())<1e-12);
+  clearForeground(c,44,44,9.75);
+  assert.deepEqual(c.projectionMatrix,before);
+ }
+});
+
+test('a panned or low camera never clips a previously visible point of the deck envelope',()=>{
+ const c=new PerspectiveCamera(40,16/9,.1,200);
+ const p=new Vector3();
+ for(const pitch of [.27,.54,.86,1.48])for(let i=0;i<16;i++){
+  const angle=i*Math.PI/8;
+  for(const z of [22,29,36,43,44,60])for(const x of [-9.75,0,9.75]){
+   c.position.set(x+z*Math.sin(angle)*Math.cos(pitch),z*Math.sin(pitch),-x+z*Math.cos(angle)*Math.cos(pitch));
+   c.lookAt(x,0,-x);c.updateMatrixWorld();
+   clearForeground(c,z,44,9.75);
+   assert.ok(c.near>=.1&&c.near<=7.5);
+   if(z>=44)assert.equal(c.near,.1);
+   for(const a of [-12.1,12.1])for(const b of [-12.1,12.1])for(const y of [-2.5,2.5]){
+    const depth=-p.set(a,y,b).applyMatrix4(c.matrixWorldInverse).z;
+    if(c.near>.1)assert.ok(depth-c.near>=.999999);
+   }
+  }
+ }
+});
 
 test('inspection preserves the pointer ray and the original projection during a drag and after release',()=>{
  for(const [w,h] of [[1093,614],[1280,720],[1366,768],[2560,1440],[3840,2160]]){

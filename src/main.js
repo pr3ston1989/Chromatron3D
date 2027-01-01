@@ -73,7 +73,7 @@ import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interac
 import {createSelectionReticle} from './selection-reticle.js';
 import {createPlacementGuide} from './placement-guide.js';
 import {createPortalGuide,isPortal,portalExits,portalLabel} from './portal-guide.js';
-import {createDesktopFraming,createInspection,revealDestination,zoomDirection} from './desktop-framing.js';
+import {clearForeground,createDesktopFraming,createInspection,revealDestination,zoomDirection} from './desktop-framing.js';
 import {createReceiverLabels} from './receiver-labels.js';
 import {createBoardSymbols,firstInBeam} from './board-symbols.js';
 import {lightBench} from './bench-light.js';
@@ -2078,6 +2078,7 @@ function updateCamera(previousZoom){
    camera.updateMatrixWorld();
   }
  }
+ clearForeground(camera,phoneBoard.matches?defaultZoom:THREE.MathUtils.lerp(orbitZoom.current,defaultZoom,overheadBlend),defaultZoom,GRID*T/2);
  const overhead=overheadBlend===1;
  setOverheadGrid(overhead,renderer.getPixelRatio(),pilot?activeEnvironment.fog:undefined);
  projectionChanged=true;
