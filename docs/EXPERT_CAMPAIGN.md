@@ -868,3 +868,24 @@ highlighted diagram is traced. Browsing leaves the live board, undo history
 and hint wallet untouched. **Enter** opens the selected puzzle. **Layouts**
 opens its A/B/C comparison so the player can choose a save. **Esc** clears
 a query first, then returns to the previous screen.
+
+### Transfer progress to another PC
+
+1. In a regular session press **P**, choose **Transfer progress** and **Save a copy**.
+   Keep the JSON file separate from the game ZIP.
+2. On the other PC install or unpack the game with the same campaigns.
+   Open **P → Transfer progress → Choose file**. Check the columns for
+   this PC, the file and the combined result. You can still cancel with Esc.
+3. **Merge and restart** saves the combined progress and reloads the game.
+   Undo history is cleared. A fresh profile resumes the source campaign.
+   Existing local attempts take priority. Differing attempts and layouts
+   go into spare A/B/C slots. If none are available, the preview reports
+   how many will be skipped. Keep the original file in that case.
+
+The file includes campaign and tutorial progress, pins, unfinished boards,
+manual layouts and the hint wallet. Solved levels supersede skips. Each
+reward and each hint tier counts once. No game files, level definitions,
+custom imported layouts, audio, graphics settings or private free-select
+flag are transferred. Campaign IDs and draft revisions must match.
+The comparison is local. Debug sessions use temporary storage and hide
+this command.

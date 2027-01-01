@@ -1,0 +1,67 @@
+#transfer-open{color:#a1e9fa;border-color:#376887;white-space:nowrap}
+#transfer-open:not([hidden]){margin-left:5px}
+.puzzle-shelf header:has(#transfer-open:not([hidden])) .shelf-query{width:min(44%,100% - 500px);min-width:36%}
+#shelf-overlay:has(+ #transfer-overlay:not(.hidden)){visibility:hidden}
+#transfer-overlay{
+ z-index:41;color:#eff8ff;letter-spacing:normal;
+ font:500 clamp(13px,1.76vh,17px)/1.4 var(--pilot-font);
+ background:radial-gradient(ellipse at 60% 48%,#13304da6,#040915ee);backdrop-filter:blur(11px)
+}
+.progress-panel{
+ width:min(94vw,900px);max-height:96dvh;overflow:auto;box-sizing:border-box;
+ --g:clamp(16px,3.7vh,38px);
+ border:1px solid #406888;border-radius:17px;
+ background:linear-gradient(120deg,#102941,#081523);
+ box-shadow:inset 0 1px #96d9ff30,0 30px 90px #0008;
+}
+.progress-panel :is(header,footer,.transfer-actions,button){display:flex;align-items:center;gap:14px;justify-content:space-between}
+.progress-panel header{
+ padding:clamp(13px,2.7vh,33px) var(--g);border-bottom:1px solid #397698;
+ background:linear-gradient(90deg,#0a192efc 4%,#061423cc 43%,#0719299c 93%),
+  url('/art/sectors/paradox-10.webp') center 43%/cover
+}
+.progress-panel h2{margin:0;font:750 clamp(24px,4.2vh,42px)/1.2 var(--pilot-font);letter-spacing:-.03em}
+.progress-panel small{
+ display:block;font:750 .79em var(--pilot-font);text-transform:uppercase;
+ color:#7ee5ff;letter-spacing:.15em;margin-bottom:4px
+}
+.progress-panel button{
+ padding:.68em 1.15em;color:#d9ecff;border-radius:8px;
+ border:1px solid #477495;background:#102941;cursor:pointer;
+ font:650 1em var(--pilot-font);justify-content:center;white-space:nowrap
+}
+.progress-panel button:enabled:hover{border-color:#9eeaff;background:#214566}
+.progress-panel button:disabled{opacity:.52;cursor:default}
+.progress-panel button:focus-visible{outline:2px solid #91ebff;outline-offset:3px}
+#transfer-close{font-size:.92em;background:#0a1c30e0}
+.transfer-body{display:grid;gap:clamp(10px,1.9vh,20px);padding:calc(var(--g)*.65) var(--g)}
+.transfer-body p{margin:0}
+.progress-panel .transfer-actions button{flex:1;justify-content:center;gap:10px}
+.transfer-actions [aria-hidden]{width:1.35em;height:1.35em;fill:none;stroke:#84e9ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.transfer-table{border:1px solid #304d66;border-radius:10px;overflow:hidden}
+.transfer-table table{
+ width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
+ background:#081a2b9c;text-align:right;font-size:.95em
+}
+.transfer-table :is(th,td){padding:clamp(4px,.77vh,9px) 1.2em;width:22%;text-align:right}
+.transfer-table th:first-child{text-align:left;width:34%}
+.transfer-table thead{background:#1b3851;color:#c1ddf5}
+.transfer-table tbody th{color:#b4cfe4;font-weight:550}
+.transfer-table tbody tr+tr{border-top:1px solid #9edbff16}
+.transfer-table tr>:last-child{color:#83dcf1;background:#0d354745;font-weight:700}
+.transfer-table [data-change=more] td:last-child{color:#7df6cf;background:#11524a73}
+.transfer-table [data-change=less] td:last-child,#transfer-report.warning{color:#ffcb88}
+#transfer-report{color:#a0e3fa;overflow-wrap:anywhere}
+#transfer-report[data-file]::before{
+ content:attr(data-file);float:right;max-width:38%;margin-left:1em;direction:ltr;unicode-bidi:isolate;
+ color:#b0c8dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500
+}
+.progress-panel footer{padding-top:clamp(9px,1.6vh,17px);border-top:1px solid #38536a}
+#transfer-note{font-size:.92em;color:#b1ccdf;max-width:62%}
+#transfer-apply:enabled{color:#eaffff;border-color:#66d7fc;background:#145b78}
+#transfer-apply:enabled:hover{background:#217693}
+@media(max-height:680px){
+ .transfer-body{gap:9px}
+ .transfer-table :is(th,td){padding-block:3px}
+ .progress-panel header{padding-block:12px}
+}

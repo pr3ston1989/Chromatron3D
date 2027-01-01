@@ -47,6 +47,7 @@ import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {createPuzzleShelf} from './puzzle-shelf.js';
+import {createProgressPanel} from './progress-panel.js';
 import {pinKey,togglePin} from './puzzle-library.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
@@ -809,7 +810,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -838,6 +839,7 @@ function closeScreen(id,restore=true){
  if(!screenVisible(id))return;
  if(id==='light-overlay')lightPanel.release();
  if(id==='shelf-overlay')shelf.release();
+ if(id==='transfer-overlay')progressPanel.release();
  if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay','shelf-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
@@ -1094,6 +1096,19 @@ function openShelf(){
 }
 $('shelf-open').onclick=openShelf;
 $('shelf-open').hidden=orbitalPilot;
+const progressPanel=createProgressPanel({
+ $,show:()=>showScreen('transfer-overlay','transfer-export',$('transfer-open')),
+ close:()=>closeScreen('transfer-overlay'),getLanguage:()=>language,
+ context:()=>{
+  const sources=[];
+  for(const button of $('campaign-tabs').querySelectorAll('[data-campaign]')){
+   const campaign=button.dataset.campaign,pack=campaignPack(campaign);
+   if(pack&&campaign!=='imported')sources.push({campaign,pack,packId:campaignProgressId(pack)});
+  }
+  return {storage:gameStorage(),sources,initial:initialBoard,baseKey:draftKey};
+ }
+});
+$('transfer-open').hidden=debugEnabled||orbitalPilot;
 let currentStageEntry='new';
 function syncLevelIntroText(){
  const l=levels[levelIndex];if(!l)return;
