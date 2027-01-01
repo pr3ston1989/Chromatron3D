@@ -753,3 +753,21 @@ When turning the camera across the negative Z direction, inspect the
 upper sky in Paradox 5. Cloud, smoke and aurora noise wraps at a full
 turn. Run `npm run test:e2e -- e2e/sky-meridian.spec.js` to compare
 the two sides of the seam in all six atmospheric shaders.
+
+### Background flight, 0.2.107
+
+Rebuild the sixteen visitor masters and the packed GLB with Blender in
+background mode using `-P tools/blender/assets/visitors.py`. The masters
+retain their editable paints. The runtime shares one instanced draw for
+up to three escorts including the leader. Each mesh stays below 1,950
+triangles. TEXCOORD_0 carries roughness and metalness, TEXCOORD_1 carries
+the articulation index and lamp mask. Index 7 controls the feather fan.
+The material reads the scene's key light for thin wing edges.
+
+Tune excursions, height, bank and spacing in `src/visitors.js`. The nose
+must track the tangent, including the return pass. Run `node --test
+tests/visitors.test.js` for alignment, geometry, board exclusion and
+projected framing. Verify visibility against actual scenery in Ultra as
+well. The projection test does not know about occluding roofs or cliffs.
+Run `npm run test:e2e -- e2e/visitors.spec.js --workers=1` for live
+shader compilation, resizing, reduced motion and performance mode.

@@ -24,7 +24,7 @@ swatches = {
     'sanctuary': '273342 19847d ffe1a2 db873d ffce64',
     'japan': '181628 48475a fff9e7 cd212e f8af48',
     'greece': '1f3450 648ab7 fff7db e7ac3f fff895',
-    'rome': '251729 733823 e9c08d db7629 ffd44a',
+    'rome': '161329 442834 fff0c0 e99a34 ffd44a',
     'nordic': '0b1022 25334f 6493b2 517397 bbecff',
     'cyber': '141537 47369a 98b6f0 ff188b 07eaff',
     'steam': '203438 198481 ffe4a5 c77a3b ffb738',
@@ -33,14 +33,33 @@ swatches = {
 }
 
 
+birds = {'greece','rome','nordic','japan','frost','sanctuary'}
+swimmers = {'abyss','grotto'}
+pollinators = {'heliostat','springs'}
+
+
+def finishes(key):
+    # Roughness, metalness. The dark edge, top coat and leading edge catch
+    # the sun differently even though they share a single draw in the game.
+    if key in birds:
+        return [(.73,0),(.49,0),(.64,0),(.35,0),(.19,0)]
+    if key in swimmers:
+        return [(.42,0),(.31,0),(.39,0),(.21,0),(.25,0)]
+    if key in pollinators:
+        return [(.61,0),(.35,0),(.51,0),(.29,0),(.17,0)]
+    return [(.42,.54),(.29,.26),(.35,.15),(.24,.68 if key=='steam' else .42),(.18,.05)]
+
+
 class Hull(Sculpture):
     def __init__(self, key):
         super().__init__()
         self.joints = {}
         self.coats = []
+        self.finish = finishes(key)
         for i, h in enumerate(swatches[key].split()):
             rgb = tuple((int(h[j:j+2],16)/255)**2.2 for j in (0,2,4))
-            self.coats.append(paint(key+' coat '+str(i), rgb, .18, .4, .8 if i==4 else 0))
+            rough, metal = self.finish[i]
+            self.coats.append(paint(key+' coat '+str(i), rgb, metal, rough, .8 if i==4 else 0))
 
     def joint(self, start, part):
         for j in range(start,len(self.vertices)):
@@ -63,14 +82,14 @@ def bird(m, key):
     # Length of neck, tip sweep, primary count, remiges, shoulder, crown, tail.
     neck,sweep,count,tips,cover,crown,tail = {
         'japan':(.84,.19,7,0,2,3,.54), 'greece':(.34,.63,5,0,1,2,.61),
-        'nordic':(.39,.25,6,0,1,0,.81), 'rome':(.41,.14,7,1,1,2,.64),
+        'nordic':(.39,.25,6,0,1,0,.81), 'rome':(.41,.14,7,0,1,2,.64),
         'frost':(.29,.09,8,2,2,2,.48), 'sanctuary':(.36,.44,5,3,1,3,.78)
     }[key]
     owl = key=='frost'
     breast = 1 if key in ('rome','nordic','sanctuary') else 2
     m.spine([(-.48,.06,.062,.051),(-.21,.009,.148,.118),(.11,0,.18,.176),
              (.29,.015,.118,.123),(neck,.087,.067,.068)], [tips,breast,breast,crown if owl else tips])
-    size=.177 if owl else .107
+    size=.177 if owl else .132 if key=='rome' else .107
     m.spot(0,neck,.101,size,crown if key!='japan' else 2)
     if key=='japan':
         m.spot(0,neck,.167,.068,3)
@@ -84,11 +103,37 @@ def bird(m, key):
     beak = .34 if key=='japan' else .239 if key=='nordic' else .19
     m.spine([(neck+.046,.091,.066,.055),(neck+beak*.81,.067,.042,.03),
              (neck+beak,.04,.008,.01)], [0 if key in ('japan','nordic') else 3]*2,n=6)
+    # Separate vanes pivot inside the rump. Forked streamers on the river
+    # hunter, a broad wedge on the eagle and a pointed diamond on the raven.
+    start=len(m.vertices)
     for i in range(-3,4):
-        tip=tail+.225-abs(i)*.047
+        spread={'sanctuary':.118,'rome':.125,'frost':.091,'nordic':.097}.get(key,.078)
+        tip=tail+.225-abs(i)*(.096 if key=='nordic' else .034)
+        if key=='sanctuary':
+            tip+=.55*(abs(i)/3)**4-.16
         m.foil(1,[(i*.017,-.236,.051,.041,.018),(i*.046,-.49,.044,.067,.036),
-                  (i*.077,-tip,.08,.019,.017)],tips if i%2 else cover)
+                  (i*spread*.91,-tip+.082,.078,.073,.021),
+                  (i*spread,-tip,.08,.019,.012)],2 if key=='rome' else tips if i%2 else cover)
+    m.joint(start,7)
     for s in (-1,1):
+        if key=='rome':
+            # Pale hackles over a dark mantle stay legible against terracotta.
+            for j in range(3):
+                x=.024+j*.037
+                m.foil(s,[(x,.412,.187,.041,.035),(x,.252,.175,.057,.058),
+                          (x*1.41,.016+j*.034,.212,.018,.016)],2 if j!=2 else 3)
+        if key=='sanctuary':
+            for j in range(3):
+                m.foil(s,[(.033,neck,.159,.044,.034),(.08,neck-.136,.223,.053,.041),
+                          (.109+.041*j,neck-.386+.039*j,.31-.042*j,.01,.012)],1 if j else 3)
+        if owl:
+            m.foil(s,[(.022,neck+.074,.201,.06,.041),(.116,neck+.092,.195,.057,.045),
+                      (.17,neck+.057,.157,.028,.021)],2,1)
+        # A scalloped scapular mantle blends the shoulders into the body.
+        for j in range(2 if owl else 3):
+            x=.034+.041*j
+            m.foil(s,[(x,.18,.155,.037,.028),(x,.023,.174-j*.011,.058,.033),
+                      (x*.64,-.259+.046*j,.114,.022,.012)],cover if j!=1 else breast)
         first=len(m.vertices)
         m.foil(s,[(.072,.014,.025,.166,.063),(.41,.021,.061,.215,.085),
                   (.79,.085,.092,.17,.054),(1.2,-sweep*.56,.04,.025,.018)],cover)
@@ -108,6 +153,13 @@ def bird(m, key):
                 x=.38+i*.156
                 m.foil(s,[(x,.055,.147,.024,.016),(x+.142,-.104,.118,.043,.018),
                           (x+.19,-.17,.102,.008,.009)],2 if key!='frost' else 1)
+        # Curved leading edge and the short thumb feathers at the wrist.
+        m.foil(s,[(.106,.151,.078,.061,.041),(.432,.223,.092,.068,.048),
+                  (.731,.242,.11,.058,.037),(1.054,.028-sweep*.26,.094,.012,.013)],
+               2 if key in ('rome','greece','japan') else cover)
+        for j in range(2):
+            m.foil(s,[(.586,.137,.116,.036,.023),(.771,.139+.045*j,.152,.064,.035),
+                      (1.049,.011+.063*j,.123,.02,.012)],cover if j else tips)
         m.joint(first,1)
 
 
@@ -115,14 +167,24 @@ def swimmer(m,key):
     ray = key=='abyss'
     m.spine([(-.91,.039,.037,.039),(-.46,0,.161,.12),(.063,0,.282,.18),
              (.403,.014,.252,.166),(.566,-.004,.088,.048)],[1,1,1,3])
+    m.spine([(-.74,.092,.034,.033),(-.532,.202,.04,.173),(-.34,.117,.069,.083),
+             (.276,.167,.039,.019)],[3,1,3],n=7)
     start=len(m.vertices)
     m.cable([(0,-.685,.033,.072),(0,-1.15,.036,.034),(.108,-1.573,.109,.019),
              (.188,-1.83,.08,.009)],m.coats[3],7)
+    for s in (-1,1):
+        m.foil(s,[(0,-.762,.034,.055,.022),(.116,-.971,.05,.077,.041),
+                  (.21 if ray else .384,-1.224,.013,.012,.012)],1,3)
+    if not ray:
+        m.spot(.161,-1.754,.08,.055,4)
     m.joint(start,2)
     for s in (-1,1):
         m.cable([(s*.131,.398,.025,.101),(s*.261,.528,.048,.077),
                  (s*.218,.767,.081,.02)],m.coats[2],8)
         m.spot(s*.188,.327,.137,.05,4)
+        for i in range(4):
+            m.foil(s,[(.032,.176-i*.092,.184,.023,.011),(.128,.206-i*.084,.159,.033,.018),
+                      (.23,.276-i*.099,.102,.016,.009)],2 if i==0 else 3)
         start=len(m.vertices)
         m.foil(s,[(.09,-.167,.02,.536,.11),(.474,-.097,.018,.465,.126),
                   (.834,-.019,.032,.32,.117),(1.46,.255 if ray else -.38,.162,.014,.022)],1)
@@ -132,7 +194,12 @@ def swimmer(m,key):
             x=.281+i*.118
             m.spot(s*x,.173-.144*sin(i*.88)-(.345*x if not ray else 0),
                    .14+.029*x,.043 if i%2 else .028,4 if i%2 else 2)
-        if not ray:
+        if ray:
+            for j in range(3):
+                m.foil(s,[(.267,-.098-j*.082,.118,.043,.031),(.593,-.107-j*.092,.149,.063,.029),
+                          (.856,-.069-j*.083,.128,.043,.019),(1.27-.18*j,.138-j*.121,.126,.009,.009)],
+                       2 if j==0 else 3)
+        else:
             for i in range(4):
                 x=.26+i*.191
                 m.foil(s,[(x,-.076,.097,.083,.045),(x+.09,-.331,.12,.124,.062),
@@ -159,10 +226,58 @@ def pollinator(m,key):
                     (dx*.87,1.45*y+(k-2)*.131,.176,.041,.021)],3 if k!=1 else 1)
             for j in range(4):
                 m.spot(s*(dx-.106-j*.024),y*1.72+(j-2)*.111,.174,.043,2 if butterfly else 4)
+        # Painted ocelli sit in the membrane and fold with the hind wing.
+        x,y=(.7,-.465) if butterfly else (.83,.42)
+        for j,(r,c) in enumerate([(.188,2),(.155,0),(.107,1 if butterfly else 3),(.056,4)]):
+            z=.163+.016*j
+            m.lathe([(s*x,y,z-.025,r*.91,r*.88),(s*x,y,z,r,r*.94),
+                     (s*x,y,z+.014,r*.93,r*.87)],m.coats[c],9)
         if butterfly:
             m.foil(s,[(.623,-.45,.078,.097,.02),(.88,-1.12,.1,.052,.023),
                       (.93,-1.21,.073,.014,.015)],0)
+        else:
+            m.foil(s,[(.62,-.337,.122,.066,.028),(.775,-.612,.149,.122,.044),
+                      (.887,-.819,.117,.031,.023)],1,3)
         m.joint(first,1)
+
+def empennage(m,key,s,span,sweep):
+    # A canted vertical stabilizer with a contrasting leading edge.
+    rake,height,offset = {
+        'steam':(.06,.68,.038), 'ink':(.52,.63,.24), 'cyber':(.41,.44,.49),
+        'forge':(.21,.60,.28), 'observatory':(.32,.55,.09), 'shipyard':(.04,.44,.31)
+    }[key]
+    m.loft([[(s*x+u,y+w*v,z) for u,v in [(0,1),(.046,.37),(.026,-.76),(0,-1),(-.026,-.76),(-.046,.37)]]
+            for x,y,z,w in [(.09,-.682,.098,.277),(.121,-.78,.23,.205),
+                            (.14+offset*.87,-.718-rake,.93*height,.122),
+                            (.14+offset,-.725-rake,height,.089)]],
+           m.coats[1],[m.coats[0],m.coats[1],m.coats[3]])
+    if key=='steam':
+        # Brass kingposts, staggered diagonal bracing and a curved rudder horn.
+        for x in (.287,1.04):
+            m.cable([(s*x,.17,.029,.031),(s*x,.175,.734,.024)],m.coats[3],6)
+            m.cable([(s*x,.178,.063,.013),(s*(1.327-x),.171,.702,.013)],m.coats[2],5)
+        m.spine([(-1.068,.487,.036,.023),(-.877,.561,.044,.035),(-.71,.512,.027,.02)],
+                [3,2],x=s*.172,n=6)
+    elif key=='shipyard':
+        # A work lamp inside a forward-facing armour hood over each claw.
+        m.spine([(.384,.093,.092,.057),(.514,.056,.127,.092),(.675,.051,.089,.073),
+                 (.701,.054,.072,.054)],[0,2,4],x=s*.606,n=8)
+    elif key=='forge':
+        # Shielded, louvred outboard air inlets.
+        m.spine([(-.58,.129,.048,.045),(-.304,.159,.178,.122),(.032,.175,.145,.128),
+                 (.078,.175,.093,.071)],[0,1,3],x=s*.975,n=8)
+        for i in range(3):
+            y=-.34+i*.113
+            m.foil(s,[(.843,y,.223,.041,.016),(.995,y,.29,.042,.032),
+                      (1.121,y,.219,.026,.015)],2)
+    else:
+        m.foil(s,[(span-.323,sweep+.098,.1,.097,.038),(span-.02,sweep,.169,.125,.061),
+                  (span+.11,sweep-.08,.389,.038,.019)],1,3)
+    x=span-.022
+    z=.808 if key=='steam' else .17
+    m.spine([(sweep-.164,z,.022,.021),(sweep,z,.068,.063),
+             (sweep+.069,z,.049,.043),(sweep+.119,z,.016,.018)],[0,3,4],s*x,n=6)
+
 
 def craft(m,key):
     # Each airframe has its own keel, sweep and engine station. +Y forward.
@@ -184,6 +299,7 @@ def craft(m,key):
         m.foil(s,[(.05,-.858,.122,.125,.044),(.317,-.946,.22,.111,.063),
                   (.513,-1.115,.518 if tug else .322,.016,.029)],3,0)
         sweep={'cyber':.34,'ink':-.775,'observatory':-.591,'shipyard':-.14,'steam':.04,'forge':-.41}[key]
+        empennage(m,key,s,span,sweep)
         for z in ([0,.654] if biplane else [0]):
             m.foil(s,[(.03,.024,z,.367,.089),(span*.55,sweep*.345,z+.042,.336,.135),
                       (span,sweep,z+.14,.119,.052)],2 if not biplane else 3,1)
@@ -269,11 +385,11 @@ packed=[]
 carrier=paint('Flight colours',(1,1,1),.16,.47)
 for key in swatches:
     m=Hull(key)
-    if key in ('greece','rome','nordic','japan','frost','sanctuary'):
+    if key in birds:
         bird(m,key)
-    elif key in ('abyss','grotto'):
+    elif key in swimmers:
         swimmer(m,key)
-    elif key in ('heliostat','springs'):
+    elif key in pollinators:
         pollinator(m,key)
     else:
         craft(m,key)
@@ -286,12 +402,18 @@ for key in swatches:
     finish_surface(model,reach=.158)
     mesh=model.data
     drive=mesh.uv_layers.new(name='Articulation')
+    finish=mesh.uv_layers[0]
+    finish.name='Surface finish'
     color=mesh.color_attributes['Baked cavity']
     for p in mesh.polygons:
         material=mesh.materials[p.material_index]
-        glow=material==m.coats[4]
+        pigment=m.coats.index(material)
+        rough,metal=m.finish[pigment]
+        glow=pigment==4
         for i in p.loop_indices:
             j=mesh.loops[i].vertex_index
+            # glTF export flips the second UV component.
+            finish.data[i].uv=(rough,1-metal)
             drive.data[i].uv=(m.joints.get(j,0),0 if glow else 1)
             ao=color.data[i].color[0]
             color.data[i].color=(*[c*ao for c in material.diffuse_color[:3]],1)

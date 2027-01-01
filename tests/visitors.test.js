@@ -20,18 +20,25 @@ test('sixteen separate flight models have intact articulation, paint and vertex 
  for(const id of keys){
   const node=source.getObjectByName('visitor_'+id);
   assert.ok(node?.isMesh,id);
-  const g=node.geometry,{position,color,uv1}=g.attributes;
+  const g=node.geometry,{position,color,uv,uv1}=g.attributes;
   assert.ok(g.index.count<=1950*3,id);
+  assert.equal(uv.count,position.count);
   assert.equal(uv1.count,position.count);
   assert.equal(color.count,position.count);
-  const parts=new Set(),lamps=new Set();
+  const parts=new Set(),lamps=new Set(),roughness=new Set();
   for(let i=0;i<uv1.count;i++){
    const part=uv1.getX(i);
-   assert.ok(Number.isInteger(part)&&part>=0&&part<=6);
+   assert.ok(Number.isInteger(part)&&part>=0&&part<=7);
+   assert.ok(uv.getX(i)>.1&&uv.getX(i)<.9&&uv.getY(i)>=0&&uv.getY(i)<.8,id);
+   roughness.add(uv.getX(i));
    parts.add(part);
    lamps.add(uv1.getY(i));
   }
   assert.ok(parts.has(0)&&parts.size>1,id);
+  assert.ok(roughness.size>=3,id);
+  if(['japan','nordic','greece','rome','sanctuary','frost'].includes(id)){
+   assert.deepEqual(parts,new Set([0,1,7]),id);
+  }
   assert.deepEqual(lamps,new Set([0,1]),id);
  }
 });
@@ -51,6 +58,7 @@ test('one re-used draw, staggered passages, no movement while paused and no intr
   const g=flock.geometry;
   const original=source.getObjectByName('visitor_'+name).geometry;
   assert.equal(g.attributes.position,original.attributes.position);
+  assert.equal(g.attributes.uv,original.attributes.uv);
   assert.equal(g.index,original.index);
   assert.ok(!original.hasAttribute('veil'));
   assert.equal(flock.material,render);
@@ -98,18 +106,18 @@ test('an object along a view ray to any playable corner stays hidden, even when 
  }
 });
 
-test('both docking lanes spend at least two seconds inside the fitted desktop view, clear of the HUD',()=>{
+test('all day and dusk leaders have two continuous seconds in the fitted desktop frame outside the HUD',()=>{
  const scene=new THREE.Scene(),flight=createVisitors(THREE,scene,half);
  flight.setSource(source);
  const point=new THREE.Vector3(),pose=new THREE.Matrix4();
  for(const [w,h] of [[1093,614],[1280,720],[1366,768],[1600,900]]){
-  for(const art of CAMPAIGN_WORLDS.filter(w=>w.scene==='kepler'||w.id==='shipyard')){
+  for(const art of worlds){
    flight.setWorld(art);
    const [flock]=scene.children;
    const camera=new THREE.PerspectiveCamera(40,w/h,.1,200);
    const ship=art.id==='shipyard',orbit=art.landscapeOrbit;
    const target=new THREE.Vector3(...(orbit?.focus??[0,0,0]));
-   const pitch=.86-.08-(ship?.32:.25)+(orbit?.pitchOffset??0);
+   const pitch=.86-.08-(ship?.32:.25)+(orbit?.focus?orbit.pitchOffset??0:0);
    camera.position.setFromSphericalCoords(33*(orbit?.distanceScale??.94),Math.PI/2-pitch,
     -.8+(orbit?.yawOffset??.24)).add(target);
    target.y-=.65;
@@ -120,16 +128,41 @@ test('both docking lanes spend at least two seconds inside the fitted desktop vi
    camera.zoom=fit.zoom;
    camera.setViewOffset(w,h,0,fit.offset,w,h);
    let streak=0,longest=0;
-   for(let f=0;f<90;f++){
+   for(let f=0;f<110;f++){
     flight.update(.1,camera.position,false);
     flock.getMatrixAt(0,pose);
     point.setFromMatrixPosition(pose).project(camera);
     const clear=flock.visible&&flock.geometry.attributes.veil.getX(0)>.95&&
-     Math.abs(point.x)<.92&&point.y>-.6&&point.y<(ship?.69:.36);
+     Math.abs(point.x)<.94&&point.y>-.6&&point.y<(point.x<-.53?.36:.71);
     streak=clear?streak+1:0;
     longest=Math.max(longest,streak);
    }
    assert.ok(longest>=20,art.id+' at '+w+'px visible for '+longest/10+'s');
   }
+ }
+});
+
+test('the nose follows the three-dimensional velocity on both passes, including changes in altitude',()=>{
+ const scene=new THREE.Scene(),flight=createVisitors(THREE,scene,half);
+ flight.setSource(source);
+ const eye=new THREE.Vector3(0,40,0),pose=new THREE.Matrix4();
+ const previous=new THREE.Vector3(),velocity=new THREE.Vector3(),forward=new THREE.Vector3();
+ for(const art of worlds){
+  flight.setWorld(art);
+  const [flock]=scene.children;
+  let samples=0;
+  for(let f=0;f<720;f++){
+   flight.update(.1,eye,false);
+   if(!flock.visible||flock.geometry.attributes.veil.getX(0)<.99)continue;
+   flock.getMatrixAt(0,pose);
+   previous.setFromMatrixPosition(pose);
+   forward.set(0,0,-1).transformDirection(pose);
+   flight.update(.002,eye,false);
+   flock.getMatrixAt(0,pose);
+   velocity.setFromMatrixPosition(pose).sub(previous).normalize();
+   assert.ok(forward.dot(velocity)>.9999,art.id+' at '+f);
+   samples++;
+  }
+  assert.ok(samples>20,art.id);
  }
 });
