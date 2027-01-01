@@ -126,6 +126,25 @@ def keeper(kit,baby=False):
 
 def landing(kit,k):
     if k==1:
+        # A scalloped entrance to the garden. The keeper stands on the
+        # inner side. The arch is carried by two glazed candy columns.
+        with kit.place(0,2.43,0,.11):
+            for s in (-1,1):
+                kit.post(s*3.13,0,[(0,.728),(.32,.731),(.47,.531),(3.89,.434),(4.24,.57)],'Glaze',10)
+                for i in range(6):
+                    h=.64+.54*i
+                    kit.post(s*3.13,0,[(h,.553-i*.013),(h+.191,.532-i*.013)],'Butter' if i%2 else 'Coral',10)
+            for j in range(13):
+                def course(a):
+                    return [(r*cos(a),d,4.16+r*sin(a)) for r,d in
+                            ((2.59,-.41),(3.47,-.41),(3.61,0),(3.47,.41),(2.59,.41))]
+                kit.mesh.loft([course(pi*j/13),course(pi*(j+1)/13)],
+                              kit.colors[('Coral','Butter','Seafoam','Azure ice','Grape')[j%5]])
+                if j%2==0:
+                    a=(j+.5)*pi/13
+                    oval(kit,3.09*cos(a),-.436,4.16+3.09*sin(a),.24,.175,.24,'Pollen',7)
+            cloud(kit,0,0,6.94,.701)
+            star(kit,0,-.52,7.97,1.34)
         with kit.place(0,.15,0,.38-pi/2,1.27):
             keeper(kit)
         tube(kit,-4.73,.27,0,1.12,3.54)

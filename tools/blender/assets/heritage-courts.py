@@ -295,6 +295,20 @@ def torii():
 
 def pagoda():
     box(0,0,-.15,5.6,5.6,.6,'Masonry',.19)
+    # A stone engawa wraps the central block. The four entrance stairs
+    # meet the paths and the rail continues around each outside corner.
+    for k in range(4):
+        with place(0,0,0,k*pi/2):
+            box(0,-2.59,.23,5.96,.97,.22,'Terrace',.037)
+            for j in range(3):
+                box(0,-3.69+j*.255,0,1.63,.32,.14*(j+1),'Masonry',.035)
+            for s in (-1,1):
+                for j in range(4):
+                    u=s*(.92+j*.512)
+                    box(u,-2.928,.42,.119,.124,.74,'Lacquer')
+                    box(u,-2.928,1.14,.167,.168,.117,'Gold')
+                for h in (.61,1.04):
+                    box(s*1.93,-2.93,h,2.24,.105,.094,'Lacquer')
     for storey in range(3):
         h=.45+storey*2.15
         w=2.02-.29*storey
@@ -336,7 +350,7 @@ def column(x,y):
     box(x,y,4.61,.92,.92,.19,'Cornice',.043)
 
 
-def temple():
+def temple(solar=False):
     for i in range(3):
         box(0,0,-.15+i*.25,8.35-i*.47,5.83-i*.45,.265,'Cornice',.044)
     box(0,0,.6,4.77,2.25,4.23,'Masonry')
@@ -366,6 +380,25 @@ def temple():
             for j in range(-9,10):
                 pole([(0,j*.29,7.38),(3.93,j*.29,5.8)],.068,'Roof',6)
     pole([(0,-2.88,7.43),(0,2.88,7.43)],.13,'Cornice')
+    if solar:
+        # A west-facing instrument on the saddle of the pediment. The
+        # two stone cheeks follow both slopes, leaving the cornice intact.
+        with place(0,0,7.36,-.31):
+            for s in (-1,1):
+                pole([(s*1.98,0,-.87),(s*1.18,0,.24),(s*.36,0,.33)],.241,'Plaster',8)
+                post(s*1.72,0,[(-.74,.321),(.16,.27),(.29,.386),(.44,.33)],'Masonry',9)
+            post(0,0,[(-.79,1.21),(.13,1.15),(.32,1.38),(.63,.77),(.81,.51)],'Lacquer',16)
+            post(0,0,[(.32,1.39),(.43,1.34)],'Gold',16)
+            for r,th,c in ((1.85,.137,'Gold'),(1.59,.114,'Lacquer')):
+                pole([(r*cos(i*tau/32),0,2.26+r*sin(i*tau/32)) for i in range(33)],th,c,8)
+            for j in range(16):
+                a=j*tau/16
+                pole([(r*cos(a),0,2.26+r*sin(a)) for r in (1.43,2.07 if j%4 else 2.27)],.068,'Gold',5)
+            with place(0,0,2.26,.94):
+                pole([(1.61*cos(i*tau/28),0,1.61*sin(i*tau/28)) for i in range(29)],.101,'Gold',7)
+            pole([(-1.57,0,1.57),(1.57,0,2.95)],.072,'Gold',7)
+            mesh.lathe([(0,0,2.26+.54*sin(t),.54*cos(t),.54*cos(t))
+                        for t in (-1.49,-1.02,-.5,0,.5,1.02,1.49)],colors['Light'],12)
 
 
 def rotunda():
@@ -544,6 +577,92 @@ def longship():
                        [cloth(side*(1.16+i*(x-1.16)/6),.46+j*.092-.03*i,s*.048) for i in range(7)],'Sail trim')
 
 
+def water_gate():
+    # A stepped triumphal arch over the west conduit. All four foundations
+    # spring from the dry coping, leaving the actual stream open.
+    for s in (-1,1):
+        x=s*2.52
+        for side in (-1,1):
+            y=side*.706
+            box(x,y,0,1.24,.61,.41,'Cornice',.07)
+            box(x,y,.37,1.04,.59,2.06,'Terrace',.058)
+            for u in (-.38,.38):
+                post(x+u,y+.274*side,[(.38,.181),(.59,.192),(.68,.13),
+                     (2.18,.107),(2.27,.184),(2.49,.222)],'Cornice',9)
+            box(x,y,2.45,1.36,.71,.32,'Masonry',.04)
+            box(x,y+.31*side,.78,.472,.11,1.21,'Lacquer')
+            pole([(x,y+.37*side,1.44),(x,y+.43*side,1.44)],.182,'Gold',10)
+        box(x,0,2.72,1.59,2.29,.306,'Cornice',.075)
+        box(x,0,3.02,1.39,2.12,.88,'Masonry')
+    for i in range(17):
+        def edge(t):
+            return [(r*cos(t),y,2.89+r*sin(t)) for r,y in
+                    [(1.78,-1.12),(2.36,-1.12),(2.36,1.12),(1.78,1.12)]]
+        mesh.loft([edge(i*pi/17),edge((i+1)*pi/17)],colors['Terrace' if i%2 else 'Cornice'])
+    for s in (-1,1):
+        for j in range(5):
+            x=.85+j*.492
+            z=2.88+(max(1.0,2.26**2-x*x))**.5
+            box(s*x,0,z,.502,1.91,5.39-z,'Masonry')
+    box(0,0,5.18,6.93,2.42,.24,'Cornice',.039)
+    box(0,0,5.406,6.22,2.19,.47,'Lacquer',.06)
+    for i in range(-5,6):
+        box(i*.54,0,5.49,.217,2.29,.27,'Gold')
+    box(0,0,5.87,6.61,2.433,.27,'Cornice',.05)
+
+
+def slipway():
+    """West quay. A faering on trestles, midway through planking."""
+    for i in range(-9,10):
+        x=i*.456
+        edge=.24*(abs(i)/9)**3
+        box(x,.09,0,.446,5.04-edge,.21,'Terrace' if i%3 else 'Cedar',.028)
+    for x in (-2.28,0,2.28):
+        box(x,.48,.21,.32,3.54,.35,'Cedar',.052)
+        for s in (-1,1):
+            pole([(x,.48+1.54*s,.43),(x,.48+.68*s,1.26)],.125,'Terrace',6)
+            post(x,.48+1.49*s,[(.52,.146),(.61,.143)],'Gold',6)
+    # The curved lapstrakes overlap along the length of the hull. The ribs
+    # stop just inside the gunwales. Keep the centre of the slip low.
+    def point(t,s,h):
+        u=abs(t)
+        w=(1.03-.96*u**2)*(.105+1.01*sin(1.34*h))
+        return (t*(3.46+.47*h),.48+s*w,.51+1.12*h+.85*u**4)
+    spans=[i/10 for i in range(-10,11)]
+    pole([point(t,0,0) for t in spans],.14,'Shadow',6)
+    for j in range(3):
+        x=(j-1)*1.36
+        box(x,.48,1.46,.32,1.99,.13,'Cornice',.02)
+        # Round shields slung from the outer rail.
+        y=point(x/3.83,1,.81)[1]
+        for d,r,m in ((.09,.444,'Gold'),(.16,.388,'Lacquer' if j!=1 else 'Roof'),(.239,.133,'Gold')):
+            pole([(x,y+d-.12,1.36),(x,y+d,1.36)],r,m,12)
+    for s in (-1,1):
+        for i,col in enumerate(('Cedar','Terrace','Cedar','Lacquer','Terrace')):
+            rows=[]
+            for t in spans:
+                a,b,c=point(t,s,i*.2)
+                u,v,w=point(t,s,(i+1)*.2)
+                rows.append([(a,b,c-.036),(a,b+.075*s,c-.03),
+                             (u,v+.106*s,w),(u,v,w)])
+            mesh.loft(rows,colors[col])
+        pole([point(t,s,1) for t in spans],.082,'Gold',7)
+        for j in range(-4,5):
+            pole([point(.2*j,s,h) for h in (0,.28,.59,1.03)],.078,'Terrace',5)
+        x=s*3.93
+        pole([(s*3.46,.48,1.31),(x,.48,2.43),(x+.27*s,.48,2.92),
+              (x+.13*s,.48,3.17),(x-.22*s,.48,3.13)],.132,'Cedar',7)
+        pole([(x-.22*s,.48,3.13),(x-.31*s,.48,2.94)],.129,'Gold')
+        # Snow on the ribs, stave lanterns and mooring rope.
+        post(s*3.64,-1.67,[(.18,.19),(2.44,.14),(2.56,.23)],'Cedar',7)
+        post(s*3.64,-1.67,[(2.53,.29),(2.67,.24),(3.13,.205)],'Light',7)
+        post(s*3.64,-1.67,[(3.12,.41),(3.21,.38),(3.54,.079)],'Roof',7)
+        post(s*3.64,-1.67,[(3.22,.39),(3.56,.087)],'Snow',7)
+        pole([(s*3.64,-1.67,2.36),(s*3.84,-.64,1.96),(x,.48,2.53)],.044,'Silk',5)
+        for j in range(3):
+            box(s*2.85,2.33,.21+.16*j,2.15,.42,.158,'Cedar' if j<2 else 'Snow',.046)
+
+
 def landmarks():
     if style=='japan':
         with place(-17,0,SHORE,1.03):
@@ -556,7 +675,7 @@ def landmarks():
             torii()
     elif style=='greece':
         with place(-17,0,SHORE,.08,.92):
-            temple()
+            temple(solar=True)
         with place(17,0,SHORE,-1.1):
             rotunda()
         with place(0,17,SHORE,0,.8):
@@ -567,6 +686,9 @@ def landmarks():
         for side in (-1,1):
             with place(side*18.54,0,SHORE,pi/2):
                 arcade(8)
+                if side<0:
+                    with place(0,0,6.25):
+                        water_gate()
                 for j in (-3,-2,2,3):
                     with place(j*3.76,0,0,pi if side>0 else 0):
                         fountain()
@@ -578,8 +700,8 @@ def landmarks():
         with place(0,-17,SHORE,pi,.53):
             temple()
     else:
-        with place(-17,0,SHORE,.06,.94):
-            longhouse()
+        with place(-17,0,SHORE,pi/2):
+            slipway()
         with place(17.16,-.81,SEA,-.98,1.07):
             longship()
         for side in (-1,1):

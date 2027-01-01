@@ -43,6 +43,33 @@ def cap(rows,mat,trim):
 
 
 def japan():
+    # Fish-shaped roof finials. Anchor each tail to the turned-up corner
+    # of the highest pagoda eave. Twin scalloped fins flank the scales.
+    with place(-17,0,7.65,1.03):
+        for i in range(4):
+            with place(0,0,0,pi/4+i*pi/2):
+                with place(0,-3.39,7.019):
+                    kit.mesh.lathe([(0,y,z,w,d) for z,y,w,d in
+                                    [(-.14,0,.24,.31),(.152,.065,.33,.458),(.398,.28,.31,.355),
+                                     (.618,.57,.235,.284),(.928,.62,.139,.174),(1.2,.43,.09,.08)]],
+                                   kit.colors['Brass'],8)
+                    for s in (-1,1):
+                        pole([(0,-.041,.191),(s*.342,-.041,.191)],.096,'Tar',7)
+                        pole([(s*.333,-.041,.191),(s*.363,-.041,.191)],.043,'Spark',6)
+                        kit.mesh.loft([[(s*x,y+d,z) for x,y,z in
+                                        ((.016,.556,1),(.12,.31,1.11),(.496,.071,1.57),(.096,.119,1.45))]
+                                       for d in (-.032,.053)],kit.colors['Gold'])
+                        pole([(s*.16,.23,.313),(s*.37,.56,.47),(s*.496,.81,.39)],.069,'Gold',5)
+        # A warm lantern gallery outside the upper windows.
+        for i in range(4):
+            with place(0,0,4.76,pi/2*i):
+                box(0,-1.85,0,3.98,.49,.17,'Vermilion')
+                for j in range(-3,4):
+                    box(j*.627,-2,.14,.088,.116,.531,'Gold')
+                box(0,-2,.631,4.037,.137,.111,'Vermilion')
+                for x in (-1.53,1.53):
+                    pole([(x,-1.97,.64),(x,-1.97,1.54)],.048,'Tar',5)
+                    post(x,-1.97,[(.79,.179),(.92,.256),(1.23,.245),(1.33,.16)],'Lantern',8)
     # A covered crossing over each existing vermilion footbridge. Raised
     # centreline follows the crown of the bridge, with a clear walk below.
     for k in (0,2):
@@ -117,6 +144,29 @@ def greece():
 
 
 def rome():
+    # An aquila on the arch of the western water main. Face the long
+    # approach, with layered primaries and a pair of flanking standards.
+    with place(-18.54,0,7.65+6.25+6.14,.28):
+        box(0,0,-.15,1.83,1.68,.481,'Oxide',.072)
+        post(0,0,[(.29,.784),(.51,.68),(.62,.421)],'Gold',10)
+        kit.mesh.lathe([(0,y,z,w,d) for y,z,w,d in
+                        [(0,.46,.18,.221),(0,.91,.46,.42),(-.082,1.61,.585,.418),
+                         (-.241,1.991,.268,.261),(-.241,2.24,.146,.114)]],kit.colors['Brass'],9)
+        pole([(0,-.301,2.01),(0,-.741,1.985),(0,-.862,1.831)],.119,'Gold',6)
+        for s in (-1,1):
+            for i in range(9):
+                x=.38+.186*i
+                z=1.13+.141*i
+                tip=2.61+.139*i
+                kit.mesh.loft([[(s*u,y-.061*i,h) for u,h in
+                                ((.31,1.361),(x,z-.32),(x+.65,z-.26),(tip,z+.65),
+                                 (tip-.29,z+.73),(x+.11,z+.06),(.43,1.71))]
+                               for y in (.16,.275)],kit.colors['Brass' if i%2 else 'Gold'])
+            pole([(s*.31,0,1.623),(s*1.52,-.274,2.12),(s*2.661,-.366,2.91)],.132,'Gold',6)
+            post(s*.59,2*s,[(-.181,.163),(.237,.164),(.31,.091),(2.14,.061)],'Brass',8)
+            box(s*.59,2*s,.603,.734,.107,1.19,'Garnet')
+            box(s*.59,2*s,1.73,.914,.21,.17,'Gold')
+            disk(s*.59,2*s-.038,1.31,.203,.082,'Gold',9)
     # A castellum aquae straddles the conduit. Both galleries have a
     # different water level. The vaulted distributor follows their coping.
     for k in range(4):
@@ -154,7 +204,7 @@ def rome():
 def nordic():
     # Stave bell towers straddle the ridges of the existing longhouses.
     # Gable boards hide the lower cut, twin snow skirts follow the roof.
-    for x,y,a,s in ((-17,0,.06,.94),(0,17,0,.81),(0,-17,pi,.52)):
+    for x,y,a,s in ((0,17,0,.81),(0,-17,pi,.52)):
         with place(x,y,7.65,a,s):
             box(0,0,4.67,3.12,2.81,3.642,'Oxide')
             for i in range(4):

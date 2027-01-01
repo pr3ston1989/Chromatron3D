@@ -17,7 +17,8 @@ for(const id of ['sanctuary','frost']){
   },id);
   await page.waitForFunction(id=>{
    const stats=window.chromatron.getVisualStats();
-   return stats.environment.visible&&stats.environment.biome===id&&stats.abutments==='bank_'+id&&stats.pierDetail==='ultra';
+   return stats.environment.visible&&stats.environment.biome===id&&stats.abutments==='bank_'+id&&
+    stats.pierDetail==='ultra'&&stats.vista==='vista-'+id;
   },id);
   const scene=await page.evaluate(()=>{
    window.__debug.renderPreviewAt(1);

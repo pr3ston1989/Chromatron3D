@@ -14,6 +14,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createVisitors} from './visitors.js';
+import {createVistas} from './vistas.js';
 import {createAbutments} from './abutments.js';
 import {groundSurvey} from './scree.js';
 import {loadSurfaceSample} from './panel-surface.js';
@@ -233,6 +234,12 @@ Promise.all([sceneryLoader.loadAsync(new URL('../assets/models/scenery/abutments
  invalidateScene();
 }).catch(error=>console.warn('Quay fittings unavailable',error));
 const visitors=createVisitors(THREE,scene,GRID*T/2);
+const vistaModels=import.meta.glob('../assets/models/scenery/vistas/*.glb',{eager:true,import:'default',query:'?url'});
+const vistas=createVistas(THREE,scene,async id=>{
+ const url=vistaModels['../assets/models/scenery/vistas/vista-'+id+'.glb'];
+ if(!url)throw Error('Missing landscape landmark for '+id);
+ return (await sceneryLoader.loadAsync(url)).scene;
+},invalidateScene);
 sceneryLoader.load(new URL('../assets/models/scenery/visitors.glb',import.meta.url).href,
  ({scene:model})=>{visitors.setSource(model);invalidateScene()});
 const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
@@ -323,6 +330,7 @@ function applyLevelEnvironment(){
  $('app').style.setProperty('--deck-accent',art?'#'+art.accent.toString(16).padStart(6,'0'):'');
  activeEnvironment=art;
  visitors.setWorld(art);
+ vistas.setWorld(art);
  abutments.setWorld(art);
  const finish=art.finish??art.id;
  collectorField.setBiome(art.scene==='kepler'?'observatory':finish,art.region,art.dusk);
@@ -3654,6 +3662,7 @@ function renderFrame(time){
  const staticLighting=still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance';
  collectorField.align(alignment,staticLighting?-1:time*.001);
  visitors.update(sceneryDelta,camera.position,staticLighting||menu);
+  vistas.update(sceneryDelta,staticLighting||menu);
  abutments.update(sceneryDelta,staticLighting||menu,currentResult?.active,currentResult?.total);
  opticIllumination.setTime(staticLighting?0:time*.001);
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
@@ -3866,7 +3875,7 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,nextBoardQuality,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
-  canvasWidth,canvasHeight,visitors:visitors.stats(),abutments:abutments.name(),pierDetail:abutments.detail(),
+  canvasWidth,canvasHeight,visitors:visitors.stats(),vista:vistas.name(),abutments:abutments.name(),pierDetail:abutments.detail(),
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,

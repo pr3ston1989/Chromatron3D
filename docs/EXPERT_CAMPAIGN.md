@@ -670,3 +670,23 @@ location or a manually selected standard model. The castings range from
 At shallow camera angles the six watershed meshes and the background now
 sample the same layer of mist from the viewing direction. Verify this seam
 on the frost and forge boards by lowering the camera towards the horizon.
+
+### Landmark composition in 0.2.104
+
+The eight original regions each have a separate Blender scene and GLB in
+`assets/models/scenery/vistas/`. Run Blender with `-b --factory-startup
+--python-exit-code 1 -P tools/blender/assets/vistas.py` to rebuild them.
+For a single model append, for example, `-- frost`. Positions are surveyed
+in metres and exported directly into the game world. The optical table
+is at height zero. The game loads one mesh for the active region, using
+baked cavity colours, per-face roughness, metallic finish and running lights.
+
+The challenge harbours use their existing coast and hall batches. Rebuild
+the four historic coasts with `heritage-courts.py`, their four fantasy
+counterparts with `fantasy-courts.py` and the separate upper storeys with
+`court-halls.py`. These scripts also accept a list of region IDs after
+`--`. Check the west approach to Coupling 1 and the south approach to
+Paradox 5 at minimum pitch. The sightline should clear the boat ribs and
+the tube bundle, revealing the entrance and both flanking bays. The new
+south drive turns about (0, 10.284, 19.44) in the quay's Y-up frame.
+The west boat slip has no chimney, eaves or bell tower.

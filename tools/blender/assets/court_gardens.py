@@ -151,7 +151,8 @@ def landings(style,mesh,colors,place,box,post,pole):
                     for j in range(4):
                         box(x+(j-1.5)*.81,0,5.49,.14,1.5,.19,'Cornice')
     if style=='nordic':
-        for x,y,a,s in ((-17,0,.06,.94),(0,17,0,.81),(0,-17,pi,.52)):
+        # The western berth now holds an open slip, without eaves or a hearth.
+        for x,y,a,s in ((0,17,0,.81),(0,-17,pi,.52)):
             with place(x,y,7.65,a,s):
                 for sign in (-1,1):
                     with place(0,0,0,pi if sign<0 else 0):

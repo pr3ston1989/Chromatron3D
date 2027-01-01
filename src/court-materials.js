@@ -111,10 +111,12 @@ function mechanics(THREE,group,region){
   const motion=/^(Flywheel|Axle|Wing|Rib) (\d)$/.exec(name);
   if(!motion)return;
   const index=Number(motion[2]),a=index*Math.PI/2;
-  const mill=region==='springs',radius=17.92-(mill?2.24:2.12);
-  const pivot=new THREE.Vector3(-radius*Math.sin(a),7.78+(mill?3.78:3.11),-radius*Math.cos(a));
+  const mill=region==='springs',exchanger=region==='steam'&&index===2;
+  // The new south pump is driven from the canal side of its drum.
+  const radius=17.92+(exchanger?1.52:mill?-2.24:-2.12);
+  const pivot=new THREE.Vector3(-radius*Math.sin(a),7.78+(exchanger?2.504:mill?3.78:3.11),-radius*Math.cos(a));
   const axis=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
-  wheels.push({part,pivot,axis,rate:(mill?.53:.29)*(index%2?-1:1)});
+  wheels.push({part,pivot,axis,rate:(mill?.53:exchanger?.64:.29)*(index%2?-1:1)});
   part.castShadow=false;
  });
  if(!trains.length&&!wheels.length)return;

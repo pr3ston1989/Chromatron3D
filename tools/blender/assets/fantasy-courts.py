@@ -142,6 +142,24 @@ def transit():
 
 def relay(sign):
     skyscraper(7,1.33)
+    # An open phased array replaces the short aerial on the west relay.
+    with place(0,0,6.83,pi*.36):
+        post(0,0,[(-.78,1.21),(.28,1.013),(.52,.67),(1.02,.52)],'Roof',10)
+        for s in (-1,1):
+            pole([(s*.29,0,.42),(s*1.83,0,1.13),(s*2.81,0,2.741)],.236,'Masonry',6)
+            pole([(s*1.74,-.16,1.161),(s*2.78,-.16,2.771)],.063,'Sign',5)
+        for r,c in ((1.978,'Masonry'),(1.69,'Light')):
+            pole([(r*cos(i*tau/24),0,2.956+r*sin(i*tau/24)) for i in range(25)],
+                 .162 if c=='Masonry' else .067,c,8)
+        for j in range(12):
+            t=j*pi/6
+            pole([(r*cos(t),0,2.956+r*sin(t)) for r in (1.66,2.32 if j%3==0 else 2.134)],
+                 .092,'Light' if j%3==0 else 'Roof',6)
+        for i in range(7):
+            x=(i-3)*.338
+            h=.37+cos((i-3)*.61)**2*1.49
+            box(x,0,1.356,.126,.112,1.61,'Basalt')
+            box(x,-.073,2.889-h*.5,.176,.198,h,'Sign' if i%3 else 'Light',.033)
     # Freestanding circular sign attached to the front of the radio mast.
     for side in (-1,1):
         box(side*1.7,-2.46,1.6,.21,.63,4.3,'Cedar')
@@ -208,21 +226,83 @@ def wheelhouse(k):
         pole([(-1.88,1.53,5.57),(-1.88,1.53,6.75),(1.88,1.53,6.75),(1.88,1.53,5.57)],.123,'Lacquer')
 
 
+def exchanger():
+    # South quay. The inspection side faces the player. A horizontal
+    # tube bundle bridges the two vertical drums through flanged elbows.
+    # Two footings carry the vessel above the return lines.
+    for s in (-1,1):
+        plate(s*2.15,0,-.04,1.56,3.56,1.01,.26,'Roof')
+        for h in (.18,.72):
+            plate(s*2.15,0,h,1.72,3.62,.118,.26,'Gold')
+        pole([(s*2.18,.17,.46),(s*.38,.17,.46),(s*.38,.17,1.26)],.175,'Lacquer')
+    with place(0,0,.934):
+        bundle()
+
+
+def bundle():
+    plate(0,.1,0,6.23,3.8,.29,.49,'Cedar')
+    plate(0,.1,.25,6.06,3.62,.17,.42,'Roof')
+    for x in (-2.21,0,2.21):
+        plate(x,.12,.42,.49,2.06,1.04,.144,'Terrace')
+        plate(x,.12,1.35,.61,2.29,.17,.16,'Gold')
+    pole([(-2.87,.06,1.57),(2.87,.06,1.57)],.91,'Shadow',20)
+    for j in range(16):
+        a=tau*j/16
+        y,z=.06+.918*cos(a),1.57+.918*sin(a)
+        pole([(-2.59,y,z),(2.59,y,z)],.122,'Lacquer' if j%4 else 'Gold',8)
+    for s in (-1,1):
+        for a,b,r,c in ((.73,.91,1.06,'Gold'),(1.71,1.85,1.061,'Roof'),(2.26,2.57,1.12,'Gold'),
+                        (2.57,2.8,.94,'Lacquer'),(2.8,2.92,.71,'Roof')):
+            pole([(s*a,.06,1.57),(s*b,.06,1.57)],r,c,18)
+        for j in range(10):
+            a=tau*j/10
+            pole([(s*u,.06+1.018*cos(a),1.57+1.018*sin(a)) for u in (2.49,2.65)],.073,'Masonry',6)
+        pole([(s*2.83,.06,1.57),(s*3.23,.06,1.57),(s*3.23,.06,2.81),
+              (s*3.48,.06,3.07),(s*4.2,.06,3.07)],.231,'Gold',10)
+        for j in (-1,1):
+            v=.06+j*.48
+            pole([(s*1.41,v,2.26),(s*1.41,v,2.64),(s*1.67,v,2.89),
+                  (s*2.51,v,2.89),(s*2.71,v,2.69),(s*2.71,v,2.04)],.094,'Masonry',8)
+        # Service steps and a pair of brass retaining rails.
+        for i in range(5):
+            box(s*2.16,-1.23+.251*i,.39,1.45,.213,.082,'Cornice')
+        for x in (1.29,2.88):
+            pole([(s*x,1.68,.37),(s*x,1.68,1.25),(s*x,-1.47,1.25),(s*x,-1.47,.37)],.064,'Gold')
+    disk(0,1.84,1.57,.28,1.24,'Roof',14)
+    with place(0,1.52,1.57):
+        cog(1.1,18,'Flywheel 2','Axle 2')
+    disk(0,1.95,1.57,.187,.173,'Gold',10)
+
+
 def boiler(k):
-    wheelhouse(k)
+    if k==2:
+        exchanger()
+    else:
+        wheelhouse(k)
     for x in (-4.2,4.2):
         post(x,.64,[(0,1.55),(.39,1.55),(.57,1.31),(3.5,1.31),(3.99,.85),(4.11,.75)],'Lacquer',16)
         for h in (.33,1.47,3.22):
             post(x,.64,[(h,1.39),(h+.165,1.39)],'Gold',16)
-        for side in (-1,1):
-            pole([(x+side*.77,.64,3.91),(x+side*.77,.64,4.67),(x*.64,.64,5.36),
-                  (x*.47,.64,5.36)],.184,'Roof')
+        if k!=2:
+            for side in (-1,1):
+                pole([(x+side*.77,.64,3.91),(x+side*.77,.64,4.67),(x*.64,.64,5.36),
+                      (x*.47,.64,5.36)],.184,'Roof')
         for j in range(7):
             a=pi*(1+j/6)
             post(x+1.334*cos(a),.64+1.334*sin(a),[(1.68,.065),(3.04,.065)],'Light',6)
+        if k==2:
+            for j in range(-2,3):
+                a=pi*.5+.32*j
+                post(x+1.332*cos(a),.64+1.332*sin(a),[(1.73,.064),(2.93,.061)],'Light',6)
+            for j in range(8):
+                a=j*pi/4
+                post(x+.552*cos(a),.64+.552*sin(a),[(5.19,.063),(5.87,.066)],'Gold',5)
+            post(x,.64,[(6.38,.568),(6.56,.618)],'Lacquer',12)
         post(x,.64,[(4,.71),(4.47,.65),(4.71,.51),(6.4,.51),(6.72,.69),(6.86,.69)],'Masonry')
         post(x,.64,[(6.78,.74),(6.92,.74),(6.95,.49)],'Gold')
         post(x,.64,[(6.952,.53),(6.96,.53)],'Shadow')
+    if k==2:
+        return
     box(0,.22,.02,4.83,3.65,5.59,'Cedar',.13)
     for h in (.42,4.91,5.57):
         plate(0,.22,h,5.08,3.9,.21,.42,'Roof')
@@ -325,6 +405,38 @@ def flash(x,y,z,r):
     disk(x-.23,y-.55,z-.46,.14,.12,'Ink')
 
 
+def gazette():
+    # A two-sided street edition rolling off the presses. The folded paper
+    # passes under a cradle on the roof, with a low view across the canal.
+    plate(0,0,0,7.36,3.54,.41,.42,'Ink')
+    for s in (-1,1):
+        x=3.12*s
+        plate(x,0,.37,1.48,3.12,2.63,.32,'Masonry')
+        for z,w in ((2.64,1.87),(2.99,1.56),(3.36,1.08)):
+            plate(x,0,z,w,1.3+w,.39,.189,'Ink')
+            plate(x,0,z+.19,w+.063,1.37+w,.096,.189,'Gold')
+        for j in range(3):
+            box(x+.33*(j-1),0,.64,.144,3.19,1.66,'Sign' if j==1 else 'Roof')
+        post(x,0,[(3.7,.26),(4.13,.14),(4.54,.073)],'Gold',8)
+    for v,z in ((-.79,1.23),(.25,1.72)):
+        pole([(-3,v,z),(3,v,z)],.59,'Lacquer',16)
+        for x in (-2.32,2.32):
+            pole([(x-.11,v,z),(x+.11,v,z)],.67,'Gold',12)
+    # Rollers, folded broadsheet, and three printed panels.
+    for s in (-1,1):
+        with place(0,0,0,pi if s<0 else 0):
+            kit.mesh.loft([[(-2.01,y,h),(2.01,y,h),(2.01,y,h+.058),(-2.01,y,h+.058)]
+                           for y,h in ((-1.92,.49),(-1.51,1.93),(-.49,2.34),(.04,2.54))],kit.colors['Silk'])
+            for j in range(3):
+                x=(j-1)*1.272
+                for w,c,d in ((.568,'Ink',-.035),(.499,('Lacquer','Masonry','Roof')[j],-.061)):
+                    kit.mesh.loft([[(x-w,y+d,h),(x+w,y+d,h),(x+w,y+d+.036,h),(x-w,y+d+.036,h)]
+                                   for y,h in ((-1.85,.74),(-1.56,1.75))],kit.colors[c])
+                for i in range(3):
+                    box(x,-1.357+i*.218,2.058+.087*i,.94,.13,.04,'Ink')
+                pole([(x-.26,-1.89,1.01),(x+.24,-1.72,1.51)],.078,'Gold',5)
+
+
 def press():
     plate(0,0,0,5.46,4.14,3.98,.49,'Ink')
     for i in range(3):
@@ -418,7 +530,7 @@ def mill_balcony():
         box(sign*4,2.27,.41,2.68,.22,.21,'Cedar')
 
 
-def condensers():
+def condensers(k):
     # Recessed pressure gauges, copper ribs and relief valves on both drums.
     for sign in (-1,1):
         x=4.2*sign
@@ -443,6 +555,8 @@ def condensers():
         for j in range(3):
             a=tau*j/3
             pole([(x,1.82,4.29),(x+.48*cos(a),1.82,4.29+.48*sin(a))],.049,'Gold',5)
+    if k==2:
+        return
     # A riveted louvre bank facing the canal behind the wheelhouse.
     for h in (.84,1.73):
         box(0,2.09,h,4.87,.15,.68,'Shadow')
@@ -510,7 +624,7 @@ def district(k):
     elif style=='steam':
         if k!=3:
             with place(0,17.92,7.78):
-                condensers()
+                condensers(k)
         # Collector pipe branches at a manhole on the diagonal junction.
         with place(15.56,15.56,6.73):
             for i in range(8):
@@ -632,6 +746,37 @@ def cascade(x,y,h):
             candy_tree()
 
 
+def data_exchange():
+    # South platform on the elevated train line. Two stacks of server
+    # blades straddle the track. Only the inclined arms rise above it.
+    for s in (-1,1):
+        with place(4.79*s,1.77,0):
+            plate(0,0,0,2.77,2.76,.46,.38,'Masonry')
+            plate(0,0,.46,1.76,1.78,4.35,.35,'Basalt')
+            for i in range(8):
+                x=s*.175*sin(.69*i)
+                z=.52+i*.493
+                plate(x,0,z,2.64,2.56,.36,.41,'Roof')
+                plate(x,0,z+.32,2.56,2.51,.062,.46,'Light' if i%3 else 'Sign')
+                for j in (-1,1):
+                    box(x+.68*j,1.3,z,.337,.11,.203,'Cedar')
+            for d in (-.64,.64):
+                path=[(s*1.03,d,2.87),(s*1.03,d,4.41),(s*.39,d,5.04),
+                      (-s*.74,d,5.04),(-s*1.61,d,4.28),(-s*1.61,d,.31)]
+                pole(path,.22,'Masonry',6)
+                pole([(x,d+.197,z) for x,d,z in path],.058,'Sign',5)
+            for i in range(2):
+                post(s*(.29-i*.68),0,[(4.51,.114),(5.44,.17),(6.37+i*.72,.046)],'Sign' if i else 'Light',6)
+    # Luminous chevrons point down to the centre of the platform.
+    for s in (-1,1):
+        for j in range(3):
+            x=(2.76-j*.542)*s
+            pole([(x,2.32,.37),(x-.39*s,2.32,1.08),(x,2.32,1.79)],.121,'Light',5)
+        for h in (.28,1.87):
+            box(s*2.39,2.32,h,2.68,.22,.21,'Roof')
+        box(s*1.16,2.32,0,.197,.23,1.91,'Masonry')
+
+
 def scene():
     base()
     kit.coast.watershed(kit)
@@ -645,6 +790,7 @@ def scene():
                     pass
                 elif style=='cyber':
                     if k%2:relay(1 if k==1 else -1)
+                    elif k==2:data_exchange()
                     else:
                         for x in (-5,5):
                             with place(x,1.69,0):
@@ -655,6 +801,7 @@ def scene():
                     else:islands.landing(kit,k)
                 elif style=='ink':
                     if k%2:press()
+                    elif k==2:gazette()
                     else:skyscraper(5,1.44)
             if style=='ink':causeway()
             if style=='springs' and k==0:spring_garden()

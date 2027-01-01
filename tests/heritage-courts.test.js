@@ -298,6 +298,15 @@ for(const name of regions)test(name+' shares a grounded mesh between two lights 
     assert.ok(axle.clone().applyMatrix4(pose(3)).distanceTo(axle)<.00001);
    }
    if(name==='steam'){
+    const pump=pieces.get('Flywheel 2');
+    const hub=new THREE.Vector3(0,10.284,19.44);
+    pump.geometry.computeBoundingBox();
+    assert.ok(pump.geometry.boundingBox.getCenter(new THREE.Vector3()).distanceTo(hub)<.001);
+    for(const seconds of [0,1.35,6.8]){
+     record.exhibit(seconds);
+     pump.updateMatrix();
+     assert.ok(hub.clone().applyMatrix4(pump.matrix).distanceTo(hub)<.00001);
+    }
     const puffs=record.root.getObjectByName('Boiler steam');
     assert.equal(puffs.material.uniforms.seconds,record.scenicTime);
     assert.equal(puffs.geometry.instanceCount,80);
