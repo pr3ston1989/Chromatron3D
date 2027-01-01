@@ -139,7 +139,7 @@ function collectorPaint(THREE,uniforms){
  const paint=new THREE.MeshStandardMaterial();
  paint.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
-  const header='varying vec3 coating, response, bezel;\n';
+  const header='varying vec3 coating, response, bezel; varying float lampBounce;\n';
   shader.vertexShader=header+railWave+collectorDrive+'attribute vec2 finish; uniform vec3 samplesRGB[5];\n'+
    shader.vertexShader.replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
@@ -149,6 +149,7 @@ function collectorPaint(THREE,uniforms){
     #include <begin_vertex>
     transformed=partPosition;
     int layer=int(finish.x);
+    lampBounce=2.*fract(finish.x);
     coating=samplesRGB[layer]*finish.y;
     // roughness, metalness and internal light
     response=layer==4?vec3(.27,.09,1.):layer==3?vec3(.38,.29,0.):
@@ -183,7 +184,8 @@ function collectorPaint(THREE,uniforms){
      float ix=floor(u);
      vec3 spill=incidence(ix,side,u)+incidence(ix+1.,side,u);
      float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-     float stripe=smoothstep(.22,.96,normal.y);
+     vec3 axis=normal*mat3(viewMatrix);
+     float stripe=smoothstep(.22,.96,axis.y);
      outgoingLight+=coating*(response.z*.84+.34*rim*rim+.17*stripe);
      // Four matching inlays fill continuously from the central lantern
      // outwards. Preserve incoming beam colours and placement highlights.
@@ -207,14 +209,20 @@ function collectorPaint(THREE,uniforms){
      float transfer=railWave(linkTime,route+max(0.,offset-.35)+max(0.,-bezel.y)*.45);
      // Raking sky reflection and local light from the boss on the metal
      // shoulders. Fade the local lamp as the actual signal takes over.
-     bool crest=offset>.36&&abs(alongBay)<1.42&&bezel.y>-.51&&crestLight.r>0.;
+     bool crest=offset>.36&&abs(alongBay)<1.42&&bezel.y>-.51;
+     float powered=step(.001,dot(link.rgb,link.rgb));
+     vec3 nearby=mix(crestLight,link.rgb*(.62+.42*transfer),powered);
+     outgoingLight+=nearby*lampBounce*(.25+.58*coating);
      if(crest){
       vec3 r=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
       float strip=max(0.,1.-abs(r.y-.43)*2.65);
       float radial=1.-smoothstep(.15,.98,length(vec2(alongBay,offset-1.08)));
-      float idle=1.-step(.001,dot(link.rgb,link.rgb));
-      outgoingLight+=crestLight*(response.y*strip*strip*.38+
-       idle*(radial*(.042+.16*coating)+.21*response.z));
+      // Narrow sky reflection on the bevel and a broader lamp reflection
+      // on the face. Both follow camera and moving normals.
+      float sheen=1.-smoothstep(.0,.155,abs(r.y-.61));
+      float lobe=dot(axis,normalize(vec3(.48,.97,-.25)));
+      outgoingLight+=mix(crestLight,coating,.49)*response.y*(strip*strip*.41+sheen*.68);
+      outgoingLight+=nearby*(radial*(.027+.15*coating)*(.75+.25*lobe)+.18*response.z*(1.-powered));
      }
      float pipe=response.z*smoothstep(.78,1.36,offset)*(1.-smoothstep(-.65,-.48,bezel.y));
      vec3 signal=link.rgb*(guide*(.18+.82*pulse)*window+receiver*(.21+1.05*response.z+.41*transfer));
@@ -243,7 +251,7 @@ function collectorPaint(THREE,uniforms){
  return paint;
 }
 
-export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
+export function createCollectorTrim(THREE,group,cells,tileSize,uniforms,loadDetail,invalidate=()=>{}){
  const samplesRGB={value:roles.map(()=>new THREE.Color())};
  const bayTint={value:samplesRGB.value[4]};
  uniforms.glassTint={value:samplesRGB.value[3]};
@@ -252,9 +260,10 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  const stationSlot=10; // half-cell intervals from the centre
  const station={value:stationSlot*uniforms.pitch.value},linkTime={value:-1};
  const links={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
+ const strokes={value:new Float32Array(16)};
  const corners={value:Array.from({length:4},()=>new THREE.Color(0))};
  const crestLight={value:new THREE.Color(0)};
- const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,collectorCharge:charge,cornerRGB:corners,crestLight});
+ const paint=collectorPaint(THREE,{...uniforms,samplesRGB,address,station,linkTime,links,strokes,collectorCharge:charge,cornerRGB:corners,crestLight});
  const half=cells*tileSize/2;
  const pose=new THREE.Object3D();
  const batch=(geometry,count,name,arrange)=>{
@@ -273,14 +282,40 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   return mesh;
  };
  let world,district,dusk,kit,bays,ruler,mitres;
+ let precision=false,loading=false,heads;
  const forms=new Map();
+ function setPrecision(enabled){
+  if(precision!==enabled){
+   precision=enabled;
+   intake();
+  }
+  if(!enabled||heads||loading||!loadDetail)return;
+  loading=true;
+  loadDetail().then(model=>{
+   // UV0 and UV1 are already packed in Blender. Keep the GLB arrays and
+   // the same instanced material, even when switching quality in mid-flight.
+   const next=new Map();
+   for(const id of [...Object.keys(finishes),...Object.keys(crests)]){
+    const g=model.getObjectByName('intake_'+id)?.geometry;
+    if(!g?.attributes.uv1||!g.attributes.uv)throw Error('Missing collector head '+id);
+    g.setAttribute('finish',g.attributes.uv);
+    g.setAttribute('coupling',g.attributes.uv1);
+    next.set(id,g);
+   }
+   heads=next;
+   if(precision){intake();invalidate()}
+  }).catch(error=>console.warn('Using standard collector heads',error))
+   .finally(()=>{loading=false});
+ }
  function intake(){
   if(!kit||!world)return;
   function form(name){
    if(!forms.has(name))forms.set(name,casting(THREE,kit.getObjectByName(name)));
    return forms.get(name);
   }
-  const rail=form('ruler_'+world),corner=form('mitre_'+world),geo=form('intake_'+(district??world));
+  const rail=form('ruler_'+world),corner=form('mitre_'+world);
+  const id=district??world;
+  const geo=(precision&&heads?.get(id))||form('intake_'+id);
   if(!bays){
    ruler=batch(rail,4*cells,'collector-cassettes',i=>{
     const a=Math.floor(i/cells)*Math.PI/2;
@@ -298,6 +333,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
    });
   }else{
    for(const [part,geometry] of [[ruler,rail],[mitres,corner],[bays,geo]]){
+    if(part.geometry===geometry)continue;
     part.geometry=geometry;
     part.computeBoundingSphere();
     part.boundingBox=null;
@@ -315,8 +351,9 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   world=id;
   district=next;
   dusk=evening;
+  strokes.value.fill(0);
   (crests[district]??finishes[id]).forEach((value,i)=>samplesRGB.value[i].setHex(value));
-  crestLight.value.copy(bayTint.value).multiplyScalar(district?(dusk?1.32:.78):0);
+  crestLight.value.copy(bayTint.value).multiplyScalar(dusk?1.12:district?.71:.55);
   intake();
  }
  // Scan the four 31-texel rows only when the simulated path changes.
@@ -344,6 +381,21 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
   }
  }
  function align(cell,seconds=-1){
+  // Only eight motors, regardless of board complexity. Ease into load and
+  // integrate the rotor speed so a new ray cannot jump the wheel backwards.
+  const dt=linkTime.value<0?0:Math.min(.2,Math.max(0,seconds-linkTime.value));
+  if(seconds<0){
+   if(linkTime.value>=0)strokes.value.fill(0);
+  }else if(dt>0){
+   const ease=1-Math.exp(-dt*5.2);
+   const data=strokes.value;
+   for(let i=0;i<8;i++){
+    const link=links.value[i],j=i*2;
+    const target=link.x||link.y||link.z?1:0;
+    data[j]+=(target-data[j])*ease;
+    data[j+1]=(data[j+1]+dt*(.31+.095*(i%3)+1.08*data[j]))%(2*Math.PI);
+   }
+  }
   linkTime.value=seconds;
   const center=(cells-1)/2;
   if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
@@ -351,5 +403,6 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms){
  }
  const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge,bayTint,corners);
  function setCharge(active,total){charge.value=total?Math.min(1,Math.max(0,active/total)):0}
- return {setRail,setBiome,align,contactsChanged,lightSupport,setCharge,stats:()=>({world,bays:bays?.count??0})};
+ return {setRail,setPrecision,setBiome,align,contactsChanged,lightSupport,setCharge,
+  stats:()=>({world,bays:bays?.count??0,detail:precision&&heads&&bays?'ultra':'standard'})};
 }

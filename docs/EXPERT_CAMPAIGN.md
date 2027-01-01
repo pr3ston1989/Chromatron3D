@@ -771,3 +771,21 @@ projected framing. Verify visibility against actual scenery in Ultra as
 well. The projection test does not know about occluding roofs or cliffs.
 Run `npm run test:e2e -- e2e/visitors.spec.js --workers=1` for live
 shader compilation, resizing, reduced motion and performance mode.
+
+### Perimeter mechanisms, 0.2.108
+
+The precision models option (enabled in Ultra) loads the sixteen heads
+from `assets/models/scenery/collector-heads.glb` on first use. Rebuild
+that file and its editable Blender masters using `blender -b --factory-startup
+-P tools/blender/assets/collector-kit.py -- precision`. Omitting the final
+argument builds the original lightweight rail kit. Per head the higher
+setting uses 2,036–2,858 triangles. All eight instances share one draw.
+
+Each intact bearing uses the same motion IDs as the base kit. The packed
+UV0 contains the integer finish index plus half the fixed glazing bounce
+in X, and cavity in Y. UV1 carries the mechanism and hinge. A spring load
+and integrated wheel angle are updated per bay on the existing clock.
+Check the unlit flywheel in Paradox 5 and the paired pressure gauges in
+Chromatron 4–9. Verify the return to stationary geometry with reduced
+motion and Performance. Run `node --test tests/collector-field.test.js`
+and `npm run test:e2e -- e2e/abutments.spec.js --workers=1` locally.

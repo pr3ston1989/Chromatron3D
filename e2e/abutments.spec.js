@@ -23,19 +23,26 @@ for(const [id,width,height,shore] of [
   await page.waitForFunction(([id,shore])=>{
    const stats=window.chromatron.getVisualStats();
    return stats.environment.visible&&stats.environment.biome===id&&stats.abutments==='bank_'+id&&
-    stats.pierDetail==='ultra'&&stats.vista===(shore?null:'vista-'+id);
+    stats.pierDetail==='ultra'&&stats.absorberStructure.detail==='ultra'&&stats.vista===(shore?null:'vista-'+id);
   },[id,shore]);
   const scene=await page.evaluate(()=>{
    window.__debug.renderPreviewAt(1);
    return window.chromatron.getVisualStats();
   });
   expect(scene.effectiveQuality).toBe('ultra');
+  expect(scene.absorberStructure.bays).toBe(8);
   expect(scene.reliefSamples).toBe(28);
   if(id==='frost'){
    await page.locator('#menu-quality').selectOption('balanced',{force:true});
-   await page.waitForFunction(()=>window.chromatron.getVisualStats().pierDetail==='standard');
+   await page.waitForFunction(()=>{
+    const stats=window.chromatron.getVisualStats();
+    return stats.pierDetail==='standard'&&stats.absorberStructure.detail==='standard';
+   });
    await page.locator('#menu-quality').selectOption('ultra',{force:true});
-   await page.waitForFunction(()=>window.chromatron.getVisualStats().pierDetail==='ultra');
+   await page.waitForFunction(()=>{
+    const stats=window.chromatron.getVisualStats();
+    return stats.pierDetail==='ultra'&&stats.absorberStructure.detail==='ultra';
+   });
    await page.evaluate(()=>window.__debug.renderPreviewAt(2));
   }
   expect(errors).toEqual([]);

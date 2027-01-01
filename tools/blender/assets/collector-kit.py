@@ -366,18 +366,25 @@ class Receiver(Casting):
         self.couple(start,8)
 
 
-for key in ('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary'):
-    perimeter(key)
-    model=Receiver()
-    model.cradle()
-    model.exchange()
-    getattr(model,key)()
-    model.export_part("intake_"+key,1600)
-collector_courts.build(Receiver,coats)
+worlds=('observatory','shipyard','frost','forge','abyss','heliostat','grotto','sanctuary')
 folder=MODELS/'scenery'
-export("collector-kit",parts,folder)
+if 'precision' in sys.argv:
+    from tools.blender.assets import collector_heads
+    parts=collector_heads.build(Receiver,coats,worlds,folder)
+    name="collector-heads"
+else:
+    for key in worlds:
+        perimeter(key)
+        model=Receiver()
+        model.cradle()
+        model.exchange()
+        getattr(model,key)()
+        model.export_part("intake_"+key,1600)
+    collector_courts.build(Receiver,coats)
+    name="collector-kit"
+    export(name,parts,folder)
 # In the editable file spread variants out, keeping their object origins at the heel.
 for i,part in enumerate(parts):
     part.location=((i%4)*3.6,(i//4)*2.5,0)
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(folder/'collector-kit.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+'.blend')),compress=True)

@@ -90,7 +90,7 @@ test('challenge mechanisms follow the region independently of the borrowed deck 
   assert.ok(crestLight.value.r>day);
   field.setBiome(finish);
   assert.notEqual(bay.geometry,geo);
-  assert.equal(crestLight.value.getHex(),0);
+  assert.ok(crestLight.value.r>0&&crestLight.value.r<samplesRGB.value[4].r);
   field.setBiome(finish,region);
   assert.equal(bay.geometry,geo);
  }
@@ -219,6 +219,103 @@ test('all eight collector housings are outboard, share one contact map and reuse
  assert.equal(first.w,9.75);
  field.updateHits([]);
  assert.ok(links.every(link=>link.lengthSq()===0));
+});
+
+test('all 16 precision heads retain their baked glazing, clearance and bearings across asynchronous swaps',async()=>{
+ const load=async file=>{
+  const data=readFileSync(new URL('../assets/models/scenery/'+file+'.glb',import.meta.url));
+  return (await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'')).scene;
+ };
+ let requests=0,resolve,redraws=0;
+ const field=createCollectorField(THREE,new THREE.Group(),{cells:15,tileSize:1.3,palette:COLORS,
+  loadDetail:()=>{requests++;return new Promise(done=>{resolve=done})},invalidate:()=>redraws++});
+ const [base,heads]=await Promise.all([load('collector-kit'),load('collector-heads')]);
+ field.setBiome('forge');
+ field.setRail(base);
+ const bay=field.group.getObjectByName('collector-bays'),material=bay.material;
+ assert.equal(requests,0);
+ field.setPrecision(true);
+ field.setBiome('abyss');
+ field.setPrecision(false);
+ const standard=bay.geometry;
+ resolve(heads);
+ await new Promise(done=>setImmediate(done));
+ assert.equal(bay.geometry,standard);
+ assert.equal(redraws,0);
+ assert.equal(field.getStats().detail,'standard');
+ const seen=new Set();
+ for(const a of [...CAMPAIGN_WORLDS,...COURTS]){
+  const id=a.region??a.id;
+  field.setBiome(a.finish??a.id,a.region,a.dusk);
+  const original=bay.geometry;
+  field.setPrecision(true);
+  const g=bay.geometry;
+  assert.equal(field.getStats().detail,'ultra');
+  assert.equal(g,heads.getObjectByName('intake_'+id).geometry);
+  assert.equal(bay.material,material);
+  assert.equal(bay.count,8);
+  assert.ok(g.index.count>original.index.count&&g.index.count<=3200*3,id);
+  const {position:p,coupling,finish}=g.attributes;
+  assert.equal(coupling,g.attributes.uv1);
+  assert.equal(finish,g.attributes.uv);
+  const motion=new Set(),roles=new Set();
+  let lit=0;
+  for(let i=0;i<p.count;i++){
+   const mode=coupling.getX(i),x=p.getX(i),z=p.getZ(i),h=p.getY(i);
+   const layer=Math.floor(finish.getX(i)),spill=finish.getX(i)-layer;
+   motion.add(mode);
+   roles.add(layer);
+   assert.ok(spill>=0&&spill<=.5&&finish.getY(i)>0&&finish.getY(i)<=1,id);
+   if(spill>.001){
+    lit++;
+    assert.ok(!mode&&layer!==4,id+' only receives bounce on fixed opaque surfaces');
+   }
+   assert.ok(z<=0&&Math.abs(x)<1.42&&h+(mode===3?.082:0)<1.87,id+' clears the rail');
+   if(mode===1||mode===8){
+    const r=mode===8?1.073:1.082;
+    assert.ok(Math.hypot(x,z+r)<r-.3,id+' stays outboard through a full turn');
+   }
+   if(mode===2)assert.ok(Math.hypot(h-1.25,z+1.09)<.58,id+' reel clears its housing');
+  }
+  assert.ok(lit>8,id+' has bounced light');
+  assert.deepEqual(roles,new Set([0,1,2,3,4]),id);
+  assert.equal(motion.size,2);
+  assert.ok(motion.has(0));
+  seen.add(g);
+  field.setPrecision(false);
+  assert.equal(bay.geometry,original);
+ }
+ assert.equal(seen.size,16);
+ assert.equal(requests,1);
+});
+
+test('collector motors idle independently, accelerate only at a connected intake and park for reduced motion',async()=>{
+ const data=readFileSync(new URL('../assets/models/scenery/collector-kit.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'');
+ const field=createCollectorField(THREE,new THREE.Group(),{cells:15,tileSize:1.3,palette:COLORS});
+ field.setBiome('observatory');
+ field.setRail(scene);
+ const shader={...THREE.ShaderLib.standard,uniforms:{}};
+ field.group.getObjectByName('collector-bays').material.onBeforeCompile(shader);
+ const state=shader.uniforms.strokes.value;
+ field.align(null,18);
+ field.align(null,18.1);
+ assert.ok(state[1]>0&&state[3]>state[1]);
+ const before=state[1];
+ field.updateHits([{nx:3,ny:-.5,color:1}]);
+ assert.equal(state[1],before);
+ field.align(null,18.2);
+ assert.ok(state[0]>0&&state[0]<1&&state[1]-before>before);
+ for(let i=2;i<16;i+=2)assert.equal(state[i],0);
+ const gain=state[0];
+ field.updateHits([]);
+ field.align(null,18.3);
+ assert.ok(state[0]>0&&state[0]<gain);
+ field.align(null,-1);
+ assert.ok(state.every(v=>v===0));
+ field.align(null,500);
+ assert.ok(state.every(v=>v===0));
+ assert.equal(state,shader.uniforms.strokes.value);
 });
 
 test('all 22 live bench models have cell-sized footprints, authored materials and stock portraits',()=>{

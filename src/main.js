@@ -242,7 +242,9 @@ const vistas=createVistas(THREE,scene,async id=>{
 },invalidateScene);
 sceneryLoader.load(new URL('../assets/models/scenery/visitors.glb',import.meta.url).href,
  ({scene:model})=>{visitors.setSource(model);invalidateScene()});
-const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS});
+const collectorField=createCollectorField(THREE,world,{cells:GRID,tileSize:T,palette:COLORS,
+ loadDetail:async()=> (await sceneryLoader.loadAsync(new URL('../assets/models/scenery/collector-heads.glb',import.meta.url).href)).scene,
+ invalidate:invalidateScene});
 const {lightSupport}=collectorField;
 const orbitalScene=createOrbitalBenchmark(THREE,scene,world,sceneryLoader,syncBoardPresentation,lightSupport);
 const campaignArt=createCampaignArt(THREE,scene,world,{loader:sceneryLoader,onReady:syncBoardPresentation,lightSupport});
@@ -2194,6 +2196,7 @@ function applyGraphicsQuality({entering=false}={}){
  opticModels.setPrecision(graphicsProfile.models);
  opticShadows.setPrecision(graphicsProfile.models);
  abutments.setPrecision(graphicsProfile.models);
+ collectorField.setPrecision(graphicsProfile.models);
  deckReflection.setQuality(graphicsProfile.deck);
  syncSceneShadows();
  cinematic.setQuality(sceneryQuality());

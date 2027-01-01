@@ -3,7 +3,7 @@ import {createCollectorTrim} from './collector-trim.js';
 // The screen lies on the exact four termination planes returned by trace().
 // Each row of the little contact texture describes one side in half-cell steps,
 // which also covers diagonals and simultaneous hits at a corner.
-export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
+export function createCollectorField(THREE, parent, {cells, tileSize, palette, loadDetail, invalidate}){
  const half=cells*tileSize/2, slots=2*cells+1, height=1.02;
  const group=new THREE.Group();
  group.name='collector-field';
@@ -89,11 +89,12 @@ export function createCollectorField(THREE, parent, {cells, tileSize, palette}){
   texture.needsUpdate=true;
   trim.contactsChanged();
  }
- const trim=createCollectorTrim(THREE,group,cells,tileSize,material.uniforms);
+ const trim=createCollectorTrim(THREE,group,cells,tileSize,material.uniforms,loadDetail,invalidate);
  function getStats(){
   const rail=group.getObjectByName('collector-cassettes');
   return {...trim.stats(),segments:rail?.count??0,boundary:half,contactSlots:slots*4,
    litContacts:masks.reduce((n,mask)=>n+Number(mask!==0),0)};
  }
- return {group,updateHits,setRail:trim.setRail,setBiome:trim.setBiome,align:trim.align,lightSupport:trim.lightSupport,setCharge:trim.setCharge,getStats};
+ return {group,updateHits,setRail:trim.setRail,setPrecision:trim.setPrecision,setBiome:trim.setBiome,
+  align:trim.align,lightSupport:trim.lightSupport,setCharge:trim.setCharge,getStats};
 }
