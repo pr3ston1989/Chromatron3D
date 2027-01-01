@@ -16,11 +16,12 @@ export function mapBeams({segments,boundaryHits}){
 }
 
 export const colors=['#142236','#ff5057','#50f98b','#ffdd50','#6796ff','#ff67ed','#47efff','#f4faff'];
-export function layoutMap(pieces,result,delta){
- const canvas=document.createElement('canvas');
+export function layoutMap(pieces,result,delta,canvas=document.createElement('canvas')){
  canvas.setAttribute('aria-hidden','true');
- canvas.width=canvas.height=480;
+ if(canvas.width!==480||canvas.height!==480)canvas.width=canvas.height=480;
  const c=canvas.getContext('2d');
+ c.resetTransform();
+ c.clearRect(0,0,480,480);
  c.scale(30,30);
  c.translate(1,1);
  const line=(x,y,nx,ny,w,color)=>{

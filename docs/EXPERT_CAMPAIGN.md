@@ -889,3 +889,26 @@ custom imported layouts, audio, graphics settings or private free-select
 flag are transferred. Campaign IDs and draft revisions must match.
 The comparison is local. Debug sessions use temporary storage and hide
 this command.
+
+### Move history
+
+Press **U** on the board or choose **Move history** under **K**. The two
+diagrams compare the current position with a selected step in the same
+attempt. The initial preview favours the most matched crystals, with ties
+going to the nearest step. If the current position already has that score,
+the preview shows the adjacent move. This is a count of exact matches,
+not an estimate of how close the puzzle is to a solution.
+
+* Click or drag along the bars, or use Left and Right. Home and End go to
+  the two ends of the retained history. Page Up and Page Down step by ten.
+* Select a crystal on either diagram or use Up and Down. Green marks show
+  every step when that receiver matched, including a correct dark target.
+  For a missed crystal, jump to its last match or its next match in redo.
+  Incomplete traces never count as matches.
+* **Esc** cancels the preview. **Enter** on the timeline applies the selected
+  step. Intermediate steps remain available through Undo and Redo until a
+  new edit replaces the redo branch. The game updates the 3D scene once.
+
+History holds up to 100 moves in memory for this attempt. It clears on a
+puzzle change or restart of the app. Save a layout under **K** to keep it
+between sessions. Reviewing history never spends hint credits.

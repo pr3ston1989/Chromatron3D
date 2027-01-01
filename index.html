@@ -468,6 +468,7 @@
      <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p><p class="variants-help" data-i18n="variantsHelp"></p>
      <p class="variants-help" data-i18n="lightMapHelp"></p>
      <p class="variants-help" data-i18n="shelfHelp"></p>
+     <p class="variants-help" data-i18n="historyHelp"></p>
     </details>
     <div class="classic-import">
      <p data-i18n="classicImportIntro"></p>
@@ -507,10 +508,64 @@
  <div id="variant-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="variant-title" aria-describedby="variant-status">
   <section class="layout-library">
    <header><div><div id="variant-level"></div><h2 id="variant-title" data-i18n="variantsTitle">Warianty układu</h2></div>
+    <button type="button" id="variant-history" aria-haspopup="dialog" aria-keyshortcuts="U">
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>
+     <span data-i18n="historyTitle"></span><kbd>U</kbd>
+    </button>
     <button id="variant-close" type="button" data-i18n-aria="variantClose">Esc <span aria-hidden="true">×</span></button>
    </header>
    <div id="variant-list"></div>
    <footer><span id="variant-status" role="status"></span><span data-i18n="variantsUndo"></span></footer>
+  </section>
+ </div>
+ <div id="history-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="history-title">
+  <section class="move-review">
+   <header>
+    <div><small id="history-name"></small><h2 id="history-title" data-i18n="historyTitle"></h2></div>
+    <button type="button" id="history-peak"></button>
+    <button type="button" id="history-close" data-i18n="transferClose"></button>
+   </header>
+   <div class="history-body">
+    <figure>
+     <figcaption><span data-i18n="variantCurrent"></span><strong id="history-now"></strong></figcaption>
+     <div id="history-present" class="history-map"></div>
+    </figure>
+    <figure>
+     <figcaption><span id="history-step"></span><strong id="history-score"></strong></figcaption>
+     <div id="history-preview" class="history-map"></div>
+    </figure>
+    <aside>
+     <div class="history-crystal">
+      <button id="history-prev" type="button" data-i18n-aria="lightPrevious">‹</button>
+      <strong id="history-address"></strong>
+      <button id="history-next" type="button" data-i18n-aria="lightNext">›</button>
+     </div>
+     <dl>
+      <dt data-i18n="historyGoal"></dt><dd id="history-want"></dd>
+      <dt data-i18n="variantCurrent"></dt><dd id="history-live"></dd>
+      <dt data-i18n="historyPreview"></dt><dd id="history-then"></dd>
+     </dl>
+     <button type="button" id="history-hit"></button>
+     <p id="history-instruction" data-i18n="historyInstruction"></p>
+     <div id="history-diff" role="status"></div>
+    </aside>
+   </div>
+   <div class="history-caption">
+    <strong id="history-position"></strong>
+    <span id="history-action"></span>
+    <span data-i18n="historyCurrent"></span>
+    <span data-i18n="historyPreview"></span>
+   </div>
+   <div class="history-lane">
+    <button type="button" id="history-earlier" data-i18n-aria="historyEarlier">←</button>
+    <div id="history-track" role="slider" aria-valuemin="0" aria-orientation="horizontal" aria-labelledby="history-title" tabindex="0"></div>
+    <button type="button" id="history-later" data-i18n-aria="historyLater">→</button>
+   </div>
+   <footer>
+    <div><span id="history-legend" data-i18n="historyLegend"></span><p id="history-note"></p></div>
+    <button type="button" id="history-current" data-i18n="historyCurrent"></button>
+    <button type="button" id="history-apply"></button>
+   </footer>
   </section>
  </div>
  <div id="light-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="light-title">

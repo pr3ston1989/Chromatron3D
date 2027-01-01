@@ -48,6 +48,8 @@ import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {createPuzzleShelf} from './puzzle-shelf.js';
 import {createProgressPanel} from './progress-panel.js';
+import {captureFrame,takeSteps,timeline} from './move-history.js';
+import {createHistoryPanel} from './history-panel.js';
 import {pinKey,togglePin} from './puzzle-library.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
@@ -810,7 +812,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -840,7 +842,8 @@ function closeScreen(id,restore=true){
  if(id==='light-overlay')lightPanel.release();
  if(id==='shelf-overlay')shelf.release();
  if(id==='transfer-overlay')progressPanel.release();
- if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay','shelf-overlay'].includes(id))playCue('panelClose');
+ if(id==='history-overlay')historyPanel.release();
+ if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay','shelf-overlay','history-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
  screenOpeners.delete(id);
@@ -1349,6 +1352,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  selected=null;wheelRotation.reset();placementMode=false;relocation=false;draggedPiece=null;history=[];redoHistory=[];won=false;winPending=false;
  closeScreen('variant-overlay',false);
  closeScreen('light-overlay',false);
+ closeScreen('history-overlay',false);
  variants.mark();
  closeScreen('win',false);closeScreen('hint-overlay',false);
  let legacyHints=0;
@@ -1761,18 +1765,18 @@ function selectFromTray(p){
  if(!p?.inTray||!movable.has(p.type))return;
  selected=p;placementMode=true;relocation=false;wheelRotation.reset();closeFocusDrawers();refreshSelection();playCue('select',p.type)
 }
-function snapshot(){return pieces.map(p=>({...p}))}
+function snapshot(){return captureFrame(pieces,currentResult)}
 function syncUndoButtons(){
  $('undo').disabled=history.length===0;
  $('redo').disabled=redoHistory.length===0;
 }
 function saveHistory(){history.push(snapshot());if(history.length>100)history.shift();redoHistory=[];syncUndoButtons()}
-function restoreHistory(source,destination,cue){
+function restoreHistory(source,destination,cue,steps=1){
  if(!source.length)return;
+ const next=takeSteps(source,destination,snapshot(),steps);
+ if(!next)return;
  wheelRotation.reset();
  const previous=selected&&{...selected};
- destination.push(snapshot());
- const next=source.pop();
  // Keep references held by pick meshes and wall instances. History stores
  // snapshots, so editing the live pieces cannot mutate the undo stack.
  let changed;
@@ -2981,6 +2985,17 @@ renderer.domElement.addEventListener('wheel',e=>{
 document.addEventListener('keydown',e=>{
  const screen=activeScreen();
  if(screen==='shelf-overlay'&&shelf.key(e))return;
+ if(screen==='history-overlay'&&historyPanel.key(e))return;
+ if(e.code==='KeyU'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.isContentEditable&&
+    !e.target.matches?.('input,textarea,select')&&(!screen||screen==='variant-overlay'||screen==='history-overlay')){
+  e.preventDefault();
+  if(!e.repeat){
+   if(screen==='history-overlay')closeScreen(screen);
+   else if(!screen||!variants.cancel())openHistory();
+  }
+  return;
+ }
  if(e.code==='KeyP'&&desktopOptics.matches&&!orbitalPilot&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target.isContentEditable&&
     !e.target.matches?.('input,textarea,select')&&!down&&!trayGesture){
@@ -3422,6 +3437,23 @@ function openVariants(){
  variants.display();
 }
 $('variants').onclick=openVariants;
+const historyPanel=createHistoryPanel({
+ $,close:()=>closeScreen('history-overlay'),
+ jump:offset=>{
+  closeScreen('history-overlay');
+  closeScreen('variant-overlay');
+  if(offset<0)restoreHistory(history,redoHistory,'undo',-offset);
+  else restoreHistory(redoHistory,history,'redo',offset);
+ }
+});
+function openHistory(){
+ const screen=activeScreen();
+ if(down||trayGesture||!desktopOptics.matches||(screen&&screen!=='variant-overlay'))return;
+ hideLevelIntro();
+ historyPanel.display(timeline(history,snapshot(),redoHistory),currentResult,language,inspectedReceiver);
+ showScreen('history-overlay','history-track',document.activeElement===document.body?null:document.activeElement);
+}
+$('variant-history').onclick=()=>{variants.cancel();openHistory()};
 const lightPanel=createLightPanel({
  $,close:()=>closeScreen('light-overlay'),
  compare:()=>{
@@ -3452,7 +3484,7 @@ function restoreLayout(saved){
  closeReceiver();
  redoHistory=[];
  if(history.length>=100)history.shift();
- restoreHistory([saved],history,'undo');
+ restoreHistory([{pieces:saved}],history,'undo');
 }
 function checkpointKey(){return variantKey(draftKey(currentPackId,levelIndex),'A')}
 function readCheckpoint(){
@@ -3733,7 +3765,7 @@ let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
- if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('shelf-overlay')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('shelf-overlay')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('history-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
  }
