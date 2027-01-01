@@ -46,6 +46,8 @@ import {archiveStories} from './archive-stories.js';
 import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
+import {createPuzzleShelf} from './puzzle-shelf.js';
+import {pinKey,togglePin} from './puzzle-library.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
 import {createVariantPanel} from './variant-panel.js';
@@ -96,6 +98,7 @@ import './orbital-benchmark.css';
 import './phone-board.css';
 import './variant-panel.css';
 import './light-panel.css';
+import './puzzle-shelf.css';
 import {mountDesktop} from './desktop-game.js';
 import {trackLaunch} from './launch-progress.js';
 import {compactPointLights} from './point-light-loop.js';
@@ -806,7 +809,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -834,7 +837,8 @@ function closeScreen(id,restore=true){
  invalidateScene();
  if(!screenVisible(id))return;
  if(id==='light-overlay')lightPanel.release();
- if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay'].includes(id))playCue('panelClose');
+ if(id==='shelf-overlay')shelf.release();
+ if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay','shelf-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
  screenOpeners.delete(id);
@@ -845,7 +849,7 @@ function closeScreen(id,restore=true){
  else $(top).querySelector('button:not(:disabled)')?.focus();
 }
 function keepScreenFocus(event,id){
- const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range],input[type=checkbox]:not(:disabled),a[href],details > summary')]
+ const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=search],input[type=range],input[type=checkbox]:not(:disabled),a[href],details > summary')]
   .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
  if(!controls.length)return;
  const first=controls[0],last=controls.at(-1),active=document.activeElement;
@@ -1021,13 +1025,7 @@ function renderLevelAtlas(){
    const preview=()=>showAtlasStage(biome,name);
    button.addEventListener('pointerenter',preview);
    button.addEventListener('focus',preview);
-   button.addEventListener('click',()=>{
-    if(pack!==levels)switchCampaign(campaign,entry.index);
-    else if((entry.index!==levelIndex||won)&&!load(entry.index))return;
-    const fromMenu=screenVisible('main-menu');
-    closeLevelAtlas();
-    if(fromMenu)enterGame();
-   });
+   button.addEventListener('click',()=>playAtlasEntry(campaign,entry.index));
   }
   sectorTiles.appendChild(button);
  }
@@ -1055,6 +1053,47 @@ function openLevelAtlas(opener=document.activeElement){
 function closeLevelAtlas(){
  closeScreen('level-menu');
 }
+function playAtlasEntry(campaign,index){
+ const pack=campaignPack(campaign);
+ if(!pack||!pack[index])return false;
+ if(pack!==levels)switchCampaign(campaign,index);
+ else if((index!==levelIndex||won)&&!load(index))return false;
+ const fromMenu=screenVisible('main-menu');
+ closeLevelAtlas();
+ if(fromMenu)enterGame();
+ return levels===pack&&levelIndex===index;
+}
+const shelf=createPuzzleShelf({
+ $,storage:gameStorage,baseKey:draftKey,stage:atlasStage,initial:initialBoard,
+ live:()=>({saved:pieces,result:currentResult}),sound:playCue,
+ close:()=>closeScreen('shelf-overlay'),
+ launch:(entry,review=false)=>{
+  closeScreen('shelf-overlay');
+  if(playAtlasEntry(entry.campaign,entry.index)&&review)openVariants();
+ }
+});
+function openShelf(){
+ const screen=activeScreen();
+ if(orbitalPilot||!desktopOptics.matches||down||trayGesture||
+    (screen&&screen!=='main-menu'&&screen!=='level-menu'))return;
+ const sources=[];
+ for(const button of $('campaign-tabs').querySelectorAll('[data-campaign]')){
+  const campaign=button.dataset.campaign,pack=campaignPack(campaign);
+  if(!pack)continue;
+  const active=pack===levels,packId=active?currentPackId:campaignProgressId(pack);
+  const progress=active?{solved,skipped,access:accessFloor}:readCampaignProgress(packId);
+  const caption=button.textContent.split('·')[0].trim();
+  sources.push({campaign,caption,pack,packId,progress,current:active?levelIndex:null});
+ }
+ const focused=screen==='level-menu'&&$('level-grid').querySelector('[tabindex="0"]');
+ const preferred=focused?{campaign:atlasCampaign,index:Number(focused.dataset.levelIndex)}:null;
+ shelf.open(sources,language,preferred);
+ // After a canvas click the body cannot take focus back from a search input.
+ const opener=document.activeElement===document.body?null:document.activeElement;
+ showScreen('shelf-overlay','shelf-search',opener);
+}
+$('shelf-open').onclick=openShelf;
+$('shelf-open').hidden=orbitalPilot;
 let currentStageEntry='new';
 function syncLevelIntroText(){
  const l=levels[levelIndex];if(!l)return;
@@ -2926,6 +2965,22 @@ renderer.domElement.addEventListener('wheel',e=>{
 },{passive:false});
 document.addEventListener('keydown',e=>{
  const screen=activeScreen();
+ if(screen==='shelf-overlay'&&shelf.key(e))return;
+ if(e.code==='KeyP'&&desktopOptics.matches&&!orbitalPilot&&!e.defaultPrevented&&!e.isComposing&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target.isContentEditable&&
+    !e.target.matches?.('input,textarea,select')&&!down&&!trayGesture){
+  if(!e.shiftKey&&(!screen||screen==='main-menu'||screen==='level-menu')){
+   e.preventDefault();openShelf();return;
+  }
+  if(e.shiftKey&&!screen){
+   e.preventDefault();
+   try{
+    const pinned=togglePin(gameStorage(),pinKey(currentPackId,levelIndex));
+    toast(t(language,pinned?'shelfPinOn':'shelfPinOff'));playCue('tab');
+   }catch{toast(t(language,'variantStorage'))}
+   return;
+  }
+ }
  if(screen){
   if(screen==='light-overlay'&&lightPanel.key(e))return;
   if(screen==='variant-overlay'&&e.code==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
@@ -3663,7 +3718,7 @@ let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
- if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('shelf-overlay')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
  }

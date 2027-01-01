@@ -1,6 +1,17 @@
 export const LANGUAGES = ['pl', 'en'];
 const strings = {
   pl:{
+    shelfSavedButton:'Warianty',
+    shelfTitle:'Moje zagadki',shelfSearch:'Szukaj po nazwie, numerze, biomie lub przyrządzie',
+    shelfAll:'Dostępne',shelfPinned:'Przypięte',shelfDraft:'W trakcie',shelfSaved:'Z wariantami',shelfSkipped:'Pominięte',shelfSolved:'Ukończone',
+    shelfPin:'Przypnij',shelfUnpin:'Odepnij',shelfPinOn:'Przypięto do Moich zagadek',shelfPinOff:'Odpięto zagadkę',
+    shelfCurrent:'Teraz',shelfStart:'Graj',shelfResume:'Wznów',shelfReplay:'Zagraj ponownie',
+    shelfEmpty:'Brak pasujących zagadek',shelfReset:'Pokaż wszystkie dostępne',shelfClear:'Wyczyść wyszukiwanie',
+    shelfPrevious:'Poprzednia strona',shelfNext:'Następna strona',shelfPage:'{first}–{last} z {count}',
+    shelfBeginning:'Układ początkowy',shelfTry:'Zapisana próba',shelfLive:'Na planszy',shelfClose:'Zamknij moje zagadki',
+    shelfHint:'Shift+P przypina bieżącą zagadkę podczas gry.',
+    shelfTotal:'Kampanie · {count}　 Samouczki · {demo}',
+    shelfHelp:'P otwiera Moje zagadki. Wpisz np. „lustro”, „Paradoks 10” albo „2-15”. Strzałki zmieniają wybór, Enter otwiera planszę. Shift+P podczas gry przypina ją lub odpina.',
     motionTitle:'Ogranicz animacje 3D',motionHint:'Oszczędzaj energię, gdy obmyślasz ruch.',motionSystem:'Włączone w ustawieniach systemu.',
     couplingPack:'SPRZĘŻENIE',campaignCoupling:'SPRZĘŻENIE · 50',linkedMirror:'Lustro sprzężone',oppositeTurn:'przeciwny obrót',linkedPeer:'Drugi koniec obraca się przeciwnie na polu',
     paradoxPack:'PARADOKS',campaignParadox:'PARADOKS · 50',typeSpectralSwitch:'ZWROTNICA WIDMOWA',traySpectralSwitch:'ZWROTNICA',
@@ -105,6 +116,17 @@ const strings = {
     typeLaser:'LASER',typeMirror:'LUSTRO',typeFilter:'FILTR',typeSplitter:'ROZDZIELACZ',typePrism:'PRYZMAT',typeTarget:'REZONATOR',typeBender:'ZAKRZYWIACZ',typeDoppler:'DOPPLER',typeTangler:'SPLĄTYWACZ',typeWall:'BARIERA',typeConduit:'KANAŁ',typeTeleporter:'TELEPORTER'
   },
   en:{
+    shelfSavedButton:'Layouts',
+    shelfTitle:'My puzzles',shelfSearch:'Search by title, number, biome or instrument',
+    shelfAll:'Available',shelfPinned:'Pinned',shelfDraft:'In progress',shelfSaved:'With layouts',shelfSkipped:'Skipped',shelfSolved:'Solved',
+    shelfPin:'Pin',shelfUnpin:'Unpin',shelfPinOn:'Pinned to My puzzles',shelfPinOff:'Unpinned puzzle',
+    shelfCurrent:'Current',shelfStart:'Play',shelfResume:'Resume',shelfReplay:'Replay',
+    shelfEmpty:'No matching puzzles',shelfReset:'Show all available puzzles',shelfClear:'Clear search',
+    shelfPrevious:'Previous page',shelfNext:'Next page',shelfPage:'{first}–{last} of {count}',
+    shelfBeginning:'Starting position',shelfTry:'Saved attempt',shelfLive:'On the board',shelfClose:'Close my puzzles',
+    shelfHint:'Press Shift+P to pin a puzzle during play.',
+    shelfTotal:'Campaigns · {count}　 Tutorials · {demo}',
+    shelfHelp:'P opens My puzzles. Try “mirror”, “Paradox 10” or “2-15”. Use the arrow keys to select a puzzle and Enter to play. Shift+P pins or unpins the current puzzle during play.',
     motionTitle:'Reduce 3D motion',motionHint:'Save power while planning your next move.',motionSystem:'Enabled in system preferences.',
     couplingPack:'COUPLING',campaignCoupling:'COUPLING · 50',linkedMirror:'Coupled mirror',oppositeTurn:'opposite turn',linkedPeer:'The other mirror turns in reverse at',
     paradoxPack:'PARADOX',campaignParadox:'PARADOX · 50',typeSpectralSwitch:'SPECTRAL SWITCH',traySpectralSwitch:'SWITCH',

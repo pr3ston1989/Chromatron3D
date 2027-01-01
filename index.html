@@ -298,6 +298,10 @@
   <div class="modal level-atlas-modal">
    <div class="level-atlas-heading">
     <h2 id="level-menu-title" data-i18n="atlasTitle">MAPA POZIOMÓW</h2>
+    <button id="shelf-open" type="button" aria-haspopup="dialog" aria-keyshortcuts="P">
+     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+     <span data-i18n="shelfTitle"></span><kbd>P</kbd>
+    </button>
     <button id="levels-close" class="level-atlas-close" type="button" data-i18n-aria="atlasClose" aria-label="Zamknij mapę">×</button>
    </div>
    <div class="campaign-switch">
@@ -325,6 +329,58 @@
     <span data-i18n="atlasSolved">UKOŃCZONE</span><span data-i18n="atlasAvailable">DOSTĘPNE</span><span data-i18n="atlasSkipped">POMINIĘTE</span><span data-i18n="atlasLocked">ZABLOKOWANE</span>
    </div><p class="level-atlas-note" data-i18n="atlasHelp">Ukończ poziom lub użyj pominięcia, aby odblokować następny.</p></div>
   </div>
+ </div>
+ <div id="shelf-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shelf-title">
+  <section class="puzzle-shelf">
+   <header>
+    <h2 id="shelf-title" data-i18n="shelfTitle"></h2>
+    <div class="shelf-query">
+     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+     <input id="shelf-search" type="search" autocomplete="off" spellcheck="false" maxlength="96" data-i18n-aria="shelfSearch" role="combobox" aria-controls="shelf-list" aria-expanded="true" aria-autocomplete="list">
+     <button type="button" id="shelf-clear" hidden data-i18n-aria="shelfClear">×</button>
+    </div>
+    <button id="shelf-close" type="button" data-i18n-aria="shelfClose">Esc <span aria-hidden="true">×</span></button>
+   </header>
+   <nav id="shelf-filters" data-i18n-aria="shelfTitle">
+    <button type="button" data-filter="all"><span data-i18n="shelfAll"></span><b></b></button>
+    <button type="button" data-filter="pinned"><span data-i18n="shelfPinned"></span><b></b></button>
+    <button type="button" data-filter="draft"><span data-i18n="shelfDraft"></span><b></b></button>
+    <button type="button" data-filter="variants"><span data-i18n="shelfSaved"></span><b></b></button>
+    <button type="button" data-filter="skipped"><span data-i18n="shelfSkipped"></span><b></b></button>
+    <button type="button" data-filter="solved"><span data-i18n="shelfSolved"></span><b></b></button>
+   </nav>
+   <div id="shelf-empty" hidden>
+    <p data-i18n="shelfEmpty"></p>
+    <button id="shelf-reset" type="button" data-i18n="shelfReset"></button>
+   </div>
+   <div id="shelf-content">
+    <div class="shelf-results">
+     <div id="shelf-list" role="listbox" data-i18n-aria="shelfTitle"></div>
+     <footer>
+      <button id="shelf-prev" type="button" data-i18n-aria="shelfPrevious" aria-keyshortcuts="PageUp">‹</button>
+      <span id="shelf-count" role="status"></span>
+      <button id="shelf-next" type="button" data-i18n-aria="shelfNext" aria-keyshortcuts="PageDown">›</button>
+     </footer>
+    </div>
+    <article id="shelf-detail">
+     <div id="shelf-hero">
+      <button id="shelf-pin" type="button" aria-pressed="false">
+       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3H19V21L12 16L5 21Z"/></svg>
+       <span></span>
+      </button>
+      <div><small id="shelf-label"></small><h3 id="shelf-name"></h3></div>
+     </div>
+     <div class="shelf-plan">
+      <div id="shelf-map"></div>
+      <div><small id="shelf-biome"></small><strong id="shelf-score"></strong><p id="shelf-kind"></p>
+       <button id="shelf-variants" type="button" hidden></button>
+      </div>
+     </div>
+     <button id="shelf-play" type="button"><span></span><kbd>Enter ↵</kbd></button>
+    </article>
+   </div>
+   <footer><span id="shelf-total"></span><p id="shelf-notice" role="status"></p></footer>
+  </section>
  </div>
  <div id="win" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
   <div class="modal victory-modal">
@@ -369,6 +425,7 @@
      <summary data-i18n="manualKeyboard"></summary>
      <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p><p class="variants-help" data-i18n="variantsHelp"></p>
      <p class="variants-help" data-i18n="lightMapHelp"></p>
+     <p class="variants-help" data-i18n="shelfHelp"></p>
     </details>
     <div class="classic-import">
      <p data-i18n="classicImportIntro"></p>

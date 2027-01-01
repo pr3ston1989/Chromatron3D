@@ -848,3 +848,23 @@ the complete reading. A cyan frame marks the last instrument on one
 incoming ray. If several rays arrive, click the instrument row to cycle.
 **Show in game** opens the live crystal inspector without restoring a save.
 The map uses no credits and never runs a search.
+
+## My puzzles
+
+On desktop, press **P** from the game, main menu or campaign map, or choose
+**My puzzles** on the map. **Shift+P** pins or unpins the current puzzle
+during play. Pins are local to the player profile and campaign. They do
+not unlock puzzles or change progress. Available tutorials are counted
+separately in the footer.
+
+Search the unlocked puzzles by title, campaign, biome or instrument.
+For example, `Paradox 10` selects one stage, `015` looks for stage 15
+across packs and `2-15` selects Chromatron 2 stage 15 when available.
+Search ignores case and Polish diacritics. Filters find pins, unfinished
+attempts, saved layouts, skipped stages and completions.
+
+Use the arrows or Page Up and Page Down to preview a puzzle. Only the
+highlighted diagram is traced. Browsing leaves the live board, undo history
+and hint wallet untouched. **Enter** opens the selected puzzle. **Layouts**
+opens its A/B/C comparison so the player can choose a save. **Esc** clears
+a query first, then returns to the previous screen.
