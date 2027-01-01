@@ -47,6 +47,8 @@ import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
+import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
+import {createVariantPanel} from './variant-panel.js';
 import {createShipyard} from './shipyard.js';
 import {createCampaignArt} from './campaign-art.js';
 import {createOrbitalBenchmark,orbitalArt} from './orbital-benchmark.js';
@@ -91,6 +93,7 @@ import './game-interface.css';
 import './main-menu.css';
 import './orbital-benchmark.css';
 import './phone-board.css';
+import './variant-panel.css';
 import {mountDesktop} from './desktop-game.js';
 import {trackLaunch} from './launch-progress.js';
 import {compactPointLights} from './point-light-loop.js';
@@ -754,6 +757,7 @@ function rebuildBeams(){
  disposeGroupChildren(beamGroup);
  const links=new Map();
  currentResult=trace(pieces,links);
+ $('variants').disabled=currentResult.won;
  if(readoutAnchor){
   const {part}=readoutAnchor;
   if(desktopOptics.matches&&!part.inTray&&pieces.includes(part))showOpticTooltip({}, {piece:part});
@@ -800,7 +804,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','help-overlay','settings-overlay','level-menu'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -827,7 +831,7 @@ function showScreen(id,focusId,opener=document.activeElement){
 function closeScreen(id,restore=true){
  invalidateScene();
  if(!screenVisible(id))return;
- if(restore&&['settings-overlay','help-overlay'].includes(id))playCue('panelClose');
+ if(restore&&['settings-overlay','help-overlay','variant-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
  screenOpeners.delete(id);
@@ -1286,6 +1290,8 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   }
  }catch{}
  selected=null;wheelRotation.reset();placementMode=false;relocation=false;draggedPiece=null;history=[];redoHistory=[];won=false;winPending=false;
+ closeScreen('variant-overlay',false);
+ variants.mark();
  closeScreen('win',false);closeScreen('hint-overlay',false);
  let legacyHints=0;
  if(currentPackId===demoPackId){
@@ -2917,6 +2923,11 @@ renderer.domElement.addEventListener('wheel',e=>{
 document.addEventListener('keydown',e=>{
  const screen=activeScreen();
  if(screen){
+  if(screen==='variant-overlay'&&(e.code==='Escape'||e.code==='KeyK'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)){
+   e.preventDefault();
+   if(!e.repeat&&!variants.cancel())closeScreen(screen);
+   return;
+  }
   if(e.code==='Escape'){
    e.preventDefault();
    if(screen!=='main-menu')closeScreen(screen);
@@ -2931,6 +2942,10 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();invalidateScene();return;
  }
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
+ if(e.code==='KeyK'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
+    !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable){
+  e.preventDefault();openVariants();return;
+ }
  if(e.code==='KeyZ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&
     !cameraTween&&!down&&!trayGesture&&!won&&activeZoom().target===activeZoom().current){
@@ -3303,24 +3318,48 @@ function longArchive(){
 }
 // A manual checkpoint survives closing the game and is independent of the
 // continuously saved draft. Restoring is one undoable board edit.
-function checkpointKey(){return draftKey(currentPackId,levelIndex)+'-checkpoint'}
+const variants=createVariantPanel({
+ $,storage:gameStorage,sound:playCue,
+ state:()=>({base:draftKey(currentPackId,levelIndex),level:levels[levelIndex],pieces,result:currentResult,language}),
+ restore:(saved,slot)=>{
+  closeScreen('variant-overlay');
+  restoreLayout(saved);
+  toast(t(language,'variantLoaded',{slot}));
+ },
+ close:()=>closeScreen('variant-overlay')
+});
+function openVariants(){
+ if(won||down||trayGesture||activeScreen()||!desktopOptics.matches)return;
+ hideLevelIntro();
+ showScreen('variant-overlay','variant-close');
+ variants.display();
+}
+$('variants').onclick=openVariants;
+function restoreLayout(saved){
+ clearSelection();
+ closeReceiver();
+ redoHistory=[];
+ if(history.length>=100)history.shift();
+ restoreHistory([saved],history,'undo');
+}
+function checkpointKey(){return variantKey(draftKey(currentPackId,levelIndex),'A')}
 function readCheckpoint(){
  try{
   const raw=gameStorage().getItem(checkpointKey());
-  const saved=restorePuzzleDraft(levels[levelIndex],pieces,raw,movable);
-  if(saved){
-   const result=trace(saved);
-   if(!result.won&&!result.truncated)return {saved,result,raw};
-  }
+  const record=readVariant(levels[levelIndex],pieces,raw);
+  if(record?.saved)return record;
  }catch{}
  return null;
 }
+let pendingCheckpoint=null;
 function syncCheckpoint(){
+ pendingCheckpoint=null;
  const box=$('archive-checkpoint');
  box.hidden=!longArchive()||won;
  if(box.hidden)return;
  const saved=readCheckpoint(),draft=encodePuzzleDraft(levels[levelIndex],pieces,movable);
- const same=saved&&saved.raw===draft;
+ const same=saved&&compareLayouts(pieces,saved.saved).changed===0;
+ $('archive-save').textContent=t(language,'archiveSave');
  $('archive-save').disabled=!draft||Boolean(same)||currentResult.truncated;
  $('archive-restore').disabled=!saved||Boolean(same);
  if(saved){
@@ -3335,24 +3374,35 @@ $('archive-save').onclick=()=>{
  if(!longArchive()||won||currentResult.truncated)return;
  const raw=encodePuzzleDraft(levels[levelIndex],pieces,movable);
  if(!raw)return;
- try{gameStorage().setItem(checkpointKey(),raw)}
- catch{
-  $('archive-saved').textContent=language==='pl'?'Zapis niedostępny':'Storage unavailable';
+ try{
+  const storage=gameStorage(),key=checkpointKey();
+  const previous=storage.getItem(key);
+  if(previous!==null&&!pendingCheckpoint){
+   pendingCheckpoint={key,previous};
+   $('archive-saved').textContent=t(language,'variantAskReplace',{slot:'A'});
+   $('archive-save').textContent=t(language,'variantReplace');
+   return;
+  }
+  if((pendingCheckpoint&&pendingCheckpoint.key!==key)||
+     !writeVariant(storage,key,pendingCheckpoint?.previous??null,raw)){
+   syncCheckpoint();
+   $('archive-saved').textContent=t(language,'variantConflict');
+   return;
+  }
+ }catch{
+  syncCheckpoint();
+  $('archive-saved').textContent=t(language,'variantStorage');
   return;
  }
+ variants.mark();
  syncCheckpoint();
 };
 $('archive-restore').onclick=()=>{
  if(!longArchive()||won)return;
  const saved=readCheckpoint();
  if(!saved){syncCheckpoint();return}
- saveHistory();
- clearSelection();
- closeReceiver();
- pieces=saved.saved;
  closeScreen('hint-overlay');
- update();
- playCue('undo');
+ restoreLayout(saved.saved);
 };
 function openHint(){
  hideLevelIntro();
@@ -3571,7 +3621,7 @@ let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
- if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('variant-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
  }

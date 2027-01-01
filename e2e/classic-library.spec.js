@@ -112,6 +112,14 @@ test('Archive checkpoints are separate from drafts, undoable and local to each l
   }
   await open();
   await expect(restore).toBeInViewport();
+  await save.click();
+  await expect(page.locator('#archive-saved')).toHaveText('Nadpisać wariant A?');
+  await close();
+  await page.keyboard.press('k');
+  await expect(page.locator('[data-slot="A"] .layout-load')).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await open();
+  await expect(save).toHaveText('Zapisz w A');
   await restore.click();
   expect(await placed()).toBe(start+(width===1093?-1:1));
   await page.locator('#undo').click();

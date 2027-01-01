@@ -816,3 +816,17 @@ Run `node tools/check-close-view.mjs` to test the animated GLB landmarks
 at eight sampled poses, looking at three points on each collector. The
 offline check includes both sides of each face and omits the low-angle
 shader deformation. Pair it with captures of the actual Ultra scene.
+
+## Comparing attempts on desktop
+
+Press **K** or use the stacked boards beside Undo to compare the live
+position with three saved attempts per puzzle. Each diagram uses the same
+beam trace as the game. A white centre marks a matched target. Amber corners
+mark cells where the saved tool or angle differs from the current board,
+including empty cells left by a move. The number counts cells, not moves.
+
+Layouts stay in the local profile across puzzle resets and app restarts.
+Slot A also opens existing checkpoints in long Archive puzzles. Replacing
+or deleting a slot requires confirmation. Loading an attempt is one
+undoable edit (**Ctrl+Z**) and leaves hints and credits alone. Only movable
+tools are stored. Comparing attempts does not run a solution search.

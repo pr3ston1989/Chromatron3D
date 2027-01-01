@@ -1,0 +1,98 @@
+import {test,expect} from '@playwright/test';
+
+test('compare, replace and restore local layouts with one undo on a laptop',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/?debug=1');
+ await page.waitForFunction(()=>window.__debug&&document.querySelector('#startup-screen').hidden);
+ const puzzle={title:'Layouts',startMovablesInTray:true,
+  pieces:[['laser',2,3,2,1],['target',12,10,0,1],['mirror',7,7,0,0],['splitter',7,8,2,0]]};
+ await page.evaluate(a=>{
+  window.__debug.freezeAnimations(true,{onDemand:true});
+  window.chromatron.loadLevels([a,{...a,title:'Second'}]);
+ },puzzle);
+ const button=page.locator('#variants'),panel=page.locator('#variant-overlay');
+ const card=slot=>panel.locator('[data-slot="'+slot+'"]');
+ const command=(slot,action)=>card(slot).locator('.layout-'+action);
+ const key=k=>page.keyboard.press(k);
+ const state=()=>page.evaluate(()=>window.chromatron.getState().pieces);
+ const credits=()=>page.evaluate(()=>window.chromatron.getPuzzleTools().credits);
+ const move=(index,x,y,rot)=>page.evaluate(arg=>window.__debug.applyMove(arg),{index,x,y,rot});
+ await expect(button).toBeVisible();
+ const wallet=await credits();
+ await key('k');
+ await expect(command('A','save')).toBeDisabled();
+ await key('Escape');
+ expect(await move(2,7,3,1)).toBe(true);
+ const first=await state();
+ await button.click();
+ await command('A','save').click();
+ await expect(command('A','load')).toBeDisabled();
+ await expect(command('B','save')).toBeDisabled();
+ await key('Escape');
+ await expect(button).toBeFocused();
+ expect(await move(3,8,4,0)).toBe(true);
+ const second=await state();
+ await key('k');
+ await command('B','save').click();
+ await key('Escape');
+ expect(await move(2,6,3,4)).toBe(true);
+ const third=await state();
+ await key('k');
+ await command('C','save').click();
+ for(const [width,height] of [[1366,768],[1280,720],[1093,614]]){
+  await page.setViewportSize({width,height});
+  await expect(panel.locator('canvas')).toHaveCount(4);
+  expect(await panel.locator('.layout-library').evaluate(el=>
+   el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1&&
+   [...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().right<=innerWidth))).toBe(true);
+  await expect(command('A','load')).toBeInViewport();
+  await expect(command('C','remove')).toBeInViewport();
+ }
+ await command('B','remove').click();
+ await key('Escape');
+ await expect(command('B','load')).toBeEnabled();
+ await command('A','load').click();
+ await expect(panel).toBeHidden();
+ expect(await state()).toEqual(first);
+ await key('Control+z');
+ expect(await state()).toEqual(third);
+ await key('Control+y');
+ expect(await state()).toEqual(first);
+ await key('k');
+ await command('B','load').click();
+ expect(await state()).toEqual(second);
+ await key('Control+z');
+ expect(await state()).toEqual(first);
+ await expect(page.locator('#redo')).toBeEnabled();
+ await key('k');
+ await command('C','load').click();
+ await expect(page.locator('#redo')).toBeDisabled();
+ await page.locator('#reset').click();
+ await key('k');
+ await command('C','load').click();
+ expect(await state()).toEqual(third);
+ expect(await move(2,6,4,3)).toBe(true);
+ await key('k');
+ await command('B','replace').click();
+ await command('B','cancel').click();
+ await command('B','replace').click();
+ await command('B','confirm').click();
+ await expect(command('B','load')).toBeDisabled();
+ await command('C','remove').click();
+ await command('C','confirm').click();
+ await expect(command('C','save')).toBeVisible();
+ await key('Escape');
+ await page.evaluate(()=>window.__debug.loadLevel(2));
+ await key('k');
+ await expect(panel.locator('canvas')).toHaveCount(1);
+ await key('Escape');
+ await page.evaluate(()=>{window.__debug.loadLevel(1);window.chromatron.setLanguage('en')});
+ await key('k');
+ await expect(panel.locator('canvas')).toHaveCount(3);
+ await expect(card('A')).toContainText('Layout A');
+ await expect(command('A','load')).toBeEnabled();
+ expect(await credits()).toBe(wallet);
+ expect(errors).toEqual([]);
+});

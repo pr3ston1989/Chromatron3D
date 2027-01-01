@@ -189,6 +189,11 @@
     <button id="undo" class="action-key" type="button" data-i18n-title="undoTitle" data-i18n-aria="undoTitle" disabled>↶</button>
     <button id="reset" class="action-key" type="button" data-i18n-title="reset" data-i18n-aria="reset">⟲</button>
     <button id="redo" class="action-key" type="button" data-i18n-title="redoTitle" data-i18n-aria="redoTitle" disabled>↷</button>
+    <button id="variants" class="action-key" type="button" aria-haspopup="dialog" aria-keyshortcuts="K" data-i18n-title="variantsOpen" data-i18n-aria="variantsOpen">
+     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+     </svg>
+    </button>
     <div class="dock-credits" aria-live="polite" data-i18n-title="creditsLabel" data-i18n-aria="creditsLabel"><span aria-hidden="true">◆</span><strong id="hint-credits">3</strong></div>
    </div>
   </div>
@@ -354,7 +359,7 @@
     </div>
     <details class="help-keyboard" id="help-keyboard" open>
      <summary data-i18n="manualKeyboard"></summary>
-     <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p>
+     <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p><p class="variants-help" data-i18n="variantsHelp"></p>
     </details>
     <div class="classic-import">
      <p data-i18n="classicImportIntro"></p>
@@ -390,6 +395,15 @@
     <button id="settings-fullscreen" class="ui-button" type="button" aria-pressed="false"></button>
    </div>
   </div>
+ </div>
+ <div id="variant-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="variant-title" aria-describedby="variant-status">
+  <section class="layout-library">
+   <header><div><div id="variant-level"></div><h2 id="variant-title" data-i18n="variantsTitle">Warianty układu</h2></div>
+    <button id="variant-close" type="button" data-i18n-aria="variantClose">Esc <span aria-hidden="true">×</span></button>
+   </header>
+   <div id="variant-list"></div>
+   <footer><span id="variant-status" role="status"></span><span data-i18n="variantsUndo"></span></footer>
+  </section>
  </div>
  <div id="hint-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hint-title">
   <div class="modal hint-modal">
