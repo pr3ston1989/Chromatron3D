@@ -945,3 +945,16 @@ between sessions. Reviewing history never spends hint credits.
 * If a swap breaks a loop and only the new trace is complete, the preview
   gives its score without claiming a difference from the incomplete trace.
   Previewing uses no hints and leaves the board and saves untouched.
+
+### Personal solutions (0.2.118)
+
+* The victory screen and **P → Solutions** open a read-only beam replay.
+  Pause, scrub or jump to the end. Use R/G/B to filter measured rays and
+  0 for all colours. The receiver panel shows the final reading. Reduced
+  motion opens at the end and allows manual playback.
+* Each puzzle revision keeps the last three distinct winning layouts,
+  newest first. Moving two interchangeable pieces between the same cells
+  doesn't create another record. Old completion flags contain no placements.
+* Progress transfer validates the stored placements against the installed
+  puzzles. Local solutions take priority when the three slots fill up.
+  No level data, move history or 3D assets are included in these records.

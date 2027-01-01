@@ -352,6 +352,7 @@
     <button type="button" data-filter="variants"><span data-i18n="shelfSaved"></span><b></b></button>
     <button type="button" data-filter="skipped"><span data-i18n="shelfSkipped"></span><b></b></button>
     <button type="button" data-filter="solved"><span data-i18n="shelfSolved"></span><b></b></button>
+    <button type="button" data-filter="solutions"><span data-i18n="solutionTab"></span><b></b></button>
    </nav>
    <div id="shelf-empty" hidden>
     <p data-i18n="shelfEmpty"></p>
@@ -439,6 +440,8 @@
      <div><strong id="win-progress"></strong><span data-i18n="winCampaignProgress">POSTĘP KAMPANII</span></div>
     </div>
     <p id="win-reward" class="win-reward" aria-live="polite"></p>
+    <button type="button" id="win-replay" hidden data-i18n="solutionWatch"></button>
+    <small id="win-archive-error" hidden data-i18n="solutionError"></small>
     <div class="victory-actions">
      <button id="continue" class="ui-button accent" type="button"><strong id="win-action-label">NASTĘPNA ZAGADKA →</strong><span id="win-next"></span></button>
      <button id="levels-from-win" class="ui-button win-atlas-button" type="button" data-i18n="atlasOpen">▦ MAPA POZIOMÓW</button>
@@ -589,6 +592,7 @@
      <div><small id="light-level"></small><h2 id="light-title" data-i18n="lightMap"></h2></div>
      <button id="light-close" type="button" data-i18n-aria="lightClose">Esc <span aria-hidden="true">×</span></button>
     </header>
+    <div id="replay-list" class="light-row" role="group" data-i18n-aria="solutionTitle" hidden></div>
     <div id="light-layouts" role="group" data-i18n-aria="variantsTitle">
      <button type="button" data-i18n="variantCurrent"></button>
      <button type="button">A</button><button type="button">B</button><button type="button">C</button>
@@ -621,6 +625,14 @@
      <button id="light-feed" type="button" hidden><span></span><b></b><small></small></button>
     </div>
     <p id="light-tip" data-i18n="lightTip"></p>
+    <div id="replay-tools" hidden>
+     <input id="replay-time" type="range" min="0" step="1" data-i18n-aria="solutionTime">
+     <div class="light-row">
+      <button id="replay-toggle" type="button"></button>
+      <output id="replay-count" for="replay-time"></output>
+      <button id="replay-finish" type="button" data-i18n="solutionEnd"></button>
+     </div>
+    </div>
     <footer>
      <button type="button" id="light-variants" data-i18n="variantsTitle" aria-keyshortcuts="K"></button>
      <button type="button" id="light-inspect" data-i18n="lightInspect"></button>

@@ -1,5 +1,6 @@
 import {slots,variantKey,readVariant} from './board-variants.js';
 import {bestKey,readBest} from './best-attempt.js';
+import {solutionKey,readSolutions,solutionText} from './solution-archive.js';
 import {pinKey} from './puzzle-library.js';
 import {normalizeWallet,stageKey,SOLVE_REWARD,START_CREDITS,HINT_COSTS} from './hint-economy.js';
 import {encodePuzzleDraft} from './puzzle-drafts.js';
@@ -33,12 +34,14 @@ export function captureProgress({storage,sources,baseKey}){
   const completed=name=>[...new Set(JSON.parse(read(name)??'[]').filter(i=>validIndex(i,pack.length)))];
   const solved=completed('solved'),skipped=completed('skipped').filter(i=>!solved.includes(i));
   const last=Number(read('level')),index=validIndex(last,pack.length)?last:0;
-  const pinned=[],layouts=[],bests=[];
+  const pinned=[],layouts=[],bests=[],solutions=[];
   for(let i=0;i<pack.length;i++){
    if(get(pinKey(id,i))==='1')pinned.push(i);
    const base=baseKey(id,i);
    const best=get(bestKey(base));
    if(best)bests.push({i,base,raw:best});
+   const raw=get(solutionKey(base));
+   if(raw&&solved.includes(i))solutions.push({i,base,raw});
    const saves={};
    for(const place of places){
     const raw=get(locationKey(base,place));
@@ -51,7 +54,7 @@ export function captureProgress({storage,sources,baseKey}){
    }
   }
   if(solved.length||skipped.length||pinned.length||layouts.length||bests.length||index||resume===campaign)
-   packs.push({campaign,id,index,solved,skipped,pinned,layouts,...(bests.length?{bests}:{})});
+   packs.push({campaign,id,index,solved,skipped,pinned,layouts,...(bests.length?{bests}:{}),...(solutions.length?{solutions}:{})});
  }
  // Zero entries are created just by visiting a stage.
  wallet.unlocked=Object.fromEntries(Object.entries(wallet.unlocked).filter(([,n])=>n));
@@ -59,11 +62,14 @@ export function captureProgress({storage,sources,baseKey}){
 }
 
 export function progressCounts({packs,wallet}){
- const counts={solved:0,skipped:0,pinned:0,drafts:0,variants:0,bests:0,credits:wallet.balance,
+ const counts={solved:0,skipped:0,pinned:0,drafts:0,variants:0,bests:0,solutions:0,credits:wallet.balance,
   hints:Object.values(wallet.unlocked).reduce((a,b)=>a+b,0)};
  for(const p of packs){
   for(const name of ['solved','skipped','pinned'])counts[name]+=p[name].length;
   counts.bests+=p.bests?.length??0;
+  for(const {raw} of p.solutions??[]){
+   try{const values=JSON.parse(raw);if(Array.isArray(values))counts.solutions+=values.length}catch{}
+  }
   for(const {saves} of p.layouts){
    if(saves.live)counts.drafts++;
    counts.variants+=slots.filter(s=>saves[s]).length;
@@ -79,6 +85,7 @@ export function exportProgress(context){
   const {pack}=context.sources.find(s=>s.campaign===saved.campaign);
   checkLayouts(saved,pack,context);
   checkBests(saved,pack,context);
+  checkSolutions(saved,pack,context);
  }
  return JSON.stringify(snapshot);
 }
@@ -140,6 +147,19 @@ function checkBests({bests=[],id},pack,{initial,baseKey},accept){
   accept?.({i,base,raw},best.result.active,level,pieces);
  }
 }
+function checkSolutions({solutions=[],solved,id},pack,{initial,baseKey},accept){
+ requireValue(Array.isArray(solutions)&&solutions.length<=pack.length);
+ const seen=new Set();
+ for(const {i,base,raw} of solutions){
+  requireValue(validIndex(i,pack.length)&&solved.includes(i)&&!seen.has(i));
+  seen.add(i);
+  requireValue(base===baseKey(id,i),'transferMismatch');
+  const level=pack[i],pieces=initial(level,level.pieces.map((_,id)=>({id:id+1})));
+  const records=readSolutions(level,pieces,raw);
+  requireValue(records.length&&solutionText(records)===raw);
+  accept?.(i,base,records,level,pieces);
+ }
+}
 function mergeLayouts(target,incoming,stats){
  // First reserve every original slot that is still free. Only then try
  // to relocate conflicting attempts to spare A/B/C slots.
@@ -193,6 +213,15 @@ export function planProgress(context,text){
   }
   for(const i of p.pinned)stage(pinKey(id,i),'1');
   existing.pinned=unique(existing.pinned,p.pinned);
+  checkSolutions(p,pack,context,(i,base,records,level,pieces)=>{
+   const solutions=(existing.solutions??=[]);
+   const entry=solutions.find(row=>row.i===i);
+   const prior=readSolutions(level,pieces,entry?.raw);
+   const raw=solutionText([...prior,...records]);
+   if(entry)entry.raw=raw;
+   else solutions.push({i,base,raw});
+   stage(solutionKey(base),raw);
+  });
   checkBests(p,pack,context,(entry,score,level,pieces)=>{
    const bests=(existing.bests??=[]);
    const at=bests.findIndex(row=>row.i===entry.i);

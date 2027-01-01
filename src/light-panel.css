@@ -23,6 +23,7 @@
 #light-layouts #light-best{color:#ffd681;font-size:17px}
 #light-layouts #light-best[aria-pressed=true]{border-color:#e8bc66;background:#453322}
 #light-overlay{
+ z-index:52;
  background:radial-gradient(ellipse at 45% 34%,#10274496,#020a16eb);
  color:#e4effe;font:500 clamp(13px,1.56vh,17px)/1.35 var(--pilot-font);letter-spacing:normal
 }
@@ -130,6 +131,18 @@
 #light-feed b{white-space:nowrap}
 #light-feed small{flex-shrink:0;font-size:1em;letter-spacing:normal}
 #light-tip{margin:0;font-size:.95em;color:#afc7df;min-height:2.7em}
+#replay-tools[hidden],#replay-list[hidden],#light-overlay.replaying :is(.light-issues,#light-layouts,footer),
+#light-overlay.replaying #light-source,#shelf-overlay:has(~ #light-overlay.replaying:not(.hidden)),
+#win:has(~ #light-overlay.replaying:not(.hidden)){display:none}
+#replay-list button{flex:1}
+#replay-list [aria-pressed=true],#replay-toggle{border-color:#65d9ff;color:white;background:#185578}
+#replay-toggle{min-width:7em}
+#replay-count{font-variant-numeric:tabular-nums;font-weight:650;color:#9beaff}
+#replay-time{display:block;width:100%;margin:0 0 .75em;accent-color:#6ce4ff;cursor:pointer}
+#light-pins button.waiting::before{opacity:.26;box-shadow:none}
+#win #win-replay{color:#8ceaff;border:1px solid #347395;background:#0b2941;border-radius:6px;padding:.5em 1em;font:650 14px var(--pilot-font);cursor:pointer;margin-bottom:8px}
+#win #win-replay:hover{background:#15506b}
+#win-archive-error{color:#ffd593}
 @media(max-height:660px){
  .light-controls{padding-block:1px}
  #light-reading{padding:.62em .9em}

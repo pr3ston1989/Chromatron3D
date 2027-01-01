@@ -47,6 +47,7 @@ import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {createPuzzleShelf} from './puzzle-shelf.js';
+import {archiveWin,readSolutions,solutionKey} from './solution-archive.js';
 import {createProgressPanel} from './progress-panel.js';
 import {captureFrame,takeSteps,timeline} from './move-history.js';
 import {createHistoryPanel} from './history-panel.js';
@@ -801,6 +802,10 @@ function rebuildBeams(){
    if(currentPackId===demoPackId)store('chromatron-reborn-solved',JSON.stringify(solved));
   }
   const earned=rewardOnce(wallet,currentLevelKey());
+  let recorded=false;
+  try{recorded=archiveWin(gameStorage(),draftKey(currentPackId,levelIndex),levels[levelIndex],pieces,currentResult)}catch{}
+  $('win-replay').hidden=!recorded||!desktopOptics.matches;
+  $('win-archive-error').hidden=recorded;
   wallet=earned.wallet;saveWallet();
   winReward=earned.awarded;
   syncVictorySummary();
@@ -815,7 +820,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -1073,6 +1078,7 @@ function playAtlasEntry(campaign,index){
  return levels===pack&&levelIndex===index;
 }
 const shelf=createPuzzleShelf({
+ replay:openSolution,
  $,storage:gameStorage,baseKey:draftKey,stage:atlasStage,initial:initialBoard,
  live:()=>({saved:pieces,result:currentResult}),sound:playCue,
  close:()=>closeScreen('shelf-overlay'),
@@ -3542,6 +3548,19 @@ const lightPanel=createLightPanel({
   $('receiver-close').focus({preventScroll:true});
  }
 });
+function openSolution(records,title){
+ lightPanel.display(records,0,language,null,{title,still:reducedMotion.matches});
+ showScreen('light-overlay','replay-toggle');
+}
+$('win-replay').onclick=()=>{
+ let records;
+ try{
+  const key=solutionKey(draftKey(currentPackId,levelIndex));
+  records=readSolutions(levels[levelIndex],pieces,gameStorage().getItem(key));
+ }catch{}
+ if(records?.length)openSolution(records,$('level-title').textContent);
+ else $('win-archive-error').hidden=false;
+};
 function openLightMap(index=0,layouts){
  const top=activeScreen();
  if(won||down||trayGesture||!desktopOptics.matches||(top&&top!=='variant-overlay'))return;

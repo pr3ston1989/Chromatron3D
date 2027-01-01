@@ -5,6 +5,7 @@ import {slots} from './board-variants.js';
 import {colors} from './variant-map.js';
 import {mapReceivers,mapArrivals,stepReceiver} from './light-map.js';
 import {drawLightChart,mapPercent} from './light-chart.js';
+import {replayFrame} from './solution-archive.js';
 
 const keys={KeyR:1,KeyG:2,KeyB:4,Digit0:7,Numpad0:7};
 const signal=mask=>mask?colors[mask]:'#809cb0';
@@ -16,6 +17,53 @@ export function createLightPanel({$,close,compare,locate}){
  let layouts,active,language,mask,items,focus;
  const marker=$('light-source'),feed=$('light-feed');
  let rays=[],rayIndex=0;
+ let replay,frameId=0;
+ const slider=$('replay-time'),toggle=$('replay-toggle'),choices=$('replay-list');
+ function label(){
+  toggle.textContent=tr(frameId?'solutionPause':slider.value===slider.max||slider.value==='0'?'solutionPlay':'solutionResume');
+ }
+ function stop(){
+  if(frameId)cancelAnimationFrame(frameId);
+  frameId=0;
+  if(replay)label();
+ }
+ function seek(position){
+  slider.value=String(position);
+  const frame=replayFrame(layouts[active],position);
+  drawLightChart($('light-chart').querySelector('canvas'),frame,mask);
+  for(let i=0;i<items.length;i++)pins.children[i].classList.toggle('waiting',!frame.lit.has(items[i].id));
+  $('replay-count').textContent=position+' / '+slider.max;
+  $('light-score').textContent=tr('variantLit',{active:frame.lit.size,total:items.length});
+  label();
+ }
+ function play(){
+  stop();
+  const max=Number(slider.max);
+  if(!max)return;
+  if(slider.value===slider.max)seek(0);
+  const from=Number(slider.value),start=performance.now();
+  const duration=Math.min(16000,Math.max(3000,max*72));
+  function tick(now){
+   const next=Math.min(max,from+Math.floor(Math.max(now-start,0)*max/duration));
+   if(next!==Number(slider.value))seek(next);
+   if(next<max)frameId=requestAnimationFrame(tick);
+   else stop();
+  }
+  frameId=requestAnimationFrame(tick);
+  label();
+ }
+ function review(index){
+  stop();
+  active=index;
+  slider.max=String(layouts[active].result.segments.length);
+  slider.value=slider.max;
+  for(const [i,choice] of [...choices.children].entries())choice.setAttribute('aria-pressed',String(i===index));
+  draw();
+  if(!replay.still)play();
+ }
+ toggle.onclick=()=>frameId?stop():play();
+ slider.oninput=()=>{stop();seek(Number(slider.value))};
+ $('replay-finish').onclick=()=>{stop();seek(Number(slider.max))};
  const tr=(key,values)=>t(language,key,values);
  const name=value=>colorName(value,language)+(value?' · '+channels(value).join(''):'');
  const spectrum=(node,value)=>{
@@ -78,8 +126,8 @@ export function createLightPanel({$,close,compare,locate}){
   const unknown=result.truncated||!!result.unsupported.length;
   items=mapReceivers(saved,result,mask);
   drawLightChart($('light-chart').querySelector('canvas'),record,mask);
-  $('light-level').textContent=$('level-title').textContent;
-  $('light-tip').textContent=unknown?tr('analysisWarning'):
+  $('light-level').textContent=replay?.title??$('level-title').textContent;
+  $('light-tip').textContent=replay?tr('solutionTip'):unknown?tr('analysisWarning'):
    active===slots.length+1?tr('bestPreview'):active?tr('lightPreview',{slot:slots[active-1]}):tr('lightTip');
   $('light-score').textContent=unknown?'—':tr('variantLit',{active:result.active,total:result.total});
   for(const [i,tab] of tabs.entries()){
@@ -117,6 +165,7 @@ export function createLightPanel({$,close,compare,locate}){
    pins.append(button);
   }
   select(items.find(p=>p.id===focus)??items.find(p=>p.extraHere)??items.find(p=>p.missingHere)??items[0]);
+  if(replay)seek(Number(slider.value));
  }
  function filter(value){
   if(value===mask)return;
@@ -125,12 +174,30 @@ export function createLightPanel({$,close,compare,locate}){
   draw();
   if(follow)pins.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
  }
- function display(records,index,lang,id){
+ function display(records,index,lang,id,options=null){
   layouts=records;active=index;language=lang;focus=id;mask=7;
+  replay=options;
+  surface.classList.toggle('replaying',!!replay);
+  $('light-title').textContent=tr(replay?'solutionTitle':'lightMap');
+  $('replay-tools').hidden=!replay;
+  choices.hidden=!replay||records.length<2;
+  if(replay){
+   choices.replaceChildren(...records.map((_,i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=tr('solutionTab')+' · '+(i+1);
+    b.onclick=()=>review(i);
+    return b;
+   }));
+   review(index);
+   return;
+  }
   draw();
  }
  function key(e){
   if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return false;
+  if(replay&&e.target===slider&&e.code.startsWith('Arrow'))return false;
+  if(replay&&e.code==='KeyK')return false;
   if(keys[e.code])filter(keys[e.code]);
   else if(e.code==='ArrowLeft'||e.code==='ArrowRight')next(null,e.code==='ArrowLeft'?-1:1);
   else if(e.code==='KeyK'||e.code==='KeyT'){
@@ -148,5 +215,8 @@ export function createLightPanel({$,close,compare,locate}){
  feed.onclick=()=>{rayIndex=(rayIndex+1)%rays.length;showArrival()};
  $('light-inspect').onclick=()=>locate(focus);
  surface.addEventListener('click',e=>{if(e.target===surface)close()});
- return {display,key,release(){layouts=items=null;rays=[];pins.replaceChildren()}};
+ return {display,key,release(){
+  stop();replay=layouts=items=null;rays=[];pins.replaceChildren();choices.replaceChildren();
+  surface.classList.remove('replaying');
+ }};
 }

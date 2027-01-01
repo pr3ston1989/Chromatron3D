@@ -2,6 +2,7 @@ import {catalog,filters,searchLibrary,togglePin} from './puzzle-library.js';
 import {layoutMap} from './variant-map.js';
 import {readVariant} from './board-variants.js';
 import {trace} from './optics.js';
+import {solutionKey,readSolutions} from './solution-archive.js';
 import {t} from './i18n.js';
 
 const pageSize=6;
@@ -14,7 +15,7 @@ function node(tag,text){
  return result;
 }
 
-export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,close,sound}){
+export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,replay,close,sound}){
  const search=$('shelf-search'),list=$('shelf-list'),pin=$('shelf-pin');
  const tabs=[...$('shelf-filters').children],notice=$('shelf-notice');
  let language,entries,results,filter,index;
@@ -24,6 +25,11 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   try{return storage().getItem(key)}catch{return null}
  }
  function openingBoard(entry){
+  if(filter==='solutions'){
+   const start=initial(entry.level,entry.level.pieces.map((_,id)=>({id:id+1})));
+   const records=readSolutions(entry.level,start,read(solutionKey(entry.base)));
+   return {...records[0],records,kind:'solutionTitle'};
+  }
   if(entry.current){
    const state=live();
    if(!state.result.won)return {...state,kind:'shelfLive'};
@@ -50,19 +56,34 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   // Only draw the highlighted row, never the entire collection.
   let chart=charts.get(entry);
   if(!chart){
-   const {saved,result,kind}=openingBoard(entry);
+   const {saved,result,kind,records}=openingBoard(entry);
+   if(!result){
+    $('shelf-play').disabled=true;
+    $('shelf-map').replaceChildren();
+    $('shelf-score').textContent=tr('solutionInvalid');
+    $('shelf-kind').textContent='';
+    $('shelf-variants').hidden=true;
+    $('shelf-play').firstElementChild.textContent=tr('solutionWatch');
+    return;
+   }
    const score=result.truncated||result.unsupported.length?'analysisWarning':'variantLit';
-   chart={canvas:layoutMap(saved,result,[]),score:tr(score,result),kind};
+   chart={canvas:layoutMap(saved,result,[]),score:tr(score,result),kind,records};
    if(charts.size>=pageSize)charts.delete(charts.keys().next().value);
    charts.set(entry,chart);
   }
   $('shelf-map').replaceChildren(chart.canvas);
   $('shelf-score').textContent=chart.score;
   $('shelf-kind').textContent=tr(chart.kind);
-  $('shelf-variants').hidden=!variants.length;
+  $('shelf-play').disabled=false;
+  $('shelf-variants').hidden=!variants.length||!!chart.records;
   $('shelf-variants').textContent=tr('shelfSavedButton')+'  ·  '+variants.join('  ');
   const action=chart.kind==='shelfBeginning'?(status==='solved'?'shelfReplay':'shelfStart'):'shelfResume';
-  $('shelf-play').firstElementChild.textContent=tr(action);
+  $('shelf-play').firstElementChild.textContent=chart.records?tr('solutionWatch')+'  ·  '+chart.records.length:tr(action);
+ }
+ function activate(entry){
+  if(filter!=='solutions')return launch(entry);
+  const records=charts.get(entry)?.records;
+  if(records)replay(records,caption(entry)+' · '+entry.title);
  }
  function row(entry,i){
   const item=node('div');
@@ -96,7 +117,7 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   item.append(image,body,flags);
   item.onmousedown=e=>e.preventDefault();
   item.onclick=()=>{search.focus({preventScroll:true});choose(i)};
-  item.ondblclick=()=>launch(entry);
+  item.ondblclick=()=>activate(entry);
   return item;
  }
  function choose(next,refresh=false){
@@ -131,7 +152,7 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   $('shelf-empty').hidden=!!results.length;
   $('shelf-content').hidden=!results.length;
   $('shelf-clear').hidden=!search.value;
-  notice.textContent=tr('shelfHint');
+  notice.textContent=tr(filter==='solutions'?'solutionHint':'shelfHint');
   choose(keep?(results.includes(keep)?results.indexOf(keep):index):0,true);
  }
  function open(sources,lang,preferred){
@@ -159,7 +180,7 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   }else if(e.key==='Escape'&&search.value){
    search.value='';update();search.focus();
   }else if(e.key==='Enter'&&e.target===search){
-   if(!e.repeat&&results[index])launch(results[index]);
+   if(!e.repeat&&results[index])activate(results[index]);
   }else{
    const offset={ArrowUp:-1,ArrowDown:1,PageUp:-pageSize,PageDown:pageSize}[e.key];
    if(!offset||!results.length)return false;
@@ -169,15 +190,16 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   return true;
  }
  $('shelf-clear').onclick=()=>{search.value='';update();search.focus()};
- $('shelf-reset').onclick=()=>{filter='all';$('shelf-clear').click()};
+ $('shelf-reset').onclick=()=>{charts.clear();filter='all';$('shelf-clear').click()};
  $('shelf-prev').onclick=()=>choose(index-index%pageSize-pageSize);
  $('shelf-next').onclick=()=>choose(index-index%pageSize+pageSize);
- $('shelf-play').onclick=()=>launch(results[index]);
+ $('shelf-play').onclick=()=>activate(results[index]);
  $('shelf-variants').onclick=()=>launch(results[index],true);
  $('shelf-close').onclick=close;
  $('shelf-overlay').onclick=e=>{if(e.target===$('shelf-overlay'))close()};
  search.oninput=()=>update();
  for(const button of tabs)button.onclick=()=>{
+  charts.clear();
   filter=button.dataset.filter;update();search.focus({preventScroll:true});sound('tab');
  };
  pin.onclick=()=>{

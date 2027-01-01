@@ -60,7 +60,7 @@
 #shelf-close{font-weight:550;margin-left:6px;color:#bed3e8}
 #shelf-filters{gap:5px;border-bottom:1px solid #34506b}
 #shelf-filters button{
- font-size:1em;flex:1;white-space:nowrap;min-width:0;padding:0 4px .24em;gap:.6em;
+ font-size:.96em;flex:1 0 auto;white-space:nowrap;min-width:0;padding:0 4px .24em;gap:.42em;
  border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;color:#a1bbd4
 }
 #shelf-filters b{

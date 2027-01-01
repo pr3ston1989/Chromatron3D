@@ -62,6 +62,6 @@
 #transfer-apply:enabled:hover{background:#217693}
 @media(max-height:680px){
  .transfer-body{gap:9px}
- .transfer-table :is(th,td){padding-block:3px}
+ .transfer-table :is(th,td){padding-block:2px}
  .progress-panel header{padding-block:12px}
 }

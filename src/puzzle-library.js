@@ -2,6 +2,7 @@ import {stageKey} from './hint-economy.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {slots,variantKey} from './board-variants.js';
 import {bestKey} from './best-attempt.js';
+import {solutionKey} from './solution-archive.js';
 import {movable} from './optics.js';
 import {loc,t} from './i18n.js';
 import {archiveStories} from './archive-stories.js';
@@ -40,6 +41,7 @@ export function catalog(sources,{read,baseKey,stage,language}){
    const terms=fold([caption,title,loc(level.title,language),art.biomeLabel,...tools,...names].join(' '));
    const variants=slots.filter(s=>read(variantKey(base,s)));
    entries.push({campaign,caption,title,art,key,base,index,status,terms,level,
+    solution:status==='solved'&&!!read(solutionKey(base)),
     current:current===index,pinned:read(key)==='1',draft:!!read(base),variants,best:!!read(bestKey(base))});
   }
  }
@@ -49,7 +51,7 @@ export function catalog(sources,{read,baseKey,stage,language}){
 export const filters={
  all:()=>true,pinned:entry=>entry.pinned,draft:entry=>entry.draft,
  variants:entry=>entry.variants.length>0||!!entry.best,skipped:entry=>entry.status==='skipped',
- solved:entry=>entry.status==='solved'
+ solved:entry=>entry.status==='solved',solutions:entry=>!!entry.solution
 };
 const priority=e=>e.current?0:e.pinned?1:e.draft?2:filters.variants(e)?3:
  e.status==='skipped'?4:e.status==='solved'?6:5;

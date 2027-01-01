@@ -77,7 +77,7 @@ test('transfer carries the exact playable progress to a blank PC without copying
  const prior=new Map(target.data);
  const {writes,after}=planProgress(target,text);
  assert.deepEqual(prior,target.data);
- assert.deepEqual(after,{solved:1,skipped:1,pinned:1,drafts:1,variants:1,bests:0,hints:2,credits:6});
+ assert.deepEqual(after,{solved:1,skipped:1,pinned:1,drafts:1,variants:1,bests:0,solutions:0,hints:2,credits:6});
  applyProgress(target.storage,writes);
  assert.deepEqual(captureProgress(target),captureProgress(source));
  assert.equal(target.data.get('chromatron-graphics-quality'),'balanced');
