@@ -221,7 +221,12 @@ const launch=trackLaunch(THREE.DefaultLoadingManager,desktopGame,invalidateScene
 document.addEventListener('visibilitychange',invalidateScene);
 renderer.domElement.addEventListener('webglcontextrestored',invalidateScene);
 const sceneryLoader=new GLTFLoader();
-const abutments=createAbutments(THREE,scene,groundSurvey);
+const pierModels=import.meta.glob('../assets/models/scenery/piers/*.glb',{eager:true,import:'default',query:'?url'});
+const abutments=createAbutments(THREE,scene,groundSurvey,async id=>{
+ const url=pierModels['../assets/models/scenery/piers/'+id+'.glb'];
+ if(!url)throw Error('Missing pier for '+id);
+ return (await sceneryLoader.loadAsync(url)).scene;
+},invalidateScene);
 Promise.all([sceneryLoader.loadAsync(new URL('../assets/models/scenery/abutments.glb',import.meta.url).href),
  loadSurfaceSample(THREE,'slate')]).then(([model,sample])=>{
  abutments.setSource(model.scene,sample);
@@ -2180,6 +2185,7 @@ function applyGraphicsQuality({entering=false}={}){
  graphicsProfile=videoProfile(graphicsMode,autoLevel,video);
  opticModels.setPrecision(graphicsProfile.models);
  opticShadows.setPrecision(graphicsProfile.models);
+ abutments.setPrecision(graphicsProfile.models);
  deckReflection.setQuality(graphicsProfile.deck);
  syncSceneShadows();
  cinematic.setQuality(sceneryQuality());
@@ -3648,6 +3654,7 @@ function renderFrame(time){
  const staticLighting=still||(graphicsMode==='auto'?autoLevel:graphicsMode)==='performance';
  collectorField.align(alignment,staticLighting?-1:time*.001);
  visitors.update(sceneryDelta,camera.position,staticLighting||menu);
+ abutments.update(sceneryDelta,staticLighting||menu,currentResult?.active,currentResult?.total);
  opticIllumination.setTime(staticLighting?0:time*.001);
  if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
@@ -3859,7 +3866,7 @@ window.chromatron={
  getLayoutState:()=>({boardFocus:$('app').classList.contains('board-focus'),missionOpen:$('app').querySelector('.mission').classList.contains('drawer-open'),toolOpen:$('app').querySelector('.tool-panel').classList.contains('drawer-open')}),
  getState:()=>({level:levelIndex,pieces:pieces.map(p=>({...p})),selectedId:selected?.id??null,placementMode,result:{...currentResult,received:[...currentResult.received]}}),
  getVisualStats:()=>({reducedMotion:reducedMotion.matches,nextBoardQuality,portalLinks:portals.count,projectedSpans:activeForecast()?.path?.spans.length??0,
-  canvasWidth,canvasHeight,visitors:visitors.stats(),abutments:abutments.name(),
+  canvasWidth,canvasHeight,visitors:visitors.stats(),abutments:abutments.name(),pierDetail:abutments.detail(),
   sceneHeight:composer.renderTarget1.height,shadowsEnabled:renderer.shadowMap.enabled,bloomEnabled:bloomPass.enabled,
   postEnabled:cinematic.pass.enabled,frameLimit:Number(video.fps)||0,
   placementCell:placementTarget()&&{x:placementTarget().x,y:placementTarget().y,occupied:placementTarget().occupied,

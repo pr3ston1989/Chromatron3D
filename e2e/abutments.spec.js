@@ -17,7 +17,7 @@ for(const id of ['sanctuary','frost']){
   },id);
   await page.waitForFunction(id=>{
    const stats=window.chromatron.getVisualStats();
-   return stats.environment.visible&&stats.environment.biome===id&&stats.abutments==='bank_'+id;
+   return stats.environment.visible&&stats.environment.biome===id&&stats.abutments==='bank_'+id&&stats.pierDetail==='ultra';
   },id);
   const scene=await page.evaluate(()=>{
    window.__debug.renderPreviewAt(1);
@@ -25,6 +25,13 @@ for(const id of ['sanctuary','frost']){
   });
   expect(scene.effectiveQuality).toBe('ultra');
   expect(scene.reliefSamples).toBe(28);
+  if(id==='frost'){
+   await page.locator('#menu-quality').selectOption('balanced',{force:true});
+   await page.waitForFunction(()=>window.chromatron.getVisualStats().pierDetail==='standard');
+   await page.locator('#menu-quality').selectOption('ultra',{force:true});
+   await page.waitForFunction(()=>window.chromatron.getVisualStats().pierDetail==='ultra');
+   await page.evaluate(()=>window.__debug.renderPreviewAt(2));
+  }
   expect(errors).toEqual([]);
  });
 }

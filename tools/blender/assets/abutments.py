@@ -12,7 +12,9 @@ import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tools.blender.style import MODELS, Sculpture, reset_scene
 from tools.blender.orbital_finish import finish_surface
-from blender_sculpt import export, paint
+from tools.blender.assets.pier_details import outfit
+from tools.blender.assets.pier_ultra import embellish
+from blender_sculpt import paint
 
 # Underbuild, ashlar, coping, binding, substrate, crown, highlight, glass.
 paints={
@@ -36,12 +38,15 @@ paints={
 orbital={'shipyard','observatory'}
 gallery={'heliostat','grotto','frost','forge','abyss','sanctuary'}
 machines=orbital|{'steam','cyber','ink'}
+ultra='--ultra' in sys.argv
 
 
 class Shoulder(Sculpture):
     def __init__(self,key):
         super().__init__()
         self.key=key
+        self.ultra=ultra
+        self.joints={}
         self.rng=Random('quay:'+key)
         self.coats=[paint(key+' '+str(i),[(int(c[k:k+2],16)/255)**2.2 for k in (0,2,4)],
                           (.52 if i==3 else .07),.33 if i==3 else .73,1.1 if i==7 else 0) for i,c in enumerate(paints[key].split())]
@@ -57,10 +62,14 @@ class Shoulder(Sculpture):
         self.loft(rings,self.coats[rows[0][-1]],[self.coats[row[-1]] for row in rows[1:]])
 
     def jar(self,x,d,z,shape,n=9):
+        if self.ultra and n>=9:
+            n*=2
         self.lathe([(x,-d,z+h,r,r) for h,r,k in shape],self.coats[shape[0][-1]],n,
                    bands=[self.coats[k] for h,r,k in shape[1:]],phase=pi/n)
 
     def pipe(self,path,r,c,n=7):
+        if self.ultra and r>.099:
+            n+=n//2
         self.cable([(x,-d,z,r) for x,d,z in path],self.coats[c],n)
 
     def scree(self,x,d,z,w,r,h,stone,cap,tip=False):
@@ -105,11 +114,11 @@ class Shoulder(Sculpture):
         self.mould(0,10.57,[(-4.49,1.05,1.13,0,1),(-4.31,1.24,1.25,0,2),
                     (-4.11,1.23,1.24,0,1),(-4.06,1.18,1.21,0,3),(-4.05,1.04,1.10,0,4)])
         if key in ('heliostat','sanctuary'):
-            for i in range(8):
+            for i in range(5):
                 x=.88*cos(i*2.4)
                 d=10.82+.73*sin(i*2.4)
                 self.scree(x,d,-4.13,.46,.54,.39+.26*sin(i),4,5)
-                if i%2==0:
+                if i in (0,3):
                     self.sprig(x,d,-3.91,.73,6)
             for x in (-.72,.29):
                 for j in range(6 if x<0 else 4):
@@ -201,10 +210,16 @@ class Shoulder(Sculpture):
                 x=i*1.12
                 z=-2.21-.25*abs(i)
                 self.pipe([(x,11.61,-3.56),(x-.14,11.61,-2.94),(x,11.61,z)],.072,3)
+                start=len(self.vertices)
                 for k in range(6):
                     a=k*tau/6
                     self.scree(x+.31*sin(a),11.62,z+.31*cos(a)-.11,.22,.186,.33,1 if i else 2,2)
                 self.pipe([(x,11.61,z),(x,11.89,z)],.223,7,12)
+                self.joint(start,9,x)
+
+    def joint(self,start,kind,arg=0):
+        for i in range(start,len(self.vertices)):
+            self.joints[i]=(kind,arg)
 
     def works(self):
         # Jacket cooling loop, pipe saddle or service duct. A two-stage
@@ -237,8 +252,7 @@ class Shoulder(Sculpture):
                     self.pipe([(x,10.02,z+.47),(x,12.62,z+.47)],.317,1,10)
                     for k in range(5):
                         self.pipe([(x,11+.33*k,z+.47),(x,11.14+.33*k,z+.47)],.342,3 if k%2 else 2,10)
-                    self.pipe([(x,12.57,z+.47),(x,12.678,z+.47)],.24,0,10)
-                    self.pipe([(x,12.61,z+.47),(x,12.69,z+.47)],.12,7,10)
+                    # The turbine shroud is seated directly on this barrel.
         else:
             # Folding fins over a cold light well. A sawtooth vent is
             # interrupted by alternating tabs on the printed city.
@@ -266,15 +280,24 @@ for key in paints:
         m.garden()
     else:
         m.court()
+    outfit(m)
+    if ultra:
+        embellish(m)
     master=m.object('Shoulder '+key)
     masters.append(master)
     part=master.copy()
     part.data=master.data.copy()
     bpy.context.collection.objects.link(part)
     part.name='bank_'+key
+    part['lamp']=int(paints[key].split()[7],16)
+    if hasattr(m,'spindle'):
+        part['spindle']=m.spindle
     finish_surface(part,reach=.61)
     mesh=part.data
-    code=mesh.uv_layers.new(name='Surface response')
+    mesh.uv_layers.new(name='Surface response')
+    mesh.uv_layers.new(name='Wind and bearings')
+    code=mesh.uv_layers[1]
+    joints=mesh.uv_layers[2]
     colors=mesh.color_attributes['Baked cavity']
     for poly in mesh.polygons:
         tone=m.coats.index(mesh.materials[poly.material_index])
@@ -282,6 +305,9 @@ for key in paints:
         metal=tone==3 or (key in machines and tone!=7)
         rough=.29 if metal else .31 if tone==7 or key in ('frost','grotto') and tone>4 else .81
         for i in poly.loop_indices:
+            index=mesh.loops[i].vertex_index
+            kind,arg=m.joints.get(index,(0,0))
+            joints.data[i].uv=(kind,1-arg)
             code.data[i].uv=(rough,1-(2 if tone==7 else int(metal)))
             ao=1 if tone==7 else colors.data[i].color[0]
             colors.data[i].color=(*[ao*v for v in m.coats[tone].diffuse_color[:3]],1)
@@ -290,10 +316,21 @@ for key in paints:
     mesh.calc_loop_triangles()
     count=len(mesh.loop_triangles)
     print('Shoulder',key,count)
-    assert count<=2650 and min(p.area for p in mesh.polygons)>1.e-8,key
+    assert (ultra or count<=2650) and min(p.area for p in mesh.polygons)>1.e-8,key
     parts.append(part)
 folder=MODELS/'scenery'
-export('abutments',parts,folder)
+if ultra:
+    folder=folder/'piers'
+folder.mkdir(parents=True,exist_ok=True)
+exports={p.name[5:]:[p] for p in parts} if ultra else {'abutments':parts}
+for key,objects in exports.items():
+    bpy.ops.object.select_all(action='DESELECT')
+    for part in objects:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.export_scene.gltf(filepath=str(folder/(key+'.glb')),use_selection=True,
+                              export_format='GLB',export_yup=True,export_extras=True,
+                              export_vertex_color='ACTIVE')
 for obj in parts:
     bpy.data.objects.remove(obj,do_unlink=True)
 for i,obj in enumerate(masters):

@@ -29,7 +29,7 @@ import {loadAtelier,mountAtelier,mounts} from './atelier.js';
 import {mountFitting,seats} from './landmark-fittings.js';
 import {mountShore} from './shorelines.js';
 import {mountHorizon} from './horizons.js';
-import {mountWatershed} from './watershed.js';
+import {mountWatershed,skylineAir,skylineTint} from './watershed.js';
 
 const scenery=import.meta.glob('../assets/models/scenery/*.glb',{eager:true,import:'default',query:'?url'});
 const platforms=import.meta.glob('../assets/models/overhaul-platform-*.glb',{eager:true,import:'default',query:'?url'});
@@ -48,7 +48,7 @@ function sequence(seed){
 function gradientSky(THREE){
  const uniforms={
   dark:{value:new THREE.Color()}, glow:{value:new THREE.Color()},
-  kind:{value:0}, time:{value:0}
+  kind:{value:0}, time:{value:0},bankMist:{value:new THREE.Color(0)}
  };
  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderMaterial({
   uniforms,depthWrite:false,side:THREE.BackSide,
@@ -61,6 +61,8 @@ function gradientSky(THREE){
    }`,
   fragmentShader:`
    ${deepWater}
+   ${skylineAir}
+   uniform vec3 bankMist;
    varying vec3 direction;
    uniform vec3 dark, glow;
    uniform float kind,time;
@@ -138,6 +140,7 @@ function gradientSky(THREE){
     }else if(kind==6.){
      color+=vec3(.06,.052,.12)*horizon*clouds;
     }
+    if(bankMist.g>0.)color=skylineAir(color,ray,bankMist,time,1.);
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -178,6 +181,7 @@ export function createCampaignArt(THREE,scene,world,{loader,onReady,lightSupport
   const {dark,glow,kind}=sky.material.uniforms;
   dark.value.setHex(definition.sky);
   glow.value.setHex(definition.haze);
+  sky.material.uniforms.bankMist.value.setHex(skylineTint(definition.id)??0);
   kind.value=atmosphereKinds[definition.air]??0;
  }
  function mountPlatform(record,base,kit,{garden,cavern,sanctuary,forge,ocean}={}){

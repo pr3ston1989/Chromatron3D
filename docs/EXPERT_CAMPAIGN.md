@@ -648,3 +648,25 @@ Day and dusk in the eight challenge districts now have their own air colours,
 independent of the optical bench. Run `node --test tests/abutments.test.js`
 to check footprints against the terrain surveys, late texture loads, bench
 colour stability and the 24 light settings.
+
+### Moving pier details (0.2.103)
+
+The same Blender command also builds `tools/blender/assets/pier_details.py`.
+The third UV set holds the joint number and the local pin on each vertex.
+For fans the node also carries the spindle height, depth, upward tilt and
+turn rate. The blades and their normals turn together, with the lamp response
+and fan speed following the fraction of matched receivers. No frame updates
+are required for the instance buffers. Performance and reduced motion use a
+rest pose and a steady lamp response. Each version uses one instanced
+draw. The standard models retain the 2,650 triangle limit per shoulder.
+
+Append `-- --ultra` to the Blender command for the detailed castings in
+`assets/models/scenery/piers/`. Each has a separate GLB and the same joints
+as its base. The Ultra models switch requests only the active location and
+reuses its geometry on return. A late load cannot replace a different
+location or a manually selected standard model. The castings range from
+4,010 to 7,682 triangles per shoulder, eight copies per visible world.
+
+At shallow camera angles the six watershed meshes and the background now
+sample the same layer of mist from the viewing direction. Verify this seam
+on the frost and forge boards by lowering the camera towards the horizon.

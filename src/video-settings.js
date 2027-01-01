@@ -16,7 +16,7 @@ const tips={
  resolution:['Zmienia rozdzielczość sceny 3D. Napisy i przyciski zachowują swój rozmiar.','Changes 3D resolution while keeping text and controls at their current size.'],
  quality:['Profil steruje opcjami oznaczonymi „Z profilu”. Ręczny wybór ma pierwszeństwo.','The preset controls options marked “Use preset”. Manual choices take priority.'],
  fps:['Niższy limit zmniejsza obciążenie i pomaga oszczędzać baterię.','A lower cap saves battery power and reduces GPU load.'],
- precision:['Dokładniejsze modele przyrządów można włączyć również na niższym profilu.','Use more detailed optical instruments even on a lower preset.'],
+ precision:['Dokładniejsze przyrządy i podpory planszy można włączyć również na niższym profilu.','Use detailed instruments and platform supports even on a lower preset.'],
  shadows:['Przyrządy i elementy otoczenia rzucają cienie na powierzchnie sceny.','Instruments and scenery cast shadows onto nearby surfaces.'],
  reflections:['Odbicia na planszy i w lustrach wymagają dodatkowych obliczeń karty graficznej.','Deck and mirror reflections add extra work for the GPU.'],
  antialias:['FXAA jest szybsze. SMAA lepiej zachowuje szczegóły krawędzi.','FXAA is faster. SMAA preserves more edge detail.'],

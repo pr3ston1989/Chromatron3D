@@ -10,6 +10,23 @@ const colours={
  sanctuary:[0x443f65,0x896e93,0xbb92ae,0xffc7aa]
 };
 
+// Evaluate the same scattering band on both sides of the skyline. At the
+// lowest playable camera angle the far ridge used to end against dark sky.
+export function skylineTint(id){return colours[id]?.[2]}
+export const skylineAir=`
+ vec3 skylineAir(vec3 light,vec3 ray,vec3 haze,float time,float distanceWeight){
+  if(ray.y<-.31||distanceWeight<.001)return light;
+  float drift=.032*time;
+  float cloud=sin(9.*ray.x+6.*ray.z+drift+.57*sin(17.*ray.z-7.*ray.x));
+  float ripple=cos(27.*ray.x-19.*ray.z+3.*cloud-drift);
+  float alt=ray.y+.021*cloud+.009*ripple;
+  float mist=smoothstep(-.30,-.028,alt)*(1.-smoothstep(.0,.12,alt));
+  float sunward=.5+.5*dot(ray.xz,vec2(.8,-.6));
+  vec3 horizon=haze*(.63+.32*sunward+.052*cloud+.023*ripple);
+  return mix(light,horizon,.87*distanceWeight*mist);
+ }
+`;
+
 export function mountWatershed(THREE,model,id,clock){
  const [shade,rock,mist,sun]=colours[id].map(hex=>({value:new THREE.Color(hex)}));
  const material=new THREE.ShaderMaterial({
@@ -25,6 +42,7 @@ export function mountWatershed(THREE,model,id,clock){
     gl_Position=projectionMatrix*viewMatrix*vec4(ridge,1.);
    }`,
   fragmentShader:`
+   ${skylineAir}
    varying vec3 ridge;
    varying float aspect;
    uniform vec3 shade,rock,mist,sun;
@@ -43,7 +61,10 @@ export function mountWatershed(THREE,model,id,clock){
                 +.76*cos(.31*ridge.z-.18*ridge.x-drift);
     float pass=1.-smoothstep(-15.,.8,h+cloud);
     float air=.12+.35*farBank+.11*smoothstep(48.,123.,distance(cameraPosition,ridge));
-    gl_FragColor=vec4(mix(stone,mist,mix(air,.90,pass)),1.);
+    vec3 outcrop=mix(stone,mist,mix(air,.90,pass));
+    vec3 ray=normalize(ridge-cameraPosition);
+    outcrop=skylineAir(outcrop,ray,mist,clock,.23+.77*farBank);
+    gl_FragColor=vec4(outcrop,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
