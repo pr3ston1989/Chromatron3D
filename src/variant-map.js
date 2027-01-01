@@ -15,7 +15,7 @@ export function mapBeams({segments,boundaryHits}){
  return paths.values();
 }
 
-const colors=['#142236','#ff5057','#50f98b','#ffdd50','#6796ff','#ff67ed','#47efff','#f4faff'];
+export const colors=['#142236','#ff5057','#50f98b','#ffdd50','#6796ff','#ff67ed','#47efff','#f4faff'];
 export function layoutMap(pieces,result,delta){
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');

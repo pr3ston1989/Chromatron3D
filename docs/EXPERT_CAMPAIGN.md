@@ -830,3 +830,21 @@ Slot A also opens existing checkpoints in long Archive puzzles. Replacing
 or deleting a slot requires confirmation. Loading an attempt is one
 undoable edit (**Ctrl+Z**) and leaves hints and credits alone. Only movable
 tools are stored. Comparing attempts does not run a solution search.
+
+### Beam map (0.2.112)
+
+Press **T**, click the beam icon on a receiver or open a thumbnail in **K**.
+The map shows
+the current puzzle and any valid saved layouts in the same orientation.
+Use **R**, **G** or **B** to isolate a component of the existing trace.
+**0** restores RGB. Opposing rays have separate arrows. A change of colour
+does not imply another instrument, and portals have no connecting line.
+
+Choose a crystal or use **Left** and **Right**. Its amber frame follows
+the same cell across layouts. The two counters cycle through receivers
+missing a channel or receiving extra light in the selected band. A tick
+requires an exact match across all channels. The detail card always shows
+the complete reading. A cyan frame marks the last instrument on one
+incoming ray. If several rays arrive, click the instrument row to cycle.
+**Show in game** opens the live crystal inspector without restoring a save.
+The map uses no credits and never runs a search.

@@ -9,7 +9,7 @@ function node(tag,cls,label){
  return el;
 }
 
-export function createVariantPanel({$,state,storage,restore,close,sound}){
+export function createVariantPanel({$,state,storage,restore,close,sound,openMap}){
  const container=$('variant-list'),status=$('variant-status');
  let cancelAction=null;
  function mark(){
@@ -18,24 +18,28 @@ export function createVariantPanel({$,state,storage,restore,close,sound}){
   try{any=slots.some(slot=>storage().getItem(variantKey(base,slot))!==null)}catch{}
   $('variants').classList.toggle('has-layout',any);
  }
- function display(message='',focusSlot=null){
-  cancelAction=null;
-  const {level,pieces,result,language,base}=state();
-  const tr=(key,values)=>t(language,key,values);
-  const draft=saveableLayout(level,pieces,result);
+ function readLayouts(){
+  const {level,pieces,result,base}=state();
   let unavailable=false;
   const records=slots.map(slot=>{
    try{return readVariant(level,pieces,storage().getItem(variantKey(base,slot)))}
    catch{unavailable=true;return null}
   });
+  return {unavailable,layouts:[{saved:pieces,result},...records]};
+ }
+ function display(message='',focusSlot=null){
+  cancelAction=null;
+  const {level,pieces,result,language,base}=state();
+  const tr=(key,values)=>t(language,key,values);
+  const draft=saveableLayout(level,pieces,result);
+  const {layouts,unavailable}=readLayouts(),records=layouts.slice(1);
   const duplicate=records.some(r=>r?.saved&&compareLayouts(pieces,r.saved).changed===0);
   const canWrite=Boolean(draft&&!unavailable&&!duplicate);
   $('variant-level').textContent=$('level-title').textContent;
   status.textContent=message||tr(unavailable?'variantStorage':result.truncated?'variantsTruncated':
    !draft&&!records.some(Boolean)?'variantsStart':'variantsLocal');
   container.replaceChildren();
-  const current={saved:pieces,result};
-  for(const [i,record] of [current,...records].entries()){
+  for(const [i,record] of layouts.entries()){
    const slot=slots[i-1];
    const card=node('section','layout-card');
    card.dataset.slot=slot??'current';
@@ -44,8 +48,13 @@ export function createVariantPanel({$,state,storage,restore,close,sound}){
    const stats=node('div','layout-stats');
    const comparison=record?.saved&&compareLayouts(pieces,record.saved);
    const matches=comparison?.changed===0;
-   const position=node('div','layout-position');
+   const position=node(record?.saved?'button':'div','layout-position');
    if(record?.saved){
+    position.type='button';
+    position.title=tr('lightView',{layout:title.textContent})+' (T)';
+    position.setAttribute('aria-label',position.title);
+    position.setAttribute('aria-haspopup','dialog');
+    position.onclick=()=>{cancelAction?.();position.focus();openMap(i,layouts)};
     const {active,total,truncated}=record.result;
     position.append(layoutMap(record.saved,record.result,comparison.delta));
     if(comparison.changed)stats.classList.add('layout-delta');
@@ -113,12 +122,12 @@ export function createVariantPanel({$,state,storage,restore,close,sound}){
   }
   if(focusSlot){
    const card=container.querySelector('[data-slot="'+focusSlot+'"]');
-   (card.querySelector('button:enabled:not(.layout-remove)')??$('variant-close')).focus();
+   (card.querySelector('.layout-actions button:enabled:not(.layout-remove)')??$('variant-close')).focus();
   }
  }
  $('variant-close').onclick=close;
  $('variant-overlay').addEventListener('click',e=>{if(e.target===$('variant-overlay'))close()});
- return {display,mark,cancel(){
+ return {display,mark,readLayouts,cancel(){
   if(!cancelAction)return false;
   cancelAction();return true;
  }};

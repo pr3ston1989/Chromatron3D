@@ -49,6 +49,7 @@ import {buildLevelAtlas} from './level-atlas.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
 import {createVariantPanel} from './variant-panel.js';
+import {createLightPanel} from './light-panel.js';
 import {createShipyard} from './shipyard.js';
 import {createCampaignArt} from './campaign-art.js';
 import {createOrbitalBenchmark,orbitalArt} from './orbital-benchmark.js';
@@ -94,6 +95,7 @@ import './main-menu.css';
 import './orbital-benchmark.css';
 import './phone-board.css';
 import './variant-panel.css';
+import './light-panel.css';
 import {mountDesktop} from './desktop-game.js';
 import {trackLaunch} from './launch-progress.js';
 import {compactPointLights} from './point-light-loop.js';
@@ -804,7 +806,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','light-overlay','help-overlay','settings-overlay','level-menu'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -831,7 +833,8 @@ function showScreen(id,focusId,opener=document.activeElement){
 function closeScreen(id,restore=true){
  invalidateScene();
  if(!screenVisible(id))return;
- if(restore&&['settings-overlay','help-overlay','variant-overlay'].includes(id))playCue('panelClose');
+ if(id==='light-overlay')lightPanel.release();
+ if(restore&&['settings-overlay','help-overlay','variant-overlay','light-overlay'].includes(id))playCue('panelClose');
  $(id).classList.add('hidden');
  const opener=screenOpeners.get(id);
  screenOpeners.delete(id);
@@ -1291,6 +1294,7 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
  }catch{}
  selected=null;wheelRotation.reset();placementMode=false;relocation=false;draggedPiece=null;history=[];redoHistory=[];won=false;winPending=false;
  closeScreen('variant-overlay',false);
+ closeScreen('light-overlay',false);
  variants.mark();
  closeScreen('win',false);closeScreen('hint-overlay',false);
  let legacyHints=0;
@@ -2923,6 +2927,16 @@ renderer.domElement.addEventListener('wheel',e=>{
 document.addEventListener('keydown',e=>{
  const screen=activeScreen();
  if(screen){
+  if(screen==='light-overlay'&&lightPanel.key(e))return;
+  if(screen==='variant-overlay'&&e.code==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+   e.preventDefault();
+   if(!e.repeat&&!variants.cancel()){
+    const thumb=e.target.closest?.('.layout-card')?.querySelector('button.layout-position');
+    if(thumb)thumb.click();
+    else openLightMap();
+   }
+   return;
+  }
   if(screen==='variant-overlay'&&(e.code==='Escape'||e.code==='KeyK'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)){
    e.preventDefault();
    if(!e.repeat&&!variants.cancel())closeScreen(screen);
@@ -2942,9 +2956,12 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();invalidateScene();return;
  }
  if(e.code==='Escape'&&closePhoneGoal(true)){e.preventDefault();return}
- if(e.code==='KeyK'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
+ if((e.code==='KeyK'||e.code==='KeyT')&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable){
-  e.preventDefault();openVariants();return;
+  e.preventDefault();
+  if(e.code==='KeyT')openLightMap();
+  else openVariants();
+  return;
  }
  if(e.code==='KeyZ'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&
@@ -3319,7 +3336,7 @@ function longArchive(){
 // A manual checkpoint survives closing the game and is independent of the
 // continuously saved draft. Restoring is one undoable board edit.
 const variants=createVariantPanel({
- $,storage:gameStorage,sound:playCue,
+ $,storage:gameStorage,sound:playCue,openMap:openLightMap,
  state:()=>({base:draftKey(currentPackId,levelIndex),level:levels[levelIndex],pieces,result:currentResult,language}),
  restore:(saved,slot)=>{
   closeScreen('variant-overlay');
@@ -3335,6 +3352,31 @@ function openVariants(){
  variants.display();
 }
 $('variants').onclick=openVariants;
+const lightPanel=createLightPanel({
+ $,close:()=>closeScreen('light-overlay'),
+ compare:()=>{
+  closeScreen('light-overlay');
+  if(!activeScreen())openVariants();
+ },
+ locate:id=>{
+  const crystal=pieces.find(p=>p.type==='target'&&p.id===id);
+  if(!crystal)return;
+  closeScreen('light-overlay');
+  closeScreen('variant-overlay');
+  if(analysisActive)toggleAnalyzer();
+  inspectReceiver(crystal);
+  $('receiver-close').focus({preventScroll:true});
+ }
+});
+function openLightMap(index=0,layouts){
+ const top=activeScreen();
+ if(won||down||trayGesture||!desktopOptics.matches||(top&&top!=='variant-overlay'))return;
+ hideLevelIntro();
+ lightPanel.display(layouts??variants.readLayouts().layouts,index,language,inspectedReceiver);
+ showScreen('light-overlay','light-close');
+}
+$('analysis-map').onclick=()=>openLightMap();
+$('receiver-map').onclick=()=>openLightMap();
 function restoreLayout(saved){
  clearSelection();
  closeReceiver();
@@ -3621,7 +3663,7 @@ let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
- if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('variant-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
   if(audioEnabled)soundscape.pauseScene();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
  }

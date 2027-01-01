@@ -13,7 +13,7 @@ export function firstInBeam(source,pieces,size){
 }
 
 // Optical diagrams kept legible at one small corner of a board tile.
-const glyphs={
+export const glyphs={
  wall:'M3 4h10M3 8h10M3 12h10',
  laser:'M8 2L14 9H10V14H6V9H2Z',
  mirror:'M4 12l8-8',

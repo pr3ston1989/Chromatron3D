@@ -150,7 +150,14 @@
  </header>
  <button id="receiver-toggle" class="pilot-control" type="button" aria-controls="receiver-card" aria-expanded="false" data-i18n-aria="receiverInfo" data-i18n-title="receiverInfo">i</button>
  <aside id="receiver-card" hidden aria-labelledby="receiver-name">
-  <header><strong id="receiver-name"></strong><button id="receiver-close" type="button" data-i18n-aria="closeInfo">×</button></header>
+  <header><strong id="receiver-name"></strong>
+   <button id="receiver-map" type="button" aria-haspopup="dialog" aria-keyshortcuts="T" data-i18n-title="lightMapOpen" data-i18n-aria="lightMapOpen">
+    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+     <circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15h7l-6-10h7"/>
+    </svg>
+   </button>
+   <button id="receiver-close" type="button" data-i18n-aria="closeInfo">×</button>
+  </header>
   <dl><dt data-i18n="spectralNeed">Wymagane</dt><dd id="receiver-required"></dd><dt data-i18n="spectralReceived">Otrzymane</dt><dd id="receiver-actual"></dd></dl>
   <p id="receiver-diagnosis" role="status"></p>
   <div id="receiver-nav" hidden>
@@ -247,6 +254,7 @@
  <aside id="analysis-panel" class="analysis-panel hidden" role="region" aria-label="Analiza światła">
   <div class="analysis-heading"><span class="eyebrow" data-i18n="analysisHeading">ANALIZATOR SPEKTRUM</span><button id="analysis-close" class="analysis-close" type="button" data-i18n-aria="analysisClose" aria-label="Zamknij analizę">×</button></div>
   <p data-i18n="analysisIntro">Obserwuj wiązki i zgodność barw bez ujawniania rozwiązania.</p>
+  <button type="button" class="ui-button" id="analysis-map" data-i18n="lightMapOpen" aria-haspopup="dialog" aria-keyshortcuts="T"></button>
   <div class="analysis-stats"><div><strong id="analysis-sources">0</strong><span data-i18n="analysisSources">EMITERY</span></div><div><strong id="analysis-segments">0</strong><span data-i18n="analysisSegments">ODCINKI WIĄZEK</span></div></div>
   <h3 data-i18n="analysisTargetHeading">REZONATORY</h3><div id="analysis-targets" class="analysis-targets" aria-live="polite"></div>
   <h3 data-i18n="analysisAbsorption">POCHŁONIĘTE PROMIENIE</h3><div id="analysis-collisions" class="analysis-collisions"></div>
@@ -360,6 +368,7 @@
     <details class="help-keyboard" id="help-keyboard" open>
      <summary data-i18n="manualKeyboard"></summary>
      <p data-i18n="manualIntro"></p><p data-i18n="manualExtra"></p><p class="variants-help" data-i18n="variantsHelp"></p>
+     <p class="variants-help" data-i18n="lightMapHelp"></p>
     </details>
     <div class="classic-import">
      <p data-i18n="classicImportIntro"></p>
@@ -403,6 +412,56 @@
    </header>
    <div id="variant-list"></div>
    <footer><span id="variant-status" role="status"></span><span data-i18n="variantsUndo"></span></footer>
+  </section>
+ </div>
+ <div id="light-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="light-title">
+  <section class="light-console">
+   <div id="light-chart">
+    <canvas width="1088" height="1088" aria-hidden="true"></canvas>
+    <span id="light-source" hidden aria-hidden="true"></span>
+    <div id="light-pins" role="group" data-i18n-aria="analysisTargetHeading"></div>
+   </div>
+   <div class="light-controls">
+    <header>
+     <div><small id="light-level"></small><h2 id="light-title" data-i18n="lightMap"></h2></div>
+     <button id="light-close" type="button" data-i18n-aria="lightClose">Esc <span aria-hidden="true">×</span></button>
+    </header>
+    <div id="light-layouts" role="group" data-i18n-aria="variantsTitle">
+     <button type="button" data-i18n="variantCurrent"></button>
+     <button type="button">A</button><button type="button">B</button><button type="button">C</button>
+    </div>
+    <div class="light-section">
+     <div class="light-row"><small data-i18n="lightFilter"></small><span id="light-score"></span></div>
+     <div id="light-filters" role="group" data-i18n-aria="lightFilter">
+      <button type="button" data-band="7" aria-keyshortcuts="0">RGB</button>
+      <button type="button" data-band="1" aria-keyshortcuts="R">R</button>
+      <button type="button" data-band="2" aria-keyshortcuts="G">G</button>
+      <button type="button" data-band="4" aria-keyshortcuts="B">B</button>
+     </div>
+     <div class="light-row light-issues">
+      <button type="button" id="light-missing"><span data-i18n="lightMissing"></span><b></b></button>
+      <button type="button" id="light-extra"><span data-i18n="lightExtra"></span><b></b></button>
+     </div>
+    </div>
+    <div id="light-reading">
+     <div class="light-row">
+      <button type="button" id="light-prev" aria-keyshortcuts="ArrowLeft" data-i18n-aria="lightPrevious">‹</button>
+      <strong id="light-address"></strong>
+      <button type="button" id="light-next" aria-keyshortcuts="ArrowRight" data-i18n-aria="lightNext">›</button>
+     </div>
+     <div role="status" aria-atomic="true">
+      <div class="light-row"><span data-i18n="analysisNeed"></span><strong id="light-required"></strong></div>
+      <div class="light-row"><span data-i18n="analysisReceived"></span><strong id="light-received"></strong></div>
+      <p id="light-difference"></p>
+     </div>
+     <button id="light-feed" type="button" hidden><span></span><b></b><small></small></button>
+    </div>
+    <p id="light-tip" data-i18n="lightTip"></p>
+    <footer>
+     <button type="button" id="light-variants" data-i18n="variantsTitle" aria-keyshortcuts="K"></button>
+     <button type="button" id="light-inspect" data-i18n="lightInspect"></button>
+    </footer>
+   </div>
   </section>
  </div>
  <div id="hint-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hint-title">
