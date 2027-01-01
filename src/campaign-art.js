@@ -45,7 +45,7 @@ function sequence(seed){
  };
 }
 
-function gradientSky(THREE){
+export function gradientSky(THREE){
  const uniforms={
   dark:{value:new THREE.Color()}, glow:{value:new THREE.Color()},
   kind:{value:0}, time:{value:0},bankMist:{value:new THREE.Color(0)}
@@ -71,22 +71,31 @@ function gradientSky(THREE){
     p+=dot(p,p.yzx+33.33);
     return fract((p.x+p.y)*p.z);
    }
-   float noise2(vec2 p){
+   // Each octave spans an integer number of cells around the horizon.
+   // Wrap both neighbours before hashing, including the last-to-first pair.
+   float noise2(vec2 p,float period){
     vec2 i=floor(p),f=fract(p);
     f=f*f*(3.-2.*f);
-    return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),
-               mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);
+    vec2 columns=mod(i.xx+vec2(0.,1.),period);
+    vec2 a=vec2(columns.x,i.y),b=vec2(columns.y,i.y);
+    return mix(mix(hash2(a),hash2(b),f.x),
+               mix(hash2(a+vec2(0.,1.)),hash2(b+vec2(0.,1.)),f.x),f.y);
    }
-   float veil(vec2 p){
-    return .58*noise2(p)+.28*noise2(p*2.04+7.)+.14*noise2(p*5.17-2.);
+   float veil(float turn,float height,float drift,vec3 cycles){
+    vec3 x=turn*cycles+drift*vec3(1.,2.04,5.17);
+    return .58*noise2(vec2(x.x,height),cycles.x)
+          +.28*noise2(vec2(x.y,height*2.04)+7.,cycles.y)
+          +.14*noise2(vec2(x.z,height*5.17)-2.,cycles.z);
    }
    void main(){
     vec3 ray=normalize(direction);
     float elevation=(ray.y+.38)*2.45;
     float horizon=exp(-elevation*elevation);
     float atmosphere=horizon*(.29+.31*smoothstep(-.8,.9,ray.x));
-    vec2 uv=vec2(atan(ray.x,ray.z),ray.y);
-    float clouds=veil(uv*vec2(3.,12.)+vec2(time*.012,0.));
+    float angle=dot(ray.xz,ray.xz)<1.e-10?0.:atan(ray.x,ray.z);
+    float turn=angle*.15915494309;
+    float pole=1.-smoothstep(.93,1.,abs(ray.y));
+    float clouds=mix(.5,veil(turn,ray.y*12.,time*.012,vec3(19.,39.,98.)),pole);
     vec3 color=mix(dark,glow,atmosphere*(.63+.37*clouds));
     if(kind==1.){
      float facing=dot(ray,normalize(vec3(.76,-.40,-.60)));
@@ -105,23 +114,23 @@ function gradientSky(THREE){
      color+=vec3(.017,.031,.056)*upwell*shafts*(.49+.61*clouds);
     }else if(kind==3.){
      float drift=.13*sin(time*.16);
-     float fold=.048*sin(uv.x*4.2+drift)+.023*sin(uv.x*9.3+.28+drift);
-     float base=uv.y+.51+fold;
-     float filaments=noise2(vec2(uv.x*46.+drift,uv.y*4.+time*.063));
+     float fold=.048*sin(angle*4.+drift)+.023*sin(angle*9.+.28+drift);
+     float base=ray.y+.51+fold;
+     float filaments=noise2(vec2(turn*289.+drift,ray.y*4.+time*.063),289.);
      float ribbon=smoothstep(-.046,.001,base)*exp(-23.*max(0.,base));
-     float higher=base-.098-.026*sin(uv.x*8.-drift);
+     float higher=base-.098-.026*sin(angle*8.-drift);
      float afterglow=smoothstep(-.059,.016,higher)*exp(-26.*max(0.,higher));
      float reach=.29+.71*smoothstep(-.52,.64,ray.x);
      color+=reach*(vec3(.025,.169,.130)*ribbon*(.56+.63*filaments)
                 +vec3(.070,.064,.149)*afterglow*(.32+.52*filaments));
-     vec2 cells=uv*vec2(394.,288.);
+     vec2 cells=vec2(turn*2476.,ray.y*288.);
      float pin=1.-smoothstep(.085,.205,length(fract(cells)-.5));
      float stars=step(.990,hash2(floor(cells)))*pin*smoothstep(-.49,-.24,ray.y);
-     color+=vec3(.19,.23,.34)*stars;
+     color+=vec3(.19,.23,.34)*stars*pole;
     }else if(kind==4.){
      float heat=pow(clouds,2.65)*exp(-8.*abs(ray.y+.40));
-     float soot=veil(uv*vec2(8.,17.)+vec2(.06*time,0.));
-     float smoke=smoothstep(.26,.78,soot)*exp(-12.*abs(ray.y+.39+.12*sin(uv.x*4.)));
+     float soot=veil(turn,ray.y*17.,.06*time,vec3(50.,103.,260.));
+     float smoke=pole*smoothstep(.26,.78,soot)*exp(-12.*abs(ray.y+.39+.12*sin(angle*4.)));
      color+=vec3(.119,.037,.017)*heat+vec3(.092,.034,.027)*smoke;
     }else if(kind==5.){
      float longitude=ray.x*.81+ray.z*.58;
@@ -132,7 +141,7 @@ function gradientSky(THREE){
      float shaftA=drift-.33,shaftB=drift-.59;
      float shafts=.69*exp(-73.*shaftA*shaftA)+.47*exp(-171.*shaftB*shaftB);
      float filaments=pow(.5+.5*cos(31.*drift+2.5*clouds),5.);
-     float wavefront=smoothstep(.42,.87,veil(vec2(13.*longitude,11.*ray.y+time*.053)));
+     float wavefront=smoothstep(.42,.87,veil(longitude,11.*ray.y+time*.053,0.,vec3(13.,27.,67.)));
      color=mix(dark,glow,.11+.30*surface*clouds);
      color+=vec3(.024,.112,.142)*water*(.63+.64*shafts+.18*filaments);
      color+=vec3(.009,.053,.075)*water*wavefront;

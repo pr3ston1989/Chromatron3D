@@ -22,6 +22,9 @@ test('the scenic clock drives travel and normals and stops at the authored pose'
  assert.match(shader.vertexShader,/mechanismTime!=0\./);
  assert.match(shader.vertexShader,/objectNormal=c\*normal/);
  assert.match(shader.vertexShader,/transformed=drivenPoint/);
+ assert.match(shader.vertexShader,/attribute highp float _spill/);
+ assert.match(shader.vertexShader,/vLocalBounce=bytes\*bytes/);
+ assert.match(shader.fragmentShader,/totalEmissiveRadiance\+=vLocalBounce/);
 });
 
 test('light shafts follow each location and fade at dusk independently of the optics',()=>{
@@ -44,11 +47,20 @@ test('light shafts follow each location and fade at dusk independently of the op
 for(const name of models)test(name+' has complete rigid joints clear of the board throughout their travel',async()=>{
  const data=await readFile(new URL('../assets/models/scenery/'+name+'.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(data).buffer,'');
- const {attributes:{_axis:axis,_hinge:pivot,uv2:limits,position},index}=scene.children[0].geometry;
- for(const attribute of [axis,pivot,limits]){
+ const {attributes:{_axis:axis,_hinge:pivot,_spill:spill,uv1,uv2:limits,position},index}=scene.children[0].geometry;
+ for(const attribute of [axis,pivot,limits,spill]){
   assert.equal(attribute.count,position.count);
   assert.ok(attribute.array.every(Number.isFinite));
  }
+ assert.equal(spill.itemSize,1);
+ let lit=0;
+ for(let i=0;i<position.count;i++){
+  const rgb=spill.getX(i);
+  assert.ok(Number.isInteger(rgb)&&rgb>=0&&rgb<=0xffffff);
+  if(uv1.getX(i)>=.55)assert.equal(rgb,0,'no duplicate emission on luminous faces');
+  if(rgb>0)lit++;
+ }
+ assert.ok(lit>0&&lit<position.count,'local light should reach nearby surfaces only');
  let moving=0;
  const p=new Vector3(),centre=new Vector3(),a=new Vector3();
  for(let i=0;i<index.count;i+=3){

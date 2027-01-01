@@ -122,6 +122,21 @@ def japan():
                     cap([(3.69,1.91,z,.44),(3.69,1.91,z+.132,.44),
                          (2.32,1.02,z+.77,.17),(1.64,.13,z+1.54,0)],'Iron','Brass')
                 pole([(-2.04,0,7.23),(2.04,0,7.23)],.12,'Gold',7)
+                # The outer gallery looks over the canal. Its split
+                # curtains hang from the soffit, above the footpath.
+                for s in (-1,1):
+                    pole([(s*2.23,-.81,3.22),(s*2.23,-1.47,3.22)],.098,'Gold',6)
+                    for j in range(3):
+                        x=s*(.38+j*.712)
+                        with drive((x,-1.188,3.18),(1,0,0),1.12+.071*j+.064*k,.136):
+                            cutout([(x-.32,3.225),(x+.32,3.225),(x+.304,2.51),
+                                    (x,2.341),(x-.309,2.51)],-1.216,.061,'Indigo' if k else 'Garnet')
+                            disk(x,-1.206,2.801,.163,.052,'Rice',8)
+                            disk(x,-1.252,2.801,.082,.026,'Gold',6)
+                pole([(-2.29,-1.188,3.18),(2.29,-1.188,3.18)],.073,'Brass',6)
+                for s in (-1,1):
+                    post(s*1.53,0,[(7.2,.181),(7.54,.166),(7.63,.068),(7.98,.044)],'Brass',8)
+                    post(s*1.53,0,[(7.59,.138),(7.81,.247),(7.94,.09)],'Lantern',8)
 
 
 def greece():
@@ -144,9 +159,23 @@ def greece():
                 for i in range(8):
                     with place(0,0,0,tau*i/8):
                         pole([(0,r,z+.041) for z,r in dome],.065,'Gold',5)
-                        box(0,2.048,4.747,.37,.127,.158,'Ivory')
+                        box(0,2.048,4.747,.37,.127,.158,'Lantern')
+                # The recessed annular aperture lights the capital heads.
+                post(0,0,[(4.378,1.016),(4.517,1.176)],'Lantern',16)
                 post(0,0,[(6.71,.33),(6.97,.41),(7.13,.197),(7.76,.044)],'Brass',8)
-                if k%2==0:
+                if k%2:
+                    # Wind roses identify the eastern and western towers.
+                    post(0,0,[(7.47,.15),(8.44,.093)],'Gold',7)
+                    with drive((0,0,8.36),(0,0,1),.381+.097*k,1.08):
+                        ring(0,0,8.36,1.01,.092,'Brass',18)
+                        for i in range(8):
+                            a=i*pi/4
+                            def ray(u,v):
+                                return (cos(a)*u-sin(a)*v,8.36+sin(a)*u+cos(a)*v)
+                            cutout([ray(.09,.18),ray(.984 if i%2 else 1.361,0),ray(.09,-.18)],
+                                   -.075,.15,'Sea' if i%2 else 'Gold')
+                        disk(0,.141,8.36,.355,.282,'Lantern',12)
+                else:
                     # Wind indicator cast as a trireme with a gilded ram.
                     post(0,0,[(7.49,.18),(7.76,.21),(7.97,.111)],'Ivory',10)
                     with drive((0,0,7.86),(0,0,1),.474+.092*k,1.14):
@@ -210,6 +239,7 @@ def rome():
                         post(x+u,-.937,[(.514,.212),(.68,.206),(.794,.142),(2.302,.131),(2.56,.231)],'Porcelain',7)
                     box(x,-.949,.827,.682,.17,1.46,'Garnet')
                     disk(x,-1.032,1.784,.242,.134,'Gold',8)
+                    disk(x,-1.156,1.784,.149,.112,'Lantern',8)
                 for i in range(13):
                     arc(0,-.967,2.159,1.544,.575 if i==6 else .431,i*pi/13+.004,(i+1)*pi/13-.004,
                         1.934,'Porcelain' if i%2 else 'Ivory',1)
@@ -220,6 +250,22 @@ def rome():
                     box(j*.484,-1.153,4.601,.267,.098,.354,'Gold')
                 box(0,0,5.169,7.29,2.326,.207,'Ivory',.041)
                 cap([(3.82,1.38,5.36,0),(3.82,1.38,5.491,0),(2.52,.154,6.424,0)],'Garnet','Brass')
+                if k%2==0:
+                    # High cisterns bear a stepped crest and two braziers.
+                    box(0,0,6.37,5.36,.48,.175,'Brick')
+                    for s in (-1,1):
+                        x=2.327*s
+                        post(x,0,[(6.29,.34),(6.613,.38),(6.83,.21),(7.21,.68)],'Bronze',9)
+                        post(x,0,[(7.17,.73),(7.33,.719)],'Gold',9)
+                        for j in (-1,0,1):
+                            u=x+j*.317
+                            kit.mesh.lathe([(u,0,7.28,.215,.265),(u-.047,0,7.673,.168,.17),
+                                            (u+.181,0,8.417-.41*abs(j),.021,.021)],
+                                           kit.colors['Flame' if j else 'Lantern'],6)
+                        for j in (0,1,2):
+                            x=s*(.35+.59*j)
+                            box(x,0,6.52,.52,.33,.93-.24*j,'Ivory')
+                            disk(x,-.163,6.747,.124,.08,'Brass',7)
                 if k%2==1:
                     # Scoop wheels take their lower paddles into the channel.
                     # The bearing runs into the two stone cheeks of the arch.
@@ -294,9 +340,31 @@ def nordic():
                     for j in range(3):
                         x=-1.613-.284*j
                         pole([(x,0,-.071),(x-.12,0,-.44)],.087,'Copper',5)
-    for k in (0,2):
+    for k in range(4):
         with place(0,0,0,k*pi/2):
             with place(-1.64,25.55,0,.065*k):
+                # The doors of the outer two sheds face the water. Frame
+                # their round windows and carry the snow over the eaves.
+                for side in (-1,1):
+                    with place(side*2.39,0,6.08):
+                        for s in (-1,1):
+                            pole([(s*2.54,-3.22,2.52),(0,-3.22,6.18)],.101,'Glacier',5)
+                            box(s*1.72,-2.61,-.23,.23,.33,2.99,'Maple')
+                            pole([(s*1.35,-2.91,.54),(s*.14,-2.91,2.24)],.092,'Maple',5)
+                        box(0,-2.96,2.54,4.73,.42,.27,'Maple')
+                        arc(0,-3.262,3.76,.49,.114,0,tau,.21,'Brass',10)
+                        for j in (-1,1):
+                            pole([(-.35,-3.286,3.76+.35*j),(.35,-3.286,3.76-.35*j)],.048,'Tar',4)
+                        pole([(0,-3.14,6.21),(0,3.13,6.21)],.189,'Glacier',6)
+                        # A timber-framed row of lit windows in the end wall.
+                        with place(2.07*side,0,0,side*pi/2):
+                            box(0,-.038,.78,3.87,.154,1.26,'Tar')
+                            for j in range(-2,3):
+                                box(j*.726,-.122,.916,.47,.12,.934,'Lantern')
+                            for h in (.641,2.07):
+                                box(0,-.07,h,5.08,.29,.176,'Maple')
+                if k%2:
+                    continue
                 # Timber footway along the twin boat sheds.
                 for s in (-1,1):
                     post(s*4.71,-3.77,[(5.96,.171),(8.716,.152),(9.32,.08)],'Maple',7)
@@ -331,6 +399,16 @@ def cyber():
                 # Inspection trolley riding the outside of the barrel vault.
                 for s in (-1,1):
                     box(s*.4,0,3.709,.112,12.64,.132,'Arc')
+                # Swept arrival gates point along each high line.
+                if k%2==0:
+                    for s in (-1,1):
+                        for i in range(3):
+                            a=s*(6.18+i*.938)
+                            arc(0,a-.14,1.14,2.37+i*.143,.241,.15,pi-.15,.28,'Indigo',10)
+                            arc(0,a-.16,1.14,2.359+i*.143,.096,.16,pi-.16,.32,
+                                'Signal' if i==1 else 'Arc',10)
+                            for side in (-1,1):
+                                pole([(side*1.03,a,.55),(side*(2.44+i*.143),a,1.61)],.17,'Pewter',5)
                 with drive((0,0,0),(0,1,0),.52+.052*k,-4.73):
                     plate(0,0,3.782,1.51,2.84,.311,.319,'Obsidian')
                     plate(0,0,4.047,1.296,2.646,.609,.344,'Indigo')
@@ -387,10 +465,39 @@ def steam():
                 # Fluted bezel, case screws and the pressure feed.
                 for j in range(8):
                     a=(j+.5)*pi/4
-                    disk(2.086*cos(a),-.92,4.2+2.086*sin(a),.101,.175,'Ivory',6)
+                    disk(2.086*cos(a),-.92,4.2+2.086*sin(a),.101,.175,'Lantern',6)
+                if not k%2:
+                    arc(0,-1.018,4.2,1.89,.072,0,tau,.088,'Lantern',24)
                 for s in (-1,1):
                     pole([(s*1.69,0,5.23),(s*2.35,0,5.23),(s*2.59,0,4.98),(s*2.59,0,4.281),
                           (s*3.34,0,4.281)],.164,'Copper',7)
+                # A sight glass on the boiler face. The enamel index moves
+                # in front of the glass, within its two copper end stops.
+                box(0,-1.37,.54,4.36,.16,1.22,'Tar')
+                for h in (.68,1.52):
+                    box(0,-1.494,h,4.19,.162,.148,'Copper')
+                for j in range(-4,5):
+                    box(j*.44,-1.48,.897,.309,.087,.545,'Flame' if abs(j)>2 else 'Lantern')
+                with drive((0,0,0),(1,0,0),.76+.18*k,-1.62):
+                    box(0,-1.662,.62,.209,.191,1.091,'Patina',.041)
+                    disk(0,-1.731,1.16,.241,.15,'Brass',10)
+                    disk(0,-1.87,1.16,.145,.044,'Tar',8)
+                # Alternate an expansion loop and a pair of fluted
+                # exhaust cowls. Both connect to the pressure feeds.
+                if k%2:
+                    pole([(-3.36,.27,4.64),(-2.39,.27,4.64),(-2.39,.27,6.67),
+                          (-1.71,.27,7.35),(1.71,.27,7.35),(2.39,.27,6.67),
+                          (2.39,.27,4.64),(3.36,.27,4.64)],.242,'Copper',8)
+                    for j in (-1,0,1):
+                        pole([(1.37*j-.11,.27,7.35),(1.37*j+.11,.27,7.35)],.333,'Brass',8)
+                else:
+                    for s in (-1,1):
+                        x=s*3.36
+                        h=6.9+1.39*s
+                        post(x,0,[(h-1.82,.54),(h-1.57,.79),(h-.88,.79),(h-.62,.54)],'Patina',10)
+                        for j in range(8):
+                            a=j*pi/4
+                            box(x+.766*cos(a),.766*sin(a),h-1.58,.15,.15,.711,'Brass')
 
 
 def springs():
@@ -406,6 +513,13 @@ def springs():
                     post(x,1.18,[(14.41,1.46),(14.73,1.46),(15.6,.69),(17.16,.114)],'Garnet' if k%2 else 'Vermilion',10)
                     post(x,1.18,[(16.86,.094),(17.42,.293),(17.78,.042)],'Citrus',8)
                     disk(x,.19,14.07,.52,.18,'Lantern',10)
+                    # Each pennant turns around the turret's own finial.
+                    post(x,1.18,[(17.68,.083),(18.93,.069),(19.031,.126)],'Brass',6)
+                    with drive((x,1.18,17.74),(0,0,1),1.193+.105*s,.373):
+                        cutout([(x,18.825),(x+s*1.16,18.939),(x+s*2.121,18.54),
+                                (x+s*1.752,18.251),(x+s*1.98,17.848),(x+s*.91,18.152),
+                                (x,17.983)],1.13,.098,'Signal' if k%2 else 'Sea')
+                        disk(x+s*.637,1.221,18.483,.247,.139,'Citrus',8)
                     for i in (-1,0,1):
                         box(x+i*.46,.43,12.41,.25,.25,.95,'Indigo')
                 for j,c in enumerate(('Sea','Verde','Vine','Citrus','Flame','Signal')):
@@ -438,6 +552,16 @@ def ink():
                     plate(0,0,17.42,1.69,1.66,3.17,.32,'Brace')
                     post(0,0,[(20.43,.39),(21.22,.21),(23.73,.095)],'Pewter',6)
                     post(0,0,[(23.52,.16),(23.9,.26),(24.17,.073)],'Signal',6)
+                    # Outriggers and a stack of enamel lightning fins
+                    # make the relay readable in profile as well as head on.
+                    for sign in (-1,1):
+                        with place(0,0,0,sign*pi/2):
+                            for j in range(3):
+                                z=16.48+j*1.12
+                                w=1.92-.31*j
+                                cutout([(-w,z+.61),(w,z+.61),(w-.39,z),(-w+.39,z)],-.96,.31,'Indigo')
+                                box(0,-.979,z+.286,w*1.37,.113,.197,'Strip' if j==1 else 'Ocean')
+                            pole([(0,-.87,19.65),(0,-.87,20.23),(0,0,20.23)],.145,'Gold',6)
                     # Opposing satellite dishes sweep the print district.
                     with drive((0,0,22.58),(0,0,1),.38+.079*k,.951):
                         pole([(0,-.58,22.58),(0,.58,22.58)],.152,'Obsidian',6)

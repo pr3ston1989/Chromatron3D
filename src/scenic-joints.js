@@ -12,9 +12,14 @@ const bearingAttributes=`
 // the second distinguishes a linear guide from an angular travel stop.
 export function articulate(shader,clock){
  shader.uniforms.mechanismTime=clock;
- shader.vertexShader=bearingAttributes+'uniform float mechanismTime;\n'+shader.vertexShader
+ // One exact 24-bit integer per vertex. Decode before interpolation so
+ // that light fades linearly across a facet, including on moving parts.
+ const light='varying vec3 vLocalBounce;\n';
+ shader.vertexShader=light+bearingAttributes+'attribute highp float _spill;\nuniform float mechanismTime;\n'+shader.vertexShader
  .replace('#include <beginnormal_vertex>',`
   #include <beginnormal_vertex>
+  highp vec3 bytes=mod(floor(_spill*vec3(1.,1./256.,1./65536.)),256.)/255.;
+  vLocalBounce=bytes*bytes;
   vec3 drivenPoint=position;
   if(uv2.x!=0. && mechanismTime!=0.){
    float phase=uv2.x*mechanismTime;
@@ -30,6 +35,10 @@ export function articulate(shader,clock){
   }
  `)
  .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed=drivenPoint;');
+ shader.fragmentShader=light+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+  #include <emissivemap_fragment>
+  totalEmissiveRadiance+=vLocalBounce*(.14+.72*diffuseColor.rgb);
+ `);
 }
 
 // The land depth prepass and cached shadow map must never leave the

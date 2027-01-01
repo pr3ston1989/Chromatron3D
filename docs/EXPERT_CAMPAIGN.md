@@ -726,3 +726,30 @@ and the distance from the optical field. A change of viewing angle can
 bring a landmark into focus while the ridge stays soft. Samples across
 a depth discontinuity are rejected in both directions. Use
 `node --test tests/scene-relief.test.js` to check the camera scale.
+
+### Light inside the landmark models (0.2.106)
+
+Inspect Coupling 1 from the harbour for the lit side galleries of the
+boat sheds. In Paradox 5 follow the index below the manometer. Opposite
+banks use either a looped copper feed or two fluted exhaust cowls. In
+Chromatron 4–9 the drum winds with the diving bell. At 0.5 m radius,
+1.63 radians of drum motion match the 0.815 m excursion of the bell.
+
+Run Blender in background mode with `-P tools/blender/assets/court-halls.py`
+and then `-P tools/blender/assets/vistas.py`. Each export bakes a 1.8 m
+local light field in `scenic_joints.py`. A lamp and its receiver must
+share a rigid frame and a clear line of sight. The glTF attribute
+`_spill` packs three square-root RGB bytes in one float per vertex.
+`src/scenic-joints.js` decodes the bytes before interpolation. The
+existing static probes provide broader illumination. Rebuild them
+after changes to the courtyard models with
+`node tools/bake-court-radiance.mjs` and
+`node tools/bake-scenic-probes.mjs --courts`. Run
+`node --test tests/scenic-joints.test.js` to validate the attribute,
+movement and clearance. Check the linked WebGL programs locally with
+`npm run test:e2e -- e2e/abutments.spec.js --workers=1`.
+
+When turning the camera across the negative Z direction, inspect the
+upper sky in Paradox 5. Cloud, smoke and aurora noise wraps at a full
+turn. Run `npm run test:e2e -- e2e/sky-meridian.spec.js` to compare
+the two sides of the seam in all six atmospheric shaders.

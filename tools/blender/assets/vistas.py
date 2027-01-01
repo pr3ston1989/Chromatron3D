@@ -74,6 +74,20 @@ def heliostat():
                     t=i*pi/6
                     pole([(r*cos(t),-.169,3.74+r*sin(t)) for r in (.287,2.72)],.066,'Brass',5)
                 disk(0,-.163,3.74,.458,.14,'Beam',10)
+                # The fanlight doubles as a ventilator. A broad gilded
+                # bezel holds the axle well clear of the glass tracery.
+                ring(0,-.327,3.74,1.42,.109,'Ivory',24)
+                disk(0,-.244,3.74,.23,.347,'Iron',12)
+                with drive((0,-.489,3.74),(0,1,0),s*.592):
+                    for j in range(6):
+                        a=j*pi/3
+                        def leaf(r,w,b,d):
+                            return [(r*cos(a)-u*sin(a),v,3.74+r*sin(a)+u*cos(a))
+                                    for u,v in ((b-w,d),(b,d-.122),(b+w,d+.07),(b,d+.091))]
+                        kit.mesh.loft([leaf(.133,.086,0,-.481),leaf(.811,.314,.11,-.484),
+                                       leaf(1.184,.198,.346,-.503),leaf(1.229,.029,.515,-.562)],
+                                      kit.colors['Brass' if j%2 else 'Ivory'])
+                    disk(0,-.456,3.74,.309,.241,'Beam',12)
                 box(0,0,.02,2.72,.47,2.55,'Jade')
                 for j in (-1,1):
                     box(j*.55,-.28,.04,.96,.16,2.41,'Maple',.039)
@@ -138,6 +152,21 @@ def grotto():
             x,z=5.56*cos(t),2.82+5.56*sin(t)
             disk(x,-.81,z,.685,.34,'Aubergine',8)
             disk(x,-1.15,z,.429,.073,'Glint',8)
+            # Faceted sockets and a dark outer rim frame each opal.
+            ring(x,-1.17,z,.574,.073,'Brass',12)
+            for s in (-1,1):
+                u=t+.156*s
+                pole([(r*cos(u),-.948,2.82+r*sin(u)) for r in (4.997,5.92)],.088,'Opal',5)
+        # A crown of irregular geodes grows directly out of the ring.
+        for i in range(-5,6):
+            a=pi*.5+i*.214
+            r=5.61
+            h=1.09+.622*cos(i*2.691)+.75*(1.-abs(i)/5.)
+            def shard(d,w,b):
+                return [(d*cos(a)-sin(a)*(b+w*cos(t*pi/3)),w*sin(t*pi/3),
+                         2.82+d*sin(a)+cos(a)*(b+w*cos(t*pi/3))) for t in range(6)]
+            kit.mesh.loft([shard(r,.466,0),shard(r+h*.65,.391,.052),shard(r+h,.061,.17)],
+                          kit.colors['Quartz'],[kit.colors['Sapphire' if i%2 else 'Opal'],kit.colors['Quartz']])
 
 
 def frost():
@@ -164,6 +193,14 @@ def frost():
             pole(seam(1.315,3.612),.123,'Orange',8)
             pole(seam(.878,3.61),.051,'Tin',6)
             pole([(s*3.47,0,3.69),(s*3.66,0,3.69)],.538,'Pewter',12)
+            # Curved maintenance rails sit above the hemisphere. Divide
+            # the snow shield into latitude bands using raised lock seams.
+            for j in (3,6,9,12,15):
+                a=j*pi/18
+                pole([(s*3.607*cos(t),3.607*sin(t)*cos(a),3.69+3.607*sin(t)*sin(a))
+                      for t in [.14+.117*u for u in range(11)]],.047,'Tin',5)
+            for r,h,c in ((.41,3.72,'Ice'),(.261,3.84,'Tin'),(.136,3.88,'Orange')):
+                pole([(s*(h-.139),0,3.69),(s*h,0,3.69)],r,c,12)
         with drive((0,0,4.01),(1,0,0),.331,.316):
             for a,b,r,c in ((0,3.92,.687,'Pewter'),(1.98,2.24,.816,'Glacier'),
                             (3.61,4.63,.808,'Orange'),(4.32,4.84,.858,'Pewter'),
@@ -181,6 +218,11 @@ def frost():
         for s in (-1,1):
             post(s*3.963,0,[(-.07,.116),(2.38,.096),(3.67,.043)],'Tin',7)
             post(s*3.963,0,[(3.65,.094),(3.88,.113)],'Beam',7)
+            for j in range(5):
+                y=(j-2)*1.568
+                post(s*4.181,y,[(0,.092),(.91,.084)],'Orange',6)
+            for z in (.37,.91):
+                pole([(s*4.181,-3.14,z),(s*4.181,3.14,z)],.061,'Glacier',6)
 
 
 def forge():
@@ -199,6 +241,19 @@ def forge():
             for i in range(12):
                 a=tau*i/12
                 pole([(s*x,.998*cos(a),6.31+.998*sin(a)) for x in (4.06,4.24)],.145,'Gold',5)
+            # Recessed bull gears transmit the tilt around the trunnion.
+            # The sign of the motion is shared with the vessel below.
+            with drive((x,0,6.31),(1,0,0),.52,.41):
+                with place(s*4.35,0,6.31,pi/2):
+                    ring(0,0,0,1.192,.18,'Iron',22)
+                    disk(0,.15,0,.495,.3,'Copper',12)
+                    disk(0,.193,0,.237,.386,'Orange',10)
+                    for j in range(8):
+                        a=j*pi/4
+                        pole([(r*cos(a),0,r*sin(a)) for r in (.362,1.24)],.107,'Gold',5)
+                    for j in range(16):
+                        a=j*pi/8
+                        pole([(r*cos(a),0,r*sin(a)) for r in (1.19,1.51)],.166,'Bronze',5)
         first=len(kit.mesh.vertices)
         post(0,0,[(-4.52,.371),(-4.16,1.571),(-2.87,2.264),(1.72,2.486),(3.44,1.78),(4.36,1.641)],'Tar',20)
         for h,r,c in ((-3.54,2.05,'Bronze'),(-2.83,2.36,'Orange'),(-2.49,2.38,'Iron'),
@@ -247,6 +302,18 @@ def abyss():
                 egg(x*1.23,y,1.63+j*.45,.265,.251,.342,'Glint')
         # A long cable retracts through a fixed drum in the lintel.
         pole([(-.679,0,10.23),(.679,0,10.23)],.48,'Copper',12)
+        for s in (-1,1):
+            pole([(s*.61,0,10.23),(s*.781,0,10.23)],.664,'Tin',12)
+        # The line moves by 0.815 m, so a drum of radius .5 m rocks
+        # through 1.63 radians. Stagger the brass wire and the two rims.
+        with drive((0,0,10.23),(1,0,0),-.581,1.63):
+            for j in range(-3,4):
+                x=j*.154
+                pole([(x-.043,0,10.23),(x+.043,0,10.23)],.509,'Brass',14)
+            for j in range(6):
+                a=j*pi/3
+                pole([(-.579,.516*cos(a),10.23+.516*sin(a)),(.579,.516*cos(a),10.23+.516*sin(a))],
+                     .046,'Glint' if j==0 else 'Copper',6)
         pole([(0,0,6.26),(0,0,10.27)],.113,'Tar')
         for h,r,c in ((.05,4.38,'Brass'),(.312,4.01,'Arc')):
             post(0,0,[(h,r),(h+.25,r*.986)],c,20)
@@ -260,6 +327,9 @@ def abyss():
                 if i%2==0:
                     disk(0,-2.192,3.937,1.191,.446,'Tar',16)
                     ring(0,-2.69,3.937,1.106,.151,'Brass',18)
+                    for j in range(10):
+                        t=j*pi/5
+                        disk(1.083*cos(t),-2.722,3.937+1.083*sin(t),.086,.164,'Ice',6)
                     egg(0,-2.64,3.937,.912,.584,.927,'Aqua')
                     egg(-.29,-3.13,4.234,.169,.082,.177,'Glint')
                 else:
@@ -295,6 +365,11 @@ def sanctuary():
             r=5.75 if i%2 else 6.62
             kit.mesh.loft([petal(4.62,.243,2.13),petal(5.11,.61,2.12),petal(r,.047,1.82)],
                           kit.colors['Copper' if i%2 else 'Brass'])
+            # Inset folded enamel. Each outer leaf retains a metal margin.
+            kit.mesh.loft([petal(4.89,.083,1.874),petal(5.136,.343,1.94),
+                           petal(r-.217,.018,1.778)],kit.colors['Opal' if i%2 else 'Eaves'])
+            pole([(q*cos(a),y,3.91+q*sin(a)) for q,y in
+                  ((4.73,1.657),(5.11,1.61),(r-.21,1.508))],.049,'Gold',5)
             egg(4.49*cos(a),1.79,3.91+4.49*sin(a),.16,.128,.16,'Beam')
             if i%3==0:
                 x,h=3.98*cos(a),3.91+3.98*sin(a)
@@ -328,6 +403,14 @@ def observatory():
                 box(0,-9.8,-1.42,1.94,.165,.11,'Arc' if i%2 else 'Beam')
                 if i%2==0:
                     pole([(0,-7.01,-1.42),(0,-6.78,1.23),(0,-5.24,2.38)],.159,'Pewter',6)
+                else:
+                    # Interleaved cryogenic lines bypass the tracker mast.
+                    for s in (-1,1):
+                        x=s*1.168
+                        pole([(0,-4.76,-1.55),(x,-6.063,-1.81),(x,-9.41,-1.81),
+                              (0,-9.41,-1.56)],.153,'Tin',7)
+                        for y in (-6.62,-8.92):
+                            pole([(x,y,-1.81),(x,y-.163,-1.81)],.193,'Beam',8)
                 # Tracking panels extend out from the fixed collector skirt.
                 pole([(0,-9.41,-1.56),(0,-10.51,-1.32),(0,-10.51,.97)],.219,'Tin',7)
                 pole([(-2.01,-10.51,.94),(2.01,-10.51,.94)],.173,'Pewter',8)
@@ -341,6 +424,9 @@ def observatory():
                                 plate(x+.491*j,y,1.049,.896,.468,.084,.052,'Sapphire')
                             box(x,y,1.118,.044,.52,.034,'Opal')
                         box(x,-12.13,.91,1.62,.092,.116,'Beam' if i%3 else 'Arc')
+                        for k in (-1,1):
+                            box(x+k*1.041,-10.51,1.042,.059,3.036,.077,'Brass')
+                            box(x,-10.51+k*.781,.881,2.046,.154,.113,'Pewter')
 
 
 def shipyard():
@@ -387,6 +473,17 @@ def shipyard():
             pole([(1.41*cos(a),y,2.62+1.41*sin(a)) for y in (-2.53,2.86)],.11,'Pewter',5)
         disk(0,-3.165,2.62,1.209,.067,'Obsidian',18)
         ring(0,-3.271,2.62,.92,.16,'Arc',22)
+        # Flared exhaust shroud. Individually folded heat shields follow
+        # the fan but stay clear of its entire swept disc.
+        for i in range(12):
+            a=i*pi/6
+            def shroud(r,d,w):
+                return [(q*cos(a+t),d,2.62+q*sin(a+t)) for q,t in
+                        ((r,-w),(r+.121,-w),(r+.121,w),(r,w))]
+            kit.mesh.loft([shroud(1.451,-3.16,.244),shroud(1.357,-3.61,.232),
+                           shroud(1.218,-3.88,.171)],kit.colors['Tin' if i%3 else 'Copper'])
+            pole([(r*cos(a),y,2.62+r*sin(a)) for r,y in ((1.281,-3.746),(1.24,-3.896))],
+                 .081,'Arc',6)
         with drive((0,-3.32,2.62),(0,1,0),1.04):
             for i in range(9):
                 a=tau*i/9
