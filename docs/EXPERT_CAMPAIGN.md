@@ -718,3 +718,11 @@ At low pitch, `src/court-depth.js` now applies the near-bank offset along
 the view direction. Its transition spans 9.8 metres. When adjusting the
 camera, check the nearest cherry trees on Paradox 10, the boiler on
 Paradox 5 and the slipway on Coupling 1 from a wide, shallow angle.
+
+For the Ultra and Cinematic focus pass, check a turbine blade against
+space in Chromatron 2–32 and the brass frames against the greenhouse in
+Chromatron 1–39. The filter uses the projected height at each surface
+and the distance from the optical field. A change of viewing angle can
+bring a landmark into focus while the ridge stays soft. Samples across
+a depth discontinuity are rejected in both directions. Use
+`node --test tests/scene-relief.test.js` to check the camera scale.

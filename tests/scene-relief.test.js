@@ -40,6 +40,29 @@ test('contact shading uses a single reusable depth attachment only at high quali
  relief.dispose();target.dispose();grade.dispose();
 });
 
+test('focus follows the size of a landmark in the camera even with zoom and a cropped viewport',()=>{
+ const camera=new PerspectiveCamera(40,16/9,.1,200);
+ const grade=new ShaderPass({uniforms:{},vertexShader:'void main(){}',fragmentShader:'void main(){}'});
+ const relief=new SceneRelief(camera,grade);
+ const target=new WebGLRenderTarget(1280,720);
+ relief.setQuality('ultra',target);
+ for(const [w,h,zoom] of [[1093,614,1],[1280,720,1.8],[1366,768,.8],[3840,2160,1]]){
+  camera.zoom=zoom;
+  camera.setViewOffset(w,h,17,31,w,h-48);
+  camera.updateMatrixWorld();
+  relief.render({setRenderTarget(){},render(){}},null,target);
+  const scale=grade.uniforms.clipRange.value.w;
+  for(const z of [18,43,86]){
+   const top=new Vector3(3,2,-z).project(camera).y;
+   const bottom=new Vector3(3,-2,-z).project(camera).y;
+   // The projected fraction of a four-metre building must be the same
+   // whether derived from its endpoints or from the focus pass.
+   assert.ok(Math.abs((top-bottom)/2-4/(scale*z))<1e-8);
+  }
+ }
+ relief.dispose();target.dispose();grade.dispose();
+});
+
 test('depth pass reconstructs world coordinates on tilted and offset overhead cameras',()=>{
  const camera=new PerspectiveCamera(40,1366/768,.1,200);
  const grade=new ShaderPass({uniforms:{},vertexShader:'void main(){}',fragmentShader:'void main(){}'});

@@ -107,21 +107,29 @@ export const resolveRelief=`
   if(layers.y<.002)return light;
   float farField=layers.x;
   vec2 size=vec2(textureSize(source,0));
-  vec2 pitch=clamp(size.y/900.,.82,3.)*farField/size;
-  // Paired bilinear samples in a rotated cross. Reject taps in front of
-  // this surface, particularly the bright handrail against a dark drop.
+  // z * (2 / projection[1][1]) is the visible height in metres here.
+  // A quay beside the camera can be as far from the board as a ridge.
+  // Resolve its lattice and moving parts, even at grazing angles. Keep
+  // the skyline soft when the camera swings towards the distant bank.
+  float reach=smoothstep(32.,63.,z*clipRange.w);
+  float skyline=smoothstep(31.,53.,max(abs(p.x),abs(p.z)));
+  float recession=1.-(1.-reach)*(1.-skyline);
+  float spread=mix(.56,1.,recession);
+  vec2 pitch=clamp(size.y/900.,.82,3.)*farField*spread/size;
+  // Reject taps across either side of a silhouette. This protects both
+  // the bright handrail and the dark drop immediately behind it.
   vec2 v=vec2(1.34,.63);
   vec3 sum=light;
   float count=1.;
   for(int i=0;i<4;i++){
    vec2 q=uv+v*pitch;
    float gap=z-eyeDistance(q);
-   float weight=1.-smoothstep(.15,.55+.016*z,gap);
+   float weight=1.-smoothstep(.15,.55+.016*z,abs(gap));
    sum+=weight*textureLod(source,q,0.).rgb;
    count+=weight;
    v=vec2(-v.y,v.x);
   }
-  light=mix(light,sum/count,farField*.86);
+  light=mix(light,sum/count,farField*mix(.34,.86,recession));
   float sparkle=smoothstep(.24,1.08,max(light.r,max(light.g,light.b)));
   // Protect beacons and luminous rock. Let the recesses of the
   // foreground retain cool fill, instead of tinting every surface equally.
