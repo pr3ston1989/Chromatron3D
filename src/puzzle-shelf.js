@@ -7,6 +7,7 @@ import {t} from './i18n.js';
 const pageSize=6;
 const number=entry=>String(entry.index+1).padStart(3,'0');
 const caption=entry=>entry.caption+'  ·  '+number(entry);
+const savedLabels=entry=>entry.best?['★',...entry.variants]:entry.variants;
 function node(tag,text){
  const result=document.createElement(tag);
  if(text)result.textContent=text;
@@ -37,7 +38,7 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
   return {saved,result:trace(saved),kind:'shelfBeginning'};
  }
  function preview(entry){
-  const {pinned,title,art,variants,status}=entry;
+  const {pinned,title,art,status}=entry,variants=savedLabels(entry);
   $('shelf-detail').style.setProperty('--region',art.accent);
   $('shelf-hero').style.setProperty('--cover',art.image);
   $('shelf-label').textContent=caption(entry);
@@ -80,9 +81,9 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,c
    mark.setAttribute('aria-label',tr('shelfPinned'));
    flags.append(mark);
   }
-  if(entry.variants.length){
-   const label=node('b',entry.variants.join(' '));
-   label.title=tr('variantsTitle');
+  if(filters.variants(entry)){
+   const label=node('b',savedLabels(entry).join(' '));
+   label.title=tr(entry.best?'bestTitle':'variantsTitle');
    flags.append(label);
   }
   const badge=entry.current?'shelfCurrent':entry.draft?'shelfDraft':

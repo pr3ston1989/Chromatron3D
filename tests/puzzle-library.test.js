@@ -8,6 +8,7 @@ import {stagePresentation} from '../src/stage-presentation.js';
 import {campaignWorld} from '../src/campaign-worlds.js';
 import {draftKey} from '../src/puzzle-drafts.js';
 import {variantKey} from '../src/board-variants.js';
+import {bestKey} from '../src/best-attempt.js';
 
 const sources=[
  ['paradox','Paradoks',PARADOX_LEVELS],
@@ -48,6 +49,17 @@ test('compact classic addresses select the right part and never expose locked pu
  }
  assert.equal(searchLibrary(entries,'chromatron 2').length,50);
  assert.equal(searchLibrary(entries,'3-15').length,0);
+});
+
+test('a best attempt can be found after a reset even without any manual layouts',()=>{
+ const key=bestKey(options.baseKey(sources[0].packId,12));
+ const entries=catalog(sources,{...options,read:k=>k===key?'automatic':null});
+ const saved=entries.filter(filters.variants);
+ assert.equal(saved.length,1);
+ assert.equal(saved[0].index,12);
+ assert.equal(saved[0].best,true);
+ assert.equal(saved[0].draft,false);
+ assert.deepEqual(saved[0].variants,[]);
 });
 
 test('archive entries use the same localised titles as the atlas',()=>{

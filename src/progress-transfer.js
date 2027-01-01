@@ -1,4 +1,5 @@
 import {slots,variantKey,readVariant} from './board-variants.js';
+import {bestKey,readBest} from './best-attempt.js';
 import {pinKey} from './puzzle-library.js';
 import {normalizeWallet,stageKey,SOLVE_REWARD,START_CREDITS,HINT_COSTS} from './hint-economy.js';
 import {encodePuzzleDraft} from './puzzle-drafts.js';
@@ -32,10 +33,12 @@ export function captureProgress({storage,sources,baseKey}){
   const completed=name=>[...new Set(JSON.parse(read(name)??'[]').filter(i=>validIndex(i,pack.length)))];
   const solved=completed('solved'),skipped=completed('skipped').filter(i=>!solved.includes(i));
   const last=Number(read('level')),index=validIndex(last,pack.length)?last:0;
-  const pinned=[],layouts=[];
+  const pinned=[],layouts=[],bests=[];
   for(let i=0;i<pack.length;i++){
    if(get(pinKey(id,i))==='1')pinned.push(i);
    const base=baseKey(id,i);
+   const best=get(bestKey(base));
+   if(best)bests.push({i,base,raw:best});
    const saves={};
    for(const place of places){
     const raw=get(locationKey(base,place));
@@ -47,8 +50,8 @@ export function captureProgress({storage,sources,baseKey}){
     if(validIndex(legacy,4)&&legacy>(wallet.unlocked[key]||0))wallet.unlocked[key]=legacy;
    }
   }
-  if(solved.length||skipped.length||pinned.length||layouts.length||index||resume===campaign)
-   packs.push({campaign,id,index,solved,skipped,pinned,layouts});
+  if(solved.length||skipped.length||pinned.length||layouts.length||bests.length||index||resume===campaign)
+   packs.push({campaign,id,index,solved,skipped,pinned,layouts,...(bests.length?{bests}:{})});
  }
  // Zero entries are created just by visiting a stage.
  wallet.unlocked=Object.fromEntries(Object.entries(wallet.unlocked).filter(([,n])=>n));
@@ -56,10 +59,11 @@ export function captureProgress({storage,sources,baseKey}){
 }
 
 export function progressCounts({packs,wallet}){
- const counts={solved:0,skipped:0,pinned:0,drafts:0,variants:0,credits:wallet.balance,
+ const counts={solved:0,skipped:0,pinned:0,drafts:0,variants:0,bests:0,credits:wallet.balance,
   hints:Object.values(wallet.unlocked).reduce((a,b)=>a+b,0)};
  for(const p of packs){
   for(const name of ['solved','skipped','pinned'])counts[name]+=p[name].length;
+  counts.bests+=p.bests?.length??0;
   for(const {saves} of p.layouts){
    if(saves.live)counts.drafts++;
    counts.variants+=slots.filter(s=>saves[s]).length;
@@ -74,6 +78,7 @@ export function exportProgress(context){
  for(const saved of snapshot.packs){
   const {pack}=context.sources.find(s=>s.campaign===saved.campaign);
   checkLayouts(saved,pack,context);
+  checkBests(saved,pack,context);
  }
  return JSON.stringify(snapshot);
 }
@@ -118,6 +123,21 @@ function checkLayouts(p,pack,{initial,baseKey}){
    const layout=readVariant(level,pieces,raw);
    requireValue(layout?.saved&&encodePuzzleDraft(level,layout.saved,movable)===raw);
   }
+ }
+}
+// Optional v1 extension. Keep automatic records outside the four normal
+// layout locations so an older importer can still read the other saves.
+function checkBests({bests=[],id},pack,{initial,baseKey},accept){
+ requireValue(Array.isArray(bests)&&bests.length<=pack.length);
+ const seen=new Set();
+ for(const {i,base,raw} of bests){
+  requireValue(validIndex(i,pack.length)&&!seen.has(i));
+  seen.add(i);
+  requireValue(base===baseKey(id,i),'transferMismatch');
+  const level=pack[i],pieces=initial(level,level.pieces.map((_,id)=>({id:id+1})));
+  const best=readBest(level,pieces,raw);
+  requireValue(best);
+  accept?.({i,base,raw},best.result.active,level,pieces);
  }
 }
 function mergeLayouts(target,incoming,stats){
@@ -173,6 +193,17 @@ export function planProgress(context,text){
   }
   for(const i of p.pinned)stage(pinKey(id,i),'1');
   existing.pinned=unique(existing.pinned,p.pinned);
+  checkBests(p,pack,context,(entry,score,level,pieces)=>{
+   const bests=(existing.bests??=[]);
+   const at=bests.findIndex(row=>row.i===entry.i);
+   if(at>=0){
+    const localBest=readBest(level,pieces,bests[at].raw);
+    if(localBest&&localBest.result.active>=score)return;
+    bests[at]=entry;
+   }else bests.push(entry);
+   stage(bestKey(entry.base),entry.raw);
+   stats.improved=(stats.improved??0)+1;
+  });
   for(const {i,base,saves} of p.layouts){
    let layout=existing.layouts.find(row=>row.i===i);
    if(!layout){layout={i,base,saves:{}};existing.layouts.push(layout)}

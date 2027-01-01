@@ -80,12 +80,15 @@ export function createLightPanel({$,close,compare,locate}){
   drawLightChart($('light-chart').querySelector('canvas'),record,mask);
   $('light-level').textContent=$('level-title').textContent;
   $('light-tip').textContent=unknown?tr('analysisWarning'):
-   active?tr('lightPreview',{slot:slots[active-1]}):tr('lightTip');
+   active===slots.length+1?tr('bestPreview'):active?tr('lightPreview',{slot:slots[active-1]}):tr('lightTip');
   $('light-score').textContent=unknown?'—':tr('variantLit',{active:result.active,total:result.total});
   for(const [i,tab] of tabs.entries()){
    tab.disabled=!layouts[i]?.saved;
    tab.setAttribute('aria-pressed',String(i===active));
-   if(i)tab.setAttribute('aria-label',tr('variantLabel',{slot:slots[i-1]}));
+   if(tab.id==='light-best'){
+    tab.hidden=tab.disabled;
+    tab.setAttribute('aria-label',tr('bestTitle'));
+   }else if(i)tab.setAttribute('aria-label',tr('variantLabel',{slot:slots[i-1]}));
   }
   for(const button of filters){
    const bit=Number(button.dataset.band);

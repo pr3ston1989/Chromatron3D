@@ -9,7 +9,7 @@ export function variantKey(base,slot){
  return base+'-checkpoint'+(slot==='A'?'':'-'+slot);
 }
 
-// Only called when the player opens a comparison or requests a restore.
+// Validate a stored attempt before comparing or restoring it.
 // No scene objects, wallet data or solution are kept in a saved layout.
 export function readVariant(level,pieces,raw){
  if(raw===null)return null;

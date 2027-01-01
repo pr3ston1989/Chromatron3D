@@ -54,6 +54,7 @@ import {pinKey,togglePin} from './puzzle-library.js';
 import {draftKey as storageDraftKey,encodePuzzleDraft,restorePuzzleDraft} from './puzzle-drafts.js';
 import {readVariant,variantKey,writeVariant,compareLayouts} from './board-variants.js';
 import {createVariantPanel} from './variant-panel.js';
+import {createBestAttempt} from './best-attempt.js';
 import {createLightPanel} from './light-panel.js';
 import {createShipyard} from './shipyard.js';
 import {createCampaignArt} from './campaign-art.js';
@@ -823,6 +824,7 @@ function syncScreenFocus(){
  return top;
 }
 function showScreen(id,focusId,opener=document.activeElement){
+ if(['variant-overlay','history-overlay','light-overlay'].includes(id))$('toast').classList.remove('show');
  stopInspection();
  receiverLabels.release();
  clearControlPreview();
@@ -1154,6 +1156,7 @@ function syncDraftIndicator(){
  try{hasDraft=Boolean(gameStorage().getItem(draftKey(currentPackId,levelIndex)))}catch{}
  el.textContent=hasDraft&&!won?t(language,'draftSaved'):'';
 }
+const considerBest=createBestAttempt();
 function persistDraft(){
  if(!pieces.length)return;
  const value=won?null:encodePuzzleDraft(levels[levelIndex],pieces,movable);
@@ -1161,6 +1164,7 @@ function persistDraft(){
   const key=draftKey(currentPackId,levelIndex);
   if(value)gameStorage().setItem(key,value);
   else gameStorage().removeItem(key);
+  if(considerBest(gameStorage(),key,levels[levelIndex],pieces,value,currentResult))variants.mark();
  }catch{}
  syncDraftIndicator();
  if(!$('level-menu').classList.contains('hidden'))renderLevelAtlas();
@@ -3018,6 +3022,7 @@ document.addEventListener('keydown',e=>{
    if(!e.repeat&&!variants.cancel()){
     const thumb=e.target.closest?.('.layout-card')?.querySelector('button.layout-position');
     if(thumb)thumb.click();
+    else if(e.target.closest?.('#variant-best'))$('best-map').click();
     else openLightMap();
    }
    return;
@@ -3426,7 +3431,7 @@ const variants=createVariantPanel({
  restore:(saved,slot)=>{
   closeScreen('variant-overlay');
   restoreLayout(saved);
-  toast(t(language,'variantLoaded',{slot}));
+  toast(t(language,slot==='best'?'bestLoaded':'variantLoaded',{slot}));
  },
  close:()=>closeScreen('variant-overlay')
 });

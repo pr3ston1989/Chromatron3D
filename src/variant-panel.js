@@ -1,5 +1,7 @@
 import {slots,variantKey,readVariant,compareLayouts,saveableLayout,writeVariant} from './board-variants.js';
 import {layoutMap} from './variant-map.js';
+import {bestKey,readBest} from './best-attempt.js';
+import {targetChanges} from './move-history.js';
 import {t} from './i18n.js';
 
 function node(tag,cls,label){
@@ -15,7 +17,7 @@ export function createVariantPanel({$,state,storage,restore,close,sound,openMap}
  function mark(){
   const {base}=state();
   let any=false;
-  try{any=slots.some(slot=>storage().getItem(variantKey(base,slot))!==null)}catch{}
+  try{any=slots.some(slot=>storage().getItem(variantKey(base,slot))!==null)||!!storage().getItem(bestKey(base))}catch{}
   $('variants').classList.toggle('has-layout',any);
  }
  function readLayouts(){
@@ -25,21 +27,56 @@ export function createVariantPanel({$,state,storage,restore,close,sound,openMap}
    try{return readVariant(level,pieces,storage().getItem(variantKey(base,slot)))}
    catch{unavailable=true;return null}
   });
-  return {unavailable,layouts:[{saved:pieces,result},...records]};
+  let best=null;
+  try{best=readBest(level,pieces,storage().getItem(bestKey(base)))}
+  catch{unavailable=true}
+  return {unavailable,layouts:[{saved:pieces,result},...records,best]};
+ }
+ function showBest(layouts,tr,base){
+  const best=layouts.at(-1),{saved:pieces,result}=layouts[0];
+  const load=$('best-load'),map=$('best-map');
+  $('variant-best').hidden=!best;
+  load.onclick=map.onclick=null;
+  if(!best)return;
+  const {active,total}=best.result;
+  $('best-score').textContent=tr('variantLit',{active,total});
+  $('best-bar').style.setProperty('--lit',100*active/total+'%');
+  const {changed}=compareLayouts(pieces,best.saved);
+  const diff=$('best-diff');
+  diff.textContent=changed?tr('variantDiff',{count:changed}):tr('variantMatch');
+  if(changed&&!result.truncated&&!result.unsupported.length){
+   const {gained,lost}=targetChanges(pieces.filter(p=>p.type==='target'),result,best.result);
+   if(gained.length||lost.length){
+    diff.replaceChildren();
+    if(gained.length)diff.append(node('span','best-gain',tr('historyGained')+' +'+gained.length));
+    if(lost.length)diff.append(node('span','best-loss',tr('historyLost')+' −'+lost.length));
+   }
+  }
+  map.onclick=()=>{cancelAction?.();map.focus();openMap(layouts.length-1,layouts)};
+  load.disabled=!changed;
+  load.onclick=()=>{
+   try{
+    if(storage().getItem(bestKey(base))!==best.raw){
+     display(tr('variantConflict'));$('variant-close').focus();return;
+    }
+   }catch{status.textContent=tr('variantStorage');return}
+   restore(best.saved,'best');
+  };
  }
  function display(message='',focusSlot=null){
   cancelAction=null;
   const {level,pieces,result,language,base}=state();
   const tr=(key,values)=>t(language,key,values);
   const draft=saveableLayout(level,pieces,result);
-  const {layouts,unavailable}=readLayouts(),records=layouts.slice(1);
+  const {layouts,unavailable}=readLayouts(),records=layouts.slice(1,-1);
+  showBest(layouts,tr,base);
   const duplicate=records.some(r=>r?.saved&&compareLayouts(pieces,r.saved).changed===0);
   const canWrite=Boolean(draft&&!unavailable&&!duplicate);
   $('variant-level').textContent=$('level-title').textContent;
   status.textContent=message||tr(unavailable?'variantStorage':result.truncated?'variantsTruncated':
    !draft&&!records.some(Boolean)?'variantsStart':'variantsLocal');
   container.replaceChildren();
-  for(const [i,record] of layouts.entries()){
+  for(const [i,record] of layouts.slice(0,-1).entries()){
    const slot=slots[i-1];
    const card=node('section','layout-card');
    card.dataset.slot=slot??'current';

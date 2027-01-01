@@ -18,7 +18,10 @@
  border-radius:3px;opacity:.82
 }
 .layout-library button.layout-position:hover::after{opacity:1}
-#variant-overlay:has(+ #light-overlay:not(.hidden)){visibility:hidden}
+#variant-overlay:has(~ #light-overlay:not(.hidden)){visibility:hidden}
+#light-best[hidden]{display:none}
+#light-layouts #light-best{color:#ffd681;font-size:17px}
+#light-layouts #light-best[aria-pressed=true]{border-color:#e8bc66;background:#453322}
 #light-overlay{
  background:radial-gradient(ellipse at 45% 34%,#10274496,#020a16eb);
  color:#e4effe;font:500 clamp(13px,1.56vh,17px)/1.35 var(--pilot-font);letter-spacing:normal

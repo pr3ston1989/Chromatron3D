@@ -4,7 +4,7 @@ import './progress-panel.css';
 
 const rows={
  solved:'shelfSolved',skipped:'shelfSkipped',pinned:'shelfPinned',drafts:'shelfDraft',
- variants:'transferVariants',hints:'transferHints',credits:'transferCredits'
+ variants:'transferVariants',bests:'transferBests',hints:'transferHints',credits:'transferCredits'
 };
 const knownErrors=['transferMismatch','transferStale','transferStorage','transferBadCopy'];
 
@@ -82,6 +82,7 @@ export function createProgressPanel({$,context,show,close,getLanguage}){
    apply.disabled=!plan.writes.length;
    report.dataset.file=file.name;
    if(full||plan.stats.moved)message('transferCount',plan.stats,full);
+   else if(plan.stats.improved)message('transferImproved',plan.stats);
    else message(apply.disabled?'transferSame':'transferReady');
    if(!apply.disabled)$('transfer-note').textContent=tr('transferConfirm');
   }catch(error){if(request===ticket)fail(error)}

@@ -912,3 +912,20 @@ not an estimate of how close the puzzle is to a solution.
 History holds up to 100 moves in memory for this attempt. It clears on a
 puzzle change or restart of the app. Save a layout under **K** to keep it
 between sessions. Reviewing history never spends hint credits.
+
+### Best attempt (Windows 0.2.116)
+
+* **K** shows a gold star for the unfinished attempt that matched the most
+  receivers exactly. The first layout wins ties. A board edit and at least
+  one match are required. Rotating a tool in the tray alone does not count.
+  The game uses the existing beam trace and skips incomplete results.
+* **T** lets you compare the starred beam map with the live board and A/B/C.
+  Previewing leaves the puzzle untouched. Loading the star makes one edit
+  that **Ctrl+Z** can undo. It replaces the redo branch like any other edit.
+* **P** includes starred puzzles under **With layouts**. The automatic slot
+  survives a reset, completion and a restart without taking a manual slot.
+  Earlier sessions cannot be reconstructed if their layouts are gone.
+* Progress files now have an optional per-campaign `bests` list of compact
+  movable layouts. Import replays the beams locally and accepts only strict
+  improvements over this PC's records. Older files still work. As with other
+  saves, only built-in campaign packs participate in transfer.

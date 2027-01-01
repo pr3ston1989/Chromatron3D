@@ -514,6 +514,14 @@
     </button>
     <button id="variant-close" type="button" data-i18n-aria="variantClose">Esc <span aria-hidden="true">×</span></button>
    </header>
+   <section id="variant-best" hidden aria-labelledby="best-title">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 29 8.5v15L16 31 3 23.5v-15Z"/><path d="m16 6.5 2.9 6.1 6.6.9-4.8 4.7 1.1 6.4-5.8-3.1-5.8 3.1 1.1-6.4-4.8-4.7 6.6-.9Z"/></svg>
+    <div><strong id="best-title" data-i18n="bestTitle"></strong><small data-i18n="bestAuto"></small></div>
+    <div class="best-meter"><strong id="best-score"></strong><div id="best-bar" aria-hidden="true"></div></div>
+    <div id="best-diff"></div>
+    <button id="best-map" type="button" aria-haspopup="dialog" data-i18n="lightMap"></button>
+    <button id="best-load" type="button" data-i18n="variantLoad"></button>
+   </section>
    <div id="variant-list"></div>
    <footer><span id="variant-status" role="status"></span><span data-i18n="variantsUndo"></span></footer>
   </section>
@@ -583,6 +591,7 @@
     <div id="light-layouts" role="group" data-i18n-aria="variantsTitle">
      <button type="button" data-i18n="variantCurrent"></button>
      <button type="button">A</button><button type="button">B</button><button type="button">C</button>
+     <button type="button" id="light-best" hidden data-i18n-title="bestTitle">★</button>
     </div>
     <div class="light-section">
      <div class="light-row"><small data-i18n="lightFilter"></small><span id="light-score"></span></div>
