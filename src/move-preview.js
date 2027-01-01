@@ -1,6 +1,7 @@
 import {trace} from './optics.js';
 import {isFreeCell} from './interaction-model.js';
 import {changedPath} from './beam-forecast.js';
+import {exchangePositions} from './optic-exchange.js';
 
 // Only transitions across the exact required spectrum count. A dark target
 // gaining any light is a loss, even though its received mask increases.
@@ -20,6 +21,7 @@ export function receiverChanges(pieces,before,after){
 }
 
 export function previewLabel(result,lang){
+ if(result?.scoreOnly)return (lang==='en'?'After move':'Po ruchu')+' '+result.active+'/'+result.total;
  if(!result?.changes.length){
   if(result?.blocked)return lang==='en'?'Beam stops here':'Wiązka zatrzyma się tutaj';
   if(result?.returns)return lang==='en'?'Beam reflects straight back':'Wiązka wróci po tym samym torze';
@@ -57,16 +59,24 @@ export function moveForecast(pieces,before,after,placed){
 import {otherAngle} from './mirror-links.js';
 export function createMovePreview(){
  let last;
- return function preview(pieces,actual,piece,x,y,rot=piece.rot){
-  if(last&&actual===last.actual&&piece===last.piece&&x===last.x&&y===last.y&&rot===last.rot)
+ return function preview(pieces,actual,piece,x,y,rot=piece.rot,partner=null){
+  if(last&&actual===last.actual&&piece===last.piece&&x===last.x&&y===last.y&&rot===last.rot&&partner===last.partner)
    return last.result;
-  if(!actual||!pieces.includes(piece)||!isFreeCell(pieces,piece,x,y))return null;
-  const placed={...piece,x,y,rot,inTray:false};
+  if(!actual||!pieces.includes(piece))return null;
+  const swap=partner&&exchangePositions(piece,partner);
+  if(partner?(!swap||partner.x!==x||partner.y!==y||!pieces.includes(partner)):!isFreeCell(pieces,piece,x,y))return null;
+  const placed={...piece,...(swap?swap[0]:{x,y,inTray:false}),rot};
   if(piece.coupling&&(x!==piece.x||y!==piece.y))return null;
   const layout=pieces.map((p,i)=>p===piece?placed:
+   p===partner?{...p,...swap[1]}:
    i===piece.coupling?.peer?{...p,rot:otherAngle(piece,rot)}:p);
-  const result=moveForecast(pieces,actual,trace(layout),placed);
-  last={actual,piece,x,y,rot,result};
+  const after=trace(layout);
+  // A swap can break a loop in a switch network. Trust the complete new
+  // trace alone in this case, never compare it with a partial receiver map.
+  const result=partner&&actual.truncated&&!after.truncated&&!after.unsupported.length?
+   {scoreOnly:true,active:after.active,total:after.total,changes:[],path:null}:
+   moveForecast(pieces,actual,after,placed);
+  last={actual,piece,x,y,rot,partner,result};
   return result;
  };
 }

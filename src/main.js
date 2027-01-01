@@ -76,7 +76,8 @@ import {createCinematicPass} from './cinematic-pass.js';
 import {normalizeQuality,rasterScale,reflectionCandidates,nextAutoProfile} from './visual-quality.js';
 import {autoTuner,displayOptions,fitOrbit,renderSize,videoProfile,videoUndo} from './display-options.js';
 import {easeOutCubic,shortestAngle,travelDuration} from './optic-motion.js';
-import {applyOpticTween,enqueueOpticTween} from './optic-tween-clock.js';
+import {applyOpticTween,enqueueOpticTween,separateExchange} from './optic-tween-clock.js';
+import {canExchange,exchangePositions} from './optic-exchange.js';
 import {opticShadowWindow} from './optic-shadow-window.js';
 import {boardArrowOffset,classifyClick,isFreeCell,nextTrayPiece} from './interaction-model.js';
 import {createSelectionReticle} from './selection-reticle.js';
@@ -681,6 +682,7 @@ function syncInstruments(changed){
   settleInstrument(g,old,now);
   g.updateWorldMatrix(true,true);
  }
+ if(changed.length===2)separateExchange(opticTweens,now,T);
  syncTargetGlow();
  reconcileMirrorReflections();
  opticDepth.request();
@@ -1729,16 +1731,23 @@ function updatePlacementCaption(cell,forecast){
  captionForecast=forecast;
  captionLanguage=language;
  const caption=$('transform-caption');
- const text=reading?cellAddress(cell)+' · '+(cell.occupied?t(language,'tipOccupied'):
+ const text=reading?cellAddress(cell)+' · '+(cell.swap?t(language,cell.source.inTray?'exchangeTray':'exchangeBoard'):
+  cell.occupied?t(language,'tipOccupied'):
   previewLabel(forecast,language)||t(language,'boardEmpty')):
   selected?.coupling?t(language,'linkedMirror')+' '+selected.coupling.letter+' · '+t(language,'oppositeTurn'):
   t(language,relocation?'relocateCaption':placementMode?'placementCaption':'selectedCaption');
  if(caption.textContent!==text)caption.textContent=text;
- const status=reading?(cell.occupied?'blocked':'free'):'';
+ const status=reading?(cell.swap?'swap':cell.occupied?'blocked':'free'):'';
  if(caption.dataset.destination!==status)caption.dataset.destination=status;
  // Keep the destination and forecast in the workbench, clear of the board.
  let prompt='';
- if(reading&&desktopOptics.matches&&!cell.occupied){
+ if(reading&&cell.partner){
+  const p=cell.partner;
+  const name=t(language,'type'+p.type[0].toUpperCase()+p.type.slice(1))+
+   (p.type==='filter'?' · '+colorName(p.color,language):'');
+  prompt=cell.swap?name+' → '+(cell.source.inTray?t(language,'historyTray'):cellAddress(cell.source))+
+   '\n'+exchangeForecast(forecast):t(language,'exchangeOffer',{name});
+ }else if(reading&&desktopOptics.matches&&!cell.occupied){
   const piece=draggedPiece??selected;
   prompt=isPortal(piece)?portalLabel(portalExits(pieces,piece,cell,forecast?.portalSegments),language):
    !draggedPiece?t(language,relocation?'tipRelocate':'tipPlace'):'';
@@ -1897,11 +1906,26 @@ function rotate(dir){
  persistDraft();
  playCue('turn',selected.type,dir);
 }
-function move(x,y,reposition=false,rotation=selected?.rot){
+function move(x,y,reposition=false,rotation=selected?.rot,exchange=false){
  if(!selected||selected.coupling)return false;
  wheelRotation.reset();
  // An existing optic moves through a drag or the explicit move action.
  if(!selected.inTray&&!reposition)return false;
+ if(exchange){
+  // Recheck the release tile. Hover predictions can be stale after a
+  // camera gesture or a last-moment key release.
+  const partner=cellOccupant({x,y});
+  const positions=exchangePositions(selected,partner);
+  if(positions){
+   saveHistory();
+   Object.assign(selected,positions[0]);
+   Object.assign(partner,positions[1]);
+   placementMode=false;relocation=false;draggedPiece=null;
+   update([selected,partner]);
+   playCue('move',selected.type);
+   return true;
+  }
+ }
  if(!isFreeCell(pieces,selected,x,y)){toast(t(language,'cellOccupied'));return false}
  if(!selected.inTray&&selected.x===x&&selected.y===y)return false;
  const cue=selected.inTray?'place':'move',type=selected.type;
@@ -2391,19 +2415,50 @@ function previewInstrument(piece,cell=previewCell,holder=placementPreview){
 }
 
 const placingByCell=()=>Boolean(selected&&(selected.inTray?placementMode:relocation));
+let exchangeHeld=false;
+const exchangeRequested=e=>desktopOptics.matches&&e.pointerType!=='touch'&&
+ !!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+function dropCell(e,piece,offset){
+ // In orbit view the lens can project into the next tile. Only an explicit
+ // exchange targets a visible instrument. Regular moves still use the deck.
+ if(e===previewCell?exchangeHeld:exchangeRequested(e)){
+  const other=hit(e.clientX,e.clientY)?.piece;
+  if(other&&other!==piece)return other;
+ }
+ return cellAt(e.clientX,e.clientY,offset);
+}
+function placeAt(cell,event,reposition=false){
+ return move(cell.x,cell.y,reposition,selected?.rot,exchangeRequested(event));
+}
+function destination(piece,cell,shift){
+ const other=cellOccupant(cell);
+ const partner=desktopOptics.matches&&canExchange(piece,other)?other:null;
+ return {x:cell.x,y:cell.y,occupied:!!other&&other!==piece,source:piece,partner,swap:!!partner&&shift};
+}
+function forecastAt(cell){
+ if(cell.occupied&&!cell.swap)return null;
+ const {source,x,y}=cell;
+ return previewMove(pieces,currentResult,source,x,y,source.rot,cell.swap?cell.partner:null);
+}
+function exchangeForecast(forecast){
+ if(!forecast)return t(language,'analysisWarning');
+ return previewLabel(forecast,language)||t(language,forecast.path?'pathPreview':'pathUnchanged');
+}
 function updatePlacementPreview(e){
  const piece=draggedPiece??(placingByCell()?selected:null);
  if(!piece){placementPreview.visible=false;return}
- const dest=cellAt(e.clientX,e.clientY,draggedPiece?down?.offset:null);
+ const dest=dropCell(e,piece,draggedPiece?down?.offset:null);
  if(!dest){placementPreview.visible=false;return}
  const {x,y}=dest;
- const occupied=!isFreeCell(pieces,piece,x,y);
+ const shift=e===previewCell?exchangeHeld:exchangeRequested(e);
+ const next=destination(piece,dest,shift);
  // Sub-tile motion changes the pointer anchor for the next zoom,
  // but leaves the projected placement and active laser path intact.
- if(placementPreview.visible&&previewPiece===piece&&previewCell.x===x&&previewCell.y===y&&previewCell.occupied===occupied){
+ if(placementPreview.visible&&previewPiece===piece&&previewCell.x===x&&previewCell.y===y&&
+    previewCell.occupied===next.occupied&&previewCell.partner===next.partner&&previewCell.swap===next.swap){
   previewCell.clientX=e.clientX;previewCell.clientY=e.clientY;
- }else previewCell={x,y,occupied,clientX:e.clientX,clientY:e.clientY};
- placementForecast=occupied?null:previewMove(pieces,currentResult,piece,x,y);
+ }else previewCell={...next,clientX:e.clientX,clientY:e.clientY};
+ placementForecast=forecastAt(previewCell);
  placementPreview.position.copy(vec(x,y,.075));
  previewInstrument(piece);
  placementPreview.visible=true;
@@ -2421,9 +2476,7 @@ function refreshPointerProjection(){
 }
 function refreshTurnPreview(){
  if(!placementPreview.visible||previewPiece!==selected)return;
- const {x,y}=previewCell;
- placementForecast=previewMove(pieces,currentResult,selected,x,y);
- previewInstrument(selected);
+ updatePlacementPreview(previewCell);
  if(!down&&!$('optic-tooltip').classList.contains('hidden'))showOpticTooltip(previewCell);
 }
 const readoutObstacles=[...overheadObstacles,...document.querySelectorAll('.mission-copy,.mission-progress,#toggle-labels')];
@@ -2586,8 +2639,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const placing=e.button===0&&placingByCell();
  const commitOnRelease=placing&&(touch||relocation);
  if(placing&&!commitOnRelease){
-  const trayCell=cellAt(e.clientX,e.clientY);
-  if(trayCell){move(trayCell.x,trayCell.y);return}
+  const trayCell=dropCell(e,selected);
+  if(trayCell){placeAt(trayCell,e);return}
  }
  const origin=commitOnRelease?null:hit(e.clientX,e.clientY);
  const draggingCandidate=e.button===0&&origin?.piece&&!origin.piece.coupling&&movable.has(origin.piece.type);
@@ -2636,21 +2689,22 @@ function refreshKeyboardCursor(){
  }
  const onSelection=desktopOptics.matches&&part&&part===selected&&!action&&!isPortal(part);
  if(onSelection)content+=' · '+part.rot*45+'°';
- keyboardTarget=action?{x,y,occupied:!isFreeCell(pieces,selected,x,y)}:null;
+ keyboardTarget=action?destination(selected,keyboardCell,exchangeHeld):null;
  if(desktopOptics.matches&&keyboardTarget&&!keyboardTarget.occupied){
   keyboardPreview.position.copy(vec(x,y,.075));
   previewInstrument(selected,keyboardTarget,keyboardPreview);
   keyboardPreview.visible=true;
  }
- keyboardForecast=action?previewMove(pieces,currentResult,selected,x,y):null;
+ keyboardForecast=action?forecastAt(keyboardTarget):null;
  const gate=action?selected:part;
  const portalFocus=desktopOptics.matches&&isPortal(gate);
- const help=portalFocus?(language==='pl'?'Strzałki zmieniają pole. Enter zatwierdza. Miętowe strzałki wskazują kierunek światła, fioletowe kreski pozostałe połączenia.':
+ const help=keyboardTarget?.partner?t(language,'exchangeKeys'):portalFocus?(language==='pl'?'Strzałki zmieniają pole. Enter zatwierdza. Miętowe strzałki wskazują kierunek światła, fioletowe kreski pozostałe połączenia.':
   'Use arrows to move and Enter to confirm. Mint arrows show light flow. Violet dashes mark other connections.'):t(language,onSelection?'boardSelectionHelp':'boardKeyboardHelp');
  if($('board-keyboard-help').textContent!==help)$('board-keyboard-help').textContent=help;
  const status=[t(language,'boardCell',{x,y,content}),action&&t(language,action),
   portalFocus&&!keyboardTarget?.occupied&&portalLabel(portalExits(pieces,gate,keyboardCell,action?keyboardForecast?.portalSegments:currentResult?.segments),language),
-  keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
+  keyboardTarget?.swap?[t(language,selected.inTray?'exchangeTray':'exchangeBoard'),exchangeForecast(keyboardForecast)].join(' · '):
+   keyboardTarget?.occupied?t(language,'cellOccupied'):previewLabel(keyboardForecast,language)].filter(Boolean).join(' · ');
  if($('board-cell-status').textContent!==status)$('board-cell-status').textContent=status;
  revealBoardCell(keyboardCell);
 }
@@ -2740,7 +2794,7 @@ function handleBoardKeyboard(event){
    y:THREE.MathUtils.clamp(keyboardCell.y+offset.y,0,GRID-1)};
  }else if(!event.repeat){
   const {x,y}=keyboardCell;
-  if(placingByCell())move(x,y,relocation);
+  if(placingByCell())placeAt(keyboardCell,event,relocation);
   else if(event.code==='Space'&&selected&&!selected.inTray)toggleRelocation();
   else{
    const part=keyboardOccupant();
@@ -2852,20 +2906,20 @@ renderer.domElement.addEventListener('pointerup',e=>{
   return;
  }
  if(state.mode==='place-cell'&&(!state.moved||state.slidePlacement)){
-  const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY);
+  const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&dropCell(e,selected);
   placementPreview.visible=false;
-  if(dest)move(dest.x,dest.y,relocation);
+  if(dest)placeAt(dest,e,relocation);
   return;
  }
  if(state.moved){
   if(state.mode==='piece'){
-   const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&cellAt(e.clientX,e.clientY,state.offset);
+   const dest=document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement&&dropCell(e,state.origin.piece,state.offset);
    if(dest){
     // On touch, opening the workbench during a drag can cover its destination.
     const touch=e.pointerType==='touch';
     if(touch)select(state.origin.piece);
     else selected=state.origin.piece;
-    if(move(dest.x,dest.y,true)&&touch&&phoneBoard.matches&&cameraTop&&!guidedFocus)
+    if(placeAt(dest,e,true)&&touch&&phoneBoard.matches&&cameraTop&&!guidedFocus)
      refreshOverheadLayout(dest);
    }
   }
@@ -2918,8 +2972,8 @@ function finishTrayGesture(e,commit){
  document.body.classList.remove('carrying-optic');
  placementPreview.visible=false;
  if(commit&&document.elementFromPoint(e.clientX,e.clientY)===renderer.domElement){
-  const dest=cellAt(e.clientX,e.clientY);
-  if(dest&&move(dest.x,dest.y))return;
+  const dest=dropCell(e,selected);
+  if(dest&&placeAt(dest,e))return;
  }
  clearSelection();
 }
@@ -2951,6 +3005,18 @@ $('inventory').addEventListener('lostpointercapture',e=>{
  if(e.target===$('inventory'))finishTrayGesture(e,false);
 });
 window.addEventListener('blur',()=>finishTrayGesture(null,false));
+// A stationary pointer must switch between the blocked tile and a genuine
+// two-optic prediction as soon as Shift is pressed or released.
+function syncExchangeKey(event){
+ const held=!!event&&exchangeRequested(event);
+ if(held===exchangeHeld)return;
+ exchangeHeld=held;
+ if(placementPreview.visible)updatePlacementPreview(previewCell);
+ if(keyboardCursor.visible&&keyboardTarget?.partner)refreshKeyboardCursor();
+}
+window.addEventListener('keydown',syncExchangeKey,true);
+window.addEventListener('keyup',syncExchangeKey,true);
+window.addEventListener('blur',()=>syncExchangeKey(null));
 // Hold Z to enlarge the actual 3D scene, including the picking projection.
 // A release during a drag must not change its destination before the drop.
 function refreshInspection(){
@@ -3092,7 +3158,8 @@ document.addEventListener('keydown',e=>{
   updateCamera();
   return;
  }
- if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&selected&&!selected.inTray&&!down&&!trayGesture&&!won){
+ if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&selected&&!selected.inTray&&!down&&!trayGesture&&!won&&
+    !(relocation&&keyboardCursor.visible)){
   const step=boardArrowOffset(e.code,camera.matrixWorld.elements);
   if(step){
    e.preventDefault();
@@ -3853,7 +3920,7 @@ function renderFrame(time){
  const forecast=activeForecast();
  const path=forecast?.path??null;
  lightContacts(path??currentResult);
- showReceiverBadges(forecast);
+ showReceiverBadges(forecast,placementTarget());
  showProjectedPath(path,still?0:time*.001);
  laserVisuals?.preview(path);
  guideGroup.visible=!path;
@@ -3868,7 +3935,7 @@ function renderFrame(time){
   vistas.update(sceneryDelta,staticLighting||menu);
  abutments.update(sceneryDelta,staticLighting||menu,currentResult?.active,currentResult?.total);
  opticIllumination.setTime(staticLighting?0:time*.001);
- if((placingByCell()||draggedPiece)&&(alignment||captionTile))updatePlacementCaption(alignment,forecast);
+ if(captionTile||alignment&&(placingByCell()||draggedPiece))updatePlacementCaption(alignment,forecast);
  selectionReticle.update(animationTime,still);
  laserVisuals?.update(still?0:time*.001);
  if(audioEnabled&&!menu){

@@ -929,3 +929,19 @@ between sessions. Reviewing history never spends hint credits.
   movable layouts. Import replays the beams locally and accepts only strict
   improvements over this PC's records. Older files still work. As with other
   saves, only built-in campaign packs participate in transfer.
+
+### Swap instruments (Windows 0.2.117)
+
+* Drag a loose instrument over another one and hold **Shift**. Gold arrows
+  mark the exchange. The projected light paths and crystal badges use both
+  new positions. Release the mouse button first to commit. Release Shift
+  first to cancel the swap. An ordinary drop on an occupied tile is blocked.
+* You can also pick an instrument from the tray or choose **Move**, preview
+  the destination and **Shift+click**. A replaced instrument keeps its angle
+  in the tray. Mounted devices and coupled mirrors cannot change places.
+* With **G** and a selected optic, use **Space** to start a move from the
+  board. Choose the destination with the arrows and press **Shift+Enter**.
+  The swap is one history step. **Ctrl+Z** undoes both changes together.
+* If a swap breaks a loop and only the new trace is complete, the preview
+  gives its score without claiming a difference from the incomplete trace.
+  Previewing uses no hints and leaves the board and saves untouched.

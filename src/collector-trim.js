@@ -408,7 +408,7 @@ export function createCollectorTrim(THREE,group,cells,tileSize,uniforms,loadDeta
   }
   linkTime.value=seconds;
   const center=(cells-1)/2;
-  if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied?-1:1);
+  if(cell)address.value.set((cell.x-center)*tileSize,(cell.y-center)*tileSize,cell.occupied&&!cell.swap?-1:1);
   else address.value.set(0,0,0);
  }
  const lightSupport=material=>bindExchange(material,links,station,linkTime,volumeSwitch(THREE),charge,bayTint,corners);

@@ -5,7 +5,7 @@ export function createPlacementGuide(THREE,parent,cells,tileSize){
  root.name='placement-alignment';
  root.visible=false;
  parent.add(root);
- const ink={value:new THREE.Color()},blocked={value:0};
+ const ink={value:new THREE.Color()},blocked={value:0},exchange={value:0};
  const tile=new THREE.PlaneGeometry(tileSize,tileSize);
  tile.rotateX(-Math.PI/2);
  const strips=new THREE.InstancedMesh(tile,new THREE.ShaderMaterial({
@@ -38,7 +38,7 @@ export function createPlacementGuide(THREE,parent,cells,tileSize){
  strips.renderOrder=14;
  root.add(strips);
  const corners=new THREE.Mesh(tile,new THREE.ShaderMaterial({
-  uniforms:{ink,blocked},transparent:true,depthWrite:false,depthTest:false,
+  uniforms:{ink,blocked,exchange},transparent:true,depthWrite:false,depthTest:false,
   vertexShader:`
    varying vec2 cell;
    void main(){
@@ -48,6 +48,7 @@ export function createPlacementGuide(THREE,parent,cells,tileSize){
   fragmentShader:`
    uniform vec3 ink;
    uniform float blocked;
+   uniform float exchange;
    varying vec2 cell;
    void main(){
     vec2 p=abs(cell);
@@ -65,6 +66,10 @@ export function createPlacementGuide(THREE,parent,cells,tileSize){
     float border=blocked*(1.-smoothstep(aa,2.*aa,crossDist));
     float mark=max(line*corner,crossMark);
     float rim=max(border,outer*corner);
+    // Link the gold corners with a fine outline. The upright arrows are
+    // batched with the projected receiver badges above the instruments.
+    mark=max(mark,exchange*line*.72);
+    rim=max(rim,exchange*outer*.88);
     vec3 fill=mix(ink,vec3(1.,.86,.74),crossMark);
     gl_FragColor=vec4(mix(vec3(.006,.019,.042),fill,mark),rim*.96);
     #include <tonemapping_fragment>
@@ -74,14 +79,21 @@ export function createPlacementGuide(THREE,parent,cells,tileSize){
  corners.name='placement-corners';
  corners.renderOrder=19;
  root.add(corners);
+ const origin=corners.clone();
+ origin.name='exchange-origin';
+ origin.visible=false;
+ root.add(origin);
  const transform=new THREE.Matrix4();
  let lastX,lastY;
  function setCell(cell){
   root.visible=Boolean(cell);
   if(!cell)return;
-  const {x,y,occupied}=cell;
-  ink.value.setHex(occupied?0xff5569:0x55ffe0);
-  blocked.value=occupied?1:0;
+  const {x,y,occupied,swap,source}=cell;
+  ink.value.setHex(swap?0xffcb61:occupied?0xff5569:0x55ffe0);
+  blocked.value=occupied&&!swap?1:0;
+  exchange.value=swap?1:0;
+  origin.visible=!!(swap&&source&&!source.inTray);
+  if(origin.visible)origin.position.set((source.x-half)*tileSize,.078,(source.y-half)*tileSize);
   if(x===lastX&&y===lastY)return;
   lastX=x;lastY=y;
   const cx=(x-half)*tileSize,cz=(y-half)*tileSize;

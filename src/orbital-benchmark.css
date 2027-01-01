@@ -373,14 +373,17 @@
  #app .optic-workbench:has(#relocate:is([hidden],[aria-pressed=true])) .transform-caption {
   display:block;order:3;flex:0 0 100%;font:650 10px/16px var(--pilot-font);color:var(--tile-ink,#ffdc95);
  }
- #app .optic-workbench .transform-heading #transform-caption:is([data-destination="free"],[data-destination="blocked"]) {
+ #app .optic-workbench .transform-heading #transform-caption:is([data-destination="free"],[data-destination="blocked"],[data-destination="swap"]) {
+  display:block;order:3;flex:0 0 100%;color:var(--tile-ink,#ffdc95);
   font:600 12px/16px var(--pilot-font);font-variant-numeric:tabular-nums;letter-spacing:0;
   border-left:3px solid currentColor;padding-left:7px;
  }
  #app .optic-workbench #transform-caption[data-destination="free"] {--tile-ink:#81ffdd}
  #app .optic-workbench #transform-caption[data-destination="blocked"] {--tile-ink:#ff9eaa}
+ #app .optic-workbench #transform-caption[data-destination="swap"] {--tile-ink:#ffdc95}
+ #app .optic-workbench #transform-caption[data-destination="swap"]+#placement-prompt {color:#ffe8b8}
  /* The keyboard status already announces the destination and its contents. */
- #app #play-surface:has(.board-keyboard.active) :is(#transform-caption[data-destination],#placement-prompt) {display:none}
+ #app #play-surface:has(.board-keyboard.active) .optic-workbench .transform-heading :is(#transform-caption[data-destination],#placement-prompt) {display:none}
  #app .board-keyboard.active {
   top:auto;bottom:calc(var(--dock-raised) + 10px);width:min(25vw,310px);
   border:1px solid #7698bd99;border-radius:12px;padding:8px 10px;

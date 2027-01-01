@@ -5,6 +5,7 @@ import {trace} from './optics.js';
 import {colors,layoutMap} from './variant-map.js';
 import {compareLayouts} from './board-variants.js';
 import {findHit,reached,stepChanges,targetChanges} from './move-history.js';
+import {describeExchange} from './optic-exchange.js';
 import './history-panel.css';
 
 export function createHistoryPanel({$,close,jump}){
@@ -74,6 +75,12 @@ export function createHistoryPanel({$,close,jump}){
  function describeStep(i){
   if(!i)return tr('historyFirst');
   const changes=stepChanges(data.frames[i-1],data.frames[i]);
+  const pair=describeExchange(changes);
+  if(pair)return pair.map(p=>{
+   const type=tr('type'+p.type[0].toUpperCase()+p.type.slice(1));
+   const optic=p.type==='filter'?type+' '+colorName(p.color,language):type;
+   return optic+' · '+(p.inTray?tr('historyTray'):cellAddress(p));
+  }).join('   ⇄   ');
   if(changes.length===2&&changes[0].to.coupling&&changes[0].to.coupling.letter===changes[1].to.coupling?.letter){
    return tr('linkedMirror')+' '+changes[0].to.coupling.letter+' · '+
     changes.map(({to})=>cellAddress(to)+'  '+to.rot*45+'°').join('   /   ');
