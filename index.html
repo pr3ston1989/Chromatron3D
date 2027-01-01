@@ -457,6 +457,7 @@
     <button id="close-help" class="level-atlas-close" type="button" data-i18n-aria="helpClose" data-i18n-title="helpClose">×</button>
    </header>
    <div class="help-content" id="help-content">
+    <button id="lab-open" type="button" class="ui-button" data-i18n="labTitle" aria-haspopup="dialog"></button>
     <div class="help-touch">
      <p data-i18n="manualTouchGoal"></p>
      <dl class="help-touch-actions">
@@ -473,6 +474,7 @@
      <p class="variants-help" data-i18n="lightMapHelp"></p>
      <p class="variants-help" data-i18n="shelfHelp"></p>
      <p class="variants-help" data-i18n="historyHelp"></p>
+     <p class="variants-help" data-i18n="labHelp"></p>
     </details>
     <div class="classic-import">
      <p data-i18n="classicImportIntro"></p>
@@ -481,6 +483,44 @@
     </div>
    </div>
   </div>
+ </div>
+ <div id="lab-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lab-title">
+  <section class="lab-window">
+   <header>
+    <h2 id="lab-title" data-i18n="labTitle"></h2>
+    <button id="lab-start" type="button" aria-pressed="false"></button>
+    <button id="lab-close" type="button" data-i18n-aria="helpClose">Esc ×</button>
+   </header>
+   <div class="lab-body" id="lab-body">
+    <div class="lab-board">
+     <canvas id="lab-chart" role="img" width="1020" height="1020"></canvas>
+     <div id="lab-exercise" hidden>
+      <div><strong id="lab-task"></strong><p id="lab-coach" role="status"></p></div>
+      <button id="lab-next" type="button"></button>
+     </div>
+    </div>
+    <div class="lab-controls">
+     <select id="lab-instrument" data-i18n-aria="labTitle"></select>
+     <div class="lab-inset">
+      <canvas id="lab-model" role="img" width="408" height="408" tabindex="0" data-i18n-aria="labOrbit"></canvas>
+      <div><p id="lab-description"></p><small data-i18n="labOrbit"></small></div>
+     </div>
+     <div class="lab-row">
+      <button id="lab-left" type="button" aria-keyshortcuts="Q">Q ↶</button>
+      <span id="lab-angle"></span>
+      <button id="lab-right" type="button" aria-keyshortcuts="E">↷ E</button>
+      <button id="lab-reset" type="button" data-i18n="labReset"></button>
+     </div>
+     <div><span class="lab-label" id="lab-primary-label" data-i18n="labInput"></span>
+      <div id="lab-color" class="lab-bands" role="group" aria-labelledby="lab-primary-label"></div>
+     </div>
+     <div id="lab-secondary"><span class="lab-label" id="lab-second-label"></span>
+      <div id="lab-second" class="lab-bands" role="group" aria-labelledby="lab-second-label"></div>
+     </div>
+     <div class="lab-row lab-bottom"><span class="lab-label" data-i18n="labOutput"></span><span id="lab-output" role="status"></span></div>
+    </div>
+   </div>
+  </section>
  </div>
  <div id="settings-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="modal settings-modal">

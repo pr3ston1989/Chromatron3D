@@ -217,7 +217,12 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  back.type=upstream.type='button';
  back.textContent='‹';
  upstream.textContent='›';
- steps.append(back,count,upstream);
+ const isolate=document.createElement('button');
+ isolate.id='leg-isolate';
+ isolate.type='button';
+ isolate.setAttribute('aria-keyshortcuts','Y');
+ isolate.append(count);
+ steps.append(back,isolate,upstream);
  const jumpButton=document.createElement('button');
  jumpButton.type='button';
  jumpButton.id='receiver-jump';
@@ -231,12 +236,13 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
 
  let target=null,rays=[],index=0,lang,atSource=false;
  let legs=[],leg=0,jump=null,preferred=1,linkedIndex=-1;
+ let solo=false;
  const linked=()=>legs[leg]?.twins?.[linkedIndex]??null;
  const choices=[];
  const focus=()=>linked()?.target??(atSource?(legs[leg]?.source??rays[index]?.source):target);
  function render(){
   const input=rays[index];
-  legs=inspect(input?.source,target,leg,choices,linkedIndex)??[];
+  legs=inspect(input?.source,target,leg,choices,linkedIndex,solo&&desktop.matches)??[];
   if(!legs[leg])leg=0;
   const segment=legs[leg];
   const channelsAlong=segment?.bands.filter((v,i,a)=>v!==a[i-1]);
@@ -277,6 +283,8 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
    jumpButton.setAttribute('aria-label',jumpButton.textContent+' · '+label);
   }
   steps.hidden=legs.length<2||!desktop.matches;
+  isolate.setAttribute('aria-pressed',String(solo));
+  isolate.title=(lang==='en'?'Isolate this leg':'Wyróżnij tylko ten odcinek')+' · Y';
   row.hidden=!ray;
   if(!ray)return;
   const en=lang==='en',part=ray.source;
@@ -287,6 +295,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
     fork>1?(en?'Inputs':'Wejścia')+' ×'+fork:'';
    upstream.dataset.via=jump?'◎':fork>1?'×'+fork:'';
    count.textContent=(en?'Leg ':'Odcinek ')+(leg+1)+' / '+legs.length;
+   isolate.setAttribute('aria-label',count.textContent+' · '+isolate.title);
    for(const [button,enabled,label] of [
     [back,leg>0,(en?'Towards the receiver':'W stronę rezonatora')+' · PgDn'],
     [upstream,leg<legs.length-1,(hint||(en?'Upstream towards the laser':'W stronę lasera'))+' · PgUp']
@@ -352,6 +361,14 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   reveal(focus());
   return true;
  }
+ function isolateLeg(){
+  if(steps.hidden||!desktop.matches||!target)return false;
+  solo=!solo;
+  render();
+  reveal(null);
+  return true;
+ }
+ isolate.onclick=isolateLeg;
  jumpButton.onclick=()=>{if(jump)follow(jump.delta)};
  back.onclick=()=>follow(-1);
  upstream.onclick=()=>follow(1);
@@ -384,6 +401,7 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
  let lastResult;
  function show(part,pieces,result,language){
   if(target!==part||lastResult!==result){
+   solo=false;
    linkedIndex=-1;
    preferred=1;
    atSource=false;
@@ -397,5 +415,5 @@ export function createReceiverPath(THREE,parent,vec,navigation,reveal,inspect){
   lang=language;
   render();
  }
- return {show,step,focus,follow,linked,currentLeg:()=>legs[leg]??null,partner:()=>jump?.partner};
+ return {show,step,focus,follow,linked,isolateLeg,currentLeg:()=>legs[leg]??null,partner:()=>jump?.partner};
 }

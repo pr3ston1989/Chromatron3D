@@ -958,3 +958,15 @@ between sessions. Reviewing history never spends hint credits.
 * Progress transfer validates the stored placements against the installed
   puzzles. Local solutions take priority when the three slots fill up.
   No level data, move history or 3D assets are included in these records.
+
+### Optics lab and isolated paths (0.2.119)
+
+* **Help → Optics lab** opens a 3D model from the current environment and
+  an independent ray diagram. Drag the model to orbit or focus it and use
+  arrow keys. **Q / E** change the actual optical angle. Set the input
+  colours to see outgoing rays under the current puzzle's rules.
+* **Exercises** contains seven short experiments. The result is checked
+  from outgoing rays, so equivalent rotations and colours count. No hints
+  are spent, no progress is granted and the live layout stays untouched.
+* In the 3D receiver card, click a leg number or press **Y** to isolate it.
+  **PgUp / PgDn** move along the ray. Press **Y** again for the entire path.

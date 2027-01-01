@@ -264,6 +264,10 @@
 }
 #receiver-legs output{text-align:center;color:#97eaff;font:650 11px/1.1 var(--pilot-font);font-variant-numeric:tabular-nums}
 #receiver-card #receiver-legs button{min-height:29px;padding:0 7px;font:22px/1 system-ui;border:none;color:#b5edff}
+#receiver-card #receiver-legs #leg-isolate{font-size:11px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
+#leg-isolate::before{content:'◎';color:#88e8ff;font-size:15px}
+#receiver-card #receiver-legs #leg-isolate[aria-pressed=true]{background:#295067;box-shadow:inset 0 0 0 1px #58cbeb}
+#leg-isolate[aria-pressed=true]::before{color:#ffd47d}
 #receiver-card #receiver-legs button[aria-disabled=true]{background:none;opacity:.34;cursor:default}
 #receiver-card #receiver-close {font:20px/1 system-ui;padding:4px 8px}
 #receiver-nav:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:4px}

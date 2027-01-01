@@ -307,6 +307,12 @@ test('inspect a bent colour-changing route without guessing parents at a merge o
   }
  }
  assert.ok(heading.getW(0)>heading.getW(30));
+ fx.inspect(m,t,2,[],-1,true);
+ assert.equal(fx.incidentLegs,3);
+ assert.equal(fx.highlightedRoute.length,1);
+ assert.deepEqual(fx.highlightedRoute[0].bands,[7,7]);
+ assert.equal(spectrum.drawRange.count,12);
+ assert.equal(fx.geometryStats.drawCalls,draws+1);
  fx.inspect(m,t,2);
  assert.equal(heading,spectrum.attributes.heading);
  assert.equal(ends,spectrum.attributes.ends);

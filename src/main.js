@@ -47,6 +47,7 @@ import {disposeGroupChildren} from './dispose.js';
 import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {createPuzzleShelf} from './puzzle-shelf.js';
+import {createLabPanel} from './lab-panel.js';
 import {archiveWin,readSolutions,solutionKey} from './solution-archive.js';
 import {createProgressPanel} from './progress-panel.js';
 import {captureFrame,takeSteps,timeline} from './move-history.js';
@@ -280,10 +281,12 @@ const courtPortraits=import.meta.glob('../assets/models/workshops/portraits/*.we
 const benchPortraits=import.meta.glob('../assets/models/optical-bench/portraits/*.png',{eager:true,import:'default',query:'?url'});
 const assetNames=files=>Object.fromEntries(Object.entries(files).map(([path,url])=>[path.split('/').pop().split('.')[0],url]));
 const opticIllumination=createOpticIllumination(THREE,GRID,T);
+let lab;
 const opticModels=createOpticModelLoader(THREE,{
  baseUrl:import.meta.env.BASE_URL+'models/optics/',portraitUrl:import.meta.env.BASE_URL+'portraits/',
  modelUrls:assetNames(benchModels),detailUrls:assetNames(detailModels),portraitUrls:assetNames({...benchPortraits,...courtPortraits}),illumination:opticIllumination,
  onReady(type){
+  lab?.ready(type);
   invalidateScene();
   if(pieces.some(p=>p.inTray&&p.type===type))trayProgramsPending=true;
   if(guidedStage===3)refreshHintGuide();
@@ -504,7 +507,7 @@ let nextId=0;
 const vec=(x,y,height=.3)=>new THREE.Vector3((x-HALF)*T,height,(y-HALF)*T);
 const selectionGuides=createSelectionGuides(THREE,guideGroup,vec);
 const receiverPath=createReceiverPath(THREE,world,vec,$('receiver-nav'),revealReceiver,
- (source,target,leg,choices,linked)=>laserVisuals?.inspect(source,target,leg,choices,linked));
+ (source,target,leg,choices,linked,solo)=>laserVisuals?.inspect(source,target,leg,choices,linked,solo));
 const hintVisuals=createHintVisuals(THREE,world,vec,(piece,deck)=>
  opticModels.cloneOptic(piece.type,pieceColor(piece),{deck}));
 function pieceColor({type,color}){
@@ -820,7 +823,7 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay','lab-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
@@ -849,6 +852,7 @@ function closeScreen(id,restore=true){
  invalidateScene();
  if(!screenVisible(id))return;
  if(id==='light-overlay')lightPanel.release();
+ if(id==='lab-overlay')lab.release();
  if(id==='shelf-overlay')shelf.release();
  if(id==='transfer-overlay')progressPanel.release();
  if(id==='history-overlay')historyPanel.release();
@@ -3061,6 +3065,7 @@ renderer.domElement.addEventListener('wheel',e=>{
 document.addEventListener('keydown',e=>{
  const screen=activeScreen();
  if(screen==='shelf-overlay'&&shelf.key(e))return;
+ if(screen==='lab-overlay'&&lab.key(e))return;
  if(screen==='history-overlay'&&historyPanel.key(e))return;
  if(e.code==='KeyU'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.isContentEditable&&
@@ -3112,6 +3117,10 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;
+ if(inspectedReceiver!==null&&e.code==='KeyY'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&
+    !down&&!trayGesture&&receiverPath.isolateLeg()){
+  e.preventDefault();invalidateScene();return;
+ }
  if(inspectedReceiver!==null&&desktopOptics.matches&&(e.key==='PageUp'||e.key==='PageDown')&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!down&&!trayGesture&&!cameraTween&&
     receiverPath.follow(e.key==='PageUp'?1:-1)){
@@ -3693,6 +3702,12 @@ $('board-focus').onclick=toggleBoardFocus;
 $('mission-drawer').onclick=()=>toggleBoardDrawer('.mission');
 $('tool-drawer').onclick=()=>toggleBoardDrawer('.tool-panel');
 $('fullscreen').onclick=toggleFullscreen;
+function openLab(){
+ lab??=createLabPanel({$,THREE,renderer,models:opticModels,pieceColor,close:()=>closeScreen('lab-overlay'),sound:playCue});
+ lab.open(language,selected?.coupling?'linkedMirror':selected?.type,activeEnvironment?.region??activeEnvironment?.deck,levels[levelIndex]?.sourceGame);
+ showScreen('lab-overlay','lab-instrument',$('lab-open'));
+}
+$('lab-open').onclick=openLab;
 function openHelp(event){
  $('help-keyboard').open=!phoneBoard.matches;
  showScreen('help-overlay','close-help',event.currentTarget);

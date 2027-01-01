@@ -96,6 +96,12 @@ test('prepared import stays pinned across two turns and follows the entire bent 
  await expect.poll(legs).toEqual(3);
  const board=()=>page.evaluate(()=>window.chromatron.getState().pieces);
  const before=await board(),nav=page.locator('#receiver-legs'),part=page.locator('#receiver-locate span');
+ const isolate=page.locator('#leg-isolate');
+ await page.keyboard.press('y');
+ await expect(isolate).toHaveAttribute('aria-pressed','true');
+ await isolate.click();
+ await expect(isolate).toHaveAttribute('aria-pressed','false');
+ expect(await board()).toEqual(before);
  for(const [width,height] of [[1093,614],[1366,768],[1280,720]]){
   await page.setViewportSize({width,height});
   await expect(nav).toBeInViewport({ratio:1});

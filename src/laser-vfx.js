@@ -412,7 +412,7 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
   get highlightedRoute(){return strip?.mesh.visible?litRoute:null},
   get incidentColors(){return strip?.mesh.visible?legs[0].bands.slice():[]},
   get incidentLegs(){return strip?.mesh.visible?legs.length:0},
-  inspect(source,target,leg=0,choices=[],linked=-1){
+  inspect(source,target,leg=0,choices=[],linked=-1,solo=false){
    if(source&&links)read??=lightField(activePieces,segments);
    legs=links?tracePath(read,links,source,target,choices):incidentChain(segments,activePieces,source,target);
    if(legs.length){
@@ -421,7 +421,9 @@ export function renderLaserFX(THREE, parent, segments, pieces, received, palette
     if(links&&current.bands.some(c=>c!==current.bands[0])){
      current.twins=linkedLegs(read,links,current);
     }
-    litRoute=strip.set(legs,leg,current.twins?.[linked]);
+    // Keep the entire measured chain for navigation. Only the selected
+    // leg is redrawn over the dim field, using the existing GPU buffer.
+    litRoute=solo?strip.set([current],0,current.twins?.[linked]):strip.set(legs,leg,current.twins?.[linked]);
    }
    syncExposure();
    return legs;
