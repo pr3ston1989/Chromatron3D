@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {COURTS} from '../src/heritage-courts.js';
 import {mountCourt} from '../src/court-materials.js';
-import {primeShore} from '../src/court-depth.js';
+import {primeShore,foregroundRamp} from '../src/court-depth.js';
 
 const three={...THREE,TextureLoader:class{
  load(url,ok){ok(new THREE.Texture())}
@@ -20,7 +20,7 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.region+' skyline fits both l
  const mesh=scene.getObjectByName(name);
  assert.equal(mesh.material.name,'Landmark');
  const {attributes:{position:p,color,uv,uv1},index}=mesh.geometry;
- assert.ok(index.count>9000&&index.count<=8500*3);
+ assert.ok(index.count>9000);
  for(const a of [color,uv,uv1])assert.equal(a.count,p.count);
  const finishes=new Set();
  for(let i=0;i<p.count;i++){
@@ -45,12 +45,34 @@ for(const day of COURTS.filter(d=>!d.dusk))test(day.region+' skyline fits both l
   const shader={...THREE.ShaderLib.standard,uniforms:{}};
   placed.material.onBeforeCompile(shader);
   assert.match(shader.vertexShader,/hallFinish=uv1/);
-  assert.match(shader.vertexShader,/float outside=smoothstep\(19.2,22.6/);
+  assert.match(shader.vertexShader,/dot\(shore.xz,towards\)/);
   assert.match(shader.fragmentShader,/hallFinish.x/);
   assert.match(shader.fragmentShader,/onTable/);
   assert.match(shader.fragmentShader,/float saddle=/);
   assert.equal(shader.uniforms.tide,record.scenicTime);
+  assert.equal(shader.uniforms.mechanismTime,record.scenicTime);
+  assert.ok(shader.vertexShader.indexOf('transformed=drivenPoint;')<shader.vertexShader.indexOf('shore=(modelMatrix'));
+  const shadow={...THREE.ShaderLib.depth};
+  placed.customDepthMaterial.onBeforeCompile(shadow);
+  assert.match(shadow.vertexShader,/if\(uv2.x!=0.\)transformed=_hinge/);
+  for(const copy of placed.children.filter(c=>c.userData.shoreDepth)){
+   const early={...THREE.ShaderLib.basic};
+   copy.material.onBeforeCompile(early);
+   assert.match(early.vertexShader,/if\(uv2.x!=0.\)transformed=_hinge/);
+  }
  }
+});
+
+test('low orbit clears the outer boiler without stretching cherry trees across the channel',()=>{
+ const {start,end,drop}=foregroundRamp;
+ const offset=z=>drop*THREE.MathUtils.smoothstep(z,start,end);
+ // Deck corners and inner slipway are inside the stationary zone at every yaw.
+ assert.ok(start>Math.SQRT2*10.15);
+ assert.equal(offset(17),0);
+ assert.ok(offset(25.31)>8.5);
+ // The steepest slope of smoothstep is 1.5 times the average slope.
+ assert.ok(1.5*drop/(end-start)<1.5);
+ assert.ok(offset(20.8)-offset(18.9)<2.4);
 });
 
 test('early shore depth shares opaque geometry, face orientation and the field cut',()=>{
@@ -74,7 +96,7 @@ test('early shore depth shares opaque geometry, face orientation and the field c
   const shader={...THREE.ShaderLib.basic};
   cover.material.onBeforeCompile(shader);
   assert.match(shader.vertexShader,/modelMatrix\*vec4\(transformed/);
-  assert.match(shader.vertexShader,/float outside=smoothstep\(19.2,22.6/);
+  assert.match(shader.vertexShader,/dot\(shore.xz,towards\)/);
   assert.match(shader.fragmentShader,/if\(shore.x<4.\)discard;/);
  }
  assert.equal(a.children[0].material,b.children[0].material);

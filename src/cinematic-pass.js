@@ -85,6 +85,27 @@ const HAZE = {
   sanctuary:   [.31, .23, .55],  // diffuse skylight
 };
 
+// Light shafts in linear RGB, scale of the gaps, drift in radians per
+// second, and extinction. Shafts from fixed orbital trusses stay still.
+const LIGHT_WELLS={
+  observatory:[.30,.64,1.,   .59,0,    .33],
+  shipyard:   [1.,.61,.27,   .82,0,    .36],
+  heliostat:  [1.,.79,.32,   .68,.096, .55],
+  grotto:     [.44,.56,1.,   1.21,.04, .61],
+  frost:      [.47,.84,1.,   .54,.155, .53],
+  forge:      [1.,.27,.063,  .67,-.11, .59],
+  abyss:      [.082,.88,1.,  1.04,.226,.92],
+  sanctuary:  [1.,.49,.29,   .86,.061, .58],
+  japan:      [1.,.57,.38,   .78,.083, .51],
+  greece:     [1.,.87,.55,   .62,.077, .49],
+  rome:       [1.,.63,.24,   .72,.055, .52],
+  nordic:     [.48,.91,1.,   .51,.126, .57],
+  cyber:      [.26,.47,1.,   .98,-.054,.45],
+  steam:      [1.,.56,.19,   .74,.109, .56],
+  springs:    [1.,.83,.41,   .61,.108, .38],
+  ink:        [1.,.47,.16,  1.17,0,    .28]
+};
+
 const BIOME_VIGNETTE = {
   heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
@@ -113,6 +134,8 @@ export function createCinematicPass(THREE, ShaderPass) {
       uSun:         {value: new THREE.Vector3(...lightDirection('observatory')).normalize()},
       uHaze:        {value: new THREE.Vector3(...HAZE.observatory)},
       uAir:         {value: new THREE.Vector3(...AIR.observatory)},
+      uShaftTint:   {value: new THREE.Vector3(...LIGHT_WELLS.observatory)},
+      uShaftShape:  {value: new THREE.Vector3(...LIGHT_WELLS.observatory.slice(3))},
       uBounce:      {value: new THREE.Vector3(...BOUNCE.observatory)},
       uFoot:        {value: new THREE.Vector3(...bearingSeat('observatory'))},
       uTint:        {value: new THREE.Vector3(0.92, 0.95, 1.08)},
@@ -150,7 +173,7 @@ export function createCinematicPass(THREE, ShaderPass) {
         #ifdef SCENE_RELIEF
           float z = eyeDistance(vUv);
           vec3 terrain;
-          color = focusLandscape(tDiffuse, color, vUv, z, terrain);
+          color = focusLandscape(tDiffuse, color, vUv, z, uTime, terrain);
           color = shadeRecesses(color, vUv, z, terrain);
         #endif
 
@@ -201,6 +224,9 @@ export function createCinematicPass(THREE, ShaderPass) {
     const tint = BIOME_TINTS[id] || BIOME_TINTS.orbital;
     pass.uniforms.uSun.value.set(...(sun??lightDirection(id))).normalize();
     const district=COURT_AIR[region];
+    const [red,green,blue,spacing,drift,density]=LIGHT_WELLS[region]??LIGHT_WELLS[id]??LIGHT_WELLS.observatory;
+    pass.uniforms.uShaftTint.value.set(red,green,blue);
+    pass.uniforms.uShaftShape.value.set(spacing,drift,density*(dusk?.74:1));
     pass.uniforms.uFoot.value.set(...bearingSeat(region??id));
     pass.uniforms.uHaze.value.set(...(district?.[3] ?? HAZE[id] ?? HAZE.observatory));
     pass.uniforms.uAir.value.set(...(district?.[dusk?1:0] ?? AIR[id] ?? AIR.observatory));

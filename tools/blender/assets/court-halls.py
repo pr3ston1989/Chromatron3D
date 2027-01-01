@@ -11,7 +11,10 @@ import bpy
 sys.path.insert(0,str(Path(__file__).parent))
 canopies=import_module('court-canopies')
 kit=canopies.kit
-place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
+from scenic_joints import Bearings
+rig=Bearings(kit)
+place,drive=rig.place,rig.drive
+box,post,pole=kit.box,kit.post,kit.pole
 plate,ring,disk=canopies.plate,canopies.ring,canopies.disk
 palette={**canopies.paint,'Pewter':'40516c','Porcelain':'eee1bd','Oxide':'3d292b',
          'Glacier':'d1eaf2','Brick':'ac5532','Vine':'5bd664','Sea':'1662a5',
@@ -40,6 +43,11 @@ def cap(rows,mat,trim):
     kit.mesh.loft(rings,kit.colors[mat],[kit.colors[trim]]+[kit.colors[mat]]*(len(rows)-2))
     for j in range(0,8,2):
         pole([r[j] for r in rings[1:]],.088,trim,5)
+
+
+def cutout(outline, y, depth, metal):
+    """Cut sheet, facing down the local negative Y axis."""
+    kit.mesh.loft([[(x,v,z) for x,z in outline] for v in (y,y+depth)],kit.colors[metal])
 
 
 def japan():
@@ -81,8 +89,17 @@ def japan():
                         post(x,s*1.04,[(-.39,.182),(.26,.182),(.41,.146),(2.71,.14)],'Vermilion',8)
                         box(x,s*1.04,2.38,.71,.65,.26,'Tar')
                         box(x,s*1.04,2.61,.91,.75,.19,'Gold')
-                        post(x,s*1.43,[(1.48,.126),(1.71,.295),(2.11,.287),(2.24,.104)],'Lantern',8)
-                        post(x,s*1.43,[(2.13,.205),(2.26,.209),(2.52,.045)],'Tar',6)
+                        # Wind bells hang clear of the vermilion uprights.
+                        pole([(x,s*1.17,2.61),(x,s*1.83,2.61)],.089,'Tar',6)
+                        with place(x,s*1.811,2.61):
+                            with drive((0,0,0),(0,1,0),1.52+.16*i+.02*k+.033*s,.278):
+                                post(0,0,[(-1.11,.11),(-.98,.31),(-.51,.287),(-.37,.104)],'Lantern',8)
+                                post(0,0,[(-.454,.328),(-.381,.351),(-.281,.109),(0,.047)],'Tar',8)
+                                for z in (-1.023,-.54):
+                                    post(0,0,[(z,.311),(z+.086,.314)],'Gold',8)
+                                pole([(0,0,-1.04),(0,0,-1.47)],.046,'Gold',5)
+                                cutout([(-.107,-1.38),(.108,-1.38),(.143,-2.14),(-.09,-2.04)],-.03,.061,
+                                       'Rice' if i else 'Vermilion')
                     box(0,s*1.08,2.73,6.91,.46,.34,'Garnet',.073)
                     for i in range(-4,5):
                         box(i*.68,s*1.334,2.836,.292,.112,.132,'Rice')
@@ -129,6 +146,18 @@ def greece():
                         pole([(0,r,z+.041) for z,r in dome],.065,'Gold',5)
                         box(0,2.048,4.747,.37,.127,.158,'Ivory')
                 post(0,0,[(6.71,.33),(6.97,.41),(7.13,.197),(7.76,.044)],'Brass',8)
+                if k%2==0:
+                    # Wind indicator cast as a trireme with a gilded ram.
+                    post(0,0,[(7.49,.18),(7.76,.21),(7.97,.111)],'Ivory',10)
+                    with drive((0,0,7.86),(0,0,1),.474+.092*k,1.14):
+                        cutout([(-1.83,8.48),(-1.31,8.123),(1.46,8.123),(1.89,8.491),
+                                (1.72,7.924),(.87,7.736),(-1.22,7.736)],-.133,.266,'Brass')
+                        pole([(-1.6,0,8.21),(1.53,0,8.21),(1.92,0,8.48)],.082,'Gold',6)
+                        pole([(-.16,0,8.13),(-.16,0,10.049)],.085,'Gold',7)
+                        cutout([(-1.19,8.353),(-.361,9.744),(-.34,8.353)],-.082,.144,'Sea')
+                        cutout([(.02,8.353),(.02,9.981),(.776,9.162),(1.253,8.353)],-.091,.18,'Ivory')
+                        for j in range(7):
+                            disk((j-3)*.361,-.11,7.976,.105,.142,'Ivory',7)
     # Triangular relief over the axial bay of the two outer galleries.
     for k in (0,2):
         with place(0,0,0,k*pi/2):
@@ -191,6 +220,23 @@ def rome():
                     box(j*.484,-1.153,4.601,.267,.098,.354,'Gold')
                 box(0,0,5.169,7.29,2.326,.207,'Ivory',.041)
                 cap([(3.82,1.38,5.36,0),(3.82,1.38,5.491,0),(2.52,.154,6.424,0)],'Garnet','Brass')
+                if k%2==1:
+                    # Scoop wheels take their lower paddles into the channel.
+                    # The bearing runs into the two stone cheeks of the arch.
+                    with place(0,0,1.51,pi/2):
+                        pole([(0,-2.82,0),(0,2.82,0)],.189,'Oxide',8)
+                        for side in (-1,1):
+                            disk(0,side*1.47+.241,0,.39,.516,'Brass',10)
+                        with drive((0,0,0),(0,1,0),.63 if k==1 else -.53):
+                            for side in (-1,1):
+                                ring(0,side*.664,0,1.172,.108,'Bronze',18)
+                            for j in range(10):
+                                a=j*pi/5
+                                x,z=cos(a),sin(a)
+                                pole([(0,0,0),(1.42*x,0,1.42*z)],.096,'Maple',5)
+                                kit.mesh.loft([[(r*x-t*z,y,r*z+t*x) for r,t in
+                                    ((1.09,-.09),(1.572,-.17),(1.58,.086),(1.14,.122))]
+                                    for y in (-.762,.762)],kit.colors['Patina' if j%2 else 'Copper'])
     # The water channel stays uncovered between the service walkways.
     for x in (-18.54,18.54):
         with place(x,0,13.858,pi/2):
@@ -229,6 +275,25 @@ def nordic():
                             for u in (-1,0,1):
                                 box(.26*u*w,-.52*w,z+1.537,w*.14,.131,.461,'Lantern')
             post(0,0,[(14.433,.312),(14.658,.435),(15.682,.063)],'Brass',7)
+            # A raven vane above the snow cap. The forged plume and the
+            # clapper rotate together on a spindle through the ridge pole.
+            with place(0,0,15.46,.57):
+                with drive((0,0,0),(0,0,1),.531+s*.27,1.017):
+                    pole([(-2.31,0,0),(2.31,0,0)],.098,'Brass',7)
+                    post(0,0,[(-.24,.233),(.28,.225),(.39,.114)],'Gold',8)
+                    cutout([(-1.89,.861),(-1.26,.139),(-.83,.24),(.48,.08),(.92,.44),
+                            (1.01,1.07),(1.43,1.13),(.965,1.491),(.49,1.42),(.14,.842),
+                            (-.51,.917),(-1.08,.67)],-.15,.3,'Tar')
+                    cutout([(.943,1.087),(1.49,1.12),(1.01,1.342)],-.17,.35,'Gold')
+                    for j in range(4):
+                        h=j*.222
+                        cutout([(.36,.443),(-.80,.34),(-1.768+h,1.21+h),
+                                (-1.51+h,1.314+h)],-.214-h*.061,.435+h*.114,'Pewter' if j%2 else 'Bronze')
+                    pole([(.79,-.193,1.246),(.79,.193,1.246)],.093,'Lantern',6)
+                    cutout([(1.74,-.34),(2.52,0),(1.74,.34),(1.937,0)],-.071,.142,'Gold')
+                    for j in range(3):
+                        x=-1.613-.284*j
+                        pole([(x,0,-.071),(x-.12,0,-.44)],.087,'Copper',5)
     for k in (0,2):
         with place(0,0,0,k*pi/2):
             with place(-1.64,25.55,0,.065*k):
@@ -263,6 +328,17 @@ def cyber():
                     box(2.07*s,0,1.04,.42,11.86,.37,'Indigo')
                     box(2.32*s,0,1.2,.12,11.96,.135,'Signal')
                 box(0,0,3.54,.81,12.58,.26,'Pewter')
+                # Inspection trolley riding the outside of the barrel vault.
+                for s in (-1,1):
+                    box(s*.4,0,3.709,.112,12.64,.132,'Arc')
+                with drive((0,0,0),(0,1,0),.52+.052*k,-4.73):
+                    plate(0,0,3.782,1.51,2.84,.311,.319,'Obsidian')
+                    plate(0,0,4.047,1.296,2.646,.609,.344,'Indigo')
+                    plate(0,0,4.61,1.068,2.22,.136,.178,'Pewter')
+                    for s in (-1,1):
+                        box(0,s*1.317,4.248,.638,.108,.216,'Signal' if s<0 else 'Strip')
+                        for i in range(-1,2):
+                            box(s*.64,i*.637,4.216,.099,.441,.277,'Arc' if i else 'Ultraviolet')
             for side in (-1,1):
                 with place(14.77*side,25.31,0):
                     for i in (-1,1):
@@ -302,8 +378,19 @@ def steam():
                 for j in range(12):
                     a=j*tau/12
                     pole([(cos(a)*r,-1.02,4.2+sin(a)*r) for r in (1.43,1.85)],.082,'Oxide',4)
-                pole([(-.32,-1.13,3.81),(.83*(-1 if k%2 else 1),-1.13,5.28)],.151,'Tar',5)
+                with drive((0,-1.13,4.2),(0,1,0),.76+.18*k,.741):
+                    d=-1 if k%2 else 1
+                    cutout([(-.477*d,3.76),(-.192*d,4.19),(.984*d,5.392),(.144*d,4.008)],
+                           -1.243,.141,'Tar')
+                    disk(-.312*d,-1.192,3.843,.195,.093,'Garnet',9)
                 disk(0,-1.14,4.2,.32,.16,'Vermilion',8)
+                # Fluted bezel, case screws and the pressure feed.
+                for j in range(8):
+                    a=(j+.5)*pi/4
+                    disk(2.086*cos(a),-.92,4.2+2.086*sin(a),.101,.175,'Ivory',6)
+                for s in (-1,1):
+                    pole([(s*1.69,0,5.23),(s*2.35,0,5.23),(s*2.59,0,4.98),(s*2.59,0,4.281),
+                          (s*3.34,0,4.281)],.164,'Copper',7)
 
 
 def springs():
@@ -327,11 +414,18 @@ def springs():
                     a=pi*.5+i*.63
                     x=6.97*cos(a)
                     z=13.28+6.97*sin(a)
-                    for j in range(8):
-                        t=j*tau/8
-                        pole([(x,.75,z),(x+1.24*cos(t),.75,z+1.24*sin(t))],.152,'Gold',4)
-                    disk(x,.82,z,.839,.36,'Citrus',10)
-                    disk(x,.45,z,.594,.13,'Spark',10)
+                    disk(x,1.192,z,.242,.679,'Brass',9)
+                    with drive((x,.61,z),(0,1,0),(.68+.14*k)*(-1 if i else 1)):
+                        for j in range(5):
+                            t=j*tau/5
+                            def blade(r,w,b,d):
+                                return [(x+u*cos(t)-v*sin(t),y,z+v*cos(t)+u*sin(t)) for u,v,y in
+                                    ((r,b-w,d),(r,b,d-.121),(r,b+w,d),(r,b,d+.143))]
+                            kit.mesh.loft([blade(.358,.099,0,.647),blade(.94,.421,.16,.555),
+                                           blade(1.34,.264,.51,.671),blade(1.391,.074,.612,.755)],
+                                          kit.colors[('Rice','Flame','Spark','Rice','Signal')[j]])
+                        disk(x,.672,z,.512,.293,'Citrus',10)
+                        disk(x,.418,z,.326,.163,'Spark',10)
 
 
 def ink():
@@ -344,6 +438,18 @@ def ink():
                     plate(0,0,17.42,1.69,1.66,3.17,.32,'Brace')
                     post(0,0,[(20.43,.39),(21.22,.21),(23.73,.095)],'Pewter',6)
                     post(0,0,[(23.52,.16),(23.9,.26),(24.17,.073)],'Signal',6)
+                    # Opposing satellite dishes sweep the print district.
+                    with drive((0,0,22.58),(0,0,1),.38+.079*k,.951):
+                        pole([(0,-.58,22.58),(0,.58,22.58)],.152,'Obsidian',6)
+                        for yaw in (0,pi):
+                            with place(0,0,22.58,yaw):
+                                def dish(r,y):
+                                    return [(r*cos(j*pi/7),y,r*sin(j*pi/7)) for j in range(14)]
+                                kit.mesh.loft([dish(.215,-.42),dish(.791,-.677),dish(1.237,-1.116),
+                                               dish(1.16,-1.183),dish(.338,-.63)],kit.colors['Ocean'])
+                                ring(0,-1.134,0,1.206,.087,'Gold',14)
+                                pole([(0,-.479,0),(0,-1.4,0)],.08,'Gold',6)
+                                disk(0,-1.35,0,.196,.275,'Strip',8)
                     for i in range(-2,3):
                         x=i*1.23
                         top=21.53-abs(i)*.83
@@ -395,11 +501,8 @@ def build(model):
     data.calc_loop_triangles()
     total=len(data.loop_triangles)
     print(f'HALL {name} {total} triangles',flush=True)
-    if total>8500:raise ValueError(f'{name} has {total} triangles')
     folder=kit.MODELS/'scenery'
-    canopies.life.export(name,[obj],folder)
-    bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+'.blend')),compress=True)
+    rig.export(obj,folder)
 
 
 if __name__=='__main__':

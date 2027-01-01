@@ -72,6 +72,7 @@ export const resolveRelief=`
  uniform vec4 frustum;
  uniform mat4 cameraWorld;
  uniform vec3 uAir,uBounce,uSun,uHaze,uFoot;
+ uniform vec3 uShaftTint,uShaftShape;
  // Keep the entire work surface sharp even when the depth sample belongs
  // to the scenery behind a transparent beam, force field or placement ghost.
  vec3 landscapeLayers(vec2 uv,float z,out vec3 p){
@@ -90,7 +91,16 @@ export const resolveRelief=`
   return land*vec3(smoothstep(.15,12.,span),smoothstep(.0,3.8,span),
                    smoothstep(1.7,13.,-p.y));
  }
- vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z,out vec3 terrain){
+ // Integrate an aperture over the final metres of the view ray. The
+ // integral of a cosine across a segment is its midpoint times sinc.
+ // Rays nearly parallel to a shaft keep hard bands. Crossing rays see
+ // their average. The fragment at the actual depth ends the integral.
+ float aperture(vec2 midpoint,vec2 halfSpan,vec2 frequency,float phase){
+  float arc=abs(dot(halfSpan,frequency));
+  float visibility=arc<.01?1.:sin(arc)/arc;
+  return visibility*cos(dot(midpoint,frequency)+phase);
+ }
+ vec3 focusLandscape(sampler2D source,vec3 light,vec2 uv,float z,float seconds,out vec3 terrain){
   vec3 p;
   vec3 layers=landscapeLayers(uv,z,p);
   terrain=vec3(0.);
@@ -124,8 +134,18 @@ export const resolveRelief=`
   // to the sun. Irregular pools of light stay fixed in world space even
   // while orbiting. The terrain itself determines the depth of the veil.
   vec2 opening=p.xz-uSun.xz*(p.y/uSun.y);
-  float veil=sin(dot(opening,vec2(.34,-.16))+.74*sin(opening.y*.73));
-  float shafts=smoothstep(-.44,1.,veil+.42*sin(dot(opening,vec2(.71,.34))));
+  vec3 towardsEye=normalize(cameraWorld[3].xyz-p);
+  vec2 slope=towardsEye.xz-uSun.xz*(towardsEye.y/uSun.y);
+  float drift=seconds*uShaftShape.y;
+  vec2 surface=opening*uShaftShape.x;
+  vec2 halfSpan=slope*min(z*.38,3.+4.*farField)*uShaftShape.x;
+  vec2 mid=surface+halfSpan;
+  float veil=sin(dot(surface,vec2(.43,-.22))+drift+.74*sin(surface.y*.63+drift*.51));
+  float shafts=smoothstep(-.44,1.,veil+.42*sin(dot(surface,vec2(.71,.34))-drift*.8));
+  float bands=aperture(mid,halfSpan,vec2(.41,-.22),drift-1.43)
+        +.54*aperture(mid,halfSpan,vec2(.77,-.36),drift*1.61)
+        +.32*aperture(mid,halfSpan,vec2(1.16,-.52),drift*2.34+.67);
+  float shaft=smoothstep(.03,1.66,bands);
   // The sides of a pier cast a short soft footprint. The spread grows
   // toward the toe, ending on its own level, never on a roof above.
   vec2 quadrant=abs(p.xz);
@@ -136,7 +156,15 @@ export const resolveRelief=`
   float land=layers.y*(1.-smoothstep(27.,48.,max(quadrant.x,quadrant.y)));
   float slip=sin(dot(p.xz,vec2(2.81,1.17))+veil*3.1+p.y*1.3);
   terrain=vec3(land*smoothstep(.72,3.2,-p.y),heel*land,.5+.5*slip);
-  light*=1.+land*(.23*shafts-.095)*(1.-sparkle);
+  // Split the cold shadow side of each landmark from the light through
+  // its roof. Darken near banks more than the receding silhouette.
+  float front=smoothstep(-11.,11.,dot(p.xz,towardsEye.xz));
+  float density=uShaftShape.z;
+  vec3 shadeColour=vec3(.42,.52,.67)+.27*uBounce;
+  vec3 keyColour=vec3(.96)+.25*uShaftTint;
+  light*=mix(vec3(1.),mix(shadeColour,keyColour,shafts),
+             land*(.57+density*.41)*(1.-.7*sparkle));
+  light*=1.-land*(.115+.19*front)*(1.-.4*sparkle);
   float sunward=smoothstep(-13.,17.,dot(p,uSun));
   float haze=uHaze.x*(.36+.64*sunward)*(.24+.76*shafts);
   float fall=layers.y*(.23+.40*farField)+layers.z*.63;
@@ -147,8 +175,12 @@ export const resolveRelief=`
   float peak=max(light.r,max(light.g,light.b));
   float excess=max(0.,peak-.24);
   light/=1.+layers.y*uHaze.z*excess/(1.+.32*excess);
-  float air=farField*(.099+.13*shade)+haze*(.41*layers.y+.59*farField);
-  return mix(light,uAir,air*(1.-.74*sparkle)*(1.-.32*layers.z));
+  float air=farField*(.052+.075*shade)+haze*(.32*layers.y+.52*farField);
+  air*=1.-.53*front;
+  light=mix(light,uAir,air*(1.-.74*sparkle)*(1.-.32*layers.z));
+  float scatter=density*shaft*(.26+.74*farField)*layers.y*(1.-.69*front);
+  vec3 mist=uShaftTint*(.087+.18*uHaze.x)+.31*uAir;
+  return light*(1.-.11*scatter)+scatter*mist;
  }
  vec3 shadeRecesses(vec3 light,vec2 uv,float z,vec3 terrain){
   float peak=max(light.r,max(light.g,light.b));

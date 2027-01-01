@@ -3,6 +3,7 @@ import {mountCourtLife} from './court-life.js';
 import {courtRadiance,storeys,bouncedLight} from './court-radiance.js';
 import {turnDial,sillGlow} from './court-dials.js';
 import {primeShore,frameBank} from './court-depth.js';
+import {articulate,staticShadow} from './scenic-joints.js';
 import {mountCorners,cornerLight,lightCorner,penumbra,pulse} from './court-corners.js';
 import {animateCanopy} from './court-canopies.js';
 import {roofCut,roofing} from './court-roofs.js';
@@ -284,7 +285,10 @@ function dress(material,kind,time,relief,probe,ink,wind=''){
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=response.y;');
   if(kind==='canopy')animateCanopy(shader);
   if(kind==='entry')lightEntry(shader);
-  if(kind==='hall')lightHall(shader);
+  if(kind==='hall'){
+   lightHall(shader);
+   articulate(shader,time);
+  }
   if(kind==='corner')lightCorner(shader);
  };
 }
@@ -330,6 +334,7 @@ export function mountCourt(THREE,record,source,actors,beacons,district,bearings,
   const mat=part.material=part.material.clone();
   if(mat.name==='Landmark'){
    part.castShadow=part.receiveShadow=true;
+   part.customDepthMaterial=staticShadow(THREE);
    dress(mat,'hall',scenicTime,relief,probe,definition.region==='ink');
    return;
   }

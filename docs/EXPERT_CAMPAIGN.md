@@ -530,12 +530,12 @@ frustum culling bypass this test. Check nested and interrupted renders at
 
 ## 0.2.95 · Architecture along the second bank
 
-Each of the eight challenge environments now has one stationary `hall-<region>.glb`
+Each of the eight challenge environments now has one articulated `hall-<region>.glb`
 alongside its editable Blender file in `assets/models/scenery/`. The bridge
 and roof seats use the same metre grid as the court and district. For example,
 the pressure gauges sit on the pipe bridge supports, and the station vaults
 span the elevated track. The optical deck is 12 metres above the export origin.
-Each landmark uses one vertex-coloured mesh under 8,500 triangles. UV0 stores
+Each landmark uses one vertex-coloured mesh. UV0 stores
 roughness and metalness. UV1 stores emission and sky exposure.
 
 To rebuild from the repository root, run these steps in order.
@@ -690,3 +690,31 @@ Paradox 5 at minimum pitch. The sightline should clear the boat ribs and
 the tube bundle, revealing the entrance and both flanking bays. The new
 south drive turns about (0, 10.284, 19.44) in the quay's Y-up frame.
 The west boat slip has no chimney, eaves or bell tower.
+
+### Working architecture and landscape light in 0.2.105
+
+Run both Blender scripts from the sections above, then rebake the harbour
+lighting with `node tools/bake-court-radiance.mjs` and the reflections with
+`node tools/bake-scenic-probes.mjs --courts`. The latter also generates the
+day and dusk contact fields. No player data is used during baking.
+
+`tools/blender/assets/scenic_joints.py` records each part's pivot and
+unit axis in the exported mesh frame. The first two UV sets still hold
+the material finish. UV2 contains rate and excursion. Zero rate marks
+fixed parts. For moving parts, positive excursions rock in radians, zero
+rotates continuously and negative values slide in metres. Only the colour
+draw moves the part and writes its depth. The cached sun shadow, static
+depth prepass and offline surveys omit moving triangles. There are no new
+per-part draw calls or frame-by-frame updates of model buffers.
+
+In Ultra and Cinematic, the existing depth pass also grades sunlight
+between the camera and the landscape. The projected playing surface is
+excluded. Inspect the rotating turbine in Chromatron 2–32, the hoist in
+Chromatron 4–9 and the pressure needles in Paradox 5. Turn on reduced
+motion to check the rest pose. Run `node --test tests/scenic-joints.test.js
+tests/vistas.test.js tests/court-halls.test.js` for the swept bounds.
+
+At low pitch, `src/court-depth.js` now applies the near-bank offset along
+the view direction. Its transition spans 9.8 metres. When adjusting the
+camera, check the nearest cherry trees on Paradox 10, the boiler on
+Paradox 5 and the slipway on Coupling 1 from a wide, shallow angle.

@@ -1,3 +1,5 @@
+import {articulate} from './scenic-joints.js';
+
 // The eight survey meshes are saved in world coordinates. Each landmark
 // shares the same finish and uses one draw, including all its running lights.
 
@@ -14,8 +16,9 @@ function finish(THREE,time,accent){
   `+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vCoat=vec4(uv,uv1);
-   vSite=position;
+   vSite=transformed;
   `);
+  articulate(shader,time);
   shader.fragmentShader=io+'uniform float vistaTime; uniform vec3 vistaSky;\n'+shader.fragmentShader
    .replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
@@ -66,7 +69,7 @@ export function createVistas(THREE,scene,request,invalidate){
   cache.set(id,null);
   request(id).then(source=>{
    const geometry=source.getObjectByName('vista-'+id)?.geometry;
-   if(!geometry?.attributes.uv1)throw Error('Missing finish on '+id);
+   if(!geometry?.attributes._axis)throw Error('Missing bearings on '+id);
    const mesh=new THREE.Mesh(geometry,material);
    mesh.name='vista-'+id;
    mesh.userData.scenicOnly=true;

@@ -11,7 +11,10 @@ import bpy
 sys.path.insert(0,str(Path(__file__).parent))
 halls=import_module('court-halls')
 kit=halls.kit
-place,box,post,pole=kit.place,kit.box,kit.post,kit.pole
+from scenic_joints import Bearings
+rig=Bearings(kit)
+place,drive=rig.place,rig.drive
+box,post,pole=kit.box,kit.post,kit.pole
 plate,ring,disk,arc=halls.plate,halls.ring,halls.disk,halls.arc
 egg=halls.canopies.life.egg
 tones={**halls.palette,'Glint':'afeaff','Orange':'fc6e21','Aubergine':'3c1f56',
@@ -78,6 +81,20 @@ def heliostat():
                 x=(j-4.5)*1.029
                 egg(x,s*3.13,1.05,.67,.491,.62+.24*cos(j*2.52),'Olive' if j%3 else 'Jade')
         box(0,0,6.56,10.47,.42,.3,'Brass',.061)
+        # Two banks of roof vents. Each glass leaf stays on the ridge as
+        # it opens, leaving the half-round stained glass visible below.
+        for side in (-1,1):
+            for i in range(-3,3):
+                x=(i+.5)*1.61
+                pole([(x-.68,.18*side,6.82),(x+.68,.18*side,6.82)],.091,'Gold',7)
+                with drive((x,.18*side,6.82),(side,0,0),.43+.031*i,.275):
+                    for j in (-1,1):
+                        pole([(x+.684*j,.18*side,6.82),(x+.684*j,1.947*side,6.95)],.055,'Brass',6)
+                    for a,b in ((.18,.44),(.46,1.63),(1.65,1.94)):
+                        kit.mesh.loft([[(x+dx,y*side,6.8+dz+y*.072)
+                                       for dx,dz in ((-.68,0),(.68,0),(.68,.079),(-.68,.079))]
+                                       for y in (a,b)],kit.colors['Pane' if a==.46 else 'Gold'])
+                    box(x,side*1.95,6.89,1.51,.131,.138,'Ivory',.034)
         for x in (-4.86,0,4.86):
             post(x,0,[(6.71,.265),(7.22,.141),(7.47,.347),(8.11,.031)],'Gold',8)
 
@@ -107,7 +124,14 @@ def grotto():
             z=2.89+(4.56**2-x*x)**.5
             w=.49-.025*abs(i)
             tip=z-(4.31-.731*abs(i))
-            post(x,0,[(tip,.026),(tip+.91,w*.81),(z,w)],'Quartz',6)
+            # Rock in the free plane perpendicular to the row of prisms.
+            with drive((x,0,z),(1,0,0),1.19+i*.076,.196):
+                post(x,0,[(tip,.026),(tip+.91,w*.81),(z,w)],'Quartz',6)
+                for j in range(3):
+                    with place(x,0,0,j*tau/3):
+                        pole([(0,-.116,tip+.31),(0,-w*.731,tip+.92),(0,-w*.818,z-.28)],
+                             .039,'Glint' if (i+j)%3==0 else 'Opal',5)
+                post(x,0,[(tip+.85,w*.86),(tip+.985,w*.88)],'Glint' if i%2 else 'Ice',6)
             post(x,0,[(z-.49,w),(z-.34,w+.026),(z+.21,w+.013)],'Brass',6)
         for i in (-1,0,1):
             t=pi*.5+i*.62
@@ -140,9 +164,20 @@ def frost():
             pole(seam(1.315,3.612),.123,'Orange',8)
             pole(seam(.878,3.61),.051,'Tin',6)
             pole([(s*3.47,0,3.69),(s*3.66,0,3.69)],.538,'Pewter',12)
-        for a,b,r,c in ((0,3.92,.687,'Pewter'),(1.98,2.24,.816,'Glacier'),
-                        (3.61,4.63,.808,'Orange'),(4.32,4.84,.858,'Pewter'),(4.82,4.903,.69,'Glint')):
-            pole([(0,-.852*t,4.01+.523*t) for t in (a,b)],r,c,16)
+        with drive((0,0,4.01),(1,0,0),.331,.316):
+            for a,b,r,c in ((0,3.92,.687,'Pewter'),(1.98,2.24,.816,'Glacier'),
+                            (3.61,4.63,.808,'Orange'),(4.32,4.84,.858,'Pewter'),
+                            (4.72,4.84,.892,'Ice'),(4.82,4.903,.69,'Glint')):
+                pole([(0,-.852*t,4.01+.523*t) for t in (a,b)],r,c,20)
+            for j in range(8):
+                a=j*pi/4
+                pole([(.693*cos(a),-.852*t+.36*sin(a),4.01+.523*t+.591*sin(a))
+                      for t in (2.24,3.61)],.057,'Tin',6)
+            pole([(0,-4.18,6.58),(0,-4.22,6.61)],.412,'Sapphire',16)
+            pole([(.16,-4.244,6.55),(.16,-4.27,6.58)],.112,'Ice',9)
+        for i in range(24):
+            with place(0,0,0,i*pi/12):
+                box(0,-3.544,3.15,.42,.142,.19,'Pewter',.026)
         for s in (-1,1):
             post(s*3.963,0,[(-.07,.116),(2.38,.096),(3.67,.043)],'Tin',7)
             post(s*3.963,0,[(3.65,.094),(3.88,.113)],'Beam',7)
@@ -178,6 +213,14 @@ def forge():
         for i in range(first,len(kit.mesh.vertices)):
             x,y,z=kit.mesh.vertices[i]
             kit.mesh.vertices[i]=(x,y*cos(.55)-z*sin(.55),6.31+z*cos(.55)+y*sin(.55))
+        # Register after the rest tilt, around the actual pair of trunnions.
+        with drive((0,0,6.31),(1,0,0),.52,.41,start=first):
+            for j in range(20):
+                a=j*tau/20
+                def rim(r,z):
+                    return (r*cos(a),r*sin(a)*cos(.55)-z*sin(.55),6.31+z*cos(.55)+r*sin(a)*sin(.55))
+                pole([rim(1.71,4.49),rim(1.84,4.74),rim(1.61,4.88)],.123,'Iron',6)
+            pole([(0,-sin(.55)*z,6.31+cos(.55)*z) for z in (4.657,4.695)],.847,'Orange',18)
         for x in (-1.84,1.84):
             box(x,0,0,.39,7.11,.84,'Iron',.059)
         # A continuous crucible trough with three narrow incandescent seams.
@@ -202,9 +245,14 @@ def abyss():
                 y=1.54*(j-1)
                 pole([(x*.89,y,-.55),(x*1.14,y,1.57),(x*1.23,y,1.63+j*.45)],.188,'Brine',6)
                 egg(x*1.23,y,1.63+j*.45,.265,.251,.342,'Glint')
-        pole([(0,0,6.94),(0,0,10.41)],.113,'Tar')
+        # A long cable retracts through a fixed drum in the lintel.
+        pole([(-.679,0,10.23),(.679,0,10.23)],.48,'Copper',12)
+        pole([(0,0,6.26),(0,0,10.27)],.113,'Tar')
+        for h,r,c in ((.05,4.38,'Brass'),(.312,4.01,'Arc')):
+            post(0,0,[(h,r),(h+.25,r*.986)],c,20)
+        lift=len(kit.mesh.vertices)
         post(0,0,[(1.61,2.92),(2.28,3.017),(2.54,2.72),(5.14,2.5),(6.56,1.56),(6.81,.69)],'Pane',20)
-        for h,r,c in ((.05,4.38,'Brass'),(.312,4.01,'Arc'),(1.43,3.15,'Copper'),
+        for h,r,c in ((1.43,3.15,'Copper'),
                       (2.12,3.138,'Arc'),(5.41,2.517,'Brass'),(6.49,1.667,'Copper'),(6.79,.837,'Beam')):
             post(0,0,[(h,r),(h+.25,r*.986)],c,20)
         for i in range(8):
@@ -219,7 +267,11 @@ def abyss():
                     pole([(0,-2.985,3.23),(0,-2.84,4.679)],.082,'Glint')
         for s in (-1,1):
             pole([(s*2.78,0,1.89),(s*3.62,0,1.89)],.404,'Brass',9)
-        post(0,0,[(6.85,.576),(7.45,.491),(7.78,.212)],'Iron',12)
+        with drive((0,0,0),(0,0,1),.581,-.815,start=lift):
+            post(0,0,[(6.85,.576),(7.45,.491),(7.78,.212)],'Iron',12)
+            for k in range(8):
+                with place(0,0,0,k*pi/4):
+                    box(0,-3.088,1.51,.384,.23,.391,'Arc',.045)
 
 
 def sanctuary():
@@ -246,8 +298,12 @@ def sanctuary():
             egg(4.49*cos(a),1.79,3.91+4.49*sin(a),.16,.128,.16,'Beam')
             if i%3==0:
                 x,h=3.98*cos(a),3.91+3.98*sin(a)
-                pole([(x,2.07,h+.364),(x,2.07,h-.53)],.051,'Brass',5)
-                post(x,2.07,[(h-1.11,.112),(h-.87,.302),(h-.6,.19),(h-.48,.069)],'Beam',6)
+                with drive((x,2.07,h+.364),(0,1,0),1.41+.082*i,.267):
+                    pole([(x,2.07,h+.364),(x,2.07,h-.53)],.051,'Brass',5)
+                    post(x,2.07,[(h-1.11,.112),(h-.87,.302),(h-.6,.19),(h-.48,.069)],'Beam',6)
+                    post(x,2.07,[(h-1.17,.179),(h-1.05,.249)],'Gold',7)
+                    pole([(x,2.07,h-1.1),(x,2.07,h-1.57)],.053,'Copper',6)
+                    egg(x,2.07,h-1.59,.131,.131,.245,'Glint')
 
 
 def observatory():
@@ -272,6 +328,19 @@ def observatory():
                 box(0,-9.8,-1.42,1.94,.165,.11,'Arc' if i%2 else 'Beam')
                 if i%2==0:
                     pole([(0,-7.01,-1.42),(0,-6.78,1.23),(0,-5.24,2.38)],.159,'Pewter',6)
+                # Tracking panels extend out from the fixed collector skirt.
+                pole([(0,-9.41,-1.56),(0,-10.51,-1.32),(0,-10.51,.97)],.219,'Tin',7)
+                pole([(-2.01,-10.51,.94),(2.01,-10.51,.94)],.173,'Pewter',8)
+                with drive((0,-10.51,.94),(1,0,0),.237+.014*i,.61):
+                    for s in (-1,1):
+                        x=s*1.14
+                        plate(x,-10.51,.94,2.18,3.29,.116,.135,'Tin')
+                        for k in range(6):
+                            y=-11.822+.528*k
+                            for j in (-1,1):
+                                plate(x+.491*j,y,1.049,.896,.468,.084,.052,'Sapphire')
+                            box(x,y,1.118,.044,.52,.034,'Opal')
+                        box(x,-12.13,.91,1.62,.092,.116,'Beam' if i%3 else 'Arc')
 
 
 def shipyard():
@@ -290,7 +359,16 @@ def shipyard():
             box(0,-1.21-i*.92,-.03,1.96,.14,.24,'Tin')
     with place(27.79,-7.01,-4.08,-1.09):
         plate(0,0,-.8,7.38,6.52,1.2,.646,'Pewter')
-        plate(0,0,.37,7.61,6.614,.195,.64,'Orange')
+        plate(0,0,.37,7.61,6.614,.195,.64,'Tin')
+        plate(0,0,.55,7.11,6.18,.094,.53,'Obsidian')
+        for s in (-1,1):
+            box(0,s*3.13,.524,5.67,.152,.093,'Copper',.029)
+            for j in range(9):
+                box((j-4)*.577,s*3.159,.486,.326,.197,.191,'Orange' if j%2==0 else 'Tar')
+                box(s*3.33,(j-4)*.61,.632,.418,.477,.076,'Pewter',.032)
+            box(s*3.19,0,-.771,.38,5.76,.137,'Iron')
+            pole([(s*3.52,-2.62,.62),(s*3.52,-2.62,1.29),(s*3.52,2.62,1.29),
+                  (s*3.52,2.62,.62)],.077,'Copper',6)
         for s in (-1,1):
             box(s*2.51,0,.47,.649,5.61,.456,'Tin',.12)
             for j in range(4):
@@ -309,7 +387,16 @@ def shipyard():
             pole([(1.41*cos(a),y,2.62+1.41*sin(a)) for y in (-2.53,2.86)],.11,'Pewter',5)
         disk(0,-3.165,2.62,1.209,.067,'Obsidian',18)
         ring(0,-3.271,2.62,.92,.16,'Arc',22)
-        disk(0,-3.242,2.62,.53,.161,'Tin',14)
+        with drive((0,-3.32,2.62),(0,1,0),1.04):
+            for i in range(9):
+                a=tau*i/9
+                def fin(r,t,d):
+                    return [(r*cos(a+t+q),y,2.62+r*sin(a+t+q)) for q,y in
+                            ((0,d),(.32,d+.072),(.32,d+.15),(0,d+.076))]
+                kit.mesh.loft([fin(.283,0,-3.44),fin(.61,.26,-3.45),fin(1.04,.49,-3.435)],
+                              kit.colors['Ice' if i%3==0 else 'Tin'])
+            disk(0,-3.242,2.62,.368,.31,'Pewter',14)
+            disk(0,-3.541,2.62,.197,.075,'Arc',12)
 
 
 def build(model):
@@ -344,9 +431,7 @@ def build(model):
     data.calc_loop_triangles()
     print(f'VISTA {name} {len(data.loop_triangles)} triangles',flush=True)
     folder=kit.MODELS/'scenery'/'vistas'
-    halls.canopies.life.export(name,[obj],folder)
-    bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+'.blend')),compress=True)
+    rig.export(obj,folder)
 
 
 if __name__=='__main__':

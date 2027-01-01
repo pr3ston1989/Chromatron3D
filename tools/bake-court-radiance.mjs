@@ -31,9 +31,10 @@ async function survey(world){
    const landmark=mat.name==='Landmark';
    const cover=/^(Foliage|Sprays|Petals|Flowers|Leaves|Moss)$/.test(mat.name)?.31:1;
    const rgb=mat.emissive.toArray();
-   const {attributes:{position,color,uv1},index}=node.geometry;
+   const {attributes:{position,color,uv1,uv2,_axis},index}=node.geometry;
    const weights=[0,0,0];
    for(let i=0;i<index.count;i+=3){
+    if(_axis&&uv2.getX(index.getX(i))!==0)continue;
     // Landmark emissive power is constant across each face. Its linear
     // colour already lives in COLOR_0, independent of the PBR material.
     const power=landmark?uv1.getX(index.getX(i)):base;

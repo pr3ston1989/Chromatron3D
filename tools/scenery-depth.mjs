@@ -86,11 +86,12 @@ export async function sceneDepth(worldId,[x,y,z],emit,capture){
    // The challenge landscapes batch animated geometry by material.
    // Leave no parked trains, sails of a windmill or gears in the reflection.
     if(world.region&&/^(Moving |Train( |$)|(Wing|Rib|Flywheel|Axle) \d$)/.test(node.material.name))return;
-   const {attributes:{position,color},index}=node.geometry;
+   const {attributes:{position,color,_axis,uv2},index}=node.geometry;
    const tint=paint&&color&&node.material.vertexColors?new Float32Array(9):null;
    const quay=ground&&/^(Strata|Moss|Basalt|Snow|Terrace|Water)$/.test(node.material.name);
    const points=[new Vector3(),new Vector3(),new Vector3()];
    for(let i=0;i<(index?.count??position.count);i+=3){
+    if(_axis&&uv2.getX(index?index.getX(i):i)!==0)continue;
     for(let j=0;j<3;j++){
      const v=index?index.getX(i+j):i+j;
      const p=points[j].fromBufferAttribute(position,v).applyMatrix4(node.matrixWorld);
