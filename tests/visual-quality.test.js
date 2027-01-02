@@ -5,6 +5,22 @@ import {createCinematicPass} from '../src/cinematic-pass.js';
 import {CAMPAIGN_WORLDS} from '../src/campaign-worlds.js';
 import {Vector3} from 'three';
 
+test('bank highlight roll-off follows each region and eases off at dusk',()=>{
+ const cine=createCinematicPass({Vector3},class{constructor(shader){this.uniforms=shader.uniforms}});
+ const seen=new Set(),uniform=cine.pass.uniforms.uShoulder;
+ for(const {id} of CAMPAIGN_WORLDS){
+  cine.setBiome(id);seen.add(uniform.value);
+ }
+ for(const region of ['japan','greece','rome','nordic','cyber','steam','springs','ink']){
+  cine.setBiome('observatory',null,region);
+  const day=uniform.value;
+  seen.add(day);
+  cine.setBiome('observatory',null,region,true);
+  assert(uniform.value<day&&uniform.value>0);
+ }
+ assert.equal(seen.size,16);
+});
+
 test('every campaign environment has its own grade without film grain on optics',()=>{
  const cine=createCinematicPass({Vector3},class{constructor(shader){this.uniforms=shader.uniforms}});
  const tones=new Set(),air=new Set(),fill=new Set(),haze=new Set();

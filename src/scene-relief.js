@@ -72,6 +72,7 @@ export const resolveRelief=`
  uniform vec4 frustum;
  uniform mat4 cameraWorld;
  uniform vec3 uAir,uBounce,uSun,uHaze,uFoot;
+ uniform float uShoulder;
  uniform vec3 uShaftTint,uShaftShape;
  // Keep the entire work surface sharp even when the depth sample belongs
  // to the scenery behind a transparent beam, force field or placement ghost.
@@ -182,7 +183,10 @@ export const resolveRelief=`
   // Roll off bright lamps without clipping an individual colour channel.
   float peak=max(light.r,max(light.g,light.b));
   float excess=max(0.,peak-.24);
-  light/=1.+layers.y*uHaze.z*excess/(1.+.32*excess);
+  // Reduce the visual weight of lamps and pale architecture on the
+  // nearest bank. Use one scalar in linear light to preserve hue.
+  float shoulder=uShoulder*nearWeight*smoothstep(.12,.83,peak);
+  light/=1.+layers.y*uHaze.z*excess/(1.+.32*excess)+shoulder;
   float air=farField*(.052+.075*shade)+haze*(.32*layers.y+.52*farField);
   air*=1.-.53*front;
   light=mix(light,uAir,air*(1.-.74*sparkle)*(1.-.32*layers.z));

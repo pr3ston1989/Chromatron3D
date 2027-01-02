@@ -51,7 +51,7 @@ export const CAMPAIGN_WORLDS=Object.freeze([
   0x0f1428,0x4e6582,0x171632,0xedeaff,0xbb9ee1,'grotto',{
    portraitOrbit:{yawOffset:.82,pitchOffset:.35},
    landscapeOrbit:{yawOffset:.28,distanceScale:1.28},
-   face:.54,groove:.61,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
+   face:.66,groove:.55,dust:0xaba4db,air:'cavern',masonry:true,footing:{body:0x493a5b,bevel:0x6b5985},
    traffic:{model:'ambient-cavern-moth',motion:'flutter',period:24,duration:13,offset:3.5,count:4,
      from:[29,-4.05,4],to:[12,-3.8,18],scale:1.18,glint:0xdb93ff},
    currents:[{count:22,origin:[30.38,-15.2,10.62],spread:[1.24,.41,1.02],travel:[1.30,.94,1.49],

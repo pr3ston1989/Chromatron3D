@@ -970,3 +970,16 @@ between sessions. Reviewing history never spends hint credits.
   are spent, no progress is granted and the live layout stays untouched.
 * In the 3D receiver card, click a leg number or press **Y** to isolate it.
   **PgUp / PgDn** move along the ray. Press **Y** again for the entire path.
+
+### Results and records (0.2.120)
+
+* **P → Statistics** shows results from completed runs in your available
+  packs and personal bests for the selected puzzle. These counters stay on
+  this device and are independent of credits, unlocks and progress transfer.
+* Each placement, rotation, return, exchange or history command counts once.
+  Reset starts a fresh attempt. Time stops in menus and unfocused windows.
+  Viewing unlocked hints counts as assistance. An imported attempt or a
+  checkpoint without a matching run cannot set records.
+* Completing a board sends a wave across its receivers in beam order.
+  Reduced motion skips the wave and camera movement. In high quality the
+  background also uses per-region highlight compression outside the grid.

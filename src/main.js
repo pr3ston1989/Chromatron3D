@@ -70,6 +70,8 @@ import {createBeamBuffers} from './beam-batching.js';
 import {createOpticIllumination} from './optic-illumination.js';
 import {createCollectorField} from './collector-field.js';
 import {createVictoryFX} from './victory-vfx.js';
+import {createScorekeeper,clockLabel} from './player-records.js';
+import {renderRecords} from './record-panel.js';
 import {createMirrorRack,disposeReflectionTargets} from './mirror-reflections.js';
 import {createInstrumentPicker} from './instrument-picker.js';
 import {batchFixedOptics} from './fixed-optics.js';
@@ -733,6 +735,19 @@ function rebuildPieces(){
  if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
 }
 let laserVisuals=null,victoryFX=null,victorySince=0;
+const scorekeeper=createScorekeeper();
+let victoryRun=null,celebrationZoom=1;
+function checkpointRun(){
+ if(!scorekeeper.base||won)return;
+ try{scorekeeper.save(gameStorage().getItem(scorekeeper.base))}catch{}
+}
+function trackFocus(){
+ scorekeeper.focus(!activeScreen()&&!document.hidden&&document.hasFocus());
+}
+window.addEventListener('focus',trackFocus);
+window.addEventListener('blur',()=>{scorekeeper.focus(false);checkpointRun()});
+document.addEventListener('visibilitychange',trackFocus);
+window.addEventListener('pagehide',checkpointRun);
 let levelTransition=null;
 function draftKey(packId,index){return storageDraftKey(draftPackId(packId,index),index)}
 function currentLevelKey(){return stageKey(currentPackId,levelIndex)}
@@ -797,7 +812,8 @@ function rebuildBeams(){
  if(currentResult.won&&!won){
   won=true;
   if(victoryFX)victoryFX.dispose();
-  victoryFX=createVictoryFX(THREE,world,pieces,COLORS,vec);
+  victoryRun=scorekeeper.finish();
+  victoryFX=reducedMotion.matches?null:createVictoryFX(THREE,world,pieces,COLORS,vec,currentResult.segments);
   victorySince=performance.now();
   if(!solved.includes(levelIndex)){
    solved.push(levelIndex);
@@ -823,12 +839,13 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay','lab-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay','lab-overlay','records-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
 function syncScreenFocus(){
  const top=activeScreen();
+ trackFocus();
  $('play-surface').inert=Boolean(top);
  for(const id of screenOrder)$(id).inert=Boolean(top&&id!==top);
  return top;
@@ -948,6 +965,14 @@ function syncVictorySummary(){
  $('win-next').textContent=next?loc(next.title,language):'';
  $('levels-from-win').hidden=!next;
  $('win-reward').textContent=winReward?t(language,'earnedCredits',{amount:winReward}):t(language,'noRewardRepeat');
+ const run=$('win-run');
+ run.hidden=!victoryRun;
+ if(victoryRun){
+  const {moves,ms,assisted,ranked,newBest}=victoryRun;
+  const status=ranked?(assisted?'runHelp':'runClean'):'runPartial';
+  run.textContent=[t(language,'runMoves',{moves}),clockLabel(ms),t(language,status),
+   newBest?t(language,'runBest'):''].filter(Boolean).join('   ·   ');
+ }
 }
 function openVictory(){
  if(!won)return;
@@ -1082,6 +1107,10 @@ function playAtlasEntry(campaign,index){
  return levels===pack&&levelIndex===index;
 }
 const shelf=createPuzzleShelf({
+ stats:(entries,entry)=>{
+  renderRecords($,gameStorage(),entries,entry,language);
+  showScreen('records-overlay','records-close',$('records-open'));
+ },
  replay:openSolution,
  $,storage:gameStorage,baseKey:draftKey,stage:atlasStage,initial:initialBoard,
  live:()=>({saved:pieces,result:currentResult}),sound:playCue,
@@ -1112,6 +1141,8 @@ function openShelf(){
  showScreen('shelf-overlay','shelf-search',opener);
 }
 $('shelf-open').onclick=openShelf;
+$('records-close').onclick=()=>closeScreen('records-overlay');
+$('records-overlay').onclick=e=>{if(e.target===$('records-overlay'))closeScreen('records-overlay')};
 $('shelf-open').hidden=orbitalPilot;
 const progressPanel=createProgressPanel({
  $,show:()=>showScreen('transfer-overlay','transfer-export',$('transfer-open')),
@@ -1310,6 +1341,7 @@ function initialBoard(level,previous=[]){
  });
 }
 function load(i,{silentIntro=false,allowLocked=false}={}){
+ checkpointRun();
  if(!Number.isInteger(i))return false;
  const requested=(i%levels.length+levels.length)%levels.length;
  if(!allowLocked&&!getLevelAtlas().entries[requested].unlocked){
@@ -1385,6 +1417,12 @@ function load(i,{silentIntro=false,allowLocked=false}={}){
   restored:restoredDraft,completed:solved.includes(levelIndex)
  });
  currentResult=null;
+ victoryRun=null;
+ const statsBase=draftKey(currentPackId,levelIndex);
+ let db;
+ try{db=gameStorage()}catch{}
+ scorekeeper.resume(db,statsBase,restoredDraft?encodePuzzleDraft(l,pieces,movable):null);
+ trackFocus();
  update();updateLocalizedLevel();syncUndoButtons();
  store('chromatron-reborn-level-'+currentPackId,String(levelIndex));
  if(currentPackId===demoPackId)store('chromatron-reborn-level',String(levelIndex));
@@ -1793,11 +1831,15 @@ function syncUndoButtons(){
  $('undo').disabled=history.length===0;
  $('redo').disabled=redoHistory.length===0;
 }
-function saveHistory(){history.push(snapshot());if(history.length>100)history.shift();redoHistory=[];syncUndoButtons()}
+function saveHistory(){
+ scorekeeper.move();
+ history.push(snapshot());if(history.length>100)history.shift();redoHistory=[];syncUndoButtons();
+}
 function restoreHistory(source,destination,cue,steps=1){
  if(!source.length)return;
  const next=takeSteps(source,destination,snapshot(),steps);
  if(!next)return;
+ scorekeeper.move(source!==history&&source!==redoHistory);
  wheelRotation.reset();
  const previous=selected&&{...selected};
  // Keep references held by pick meshes and wall instances. History stores
@@ -2170,6 +2212,7 @@ function updateCamera(previousZoom){
    zoom=THREE.MathUtils.lerp(fit.zoom,1,overheadBlend);
    offset=THREE.MathUtils.lerp(fit.offset,overheadFrame?.offset??fit.offset,overheadBlend);
   }
+  zoom*=celebrationZoom;
   if(zoom!==camera.zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
  }
  inspection.project(camera,innerWidth,innerHeight,offset);
@@ -3359,6 +3402,7 @@ function resetLevel(allowLocked=false){
  const changed=Boolean(encodePuzzleDraft(level,pieces,movable));
  cancelBoardGesture();finishTrayGesture(null,false);
  if(changed)saveHistory();
+ if(changed)scorekeeper.reset();
  pieces=initialBoard(level,pieces);
  selected=null;placementMode=false;relocation=false;wheelRotation.reset();
  closeScreen('win',false);closeScreen('hint-overlay',false);hideLevelIntro();
@@ -3649,6 +3693,7 @@ $('archive-restore').onclick=()=>{
  restoreLayout(saved.saved);
 };
 function openHint(){
+ if(hintCount>0)scorekeeper.hint();
  hideLevelIntro();
  hintBook.select(pieces);
  renderHints();
@@ -3680,6 +3725,7 @@ $('reveal-hint').onclick=()=>{
  if(!purchased.unlocked)
   return toast(t(language,purchased.reason==='credits'?'creditsRequired':'allHints'));
  wallet=purchased.wallet;hintCount=purchased.stage;
+ scorekeeper.hint();
  saveWallet();
  if(currentPackId===demoPackId)store(progressKey(levelIndex),String(hintCount));
  renderHints();playCue('hint'+hintCount);
@@ -3977,7 +4023,14 @@ function renderFrame(time){
    shipyard.isVisible()?shipyard.acoustics:campaignArt.acoustics;
   soundscape.frame(camera,cameraTarget,sceneAudio,skyMeteor.mesh,still);
  }
- if(victoryFX && (still||!victoryFX.update((time-victorySince)*.001))){
+ const elapsedWin=(time-victorySince)*.001;
+ const easeOut=winPending&&victoryFX&&!still&&desktopGame&&!cameraTop&&!cameraTween&&!inspection.active&&
+  !down&&!trayGesture&&elapsedWin>0&&elapsedWin<.62?
+  1-.017*Math.sin(Math.PI*elapsedWin/.62)**2:1;
+ if(celebrationZoom!==easeOut){
+  celebrationZoom=easeOut;updateCamera();
+ }
+ if(victoryFX && (still||!victoryFX.update(elapsedWin))){
   victoryFX.dispose();victoryFX=null;
  }
  // ── Level transition fog+exposure animation ──

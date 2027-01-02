@@ -339,6 +339,7 @@
      <input id="shelf-search" type="search" autocomplete="off" spellcheck="false" maxlength="96" data-i18n-aria="shelfSearch" role="combobox" aria-controls="shelf-list" aria-expanded="true" aria-autocomplete="list">
      <button type="button" id="shelf-clear" hidden data-i18n-aria="shelfClear">×</button>
     </div>
+    <button id="records-open" type="button" aria-haspopup="dialog" data-i18n="recordsTitle"></button>
     <button id="transfer-open" type="button" aria-haspopup="dialog">
      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-4-4M20 17H5l4 4"/></svg>
      <span data-i18n="transferTitle"></span>
@@ -439,6 +440,7 @@
      <div><strong id="win-resonators"></strong><span data-i18n="resonators">AKTYWNE REZONATORY</span></div>
      <div><strong id="win-progress"></strong><span data-i18n="winCampaignProgress">POSTĘP KAMPANII</span></div>
     </div>
+    <div id="win-run" hidden></div>
     <p id="win-reward" class="win-reward" aria-live="polite"></p>
     <button type="button" id="win-replay" hidden data-i18n="solutionWatch"></button>
     <small id="win-archive-error" hidden data-i18n="solutionError"></small>
@@ -449,6 +451,17 @@
     </div>
    </div>
   </div>
+ </div>
+ <div id="records-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="records-title">
+  <section class="record-book">
+   <header><h2 id="records-title" data-i18n="recordsTitle"></h2>
+    <button id="records-close" type="button" data-i18n-aria="shelfClose">Esc ×</button></header>
+   <div id="records-data"></div>
+   <h3 data-i18n="recordsBadges"></h3>
+   <div id="records-badges"></div>
+   <h3 id="records-stage"></h3><div id="records-personal"></div>
+   <p data-i18n="recordsNote"></p>
+  </section>
  </div>
  <div id="help-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
   <div class="modal help-modal">

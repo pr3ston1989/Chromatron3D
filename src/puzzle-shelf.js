@@ -15,7 +15,7 @@ function node(tag,text){
  return result;
 }
 
-export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,replay,close,sound}){
+export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,replay,stats,close,sound}){
  const search=$('shelf-search'),list=$('shelf-list'),pin=$('shelf-pin');
  const tabs=[...$('shelf-filters').children],notice=$('shelf-notice');
  let language,entries,results,filter,index;
@@ -194,6 +194,7 @@ export function createPuzzleShelf({$,storage,baseKey,stage,initial,live,launch,r
  $('shelf-prev').onclick=()=>choose(index-index%pageSize-pageSize);
  $('shelf-next').onclick=()=>choose(index-index%pageSize+pageSize);
  $('shelf-play').onclick=()=>activate(results[index]);
+ $('records-open').onclick=()=>stats(entries,results[index]);
  $('shelf-variants').onclick=()=>launch(results[index],true);
  $('shelf-close').onclick=close;
  $('shelf-overlay').onclick=e=>{if(e.target===$('shelf-overlay'))close()};

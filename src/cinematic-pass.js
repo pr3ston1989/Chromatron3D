@@ -106,6 +106,14 @@ const LIGHT_WELLS={
   ink:        [1.,.47,.16,  1.17,0,    .28]
 };
 
+// Shoulder strength outside the playable surface. Pale limestone and
+// neon trim need more headroom than snow in shadow or the orbital decks.
+const HIGHLIGHTS={
+  observatory:.16,heliostat:.42,grotto:.53,shipyard:.24,
+  frost:.27,forge:.38,abyss:.49,sanctuary:.29,
+  japan:.35,greece:.61,rome:.37,nordic:.21,
+  cyber:.54,steam:.48,springs:.68,ink:.39
+};
 const BIOME_VIGNETTE = {
   heliostat: .24, grotto: .38, frost: .23, forge: .36, abyss: .40, sanctuary: .30,
   observatory: 0.28,
@@ -133,6 +141,7 @@ export function createCinematicPass(THREE, ShaderPass) {
       uTime:        {value: 0},
       uSun:         {value: new THREE.Vector3(...lightDirection('observatory')).normalize()},
       uHaze:        {value: new THREE.Vector3(...HAZE.observatory)},
+      uShoulder:    {value: HIGHLIGHTS.observatory},
       uAir:         {value: new THREE.Vector3(...AIR.observatory)},
       uShaftTint:   {value: new THREE.Vector3(...LIGHT_WELLS.observatory)},
       uShaftShape:  {value: new THREE.Vector3(...LIGHT_WELLS.observatory.slice(3))},
@@ -229,6 +238,7 @@ export function createCinematicPass(THREE, ShaderPass) {
     pass.uniforms.uShaftShape.value.set(spacing,drift,density*(dusk?.74:1));
     pass.uniforms.uFoot.value.set(...bearingSeat(region??id));
     pass.uniforms.uHaze.value.set(...(district?.[3] ?? HAZE[id] ?? HAZE.observatory));
+    pass.uniforms.uShoulder.value=(HIGHLIGHTS[region]??HIGHLIGHTS[id]??.22)*(dusk?.72:1);
     pass.uniforms.uAir.value.set(...(district?.[dusk?1:0] ?? AIR[id] ?? AIR.observatory));
     pass.uniforms.uBounce.value.set(...(district?.[2] ?? BOUNCE[id] ?? BOUNCE.observatory));
     pass.uniforms.uTint.value.set(tint.r, tint.g, tint.b);

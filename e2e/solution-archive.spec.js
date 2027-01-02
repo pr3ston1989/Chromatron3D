@@ -18,6 +18,7 @@ test('personal solutions replay from victory and the shelf without switching the
  });
  for(const move of PARADOX_LEVELS[0].solution)expect(await page.evaluate(m=>window.__debug.applyMove(m),move)).toBe(true);
  await expect(get('win-replay')).toBeVisible();
+ await expect(get('win-run')).toContainText('Bez podpowiedzi');
  const won=await snapshot();
  const sizes=[[1920,1080],[1366,768],[1280,720],[1093,614]];
  async function fits(selector){
@@ -60,6 +61,13 @@ test('personal solutions replay from victory and the shelf without switching the
  await page.locator('[data-filter=solutions]').click();
  await fits('#shelf-filters');
  await expect(get('shelf-kind')).toHaveText('Moje rozwiązania');
+ await get('records-open').click();
+ await expect(get('records-personal')).toContainText('Najmniej ruchów');
+ await expect(get('records-badges').locator('.earned')).toHaveCount(1);
+ await fits('.record-book');
+ await key('Escape');
+ await expect(get('records-open')).toBeFocused();
+ await get('shelf-search').focus();
  await key('Enter');
  await expect(get('light-score')).toHaveText(final);
  await key('r');

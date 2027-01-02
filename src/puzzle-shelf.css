@@ -45,7 +45,7 @@
 .puzzle-shelf button:disabled{opacity:.42;cursor:default}
 .puzzle-shelf h2{margin:0 auto 0 0;font:700 clamp(24px,4.3vh,41px)/1.26 var(--pilot-font);letter-spacing:-.03em}
 .shelf-query{
- width:49%;min-height:clamp(36px,5.4vh,52px);padding:0 9px 0 14px;
+ width:39%;min-height:clamp(36px,5.4vh,52px);padding:0 9px 0 14px;
  background:#071628;color:#8eb8d6;border:1px solid #34506f;border-radius:9px
 }
 .shelf-query:focus-within{border-color:#54c6ef;box-shadow:0 0 16px #418eb426}
@@ -132,6 +132,24 @@
  background:linear-gradient(110deg,#1c6685,#19506a);border-color:#61cdeb;font-size:1.12em;color:white
 }
 #shelf-play:hover{background:#1b7496}
+#win-run{margin-top:7px;line-height:1.35;color:#a6e6ff;font:650 13px var(--pilot-font);font-variant-numeric:tabular-nums}
+#records-overlay{z-index:57;background:#020916df;color:#deefff;font:550 clamp(14px,1.9vh,18px)/1.35 var(--pilot-font);letter-spacing:normal}
+.record-book{
+ box-sizing:border-box;width:min(640px,95vw);max-height:96vh;overflow:auto;
+ background:radial-gradient(ellipse at 10% 12%,#1c4058,#0b192c 75%);
+ border:1px solid #456981;box-shadow:0 12px 64px #010619ba;border-radius:16px;padding:clamp(16px,3.2vh,32px)
+}
+.record-book :is(header,div>div){display:flex;justify-content:space-between;align-items:center;gap:12px}
+.record-book header{margin-bottom:1em}
+.record-book h2{margin:0;font:700 1.8em var(--pilot-font)}
+.record-book h3{margin:1em 0 .45em;color:#93e5ff;font:650 1.13em var(--pilot-font);overflow-wrap:anywhere}
+.record-book div>div{padding:.32em 0;border-bottom:1px solid #a3d8ff1c}
+.record-book strong{font-variant-numeric:tabular-nums}
+.record-book p{margin:1em 0 0;color:#a9c2d7;font-size:.86em}
+#records-close{font:inherit;background:#173650;color:#ebf8ff;border:1px solid #437499;border-radius:6px;cursor:pointer;padding:7px 14px}
+#records-badges .earned{color:#ffd591}
+#records-badges .earned span::before{content:'✦  '}
+#records-badges div:not(.earned){color:#b4c7de}
 .puzzle-shelf>footer{justify-content:space-between;font-size:.92em;color:#a7c3da}
 @media(max-height:660px){
  .puzzle-shelf{padding:15px;--space:10px}
