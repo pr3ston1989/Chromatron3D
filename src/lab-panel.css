@@ -1,8 +1,8 @@
-#lab-overlay{
+#lab-overlay,#bench-overlay{
  z-index:56;color:#ecf7ff;background:#030d1bdc;font:550 clamp(13px,1.7vh,17px)/1.4 var(--pilot-font);
  letter-spacing:normal
 }
-#lab-overlay :is(h2,p){margin:0}
+#lab-overlay :is(h2,p),#bench-overlay :is(h2,p){margin:0}
 .lab-window{
  --gap:clamp(10px,1.8vh,22px);
  box-sizing:border-box;max-height:97vh;overflow:auto;max-width:96vw;
@@ -13,7 +13,7 @@
 .lab-window :is(header,.lab-row,.lab-bands){display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lab-window h2{font-size:1.55em;letter-spacing:-.03em}
 .lab-body{display:grid;grid-template-columns:min(79vh,51vw,900px) clamp(345px,34vw,522px);gap:var(--gap);margin-top:var(--gap)}
-#lab-chart{width:100%;display:block;background:radial-gradient(ellipse,#0e283f,#05101f);border-radius:11px;align-self:center}
+#lab-chart,#bench-canvas{width:100%;display:block;background:radial-gradient(ellipse,#0e283f,#05101f);border-radius:11px;align-self:center}
 .lab-window :is(button,select){
  font:650 1em var(--pilot-font);color:#cdf3ff;cursor:pointer;background:#102338;border:1px solid #48708c;
  min-height:clamp(32px,4.7vh,50px);border-radius:7px;padding:4px 10px
@@ -36,7 +36,16 @@
 #lab-angle{font-size:1.17em;font-variant-numeric:tabular-nums}
 #lab-output{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.82em}
 .lab-bottom{border-top:1px solid #32526b;padding-top:.7em}
-#lab-open{width:100%;margin-bottom:10px}
+#lab-open,#bench-open{width:100%;margin-bottom:10px}
+#bench-overlay [hidden]{display:none}
+#bench-overlay button:disabled{opacity:.42;cursor:default}
+#bench-erase[aria-pressed=true]{color:#ffcca3;border-color:#ffc060}
+#bench-type{width:100%}
+#bench-guide{font-size:.96em;color:#a6c4df}
+#bench-coords{font-variant-numeric:tabular-nums;white-space:nowrap;color:#97ecff}
+#bench-colors button[value="0"]{color:white;background:#09172a}
+#bench-colors button[value="0"][aria-pressed=true]{border:2px solid #ffdc92}
+#bench-tip{color:#ffda8a}
 #lab-start{margin-left:auto;color:#95e7ff}
 #lab-start[aria-pressed=true]{border-color:#e3ad67;color:#ffdd9c}
 .lab-board{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-width:0}

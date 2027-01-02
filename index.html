@@ -471,6 +471,7 @@
    </header>
    <div class="help-content" id="help-content">
     <button id="lab-open" type="button" class="ui-button" data-i18n="labTitle" aria-haspopup="dialog"></button>
+    <button id="bench-open" type="button" class="ui-button" data-i18n="benchTitle" aria-haspopup="dialog"></button>
     <div class="help-touch">
      <p data-i18n="manualTouchGoal"></p>
      <dl class="help-touch-actions">
@@ -496,6 +497,39 @@
     </div>
    </div>
   </div>
+ </div>
+ <div id="bench-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bench-title">
+  <section class="lab-window">
+   <header><h2 id="bench-title" data-i18n="benchTitle"></h2>
+    <strong id="bench-result" role="status"></strong>
+    <button id="bench-close" type="button" data-i18n-aria="helpClose">Esc ×</button>
+   </header>
+   <div class="lab-body">
+    <canvas id="bench-canvas" tabindex="0" data-i18n-aria="benchTitle" aria-describedby="bench-guide" width="1020" height="1020"></canvas>
+    <div class="lab-controls">
+     <select id="bench-type" data-i18n-aria="labTitle"></select>
+     <div class="lab-bands" id="bench-colors"></div>
+     <div class="lab-row">
+      <button id="bench-left" type="button" aria-keyshortcuts="Q">Q ↶</button>
+      <strong id="bench-angle"></strong>
+      <button id="bench-right" type="button" aria-keyshortcuts="E">↷ E</button>
+      <button id="bench-erase" type="button" data-i18n="benchErase" aria-pressed="false"></button>
+     </div>
+     <div class="lab-row"><p id="bench-tip" role="status"></p><output id="bench-coords"></output></div>
+     <div class="lab-row">
+      <button id="bench-undo" type="button" data-i18n-aria="undoTitle" aria-keyshortcuts="Control+Z">↶ Ctrl Z</button>
+      <button id="bench-redo" type="button" data-i18n-aria="redoTitle" aria-keyshortcuts="Control+Y">↷ Ctrl Y</button>
+      <button id="bench-clear" type="button" data-i18n="benchClear"></button>
+     </div>
+     <p id="bench-guide" data-i18n="benchGuide"></p>
+     <div class="lab-row lab-bottom">
+      <input id="bench-import" type="file" accept=".json,application/json" hidden>
+      <button id="bench-save" type="button" data-i18n="benchSave"></button>
+      <button id="bench-load" type="button" data-i18n="benchLoad"></button>
+     </div>
+    </div>
+   </div>
+  </section>
  </div>
  <div id="lab-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lab-title">
   <section class="lab-window">

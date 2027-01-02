@@ -1,4 +1,5 @@
-const {app,BrowserWindow,Menu,protocol,session,dialog,ipcMain,screen}=require('electron');
+const {app,BrowserWindow,Menu,protocol,session,dialog,ipcMain,screen,shell}=require('electron');
+const {cpus,totalmem}=require('node:os');
 const {join,extname,dirname}=require('node:path');
 const {writeFileSync}=require('node:fs');
 const {readFile,readdir,open}=require('node:fs/promises');
@@ -46,10 +47,12 @@ async function start(){
   screen.getDisplayNearestPoint({x:saved.x,y:saved.y}):screen.getPrimaryDisplay();
  const {fullscreen,...bounds}=windowBounds(saved,display.workArea);
  const initial=fullscreen?display.bounds:saved?.maximized?display.workArea:bounds;
+ const scales=[90,100,110,120,125];
+ let scale=scales.includes(saved?.scale)?saved.scale:100;
  win=new BrowserWindow({
   ...bounds,minWidth:Math.min(display.workArea.width,980),minHeight:Math.min(display.workArea.height,560),show:false,
   backgroundColor:'#080d1b',icon:join(root,'icon.png'),
-  webPreferences:{preload:join(__dirname,'preload.cjs'),zoomFactor:windowZoom(initial.width,initial.height),
+  webPreferences:{preload:join(__dirname,'preload.cjs'),zoomFactor:windowZoom(initial.width,initial.height,scale),
    contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}
  });
  let normal=bounds,maximized=saved?.maximized===true;
@@ -81,7 +84,13 @@ async function start(){
   }catch{return null}
   finally{await file?.close().catch(()=>{})}
  });
- ipcMain.handle('game:display',e=>trusted(e)?{full:win.isFullScreen(),version:app.getVersion()}:null);
+ ipcMain.handle('game:display',e=>trusted(e)?{full:win.isFullScreen(),version:app.getVersion(),scale,
+  cpu:cpus()[0]?.model?.trim(),ram:Math.round(totalmem()/1073741824)}:null);
+ ipcMain.on('game:scale',(e,value)=>{
+  if(!trusted(e)||!scales.includes(value))return;
+  scale=value;fitInterface();
+ });
+ ipcMain.on('game:show-file',e=>{if(trusted(e))shell.showItemInFolder(process.execPath)});
  ipcMain.handle('game:toggle',e=>trusted(e)&&toggle());
  ipcMain.on('game:progress',(event,value)=>{
   if(trusted(event)&&Number.isInteger(value)&&value>=0&&value<=100)
@@ -90,7 +99,7 @@ async function start(){
  ipcMain.on('game:exit',e=>{if(trusted(e))win.close()});
  win.on('close',()=>{
   rememberWindow();
-  try{writeFileSync(settings,JSON.stringify({...normal,maximized,fullscreen:win.isFullScreen()}))}
+  try{writeFileSync(settings,JSON.stringify({...normal,maximized,scale,fullscreen:win.isFullScreen()}))}
   catch(error){console.warn('Could not save display settings',error.message)}
  });
  for(const change of ['enter-full-screen','leave-full-screen']){
@@ -106,7 +115,7 @@ async function start(){
  });
  function fitInterface(){
   if(win.isMinimized())return;
-  const factor=windowZoom(...win.getContentSize());
+  const factor=windowZoom(...win.getContentSize(),scale);
   if(Math.abs(win.webContents.getZoomFactor()-factor)>.001)win.webContents.setZoomFactor(factor);
  }
  // Lay out the first document at the target bounds. Showing the normal

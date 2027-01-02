@@ -42,7 +42,17 @@ test('desktop layout fits the client area and changes continuously on resize',()
   const z=windowZoom(w,h);
   assert.ok(w/z>=1092.99&&h/z>=613.99);
   assert.ok(Math.abs(windowZoom(w+1,h+1)-z)<.002);
+  for(const percent of [90,100,110,120,125]){
+   const scaled=windowZoom(w,h,percent);
+   assert.ok(w/scaled>=1092.99&&h/scaled>=613.99);
+  }
  }
+});
+
+test('Windows UI size preferences stay relative to automatic scaling',()=>{
+ assert.equal(windowZoom(1920,1080,110),1.1);
+ assert.equal(windowZoom(1920,1080,90),.9);
+ assert.equal(windowZoom(1093,614,125),1);
 });
 
 test('default orbit keeps the entire grid and optical heads between the header and the tray',()=>{

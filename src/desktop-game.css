@@ -129,6 +129,16 @@
 .native-game .desktop-cycle i {font:500 24px/1 var(--body);color:#89e0fa;width:24px;padding:5px 0}
 .native-game .desktop-cycle b {overflow-wrap:anywhere}
 .native-game #settings-overlay :is(#settings-content,#video-content)[hidden]{display:none!important}
+.native-game #pc-content:not([hidden]){
+ display:grid;grid-template-columns:42% 1fr;gap:16px 4%;align-items:center;
+ font:550 clamp(13px,1.72vh,18px)/1.35 var(--body);color:#bfdaed
+}
+.native-game #pc-content button{font:650 1em var(--body);color:#93ebff;background:#15304a;border:1px solid #477999;border-radius:6px;padding:.7em;cursor:pointer}
+.native-game #pc-content button:is(:hover,:focus-visible){outline:2px solid #8ce9ff}
+.native-game #pc-content .settings-row button{min-width:9em;white-space:pre}
+.native-game #pc-content>div+div>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:.45em 0;border-bottom:1px solid #6287a743}
+.native-game #pc-content strong{color:#eaf8ff;max-width:76%;text-align:right;font-variant-numeric:tabular-nums}
+.native-game #pc-content p{margin:0;color:#a6c5dc;font-size:.95em}
 .native-game .display-tabs {display:flex;gap:12px;padding:0 0 10px}
 .native-game #settings-overlay .display-tabs button {
  font:700 clamp(14px,1.7vh,19px)/1.15 var(--body);background:none;color:#a8bed2;

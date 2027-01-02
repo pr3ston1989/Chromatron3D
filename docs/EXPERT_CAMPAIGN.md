@@ -983,3 +983,19 @@ between sessions. Reviewing history never spends hint credits.
 * Completing a board sends a wave across its receivers in beam order.
   Reduced motion skips the wave and camera movement. In high quality the
   background also uses per-region highlight compression outside the grid.
+
+### Sandbox and Windows controls (0.2.121)
+
+* Open Help → Sandbox to experiment on a separate 15×15 optical diagram.
+  Place both linked mirrors to create a pair. Arrow keys move the cursor,
+  Enter places, R rotates and Delete removes. The sandbox saves locally.
+  Its JSON files describe experiments and are separate from campaign saves.
+* In the Windows edition, Settings → PC & controls adjusts wheel and
+  right-click rotation independently. Interface scale is relative to the
+  automatic fit and is capped to keep controls accessible on small screens.
+* The PC panel reports the last 360 gameplay frame intervals at most,
+  including the frame cap. Opening a menu pauses sampling. These timings
+  include scheduling delays and do not measure GPU time or VRAM usage.
+  Show game file locates the current installation. To update manually,
+  extract the new private ZIP to a fresh folder and use the same Windows
+  profile. On a different PC, use the progress transfer in the campaign menu.

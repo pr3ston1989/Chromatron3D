@@ -29,7 +29,7 @@ test('optics lab uses real models, colours and steering independently from play'
  await expect(get('lab-output')).toContainText('RG');
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1093,614]]){
   await page.setViewportSize({width,height});
-  expect(await page.locator('.lab-window').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),String(width)).toBe(true);
+  expect(await page.locator('#lab-overlay .lab-window').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),String(width)).toBe(true);
  }
  for(const id of labTypes){
   await type.selectOption(id);

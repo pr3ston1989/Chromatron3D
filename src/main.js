@@ -48,6 +48,8 @@ import {stageEntryMode,stagePresentation} from './stage-presentation.js';
 import {buildLevelAtlas} from './level-atlas.js';
 import {createPuzzleShelf} from './puzzle-shelf.js';
 import {createLabPanel} from './lab-panel.js';
+import {createWorkbench} from './workbench-panel.js';
+import {createFrameLog} from './frame-log.js';
 import {archiveWin,readSolutions,solutionKey} from './solution-archive.js';
 import {createProgressPanel} from './progress-panel.js';
 import {captureFrame,takeSteps,timeline} from './move-history.js';
@@ -123,6 +125,8 @@ const portable=!orbitalPilot&&window.chromatronDesktop?.library
 const desktopGame=mountDesktop($,()=>{
  syncFullscreenButton();syncMenuSettings();
 },{read:videoState,change:changeVideo});
+const frameLog=desktopGame?createFrameLog():null;
+const mousePrefs=desktopGame?.video.pc.prefs??{wheel:1,right:1};
 $('app').classList.toggle('orbital-pilot',orbitalPilot);
 document.querySelector('.header-right').append($('camera-preset'),$('orbital-settings'),$('help'));
 document.querySelector('.hud-bottom').append($('hint'),$('review-result'));
@@ -839,12 +843,16 @@ function rebuildBeams(){
  }
 }
 function store(key,value){try{gameStorage().setItem(key,value)}catch{}}
-const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay','lab-overlay','records-overlay'];
+const screenOrder=['main-menu','win','hint-overlay','variant-overlay','help-overlay','settings-overlay','level-menu','shelf-overlay','transfer-overlay','history-overlay','light-overlay','lab-overlay','records-overlay','bench-overlay'];
 const screenOpeners=new Map();
 const screenVisible=id=>!$(id).classList.contains('hidden');
 const activeScreen=()=>screenOrder.findLast(screenVisible);
+let sceneBlocked=false;
 function syncScreenFocus(){
  const top=activeScreen();
+ // Only dialog transitions change this flag. Avoid polling all overlay
+ // classes on every frame, including frames behind a paused screen.
+ sceneBlocked=!!top&&!['main-menu','win','hint-overlay'].includes(top);
  trackFocus();
  $('play-surface').inert=Boolean(top);
  for(const id of screenOrder)$(id).inert=Boolean(top&&id!==top);
@@ -870,6 +878,7 @@ function closeScreen(id,restore=true){
  if(!screenVisible(id))return;
  if(id==='light-overlay')lightPanel.release();
  if(id==='lab-overlay')lab.release();
+ if(id==='bench-overlay')bench.release();
  if(id==='shelf-overlay')shelf.release();
  if(id==='transfer-overlay')progressPanel.release();
  if(id==='history-overlay')historyPanel.release();
@@ -884,7 +893,7 @@ function closeScreen(id,restore=true){
  else $(top).querySelector('button:not(:disabled)')?.focus();
 }
 function keepScreenFocus(event,id){
- const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=search],input[type=range],input[type=checkbox]:not(:disabled),a[href],details > summary')]
+ const controls=[...$(id).querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=search],input[type=range],input[type=checkbox]:not(:disabled),canvas[tabindex],a[href],details > summary')]
   .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
  if(!controls.length)return;
  const first=controls[0],last=controls.at(-1),active=document.activeElement;
@@ -1342,6 +1351,7 @@ function initialBoard(level,previous=[]){
 }
 function load(i,{silentIntro=false,allowLocked=false}={}){
  checkpointRun();
+ frameLog?.clear();
  if(!Number.isInteger(i))return false;
  const requested=(i%levels.length+levels.length)%levels.length;
  if(!allowLocked&&!getLevelAtlas().entries[requested].unlocked){
@@ -1588,7 +1598,7 @@ function renderStock(selectionOnly){
    const part=candidates.includes(selected)?selected:nextTrayPiece(candidates,type);
    if(!part?.inTray)return;
    if(part!==selected)selectFromTray(part);
-   rotate(1);
+   rotate(mousePrefs.right);
   });
   item.addEventListener('pointerdown',e=>{
    if(e.isPrimary&&e.button===0)trayGesture={id:e.pointerId,x:e.clientX,y:e.clientY,
@@ -2952,9 +2962,9 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(e.button!==2||state.moved||document.elementFromPoint(e.clientX,e.clientY)!==renderer.domElement)return;
   const part=state.origin?.piece;
   if(part&&movable.has(part.type)){
-   select(part);rotate(1);
+   select(part);rotate(mousePrefs.right);
   }else if(!part&&state.origin&&selected?.inTray&&placementMode){
-   rotate(1);updatePlacementPreview(e);
+   rotate(mousePrefs.right);updatePlacementPreview(e);
   }else if(!part&&selected)clearSelection();
   return;
  }
@@ -3097,7 +3107,7 @@ renderer.domElement.addEventListener('wheel',e=>{
   // Mouse wheel detents and high-resolution touchpad ticks have different
   // magnitudes and may report deltaY in pixels, lines or pages.
   const steps=wheelRotation.consume(e.deltaY,e.deltaMode,performance.now(),innerHeight);
-  if(steps)rotate(steps);
+  if(steps)rotate(steps*mousePrefs.wheel);
  }else{
   wheelRotation.reset();
   const delta=toWheelPixels(e.deltaY,e.deltaMode,innerHeight);
@@ -3109,6 +3119,7 @@ document.addEventListener('keydown',e=>{
  const screen=activeScreen();
  if(screen==='shelf-overlay'&&shelf.key(e))return;
  if(screen==='lab-overlay'&&lab.key(e))return;
+ if(screen==='bench-overlay'&&bench.key(e))return;
  if(screen==='history-overlay'&&historyPanel.key(e))return;
  if(e.code==='KeyU'&&desktopOptics.matches&&!e.defaultPrevented&&!e.isComposing&&
     !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.isContentEditable&&
@@ -3754,6 +3765,11 @@ function openLab(){
  showScreen('lab-overlay','lab-instrument',$('lab-open'));
 }
 $('lab-open').onclick=openLab;
+const bench=createWorkbench({$,storage:gameStorage,close:()=>closeScreen('bench-overlay')});
+$('bench-open').onclick=()=>{
+ bench.open(language);
+ showScreen('bench-overlay','bench-type',$('bench-open'));
+};
 function openHelp(event){
  $('help-keyboard').open=!phoneBoard.matches;
  showScreen('help-overlay','close-help',event.currentTarget);
@@ -3846,7 +3862,8 @@ $('menu-quality').replaceChildren(...[...$('graphics-quality').options].map(opti
 function videoState(){
  const level=graphicsMode==='auto'?autoLevel:graphicsMode;
  const profile=videoProfile(graphicsMode,autoLevel,video);
- return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter,canRestore:Boolean(beforeAuto)};
+ return {options:video,level,profile,size:bufferSize(profile),still:reducedMotion.matches,fps:measuredFps,adapter,canRestore:Boolean(beforeAuto),
+  get diagnostics(){return {...renderer.info.memory,samples:frameLog?.summary()}}};
 }
 function changeVideo(key,value){
  nextBoardQuality=null;
@@ -3881,6 +3898,7 @@ $('graphics-quality').onchange=$('menu-quality').onchange=changeQuality;
 const start=performance.now();
 let fpsMark=0,fpsFrames=0,slowWindows=0,fastWindows=0,measuredFps=null,debugFrames=0;
 function trackFrameRate(time){
+ frameLog?.sample(time);
  if(!fpsMark){fpsMark=time;return}
  fpsFrames++;
  const windowMs=time-fpsMark;
@@ -3917,12 +3935,19 @@ let lastMenuFrame=-Infinity,nextPlayFrame=0;
 function renderFrame(time){
  const menu=screenVisible('main-menu');
  if(launch.waiting()||($('app').hasAttribute('data-booting')&&modelRefresh))return;
- if(document.hidden||(menu&&!desktopGame)||screenVisible('level-menu')||screenVisible('shelf-overlay')||screenVisible('variant-overlay')||screenVisible('light-overlay')||screenVisible('history-overlay')||screenVisible('help-overlay')||screenVisible('settings-overlay')){
+ if(document.hidden||(menu&&!desktopGame)||sceneBlocked){
   if(audioEnabled)soundscape.pauseScene();
+  frameLog?.pause();
   lastSceneryFrame=undefined;fpsMark=fpsFrames=nextPlayFrame=0;return;
  }
  if(pendingVideo)applyGraphicsQuality();
  else if(resizePending)resize();
+ // Once the last pulse settles, the opaque result dialog needs no
+ // continuous Ultra frames. Resize and camera transitions still redraw.
+ if(won&&!menu&&!manualFrames&&screenVisible('win')&&!needsStillFrame()&&celebrationZoom===1){
+  frameLog?.pause();lastSceneryFrame=undefined;fpsMark=fpsFrames=0;
+  return;
+ }
  if(!manualFrames&&!menu&&!reducedMotion.matches&&video.fps!=='off'){
   const period=1000/Number(video.fps);
   if(time<nextPlayFrame-1)return;
@@ -3942,12 +3967,14 @@ function renderFrame(time){
  // Use the player's existing scene as the backdrop. The menu never counts
  // towards automatic quality decisions and idles when unfocused.
  if(menu){
+  frameLog?.pause();
   if(!manualFrames&&!sceneDirty&&(!document.hasFocus()||time-lastMenuFrame<1000/24))return;
   lastMenuFrame=time;fpsMark=fpsFrames=0;
   if(audioEnabled)soundscape.pauseScene();
  }
  const still=debugFrozen||reducedMotion.matches;
  if(!manualFrames&&still){
+  frameLog?.pause();
   // Idle intervals are intentional. Never count them as slow GPU frames.
   fpsMark=fpsFrames=0;
   // A fast preference toggle can be coalesced into a single media event.

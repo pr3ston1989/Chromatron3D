@@ -93,6 +93,7 @@ export function mountDesktop($,onDisplay,videoActions){
  bridge.display().then(state=>{
   if(!state)return;
   footer.querySelector('small').textContent='v'+state.version;
+  video.pc.display(state);
   changed(state.full);
  });
  exit.onclick=()=>quit.showModal();

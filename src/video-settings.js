@@ -1,5 +1,6 @@
 import {displayChoices} from './display-options.js';
 import {adapterCaption} from './video-adapter.js';
+import {pcPanel} from './pc-panel.js';
 
 const labels={
  mode:['Tryb ekranu','Display mode'],resolution:['Rozdzielczość 3D','3D resolution'],
@@ -33,6 +34,7 @@ export function mountVideoSettings($,{read,change}){
  nav.innerHTML='<button id="tab-general" type="button" aria-controls="settings-content" aria-pressed="true"></button><button id="tab-video" type="button" aria-controls="video-content" aria-pressed="false"></button>';
  general.before(nav);
  general.after(panel);
+ const pc=pcPanel($,read,panel);
  panel.innerHTML='<div class="video-grid"></div><div class="video-info"><div><strong></strong><p></p></div><button id="video-auto" type="button"></button></div>';
  const grid=panel.firstChild,quality=$('menu-quality');
  const note=panel.querySelector('p');
@@ -57,16 +59,20 @@ export function mountVideoSettings($,{read,change}){
    if(tip===key)describeTip(keys.get(document.activeElement)??null);
   };
  }
- function select(video){
+ function select(video,system=false){
   tip=null;
-  general.hidden=video;
+  general.hidden=video||system;
   panel.hidden=!video;
-  $('tab-general').setAttribute('aria-pressed',String(!video));
+  pc.panel.hidden=!system;
+  pc.tab.setAttribute('aria-pressed',String(system));
+  if(system)pc.refresh();
+  $('tab-general').setAttribute('aria-pressed',String(!video&&!system));
   $('tab-video').setAttribute('aria-pressed',String(video));
   if(video)refresh();
  }
  $('tab-general').onclick=()=>select(false);
  $('tab-video').onclick=()=>select(true);
+ pc.tab.onclick=()=>select(false,true);
  const autoButton=$('video-auto');
  describe(autoButton,'auto');
  autoButton.onclick=()=>change(read().canRestore?'restore':'auto');
@@ -89,15 +95,17 @@ export function mountVideoSettings($,{read,change}){
  }
  general.addEventListener('keydown',navigate);
  panel.addEventListener('keydown',navigate);
+ pc.panel.addEventListener('keydown',navigate);
  nav.onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
   if(e.repeat)return;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-   controls(panel.hidden?general:panel).at(e.key==='ArrowUp'?-1:0)?.focus();
+   controls(!pc.panel.hidden?pc.panel:panel.hidden?general:panel).at(e.key==='ArrowUp'?-1:0)?.focus();
    return;
   }
-  const next=panel.hidden?$('tab-video'):$('tab-general');
+  const buttons=[...nav.children];
+  const next=buttons[(buttons.indexOf(e.target)+(e.key==='ArrowLeft'?2:1))%3];
   next.click();next.focus();
  };
  const rows=Object.keys(labels).map(key=>{
@@ -159,9 +167,11 @@ export function mountVideoSettings($,{read,change}){
   describeTip(tip);
  }
  return {
+  pc,
   resetTab(){select(false)},
   sync(pl,fullscreen){
    lang=pl?0:1;full=fullscreen;
+   pc.sync(lang);
    $('tab-general').textContent=pl?'Gra i dźwięk':'Game & audio';
    $('tab-video').textContent=pl?'Obraz i efekty':'Video & effects';
    refresh();
